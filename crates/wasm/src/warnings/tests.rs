@@ -100,3 +100,26 @@ fn a_level_of_more_than_a_thousand_changes_crosses_with_its_count() {
         json!([{ "level": 2, "changes": 1001 }])
     );
 }
+
+#[test]
+fn no_id_ignored_crosses_whole_in_what_the_page_shows_of_a_build() {
+    let too_long = format!("Metadata/Items/Gems/SkillGem{}", "A".repeat(100 * 1024));
+    let invalid = |id: &str| json!({ "id": id, "level_interval": [50, 10] });
+    let build = json!({
+        "name": "Warned",
+        "passives": [invalid(&too_long)],
+        "skills": [
+            { "id": too_long, "level_interval": [50, 10], "support_skills": [invalid("u")] },
+            { "id": "s", "support_skills": [invalid(&too_long)] }
+        ],
+        "inventory_slots": [
+            { "inventory_id": too_long, "level_interval": [] },
+            { "inventory_id": "Weapon1", "unique_name": too_long, "level_interval": [] }
+        ]
+    });
+
+    let kept = read_file(build.to_string().as_bytes()).unwrap();
+    let shown = serde_json::to_string(kept.shown_build()).unwrap();
+    // An absence, on the whole view: no field of it, today's or tomorrow's, carries the id whole.
+    assert!(!shown.contains(&too_long));
+}

@@ -128,11 +128,14 @@ fn an_entry_ignored_is_no_invalid_interval_nor_are_the_supports_of_a_skill_ignor
     let too_long = id_of(MAX_ID_BYTES + 1);
     let build = build(json!({
         "passives": [{ "id": too_long, "level_interval": [50, 10] }],
-        "skills": [{
-            "id": too_long,
-            "support_skills": [{ "id": "u", "level_interval": [50, 10] }]
-        }],
-        "inventory_slots": [{ "inventory_id": too_long, "level_interval": [] }]
+        "skills": [
+            { "id": too_long, "support_skills": [{ "id": "u", "level_interval": [50, 10] }] },
+            { "id": "s", "support_skills": [{ "id": too_long, "level_interval": [50, 10] }] }
+        ],
+        "inventory_slots": [
+            { "inventory_id": too_long, "level_interval": [] },
+            { "inventory_id": "Weapon1", "unique_name": too_long, "level_interval": [] }
+        ]
     }));
 
     assert_eq!(build.invalid_intervals(), []);
