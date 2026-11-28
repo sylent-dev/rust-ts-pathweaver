@@ -247,8 +247,8 @@ mod tests {
             }
         }
 
-        // Measured on 2026-11-28, on the 32 files of 2026-11-16: 23 names cut, by how many
-        // hints name each; none other ends in parentheses.
+        // Measured on 2026-11-28, on the 32 files of 2026-11-16: 23 hints cut, of 12 names, each
+        // with how many hints name it; none other ends in parentheses.
         let cut: Vec<(&str, &str, usize)> = cut
             .iter()
             .map(|((whole, shown), hints)| (whole.as_str(), shown.as_str(), *hints))

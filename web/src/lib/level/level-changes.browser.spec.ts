@@ -72,6 +72,29 @@ async function bandAt(level: number): Promise<void> {
 	flushSync();
 }
 
+/**
+ * The band of a build of `count` changes at level 2, shown there: one line of them drawn, the
+ * others counted, as the core gives a level past its bound.
+ */
+async function largeBandAt(count: number): Promise<void> {
+	await page.viewport(960, 800);
+	const build: ReadBuild = {
+		...openedBuild('Large'),
+		levels: {
+			lowest: 1,
+			highest: 100,
+			markers: [2],
+			changeCounts: [{ level: 2, changes: count }],
+			isSnapshot: false
+		},
+		kept: keptInTests(() => ({ changes: CHANGES[60] ?? [], more: count - 1 }))
+	};
+	openBuilds.open(build);
+	openBuilds.showLevel(2);
+	shown = mount(LevelBand, { target: document.body, props: { build } });
+	flushSync();
+}
+
 /** The window, none while it is closed. */
 function changesWindow(): HTMLElement | null {
 	return document.querySelector<HTMLElement>('[role="dialog"]');
@@ -205,29 +228,37 @@ describe('the window of « N changes »', () => {
 		expect(changesWindow()).toBeNull();
 	});
 
-	it('says the changes past its lines, its title and « N changes » counting them all, in thousands past 9,999', async () => {
-		await page.viewport(960, 800);
-		const build: ReadBuild = {
-			...openedBuild('Large'),
-			levels: {
-				lowest: 1,
-				highest: 100,
-				markers: [2],
-				changeCounts: [{ level: 2, changes: 139_797 }],
-				isSnapshot: false
-			},
-			kept: keptInTests(() => ({ changes: CHANGES[60] ?? [], more: 139_796 }))
-		};
-		openBuilds.open(build);
-		openBuilds.showLevel(2);
-		shown = mount(LevelBand, { target: document.body, props: { build } });
-		flushSync();
+	it('says the changes past its lines, its title counting them all', async () => {
+		await largeBandAt(139_797);
 
-		const changes = page.getByRole('button', { name: '139,797 changes' });
-		await expect.element(changes).toHaveTextContent('140k changes');
-		await changes.click();
+		await page.getByRole('button', { name: '140k changes' }).click();
 
 		expect(windowWords()).toEqual(['139,797 changes at 2', 'Note Spark new note']);
 		await expect.element(page.getByText('and 139,796 more changes', { exact: true })).toBeVisible();
+	});
+
+	it('writes « N changes » whole up to 9,999 and in thousands past it, inside its block, whole for a screen reader', async () => {
+		const words: (string | null)[][] = [];
+		for (const count of [9_999, 10_000, 139_797]) {
+			await largeBandAt(count);
+			const button = document.querySelector<HTMLElement>('.here.is-some');
+			words.push([
+				button?.textContent.trim() ?? null,
+				document.getElementById(button?.getAttribute('aria-describedby') ?? '')?.textContent ??
+					null,
+				String((button?.scrollWidth ?? Infinity) <= (button?.clientWidth ?? 0))
+			]);
+			if (shown !== undefined) {
+				void unmount(shown);
+				shown = undefined;
+			}
+			openBuilds.close('Large');
+		}
+
+		expect(words).toEqual([
+			['9,999 changes', null, 'true'],
+			['10k changes', '10,000 changes', 'true'],
+			['140k changes', '139,797 changes', 'true']
+		]);
 	});
 });

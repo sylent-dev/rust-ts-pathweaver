@@ -26,12 +26,14 @@
 
 	let { levels, level, isStale, previous, next, ongo }: Props = $props();
 
+	const id = $props.id();
+
 	/** The most changes « N changes » writes whole in its block. */
 	const MOST_CHANGES_WRITTEN_WHOLE = 9999;
 
 	const changes = $derived(changesAt(level, levels));
 	const isOpen = $derived(popup.isOpen('level-changes'));
-	/** The words of « N changes », whole for a screen reader. */
+	/** The words of « N changes », whole: a description for a screen reader past 9,999. */
 	const changesWords = $derived(t('level-changes', { count: changes }));
 	/**
 	 * The words it shows: past 9,999, in thousands, so that they fit its block of 84 pixels
@@ -79,11 +81,14 @@
 				type="button"
 				class={['block', 'here', 'is-some', isOpen && 'is-open']}
 				aria-expanded={isOpen}
-				aria-label={changesWords}
+				aria-describedby={shownChangesWords === changesWords ? undefined : `${id}-whole`}
 				onclick={() => popup.toggle('level-changes')}
 			>
 				{shownChangesWords}
 			</button>
+			{#if shownChangesWords !== changesWords}
+				<span id={`${id}-whole`} class="visually-hidden">{changesWords}</span>
+			{/if}
 		{/if}
 	{/if}
 	{@render step('next', next)}

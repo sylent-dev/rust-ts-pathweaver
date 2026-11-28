@@ -31,7 +31,7 @@ export {
 	type BuildGuide,
 	type HintedItem,
 	type LevelChange,
-	type LevelChanges,
+	type ShownChanges,
 	type LevelWeaponSet,
 	type MarkupColourName,
 	type MarkupPiece,

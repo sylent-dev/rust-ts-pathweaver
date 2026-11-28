@@ -14,7 +14,7 @@ fn the_changes_of_a_level_cross_with_their_ids_and_their_counts() {
         "../../../build-file/tests/builds/every-field.build"
     ));
 
-    let at = |level| build.level_changes(level).changes;
+    let at = |level| build.shown_changes(level).changes;
     assert_eq!(
         at(30),
         [LevelChange::SupportAdded {
@@ -50,7 +50,7 @@ fn nothing_crosses_at_a_level_without_a_change_nor_at_one_the_build_doesnt_cover
     ));
 
     for level in [0, 1, 2, 31, 100, 101] {
-        assert_eq!(build.level_changes(level).changes, [], "{level}");
+        assert_eq!(build.shown_changes(level).changes, [], "{level}");
     }
 }
 
@@ -89,7 +89,7 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
     let named = |name: &str| json!({ "kind": "named", "name": name });
 
     assert_eq!(
-        serde_json::to_value(build.level_changes(10)).unwrap(),
+        serde_json::to_value(build.shown_changes(10)).unwrap(),
         json!({ "more": 0, "changes": [
             { "kind": "skillAdded", "id": "B", "supports": 2 },
             { "kind": "skillRemoved", "id": "A" },
@@ -124,7 +124,7 @@ fn the_item_a_hint_names_by_its_text_crosses_without_its_markup_and_one_that_sho
         },
     };
     assert_eq!(
-        build.level_changes(5).changes,
+        build.shown_changes(5).changes,
         [
             hint(
                 "Weapon1",
@@ -148,7 +148,7 @@ fn a_level_of_many_changes_crosses_its_first_lines_and_the_count_of_the_others()
         .to_string(),
     );
 
-    let changes = build.level_changes(2);
+    let changes = build.shown_changes(2);
     assert_eq!(
         (changes.changes.len(), changes.more),
         (
@@ -179,7 +179,7 @@ fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids(
     );
 
     assert_eq!(
-        build.level_changes(2).changes,
+        build.shown_changes(2).changes,
         [LevelChange::SkillAdded {
             id: "B".to_owned(),
             supports: 5000,

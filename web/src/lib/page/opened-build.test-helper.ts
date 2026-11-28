@@ -1,13 +1,13 @@
 // A build as the core gives it, for the tests that open one in the page.
 
-import type { LevelChanges, ReadBuild } from '#lib/core.ts';
+import type { ReadBuild, ShownChanges } from '#lib/core.ts';
 
 /**
  * A build kept in a core of the tests, giving these changes at each level, which throws as
  * wasm-bindgen does once it is let go: a second `free`, or a level asked for after the first.
  */
 export function keptInTests(
-	changesAt: (level: number) => LevelChanges = () => ({ changes: [], more: 0 })
+	changesAt: (level: number) => ShownChanges = () => ({ changes: [], more: 0 })
 ): ReadBuild['kept'] {
 	let isFreed = false;
 	const alive = (): void => {

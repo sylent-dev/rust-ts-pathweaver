@@ -35,9 +35,9 @@ impl KeptBuild {
 
     /// What changes at a level of the build, in plain Rust for `cargo test`.
     #[must_use]
-    pub fn level_changes(&self, level: u32) -> LevelChanges {
+    pub fn shown_changes(&self, level: u32) -> ShownChanges {
         let shown = self.build.shown_changes_at(level);
-        LevelChanges {
+        ShownChanges {
             changes: shown.changes.iter().map(LevelChange::from).collect(),
             more: shown.more,
         }
@@ -64,15 +64,15 @@ impl KeptBuild {
     ///
     /// When the result can't be made a JavaScript object, which it never is.
     #[wasm_bindgen(js_name = changesAt)]
-    pub fn changes_at(&self, level: u32) -> Result<Ts<LevelChanges>, JsError> {
-        Ok(Ts::from_rust(&self.level_changes(level))?)
+    pub fn changes_at(&self, level: u32) -> Result<Ts<ShownChanges>, JsError> {
+        Ok(Ts::from_rust(&self.shown_changes(level))?)
     }
 }
 
 /// What changes at a level of a build, as its window of « N changes » shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub struct LevelChanges {
+pub struct ShownChanges {
     /// Its lines, the first [`pathweaver_build_file::CHANGES_SHOWN`] at most, in the order of
     /// the categories: the skills, the supports, the passives, the hints of the inventory, the
     /// notes; each in the order of the file.
