@@ -5,7 +5,8 @@
 
 use std::collections::BTreeSet;
 
-use crate::{Build, Entry, InventorySlot};
+use crate::Build;
+use crate::held::Setting;
 
 /// How many things a build holds at one level at least: what applies at no level (an entry
 /// with an invalid interval, a support whose levels never meet those of its skill) counts
@@ -27,26 +28,20 @@ impl Build {
     /// 1.2 s (`changes/large_files.rs`, measured on 2026-11-24).
     #[must_use]
     pub fn held_totals(&self) -> HeldTotals {
-        let skills = self.skills.get().into_iter().flatten();
-        let skills = skills.filter(|skill| skill.levels().is_some());
-        let supports = self.supports_on_skills();
-        let supports = supports.filter(|support| support.applies_at.is_some());
-        let passives = self.passives.get().into_iter().flatten();
-        let passives = passives.filter(|passive| passive.levels().is_some());
-        let hints = self.inventory_slots.get().into_iter().flatten();
-        let hints = hints.filter(|hint| hint.levels().is_some());
         HeldTotals {
-            passives: distinct(passives.map(Entry::in_set)),
-            skills: distinct(skills.map(Entry::id)),
-            supports: distinct(supports.map(|support| support.on_skill)),
-            hints: distinct(hints.map(InventorySlot::on_slot)),
+            passives: distinct(self.passive_settings()),
+            skills: distinct(self.skill_settings()),
+            supports: distinct(self.support_settings()),
+            hints: distinct(self.hint_settings()),
         }
     }
 }
 
-/// How many different things there are.
-fn distinct<T: Ord>(things: impl Iterator<Item = T>) -> usize {
-    things.collect::<BTreeSet<_>>().len()
+/// How many different things the entries of a list set at one level at least.
+fn distinct<'a, T: Ord>(settings: impl Iterator<Item = Setting<'a, T>>) -> usize {
+    let applying = settings.filter(|setting| setting.levels.is_some());
+    let things: BTreeSet<T> = applying.map(|setting| setting.what).collect();
+    things.len()
 }
 
 #[cfg(test)]

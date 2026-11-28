@@ -5,6 +5,7 @@
 
 use std::time::Instant;
 
+use super::tests::changes_of_the_whole_build;
 use crate::fixtures::corpus;
 use crate::{Build, Change, Entry, LevelRange, Passive, WeaponSet};
 
@@ -20,7 +21,7 @@ fn numbers(build: &Build) -> Numbers {
         levels.first(),
         levels.last(),
         by_level.len(),
-        build.markers().len(),
+        build.changing_levels().markers.len(),
         changes,
     )
 }
@@ -152,11 +153,20 @@ fn the_levels_and_the_changes_of_each_build_of_the_corpus() {
 
 #[test]
 #[ignore = "reads the corpus of inputs/builds, kept out of Git"]
+fn the_changes_of_each_build_of_the_corpus_are_those_of_the_whole_build() {
+    for (name, build) in corpus() {
+        let by_level = build.changes_by_level();
+        assert_eq!(by_level, changes_of_the_whole_build(&build), "{name}");
+    }
+}
+
+#[test]
+#[ignore = "reads the corpus of inputs/builds, kept out of Git"]
 fn the_snapshots_of_the_corpus_are_its_builds_without_a_change() {
     let corpus = corpus();
     let snapshots: Vec<&str> = corpus
         .iter()
-        .filter(|(_, build)| build.is_snapshot())
+        .filter(|(_, build)| build.changing_levels().is_snapshot)
         .map(|(name, _)| name.as_str())
         .collect();
 

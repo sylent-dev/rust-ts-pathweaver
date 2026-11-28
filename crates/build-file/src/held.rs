@@ -2,8 +2,9 @@
 //! each thing once, whatever the number of entries that set it there.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
-use crate::{Build, Entry, InventorySlot, LevelRange, Passive, Support};
+use crate::{Build, Entry, InventorySlot, LevelRange, Passive};
 
 /// A thing a build holds at a level (a gem, a passive, the item of a hint), once, with the
 /// notes of its author on the entries that set it there.
@@ -14,16 +15,33 @@ pub struct Held<'a, T> {
 }
 
 /// The notes of the author on the entries that set a thing at a level: several when two entries
-/// set it with different notes. Each note once, in the order of the file, the author's; two
-/// levels compare them as a set, so that neither a note listed again nor the order of the
-/// entries is a change of note.
-#[derive(Debug, Clone, Default)]
-pub struct Notes<'a>(Vec<&'a str>);
+/// set it with different notes. Each note once; two levels compare them as a set, so that
+/// neither a note listed again nor the order of the entries is a change of note. Behind one
+/// pointer, none without a note: most things have none, and a build of 139,797 supports that
+/// turn holds each several times (`changes/large_files.rs`).
+#[derive(Clone, Default)]
+pub struct Notes<'a>(Option<Box<NoteLists<'a>>>);
+
+/// The notes of a thing that has some, listed twice.
+#[derive(Clone)]
+struct NoteLists<'a> {
+    /// In the order of the file, the author's.
+    in_the_order_of_the_file: Vec<&'a str>,
+    /// Sorted, as two levels compare them: sorted at each comparison, the 26,913 notes of a
+    /// support that come in another order at every level took a second.
+    sorted: Vec<&'a str>,
+}
 
 impl<'a> Notes<'a> {
     /// The notes, in the order of the file.
     pub fn iter(&self) -> impl Iterator<Item = &'a str> + '_ {
-        self.0.iter().copied()
+        let lists = self.0.iter();
+        lists.flat_map(|lists| lists.in_the_order_of_the_file.iter().copied())
+    }
+
+    /// The notes sorted, as two levels compare them.
+    fn sorted(&self) -> &[&'a str] {
+        self.0.as_ref().map_or(&[], |lists| &lists.sorted)
     }
 }
 
@@ -31,24 +49,27 @@ impl<'a> Notes<'a> {
 impl<'a> FromIterator<&'a str> for Notes<'a> {
     fn from_iter<I: IntoIterator<Item = &'a str>>(notes: I) -> Self {
         let mut seen = BTreeSet::new();
-        Self(
-            notes
-                .into_iter()
-                .filter(|note| seen.insert(*note))
-                .collect(),
-        )
+        let first_seen = notes.into_iter().filter(|note| seen.insert(*note));
+        let in_the_order_of_the_file: Vec<&str> = first_seen.collect();
+        let lists = (!in_the_order_of_the_file.is_empty()).then(|| NoteLists {
+            in_the_order_of_the_file,
+            sorted: seen.into_iter().collect(),
+        });
+        Self(lists.map(Box::new))
+    }
+}
+
+/// The notes as a list, in the order of the file.
+impl fmt::Debug for Notes<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_list().entries(self.iter()).finish()
     }
 }
 
 /// The same notes, whatever their order.
 impl PartialEq for Notes<'_> {
     fn eq(&self, other: &Self) -> bool {
-        let sorted = |notes: &Self| {
-            let mut notes = notes.0.clone();
-            notes.sort_unstable();
-            notes
-        };
-        self.0 == other.0 || (self.0.len() == other.0.len() && sorted(self) == sorted(other))
+        self.sorted() == other.sorted()
     }
 }
 
@@ -111,62 +132,77 @@ pub struct BuildAtLevel<'a> {
     pub hints: Vec<Held<'a, HintOnSlot<'a>>>,
 }
 
+/// What an entry of a build sets: a thing, at the levels the entry applies at, with the note
+/// of its author.
+pub(crate) struct Setting<'a, T> {
+    pub what: T,
+    /// None for an entry that applies at no level: an invalid interval, a support whose levels
+    /// never meet those of its skill.
+    pub levels: Option<LevelRange>,
+    pub note: Option<&'a str>,
+}
+
 impl Build {
     /// What the build holds at a level: the things of its entries that apply there. A support
     /// applies only where its skill does. Nothing at a level a character doesn't have.
     #[must_use]
     pub fn at_level(&self, level: u32) -> BuildAtLevel<'_> {
-        let applies =
-            |levels: Option<LevelRange>| levels.is_some_and(|levels| levels.contains(level));
-        let skills = self.skills.get().into_iter().flatten();
-        let skills = skills.filter(|skill| applies(skill.levels()));
-        let supports = self.supports_on_skills();
-        let supports = supports.filter(|support| applies(support.applies_at));
-        let passives = self.passives.get().into_iter().flatten();
-        let passives = passives.filter(|passive| applies(passive.levels()));
-        let hints = self.inventory_slots.get().into_iter().flatten();
-        let hints = hints.filter(|hint| applies(hint.levels()));
         BuildAtLevel {
-            skills: held_once(skills.map(|skill| (skill.id(), note(skill.additional_text())))),
-            supports: held_once(
-                supports.map(|support| (support.on_skill, note(support.entry.additional_text()))),
-            ),
-            passives: held_once(
-                passives.map(|passive| (passive.in_set(), note(passive.additional_text()))),
-            ),
-            hints: held_once(
-                hints.map(|hint| (hint.on_slot(), note(hint.additional_text.as_deref()))),
-            ),
+            skills: held_at(level, self.skill_settings()),
+            supports: held_at(level, self.support_settings()),
+            passives: held_at(level, self.passive_settings()),
+            hints: held_at(level, self.hint_settings()),
         }
     }
 
-    /// Every support of the build on its skill, in the order of the file, with the levels it
-    /// applies at.
-    pub(crate) fn supports_on_skills(&self) -> impl Iterator<Item = SupportEntry<'_>> {
+    /// What each skill of the build sets, in the order of the file.
+    pub(crate) fn skill_settings(&self) -> impl Iterator<Item = Setting<'_, &str>> {
+        let skills = self.skills.get().into_iter().flatten();
+        skills.map(|skill| Setting {
+            what: skill.id(),
+            levels: skill.levels(),
+            note: note(skill.additional_text()),
+        })
+    }
+
+    /// What each support of the build sets on its skill, in the order of the file, at the
+    /// levels where both it and its skill apply.
+    pub(crate) fn support_settings(&self) -> impl Iterator<Item = Setting<'_, SupportOnSkill<'_>>> {
         let skills = self.skills.get().into_iter().flatten();
         skills.flat_map(|skill| {
             let skill_levels = skill.levels();
-            skill.supports().iter().map(move |support| SupportEntry {
-                entry: support,
-                on_skill: SupportOnSkill {
+            skill.supports().iter().map(move |support| Setting {
+                what: SupportOnSkill {
                     id: support.id(),
                     skill: skill.id(),
                 },
-                applies_at: skill_levels
+                levels: skill_levels
                     .zip(support.levels())
                     .and_then(|(skill_levels, levels)| levels.shared_with(skill_levels)),
+                note: note(support.additional_text()),
             })
         })
     }
-}
 
-/// A support of a build, on its skill.
-pub(crate) struct SupportEntry<'a> {
-    pub entry: &'a Entry<Support>,
-    pub on_skill: SupportOnSkill<'a>,
-    /// The levels it applies at: those where both it and its skill apply; none when they share
-    /// no level.
-    pub applies_at: Option<LevelRange>,
+    /// What each passive of the build sets, in the order of the file.
+    pub(crate) fn passive_settings(&self) -> impl Iterator<Item = Setting<'_, PassiveInSet<'_>>> {
+        let passives = self.passives.get().into_iter().flatten();
+        passives.map(|passive| Setting {
+            what: passive.in_set(),
+            levels: passive.levels(),
+            note: note(passive.additional_text()),
+        })
+    }
+
+    /// What each hint of the inventory sets, in the order of the file, its note its whole text.
+    pub(crate) fn hint_settings(&self) -> impl Iterator<Item = Setting<'_, HintOnSlot<'_>>> {
+        let hints = self.inventory_slots.get().into_iter().flatten();
+        hints.map(|hint| Setting {
+            what: hint.on_slot(),
+            levels: hint.levels(),
+            note: note(hint.additional_text.as_deref()),
+        })
+    }
 }
 
 impl Entry<Passive> {
@@ -220,6 +256,18 @@ impl InventorySlot {
 /// nothing is left.
 fn note(text: Option<&str>) -> Option<&str> {
     text.map(str::trim).filter(|text| !text.is_empty())
+}
+
+/// What a list of a build holds at a level: the things its entries set there.
+fn held_at<'a, T: Ord + Copy>(
+    level: u32,
+    settings: impl Iterator<Item = Setting<'a, T>>,
+) -> Vec<Held<'a, T>> {
+    let applying = settings.filter(|setting| {
+        let levels = setting.levels;
+        levels.is_some_and(|levels| levels.contains(level))
+    });
+    held_once(applying.map(|setting| (setting.what, setting.note)))
 }
 
 /// Each thing once, in the order it first comes in, with the notes of all its entries. The place

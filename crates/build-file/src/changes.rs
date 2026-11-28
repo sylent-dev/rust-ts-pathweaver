@@ -76,6 +76,17 @@ pub struct LevelChanges<'a> {
     pub changes: Vec<Change<'a>>,
 }
 
+/// Where a build changes over its levels, as far as the page moves among them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangingLevels {
+    /// The markers: the levels where the build changes, from the lowest to the highest, but
+    /// those where it only takes passives, which a file can add at every level.
+    pub markers: Vec<u32>,
+    /// Whether the build is a snapshot, the same at every level it covers: nothing changes at
+    /// any of them, the passives taken included (`specs.md`, The level).
+    pub is_snapshot: bool,
+}
+
 impl Build {
     /// What changes at each level of the build where something does, from the lowest to the
     /// highest. Nothing changes at the lowest level it covers, which nothing comes before to
@@ -85,41 +96,35 @@ impl Build {
         self.levels_with_changes().collect()
     }
 
-    /// Whether the build is a snapshot, the same at every level it covers: nothing changes at
-    /// any of them, the passives taken included (`specs.md`, The level). Its levels are read only
-    /// up to the first that changes.
-    #[must_use]
-    pub fn is_snapshot(&self) -> bool {
-        self.levels_with_changes().next().is_none()
-    }
-
     /// The changes of each level where something does, from the lowest to the highest, read
-    /// as they are asked for. Only the levels where an entry starts or has just stopped are
-    /// read: reading all hundred took 3.8 s for a snapshot of 1 MB (`changes/large_files.rs`).
+    /// as they are asked for. A level is compared with the one before on what turns there
+    /// alone (`turning.rs`): every other thing is held at both alike.
     fn levels_with_changes(&self) -> impl Iterator<Item = LevelChanges<'_>> {
-        let levels = self.covered_levels();
-        let turning_levels = self.turning_levels();
-        let mut before = self.at_level(levels.first());
-        // Nothing comes before the lowest level to compare it with.
-        let after_the_lowest = (levels.first()..=levels.last()).skip(1);
-        after_the_lowest
-            // Elsewhere the build holds what it held at the level before, which `before` still is.
-            .filter(move |level| turning_levels.contains(level))
-            .filter_map(move |level| {
-                let held = self.at_level(level);
-                let changes = held.changes_since(&before);
-                before = held;
-                (!changes.is_empty()).then_some(LevelChanges { level, changes })
-            })
+        self.turns().filter_map(|turn| {
+            let changes = turn.held.changes_since(&turn.held_before);
+            let level = turn.level;
+            (!changes.is_empty()).then_some(LevelChanges { level, changes })
+        })
     }
 
-    /// The markers of the build: the levels where it changes, from the lowest to the highest,
-    /// but those where it only takes passives, which a file can add at every level.
+    /// The markers of the build and whether it is a snapshot, from one reading of its levels.
+    /// The changes of a level are let go before those of the next are read: gathered, those of
+    /// a support whose note changes at every level beside 27,719 others held 45 MB
+    /// (`changes/large_files.rs`).
     #[must_use]
-    pub fn markers(&self) -> Vec<u32> {
-        let by_level = self.changes_by_level().into_iter();
-        let with_marker = by_level.filter(|level| level.changes.iter().any(Change::makes_marker));
-        with_marker.map(|level| level.level).collect()
+    pub fn changing_levels(&self) -> ChangingLevels {
+        let mut markers = Vec::new();
+        let mut is_snapshot = true;
+        for level in self.levels_with_changes() {
+            is_snapshot = false;
+            if level.changes.iter().any(Change::makes_marker) {
+                markers.push(level.level);
+            }
+        }
+        ChangingLevels {
+            markers,
+            is_snapshot,
+        }
     }
 }
 
@@ -127,7 +132,9 @@ impl<'a> BuildAtLevel<'a> {
     /// What changes from the level before to this one, in the order of the categories: the
     /// skills, the supports, the passives, the hints of the inventory, the notes; each in the
     /// order of the file. A thing held at both levels changes nothing, whatever the entries
-    /// that set it, unless its notes differ.
+    /// that set it, unless its notes differ. Given the things that turn at the level alone,
+    /// with the skills of the supports among them (`Turn`), it gives the changes of the whole
+    /// build.
     fn changes_since(&self, before: &Self) -> Vec<Change<'a>> {
         let mut changes = self.gem_changes_since(before);
         changes.extend(self.passive_changes_since(before));
