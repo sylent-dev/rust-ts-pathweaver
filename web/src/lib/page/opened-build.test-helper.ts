@@ -1,9 +1,37 @@
 // A build as the core gives it, for the tests that open one in the page.
 
-import type { OpenedBuild } from '#lib/core.ts';
+import type { ReadBuild, ShownChanges } from '#lib/core.ts';
 
-/** A build of this key, named after it, from level 1 to 100, with these markers, holding nothing. */
-export function openedBuild(contentKey: string, markers: number[] = []): OpenedBuild {
+/**
+ * A build kept in a core of the tests, giving these changes at each level, which throws as
+ * wasm-bindgen does once it is let go: a second `free`, or a level asked for after the first.
+ */
+export function keptInTests(
+	changesAt: (level: number) => ShownChanges = () => ({ changes: [], more: 0 })
+): ReadBuild['kept'] {
+	let isFreed = false;
+	const alive = (): void => {
+		if (isFreed) {
+			throw new Error('null pointer passed to rust');
+		}
+	};
+	return {
+		changesAt: (level) => {
+			alive();
+			return changesAt(level);
+		},
+		free: () => {
+			alive();
+			isFreed = true;
+		}
+	};
+}
+
+/**
+ * A build of this key, named after it, from level 1 to 100, with these markers, holding nothing,
+ * and kept in a core of the tests: nothing changes at any of its levels.
+ */
+export function openedBuild(contentKey: string, markers: number[] = []): ReadBuild {
 	return {
 		contentKey,
 		name: contentKey,
@@ -12,6 +40,7 @@ export function openedBuild(contentKey: string, markers: number[] = []): OpenedB
 		description: undefined,
 		guide: undefined,
 		levels: { lowest: 1, highest: 100, markers, changeCounts: [], isSnapshot: false },
-		totals: { passives: 0, skills: 0, supports: 0, hints: 0 }
+		totals: { passives: 0, skills: 0, supports: 0, hints: 0 },
+		kept: keptInTests()
 	};
 }

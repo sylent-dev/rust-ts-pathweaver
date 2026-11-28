@@ -167,6 +167,9 @@ level-changes = { $count ->
     [one] { $count } change
    *[other] { $count } changes
 }
+# The same past 9,999 changes, in thousands, rounded, so that its words fit their block: « 140k changes ».
+# $thousands (Number).
+level-changes-thousands = { $thousands }k changes
 # On hover of a marker of the track. $level (Number), $count (Number).
 level-marker = Level { $level }: { $count ->
     [one] { $count } change
@@ -174,6 +177,73 @@ level-marker = Level { $level }: { $count ->
 }
 # Over the track of a build that is the same at every level.
 level-snapshot = A snapshot: the same at every level
+
+## The window of « N changes »: what changes at the level shown, a line a change.
+
+# Its title, in small capitals. $count (Number), $level (Number).
+changes-title = { $count ->
+    [one] { $count } change
+   *[other] { $count } changes
+} at { $level }
+# Under the lines of a level that changes more than the window draws (200), in the weak grey.
+# $count (Number): the changes not drawn.
+changes-more = { $count ->
+    [one] and { $count } more change
+   *[other] and { $count } more changes
+}
+# The category of a line, in small capitals, written on every line.
+changes-skill = Skill
+changes-support = Support
+changes-passive = Passive
+changes-gear = Gear
+changes-note = Note
+# A group of passives, taken or given back. $count (Number).
+changes-passives = { $count ->
+    [one] { $count } passive
+   *[other] { $count } passives
+}
+# After the passives taken in one weapon set; nothing after those of both.
+changes-of-set-i = of set I
+changes-of-set-ii = of set II
+# Small and grey after the name of a unique item.
+changes-unique = unique
+# The name of a hint that names no item.
+changes-a-hint = a hint
+# At the right of a line, in grey: what the change hangs on. $count (Number), $skill (String),
+# $slot (String), $item (String).
+changes-with-supports = { $count ->
+    [one] with { $count } support
+   *[other] with { $count } supports
+}
+changes-on-skill = on { $skill }
+changes-off-skill = off { $skill }
+changes-given-back = given back
+changes-for-item = { $slot } · for { $item }
+changes-new-text = { $slot } · new text
+changes-new-note-on-skill = on { $skill } · new note
+changes-new-note = new note
+
+# The name of a slot of the inventory, from its id in the file; an id the page doesn't know as it
+# is. $slot (String).
+slot-name = { $slot ->
+    [Weapon1] Weapon
+    [Weapon2] Weapon
+    [Offhand1] Offhand
+    [Offhand2] Offhand
+    [Helm1] Helmet
+    [BodyArmour1] Body
+    [Gloves1] Gloves
+    [Boots1] Boots
+    [Belt1] Belt
+    [Amulet1] Amulet
+    [Ring1] Ring
+    [Ring2] Ring
+    [Flask1] Flask
+    [Flask2] Flask
+    [Charm1] Charm
+    [Trinket1] Trinket
+   *[other] { $slot }
+}
 
 ## The About tab: what the file says of the build besides its levels.
 

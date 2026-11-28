@@ -41,6 +41,11 @@
 .app-changes-lines .is-gone :is(.app-changes-name, b) { color: var(--on-band-weak); }
 .app-changes-tag { margin-left: 4px; font-size: 11px; color: var(--on-band-weak); }
 
+/* « and N more changes » past the bound of the lines (4h5), not a link: under the lines in the weak grey, from
+   the left of their categories, under the S of « SUPPORT » (the owner, 2026-11-28: 16 + 12 + 8 pixels; 1 of
+   two, set aside: 2, in the small capitals of the title; 1 drawn first from the left of the names). */
+.app-changes-more { margin: 4px 16px 0 36px; font-size: 12px; color: var(--on-band-weak); }
+
 /* The sign, in the colour of the change (C1, the owner, 2026-11-19): green what comes, yellow orange
    what is replaced, red what goes, in semi-bold so that its colour shows. */
 .app-changes-sign { flex: none; width: 12px; text-align: center; font-weight: 600; color: var(--on-band-weak); }

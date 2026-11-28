@@ -26,7 +26,7 @@ impl LevelRange {
     /// The levels of a character from `first` to `last`, both included: `0` counts as `1`, and a
     /// `last` above 100 stops at 100. None when they hold no level of a character: `first`
     /// above `last`, or above 100.
-    fn between(first: u32, last: u32) -> Option<Self> {
+    pub(crate) fn between(first: u32, last: u32) -> Option<Self> {
         let first = first.max(LOWEST_LEVEL);
         let last = last.clamp(LOWEST_LEVEL, HIGHEST_LEVEL);
         (first <= last).then_some(Self { first, last })

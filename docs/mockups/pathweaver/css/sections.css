@@ -45,6 +45,8 @@
 .app-changes-case { position: relative; overflow: visible; }
 .app-changes-case-name { margin-left: 26px; }
 .app-changes-case-page { height: 440px; }
+/* The case of the window bounded (sections/level-changes-bound.js): its window at its full height of 460 pixels. */
+.changes-bound .app-changes-case-page { height: 480px; }
 
 /* The section of the mock-up (sections/hover-cards.js): the cards drawn in place, visible by themselves,
    not by is-shown, which the hover scripts take off every card of the page (a turn of the wheel hides the

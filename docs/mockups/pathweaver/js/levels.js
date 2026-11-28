@@ -41,7 +41,8 @@ const otherSet = set => (set === 1 ? "2" : "1");
 // will show the base, read from the game data. « (Resistance Base) », not an attribute, stays.
 const withoutBase = text => text.replace(/\s*\((?:Str|Dex|Int)(?:\/(?:Str|Dex|Int))? Base\)$/, "");
 
-const plural = (count, one, many = one + "s") => `${count} ${count === 1 ? one : many}`;
+// A count with the separator of thousands, as Fluent writes it in the application (« 139,797 changes »).
+const plural = (count, one, many = one + "s") => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 
 // The names of the inventory slots: texts of the interface, not game data (docs/game-data.md).
 const SLOT_NAMES = {

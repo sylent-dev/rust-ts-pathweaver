@@ -1,8 +1,14 @@
 // The files the page is given, dropped or chosen (specs.md, Opening builds), read one by one: a
 // file refused never stops the others; and the JSON of a build pasted.
 
-import { loadCore, readBuildFile, refusedBySize, type OpenedBuild } from '#lib/core.ts';
-import type { RefusedFile } from '#lib/core.ts';
+import {
+	KeptBuild,
+	loadCore,
+	readBuildFile,
+	refusedBySize,
+	type ReadBuild,
+	type RefusedFile
+} from '#lib/core.ts';
 
 /**
  * Why a file is refused: a reason of the core, or a file the browser couldn't read (a folder
@@ -12,8 +18,7 @@ export type FileRefusal = RefusedFile | { reason: 'unreadable' };
 
 /** What a file gives: its build, or its name and why it is refused. */
 export type ReadFile =
-	| { kind: 'build'; build: OpenedBuild }
-	| { kind: 'refused'; fileName: string; refusal: FileRefusal };
+	{ kind: 'build'; build: ReadBuild } | { kind: 'refused'; fileName: string; refusal: FileRefusal };
 
 /**
  * Reads the files given, in their order, once the core is loaded. A file larger than the core
@@ -33,7 +38,7 @@ export async function readFiles(files: Iterable<File>): Promise<ReadFile[]> {
 
 /** What a text pasted gives: its build, or why it is refused. */
 export type ReadText =
-	{ kind: 'build'; build: OpenedBuild } | { kind: 'refused'; refusal: RefusedFile };
+	{ kind: 'build'; build: ReadBuild } | { kind: 'refused'; refusal: RefusedFile };
 
 /**
  * Reads a text pasted, once the core is loaded: its bytes in UTF-8, read by the core as those of
@@ -42,8 +47,7 @@ export type ReadText =
  */
 export async function readText(text: string): Promise<ReadText> {
 	await loadCore();
-	const result = readBuildFile(new TextEncoder().encode(text));
-	return result.kind === 'build' ? result : { kind: 'refused', refusal: result.error };
+	return readBytes(new TextEncoder().encode(text));
 }
 
 /** Reads one file, the core loaded. */
@@ -59,8 +63,14 @@ async function readFile(file: File): Promise<ReadFile> {
 		console.warn(`read-files: the browser could not read ${file.name}`, error);
 		return { kind: 'refused', fileName: file.name, refusal: { reason: 'unreadable' } };
 	}
-	const result = readBuildFile(bytes);
-	return result.kind === 'build'
-		? result
-		: { kind: 'refused', fileName: file.name, refusal: result.error };
+	const read = readBytes(bytes);
+	return read.kind === 'build' ? read : { ...read, fileName: file.name };
+}
+
+/** The build of the bytes of a file, kept in the core, or why it is refused. */
+function readBytes(bytes: Uint8Array): ReadText {
+	const read = readBuildFile(bytes);
+	return read instanceof KeptBuild
+		? { kind: 'build', build: { ...read.shown, kept: read } }
+		: { kind: 'refused', refusal: read };
 }

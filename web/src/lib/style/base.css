@@ -91,3 +91,23 @@
 	text-transform: uppercase;
 	color: var(--on-band-weak);
 }
+
+/* A category in small capitals, smaller, before what it sorts (the same review): « SKILL »,
+   « GEAR » on the lines of the window of « N changes ». */
+:where(.category) {
+	font-size: 10px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--on-band-weak);
+}
+
+/* Read by a screen reader, never drawn: the whole count of « N changes » past 9,999, which shows it
+   in thousands. */
+:where(.visually-hidden) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}

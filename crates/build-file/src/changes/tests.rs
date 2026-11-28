@@ -1,15 +1,8 @@
 use serde_json::{Map, Value, json};
 
 use super::*;
-use crate::Build;
 use crate::fixtures::{build, held, hint, noted, passive, support};
-
-/// What changes at a level of a build, none where nothing does.
-fn changes_at(build: &Build, level: u32) -> Vec<Change<'_>> {
-    let mut by_level = build.changes_by_level().into_iter();
-    let at_level = by_level.find(|changes| changes.level == level);
-    at_level.map_or(Vec::new(), |at_level| at_level.changes)
-}
+use crate::{Build, HIGHEST_LEVEL};
 
 /// The changes of a build read the long way: at each level after the lowest it covers, the
 /// whole build against the whole build at the level before.
@@ -38,7 +31,7 @@ fn a_skill_that_comes_brings_its_supports_and_they_dont_count_apart() {
     }));
 
     assert_eq!(
-        changes_at(&build, 59),
+        build.changes_at(59),
         [Change::SkillAdded {
             skill: noted("Comet", &["The main skill"]),
             supports: vec![noted("FromTheStart", &["Always"]), held("Pierce")],
@@ -55,10 +48,7 @@ fn a_skill_that_goes_takes_its_supports_and_they_dont_count_apart() {
         ]
     }));
 
-    assert_eq!(
-        changes_at(&build, 59),
-        [Change::SkillRemoved { id: "Spark" }]
-    );
+    assert_eq!(build.changes_at(59), [Change::SkillRemoved { id: "Spark" }]);
 }
 
 #[test]
@@ -74,7 +64,7 @@ fn a_support_comes_onto_a_skill_already_there_and_leaves_one_that_stays() {
     }));
 
     assert_eq!(
-        changes_at(&build, 23),
+        build.changes_at(23),
         [
             Change::SupportAdded(noted(support("Fork", "Spark"), &["Once it is found"])),
             Change::SupportRemoved(support("Pierce", "Spark")),
@@ -92,7 +82,7 @@ fn a_support_already_on_a_skill_comes_onto_another_one() {
     }));
 
     assert_eq!(
-        changes_at(&build, 30),
+        build.changes_at(30),
         [Change::SupportAdded(held(support("Pierce", "Comet")))]
     );
 }
@@ -119,7 +109,7 @@ fn an_entry_that_stops_and_starts_again_the_same_at_the_next_level_changes_nothi
     }));
 
     assert_eq!(
-        changes_at(&build, 71),
+        build.changes_at(71),
         [Change::SupportAdded(held(support("Fork", "Spark")))]
     );
 }
@@ -145,7 +135,7 @@ fn an_entry_that_comes_back_with_another_note_is_a_change_of_its_note() {
     }));
 
     assert_eq!(
-        changes_at(&build, 71),
+        build.changes_at(71),
         [
             Change::SkillNoteChanged(noted("Spark", &["For the maps"])),
             Change::SupportNoteChanged(held(support("Pierce", "Spark"))),
@@ -176,7 +166,7 @@ fn the_passives_taken_are_one_change_for_each_weapon_set_with_the_notes_of_each(
     }));
 
     assert_eq!(
-        changes_at(&build, 10),
+        build.changes_at(10),
         [
             Change::PassivesTaken {
                 weapon_set: WeaponSet::Shared,
@@ -193,7 +183,7 @@ fn the_passives_taken_are_one_change_for_each_weapon_set_with_the_notes_of_each(
         ]
     );
     assert_eq!(
-        changes_at(&build, 11),
+        build.changes_at(11),
         [Change::PassivesTaken {
             weapon_set: WeaponSet::Shared,
             passives: vec![held("later")],
@@ -213,7 +203,7 @@ fn the_passives_given_back_are_one_change_whatever_their_weapon_set() {
     }));
 
     assert_eq!(
-        changes_at(&build, 65),
+        build.changes_at(65),
         [Change::PassivesGivenBack(vec![
             passive("shared1", WeaponSet::Shared),
             passive("first1", WeaponSet::First),
@@ -231,7 +221,7 @@ fn a_passive_listed_again_while_it_is_held_changes_nothing_even_with_another_not
         ]
     }));
 
-    assert_eq!(changes_at(&build, 83), []);
+    assert_eq!(build.changes_at(83), []);
 }
 
 #[test]
@@ -244,7 +234,7 @@ fn a_passive_that_moves_to_a_weapon_set_is_taken_there_and_given_back() {
     }));
 
     assert_eq!(
-        changes_at(&build, 50),
+        build.changes_at(50),
         [
             Change::PassivesTaken {
                 weapon_set: WeaponSet::First,
@@ -265,7 +255,7 @@ fn a_hint_comes_on_a_slot_and_goes() {
     }));
 
     assert_eq!(
-        changes_at(&build, 20),
+        build.changes_at(20),
         [
             Change::HintAdded(noted(
                 hint("Ring1", HintItem::Unique("Dream Fragments")),
@@ -289,7 +279,7 @@ fn a_hint_replaces_another_when_one_comes_and_one_goes_on_its_slot() {
     }));
 
     assert_eq!(
-        changes_at(&build, 65),
+        build.changes_at(65),
         [
             Change::HintReplaced {
                 hint: noted(
@@ -320,7 +310,7 @@ fn a_hint_replaces_another_beside_one_that_stays_on_their_slot() {
     }));
 
     assert_eq!(
-        changes_at(&build, 10),
+        build.changes_at(10),
         [Change::HintReplaced {
             hint: noted(
                 hint("Charm1", HintItem::Named("Golden Charm")),
@@ -350,7 +340,7 @@ fn where_several_hints_come_or_go_on_a_slot_none_replaces_another() {
     let charm = |name| hint("Charm1", HintItem::Named(name));
     let flask = |name| hint("Flask1", HintItem::Named(name));
     assert_eq!(
-        changes_at(&build, 65),
+        build.changes_at(65),
         [
             Change::HintAdded(noted(charm("Golden Charm"), &["Golden Charm"])),
             Change::HintAdded(noted(charm("Silver Charm"), &["Silver Charm"])),
@@ -396,7 +386,7 @@ fn the_changes_of_a_level_come_in_the_order_of_the_categories() {
         ]
     }));
 
-    let changes = changes_at(&build, 65);
+    let changes = build.changes_at(65);
 
     assert_eq!(
         changes,
@@ -456,8 +446,8 @@ fn a_change_of_note_or_of_text_makes_a_marker() {
 fn nothing_changes_between_two_levels_that_hold_the_same() {
     let every_field = Build::read(include_str!("../../tests/builds/every-field.build")).unwrap();
 
-    assert_eq!(changes_at(&every_field, 20), []);
-    assert_ne!(changes_at(&every_field, 30), []);
+    assert_eq!(every_field.changes_at(20), []);
+    assert_ne!(every_field.changes_at(30), []);
 }
 
 #[test]
@@ -800,6 +790,92 @@ fn the_changes_read_from_what_turns_at_a_level_are_those_of_the_whole_build() {
 
     // The builds drawn go through every kind of change.
     assert_eq!(kinds.len(), 12);
+}
+
+/// The changes of each level of a build where something does, each read alone.
+pub(super) fn changes_of_each_level_alone(build: &Build) -> Vec<LevelChanges<'_>> {
+    let every_level = (0..=HIGHEST_LEVEL + 1).filter_map(|level| {
+        let changes = build.changes_at(level);
+        (!changes.is_empty()).then_some(LevelChanges { level, changes })
+    });
+    every_level.collect()
+}
+
+#[test]
+fn the_changes_of_a_level_read_alone_are_those_read_with_the_levels_before_it() {
+    let mut draws = Draws(0x2545_F491_4F6C_DD1D);
+
+    for _ in 0..1000 {
+        let build = draws.build();
+        let by_level = build.changes_by_level();
+        let each_alone = changes_of_each_level_alone(&build);
+        assert_eq!(each_alone, by_level, "{build:?}");
+        assert_eq!(
+            format!("{each_alone:?}"),
+            format!("{by_level:?}"),
+            "{build:?}"
+        );
+    }
+}
+
+#[test]
+fn a_level_shows_its_first_changes_and_counts_the_others() {
+    let supports: Vec<Value> = (0..CHANGES_SHOWN + 10)
+        .map(|number| json!({ "id": format!("S{number}"), "level_interval": [2, 100] }))
+        .collect();
+    let build = build(json!({
+        "passives": ["p"],
+        "skills": [{ "id": "Spark", "support_skills": supports }, { "id": "Comet", "level_interval": [2, 100] }]
+    }));
+
+    let shown = build.shown_changes_at(2);
+    let all = build.changes_at(2);
+    assert_eq!(all.len(), CHANGES_SHOWN + 11);
+    assert_eq!(shown.changes, all[..CHANGES_SHOWN]);
+    assert_eq!(shown.more, 11);
+    // The skill that comes first, in the order of the categories.
+    assert!(matches!(shown.changes[0], Change::SkillAdded { .. }));
+}
+
+#[test]
+fn a_level_of_as_many_changes_as_shown_counts_none_more() {
+    let supports: Vec<Value> = (0..CHANGES_SHOWN)
+        .map(|number| json!({ "id": format!("S{number}"), "level_interval": [2, 100] }))
+        .collect();
+    let build = build(
+        json!({ "passives": ["p"], "skills": [{ "id": "Spark", "support_skills": supports }] }),
+    );
+
+    let shown = build.shown_changes_at(2);
+    assert_eq!((shown.changes.len(), shown.more), (CHANGES_SHOWN, 0));
+    assert_eq!(
+        build.shown_changes_at(3),
+        ShownChanges {
+            changes: vec![],
+            more: 0
+        }
+    );
+}
+
+#[test]
+fn nothing_changes_at_a_level_a_build_doesnt_cover() {
+    let build = build(json!({
+        "skills": [
+            { "id": "Spark", "level_interval": [65, 80] },
+            { "id": "Comet", "level_interval": [70, 100] }
+        ]
+    }));
+
+    assert_eq!(
+        build.changes_at(70),
+        [Change::SkillAdded {
+            skill: held("Comet"),
+            supports: vec![]
+        }]
+    );
+    for level in [0, 1, 64, 65, 101, u32::MAX] {
+        assert_eq!(build.changes_at(level), [], "{level}");
+    }
 }
 
 #[test]

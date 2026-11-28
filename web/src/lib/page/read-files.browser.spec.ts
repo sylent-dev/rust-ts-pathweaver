@@ -18,6 +18,23 @@ describe('reading the files given', () => {
 		expect(read?.kind === 'build' && read.build.name).toBe('Every Field');
 	});
 
+	it('keeps the build in the core, asked for the changes of a level until it is let go', async () => {
+		const [read] = await readFiles([fileOf('every-field.build', everyField)]);
+		if (read?.kind !== 'build') {
+			throw new Error('not a build');
+		}
+		const { kept } = read.build;
+		expect(kept.changesAt(60)).toEqual({
+			more: 0,
+			changes: [
+				{ kind: 'hintAdded', hint: { slot: 'Ring1', item: { kind: 'unique', name: 'Blackflame' } } }
+			]
+		});
+		expect(kept.changesAt(61)).toEqual({ changes: [], more: 0 });
+		kept.free();
+		expect(() => kept.changesAt(60)).toThrow();
+	});
+
 	it('gives a name that shows nothing as none, never as an empty text nor null', async () => {
 		const [read] = await readFiles([fileOf('blank.build', '{ "name": " \\u202e\\u200b " }')]);
 		expect(read?.kind === 'build' ? read.build.name : 'not a build').toBeUndefined();

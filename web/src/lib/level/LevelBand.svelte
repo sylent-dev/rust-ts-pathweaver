@@ -2,16 +2,20 @@
      in the darker shade of the bands: the level shown in its box, the column of ◀, « N changes »
      and ▶, then the track of the levels the build covers. The level is that of the build shown, kept
      by the state of the page (open-builds.svelte.ts); while the cursor is dragged, the box counts
-     the level under it, and the column, which still says the level left, fades. -->
+     the level under it, and the column, which still says the level left, fades. « N changes »
+     opens the window of what changes at the level. -->
 <script lang="ts">
-	import type { OpenedBuild } from '#lib/core.ts';
+	import { onDestroy } from 'svelte';
+	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
+	import LevelChanges from './LevelChanges.svelte';
 	import LevelSteps from './LevelSteps.svelte';
 	import LevelTrack from './LevelTrack.svelte';
 
 	interface Props {
-		build: OpenedBuild;
+		build: ReadBuild;
 	}
 
 	let { build }: Props = $props();
@@ -22,9 +26,18 @@
 	let track = $state<LevelTrack>();
 	/** The level the cursor is dragged to, counting in the box; none at rest. */
 	let draggedLevel = $state<number>();
+
+	// Its band gone, the window of « N changes » would stay open with nothing to close it from.
+	onDestroy(() => {
+		if (popup.isOpen('level-changes')) {
+			popup.close();
+		}
+	});
 </script>
 
-<div class="band graph-paper">
+<!-- The window of « N changes » belongs to the whole band: ◀ ▶ and the track move the level under
+     it without closing it. -->
+<div class="band graph-paper" {...popupArea('level-changes')}>
 	<div class="now">
 		<span class="caption label">{t('level')}</span>
 		<span class="number">{draggedLevel ?? level}</span>
@@ -46,6 +59,9 @@
 		{level}
 		ondrag={(dragged) => (draggedLevel = dragged)}
 	/>
+	{#if popup.isOpen('level-changes') && !build.levels.isSnapshot}
+		<LevelChanges {build} {level} />
+	{/if}
 </div>
 
 <style>

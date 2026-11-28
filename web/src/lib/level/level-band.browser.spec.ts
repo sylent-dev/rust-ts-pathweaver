@@ -4,7 +4,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import type { OpenedBuild } from '#lib/core.ts';
+import type { ReadBuild } from '#lib/core.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { hearKey } from '#lib/page/page-events.ts';
@@ -26,23 +26,25 @@ afterEach(async () => {
 });
 
 /** A guide of the maps, from 65 to 100, that changes at 70 (passives alone), 80 and 90. */
-const guideOfTheMaps: OpenedBuild = {
-	...openedBuild('Maps'),
-	levels: {
-		lowest: 65,
-		highest: 100,
-		markers: [80, 90],
-		changeCounts: [
-			{ level: 70, changes: 1 },
-			{ level: 80, changes: 3 },
-			{ level: 90, changes: 1 }
-		],
-		isSnapshot: false
-	}
-};
+function guideOfTheMaps(): ReadBuild {
+	return {
+		...openedBuild('Maps'),
+		levels: {
+			lowest: 65,
+			highest: 100,
+			markers: [80, 90],
+			changeCounts: [
+				{ level: 70, changes: 1 },
+				{ level: 80, changes: 3 },
+				{ level: 90, changes: 1 }
+			],
+			isSnapshot: false
+		}
+	};
+}
 
 /** The band of a build opened and shown, at 960 pixels as the narrowest page. */
-async function band(build: OpenedBuild): Promise<HTMLElement> {
+async function band(build: ReadBuild): Promise<HTMLElement> {
 	await page.viewport(960, 400);
 	openBuilds.open(build);
 	shown = mount(LevelBand, { target: document.body, props: { build } });
@@ -68,7 +70,7 @@ function cursor(): HTMLElement {
 
 describe('the level band', () => {
 	it('opens at the highest level, ◀ at the last marker, « 0 changes », no marker after', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 
 		expect(words(element)).toEqual(['Level 100', '90', '0 changes', '–', '65', '100']);
 		expect(page.getByRole('button', { name: 'Next marker' }).query()).toBeNull();
@@ -79,7 +81,7 @@ describe('the level band', () => {
 	});
 
 	it('goes to the marker before with ◀, says what changes there, and puts the focus on the cursor', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 
 		await page.getByRole('button', { name: 'Previous marker, level 90' }).click();
 		await page.getByRole('button', { name: 'Previous marker, level 80' }).click();
@@ -92,7 +94,7 @@ describe('the level band', () => {
 	});
 
 	it('counts the changes of a level where the build only takes passives, which is no marker', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 
 		openBuilds.showLevel(70);
 		flushSync();
@@ -101,7 +103,7 @@ describe('the level band', () => {
 	});
 
 	it('shows the level under a click on the track, the focus on the cursor', async () => {
-		await band(guideOfTheMaps);
+		await band(guideOfTheMaps());
 		const track = document.querySelector<HTMLElement>('.track');
 		if (track === null) {
 			throw new Error('no track');
@@ -115,7 +117,7 @@ describe('the level band', () => {
 	});
 
 	it('puts each marker on a whole pixel of the track, a level by its share of the levels', async () => {
-		await band(guideOfTheMaps);
+		await band(guideOfTheMaps());
 		const track = document.querySelector<HTMLElement>('.track');
 		const lefts = [...document.querySelectorAll<HTMLElement>('.track .marker')].map(
 			(marker) => marker.offsetLeft
@@ -126,7 +128,7 @@ describe('the level band', () => {
 	});
 
 	it('goes from marker to marker with ← and →, heard by the page', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 
 		hearKey(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
 		hearKey(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
@@ -156,7 +158,7 @@ describe('the level band', () => {
 	});
 
 	it('drags the cursor: lifted, its ghost where it was, the level counting in the box, the column faded', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 		const track = trackOf(element);
 
 		cursor().dispatchEvent(pointer('pointerdown', track, 1));
@@ -181,7 +183,7 @@ describe('the level band', () => {
 	});
 
 	it('shows the level the cursor is set down at, settling back, the ghost and the tail gone', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 		const track = trackOf(element);
 
 		cursor().dispatchEvent(pointer('pointerdown', track, 1));
@@ -209,7 +211,7 @@ describe('the level band', () => {
 	});
 
 	it('draws a tail behind the dragged cursor, which shrinks back to it once it stops', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 		const track = trackOf(element);
 
 		cursor().dispatchEvent(pointer('pointerdown', track, 1));
@@ -224,7 +226,7 @@ describe('the level band', () => {
 	});
 
 	it('fades the level at an end only while the lifted cursor covers it, measured at each level it steps to', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 		const track = trackOf(element);
 		const [lowest, highest] = element.querySelectorAll('.end');
 		const faded = () => [lowest, highest].map((end) => end?.classList.contains('is-covered'));
@@ -248,7 +250,7 @@ describe('the level band', () => {
 	});
 
 	it('slides the cursor to the level ◀ goes to, and moves it at once with less motion', async () => {
-		await band(guideOfTheMaps);
+		await band(guideOfTheMaps());
 		const motions = () =>
 			cursor()
 				.getAnimations()
@@ -265,7 +267,7 @@ describe('the level band', () => {
 	});
 
 	it('lets a drag cut short by the band leaving the page change no level', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 		const track = trackOf(element);
 
 		cursor().dispatchEvent(pointer('pointerdown', track, 1));
@@ -287,7 +289,7 @@ describe('the level band', () => {
 	});
 
 	it('takes the cursor dragged with the mouse to the level where it is let go, the click of the release not on the track', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 		const track = trackOf(element);
 
 		// Heard as it bubbles: the click of the release stops at the cursor.
@@ -302,7 +304,7 @@ describe('the level band', () => {
 	});
 
 	it('draws the cursor in the accent, wider, when Tab reaches it, and white when a click does', async () => {
-		const element = await band(guideOfTheMaps);
+		const element = await band(guideOfTheMaps());
 		const look = () => [
 			getComputedStyle(cursor()).backgroundColor,
 			cursor().offsetWidth,

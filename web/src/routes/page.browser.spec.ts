@@ -218,6 +218,27 @@ describe('the notice of the files refused', () => {
 		await expect.element(page.getByRole('button', { name: 'Ember', exact: true })).toHaveFocus();
 	});
 
+	it('lets the build shown go while its window of « N changes » is open, the next build shown', async () => {
+		/** A build that takes a skill at 100, the level it opens at. */
+		const changingAt100 = (name: string): File =>
+			new File(
+				[
+					`{ "name": "${name}", "skills": ["Spark", { "id": "Comet", "level_interval": [100, 100] }] }`
+				],
+				`${name}.build`
+			);
+		await opening.open([changingAt100('Ember'), changingAt100('Frost')]);
+		await page.getByRole('button', { name: '1 change' }).click();
+		await expect.element(page.getByRole('dialog')).toHaveTextContent(/1 change at 100/i);
+
+		// Closed by the state, as the close button would without its click outside the band.
+		openBuilds.close(openBuilds.shown?.contentKey ?? '');
+		flushSync();
+
+		expect(openBuilds.shown?.name).toBe('Ember');
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+	});
+
 	it('leaves once the next files open without a refusal', async () => {
 		drop([image, new File(['{ "name": "Ember" }'], 'ember.build')]);
 		await opening.open([]);

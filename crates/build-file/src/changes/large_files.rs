@@ -347,3 +347,39 @@ fn the_totals_of_a_file_of_the_largest_size_are_counted_in_a_few_milliseconds() 
     }
     println!("{times}");
 }
+
+/// The window of « N changes » reads the changes of one level when it opens and at each level
+/// the page moves to while it is open, the cursor dragged across the track included: the
+/// slowest level of each case, read alone, without the levels before it.
+///
+/// Measured on 2026-11-28 in release, natively, in the order of the cases: 2.2 ms, 5.3 ms,
+/// 3.8 ms, 2.4 ms, 6.0 ms, 6.9 ms, 5.5 ms, 4.3 ms, 16 ms and 1.8 ms for the cases of many
+/// entries; 2.6 ms, 8.9 ms, 6.2 ms and 7.9 ms for those of turns at every level; 14 ms, 83 ms,
+/// 86 ms and 26 ms for those of costly turns, the second and the third reading their 139,797
+/// supports twice, as every turn does, to keep those of the level alone.
+#[test]
+#[ignore = "a measure, to run in release"]
+fn the_changes_of_one_level_of_a_file_of_the_largest_size_are_read_in_less_than_a_fifth_of_a_second()
+ {
+    let mut times = String::new();
+    for (number, (file, entries)) in &cases() {
+        let build = Build::read(file).unwrap();
+        let mut slowest = (Duration::ZERO, LOWEST_LEVEL, 0);
+        for level in LOWEST_LEVEL..=HIGHEST_LEVEL {
+            let start = Instant::now();
+            let changes = build.changes_at(level);
+            let elapsed = start.elapsed();
+            if elapsed > slowest.0 {
+                slowest = (elapsed, level, changes.len());
+            }
+        }
+        let (elapsed, level, changes) = slowest;
+        writeln!(
+            times,
+            "{number}: {entries} entries, the slowest level {level} ({changes} changes): {elapsed:?}"
+        )
+        .unwrap();
+        assert!(elapsed < Duration::from_millis(200), "{times}");
+    }
+    println!("{times}");
+}

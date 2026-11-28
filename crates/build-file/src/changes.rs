@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::turning::Turn;
 use crate::{
     Build, BuildAtLevel, Held, HintItem, HintOnSlot, Notes, PassiveInSet, SupportOnSkill, WeaponSet,
 };
@@ -76,6 +77,21 @@ pub struct LevelChanges<'a> {
     pub changes: Vec<Change<'a>>,
 }
 
+/// The most changes of a level the window of « N changes » draws (`specs.md`, Window layout): a file
+/// made to cost drew 139,797 lines in 8.4 s (`web/src/lib/level/level-changes-cost.browser.spec.ts`),
+/// where the levels of the corpus change 27 things at most.
+pub const CHANGES_SHOWN: usize = 200;
+
+/// The changes of a level as its window shows them: the first [`CHANGES_SHOWN`], the others
+/// counted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownChanges<'a> {
+    /// In the order of the categories.
+    pub changes: Vec<Change<'a>>,
+    /// How many changes come after them, not shown.
+    pub more: usize,
+}
+
 /// Where a build changes over its levels, as far as the page moves among them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangingLevels {
@@ -113,13 +129,31 @@ impl Build {
         self.levels_with_changes().collect()
     }
 
+    /// What changes at `level`, in the order of the categories: the lines of its window of
+    /// « N changes », read from that level alone, never from those before it, whose changes the
+    /// page doesn't show; none where nothing does, at the lowest level the build covers and
+    /// at a level it doesn't cover.
+    #[must_use]
+    pub fn changes_at(&self, level: u32) -> Vec<Change<'_>> {
+        self.turn_at(level).map(Turn::changes).unwrap_or_default()
+    }
+
+    /// What changes at `level` as its window shows it: its first [`CHANGES_SHOWN`] changes, in
+    /// the order of the categories, and how many come after them.
+    #[must_use]
+    pub fn shown_changes_at(&self, level: u32) -> ShownChanges<'_> {
+        let mut changes = self.changes_at(level);
+        let more = changes.len().saturating_sub(CHANGES_SHOWN);
+        changes.truncate(CHANGES_SHOWN);
+        ShownChanges { changes, more }
+    }
+
     /// The changes of each level where something does, from the lowest to the highest, read
-    /// as they are asked for. A level is compared with the one before on what turns there
-    /// alone (`turning.rs`): every other thing is held at both alike.
+    /// as they are asked for.
     fn levels_with_changes(&self) -> impl Iterator<Item = LevelChanges<'_>> {
         self.turns().filter_map(|turn| {
-            let changes = turn.held.changes_since(&turn.held_before);
             let level = turn.level;
+            let changes = turn.changes();
             (!changes.is_empty()).then_some(LevelChanges { level, changes })
         })
     }
@@ -145,6 +179,14 @@ impl Build {
             markers,
             change_counts,
         }
+    }
+}
+
+impl<'a> Turn<'a> {
+    /// What changes at the level of the turn. A level is compared with the one before on what
+    /// turns there alone (`turning.rs`): every other thing is held at both alike.
+    fn changes(self) -> Vec<Change<'a>> {
+        self.held.changes_since(&self.held_before)
     }
 }
 

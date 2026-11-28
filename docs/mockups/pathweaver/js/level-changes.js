@@ -20,9 +20,12 @@ ICONS.note = '<path d="M2 3h12v8.2H7.2L3.4 14.2V11.2H2z" fill="currentColor" str
 // « N changes », the block between ◀ and ▶, or « 0 changes » in grey when there is none, the block
 // kept so that ◀ and ▶ never move; no chevron, since it opens a window, not a menu (the owner,
 // 2026-11-18).
+// Past 9,999, the count in thousands, rounded, so that its words fit the block of 84 pixels: « 140k changes »
+// (4h5, the owner, 2026-11-28; the whole count, 91 pixels at « 139,797 changes », set aside).
+const shortCount = count => count > 9999 ? `${Math.round(count / 1000)}k changes` : plural(count, "change");
 function changesLink(record, open) {
   if (!record) return `<span class="app-level-block app-changes-here app-changes-none">0 changes</span>`;
-  return `<button type="button" class="app-level-block app-changes-here app-changes-link ${open ? "is-open" : ""}" data-action="changes-toggle" aria-expanded="${open}">${plural(record.count, "change")}</button>`;
+  return `<button type="button" class="app-level-block app-changes-here app-changes-link ${open ? "is-open" : ""}" data-action="changes-toggle" aria-expanded="${open}">${shortCount(record.count)}</button>`;
 }
 
 // The changes of a level as one list, in the order of the categories, each with its sign.
@@ -85,6 +88,14 @@ const CHANGE_TABS = { skills: "Skills", inventory: "Inventory", tree: "Tree" };
 const changeTab = change => change.category === "passives" ? "tree"
   : change.category === "gear" || (change.category === "note" && change.kind === "gear") ? "inventory" : "skills";
 
+// A level of a file made to cost may change far more than a window can draw (4h5, the review of 4h4: 139,797
+// supports onto a skill drawn in 8.4 s; the levels of the corpus change 27 things at most): the core sends the
+// first CHANGES_SHOWN lines, in the order of the categories, and counts the others (record.more), which the
+// window says last, not a link: nothing shows them. Its title keeps the whole count.
+const CHANGES_SHOWN = 200;
+const changesMore = more => more > 0
+  ? `<p class="app-changes-more">and ${plural(more, "more change", "more changes")}</p>` : "";
+
 // The window: « N changes at N », then a line per change. On hover a line is lighter and says where
 // it leads in place of its detail (H4 of six hovers, the owner, 2026-11-19: no arrow, no chevron).
 function changesWindow(record, level, { opening = false } = {}) {
@@ -94,7 +105,8 @@ function changesWindow(record, level, { opening = false } = {}) {
     <span class="app-changes-right"><span class="app-changes-leads">${CHANGE_TABS[changeTab(change)]}</span><span class="app-changes-detail">${changeDetail(change)}</span></span></li>`;
   return `<div class="app-changes-window ${opening ? "is-opening" : ""}" role="dialog" aria-label="What changes at ${level}">
     <p class="app-changes-head">${plural(record.count, "change")} at ${level}</p>
-    <ul class="app-changes-lines">${changeList(record).map(line).join("")}</ul>
+    <ul class="app-changes-lines">${changeList(record).slice(0, CHANGES_SHOWN).map(line).join("")}</ul>
+    ${changesMore(record.more ?? 0)}
   </div>`;
 }
 

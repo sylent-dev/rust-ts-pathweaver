@@ -1,14 +1,14 @@
 <!-- The page of a build (specs.md, Window layout), from top to bottom: its header, the level band,
      the row of its tabs and the panel of the one shown. -->
 <script lang="ts">
-	import type { OpenedBuild } from '#lib/core.ts';
+	import type { ReadBuild } from '#lib/core.ts';
 	import LevelBand from '#lib/level/LevelBand.svelte';
 	import BuildHeader from './BuildHeader.svelte';
 	import BuildTabPanel from './BuildTabPanel.svelte';
 	import BuildTabs from './BuildTabs.svelte';
 
 	interface Props {
-		build: OpenedBuild;
+		build: ReadBuild;
 	}
 
 	let { build }: Props = $props();
