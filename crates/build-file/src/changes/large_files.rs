@@ -1,10 +1,11 @@
-//! The time and the memory the levels of a file as large as the reading allows take
-//! (`MAX_BYTES`, `MAX_ENTRIES`): a file of a stranger may be made to cost, and the core runs on the main thread
-//! of the page. Run it with `cargo test --release -p pathweaver-build-file large_files --
+//! The time and the memory the levels of a file as large as the reading allows take: as many
+//! entries as it reads (`MAX_ENTRIES`), each as long as fit in its size (`MAX_BYTES`) where a
+//! case needs it. A file of a stranger may be made to cost, and the core runs on the main
+//! thread of the page. Run it with `cargo test --release -p pathweaver-build-file large_files --
 //! --ignored --nocapture --test-threads=1`, one measure at a time: side by side, each slows the
 //! other. The memory of a case is measured, and checked, only alone in its process, with its
 //! number from 1 in `PATHWEAVER_CASE`: a process keeps the memory an earlier case gave back,
-//! and adds little or none. From `crates/build-file`: `for case in $(seq 20); do
+//! and adds little or none. From `crates/build-file`: `for case in $(seq 22); do
 //! PATHWEAVER_CASE=$case cargo test --release -p pathweaver-build-file the_levels_of_a_file --
 //! --ignored --nocapture --test-threads=1; done`.
 //!
@@ -13,8 +14,10 @@
 //! 0.48 s in the module); but two long strings are compared about 35 times slower there: a
 //! skill of an id of 500 KB with 69,048 supports took 4.7 s natively and 157 s in the module,
 //! each sorted table comparing its id whole for each support, and an id of 200 bytes 0.24 s and
-//! 0.42 s, so an entry of an id longer than `MAX_ID_BYTES` is ignored (`ignored.rs`), the last
-//! cases measuring an id at the bound and one past it.
+//! 0.42 s, so an entry of an id longer than `MAX_ID_BYTES` is ignored (`ignored.rs`), the
+//! cases of a long id measuring an id at the bound and one past it. Since the limit of the
+//! entries, the files of most cases hold a few tens of KB: the last case fills the size with the
+//! notes of its entries, the costliest of what an entry carries (the second review of 4i2).
 
 use std::fmt::Write;
 use std::time::{Duration, Instant};
@@ -36,13 +39,14 @@ fn entry_count_past_the_limit(text: &str) -> usize {
 /// item and one of its first two items tell (an opening may end with a comma).
 fn file_of(opening: &str, closing: &str, item_of_number: impl Fn(usize) -> String) -> File {
     let (first_item, second_item) = (item_of_number(0), item_of_number(1));
-    let entries_with_the_first_item =
+    let entry_count_with_the_first_item =
         entry_count_past_the_limit(&format!("{opening}{first_item}{closing}"));
-    let entries_with_the_first_two_items =
+    let entry_count_with_the_first_two_items =
         entry_count_past_the_limit(&format!("{opening}{first_item},{second_item}{closing}"));
-    let entries_per_item = entries_with_the_first_two_items - entries_with_the_first_item;
-    let entries_of_the_opening = entries_with_the_first_item - entries_per_item;
-    let most_items = (MAX_ENTRIES - entries_of_the_opening) / entries_per_item;
+    let entry_count_per_item =
+        entry_count_with_the_first_two_items - entry_count_with_the_first_item;
+    let entry_count_of_the_opening = entry_count_with_the_first_item - entry_count_per_item;
+    let most_items = (MAX_ENTRIES - entry_count_of_the_opening) / entry_count_per_item;
     let mut text = opening.to_owned();
     let mut items_written = 0;
     while items_written < most_items {
@@ -224,11 +228,12 @@ fn cases_of_costly_turns() -> [File; 4] {
     ]
 }
 
-/// The cases of a long id, of a skill that comes and goes with as many supports as fit beside a
-/// passive held at every level, each support comparing its skill in each sorted table: an id of the
-/// longest length an entry may have (`MAX_ID_BYTES`), and an id of 500 KB, which an entry ignored
-/// keeps from every table.
-fn cases_of_long_ids() -> [File; 2] {
+/// The cases of a long id: a skill that comes and goes with as many supports as fit beside a
+/// passive held at every level, each support comparing its skill in each sorted table, of an id
+/// of the longest length an entry may have (`MAX_ID_BYTES`), then of an id of 500 KB, which an
+/// entry ignored keeps from every table; passives each of an id of that longest length, alike
+/// but for their last bytes, starting at every level.
+fn cases_of_long_ids() -> [File; 3] {
     let supports_of_a_skill_named = |id: String| {
         file_of(
             &format!(
@@ -241,7 +246,31 @@ fn cases_of_long_ids() -> [File; 2] {
     [
         supports_of_a_skill_named("s".repeat(MAX_ID_BYTES)),
         supports_of_a_skill_named("s".repeat(500 * 1024)),
+        list_of("passives", |number| {
+            let id_of_the_longest_length = format!("{}{number:06}", "p".repeat(MAX_ID_BYTES - 6));
+            format!(
+                r#"{{"id":"{id_of_the_longest_length}","level_interval":[{},100]}}"#,
+                number % 100 + 1
+            )
+        }),
     ]
+}
+
+/// The case of long notes: one passive with a note of 475 bytes on each of its entries, alike but
+/// for their last bytes, then the same passive alone at each level, so that each turn compares
+/// its notes whole on both its sides: 25 ms when the second review of 4i2 found it, two and a half
+/// times the slowest of the other cases.
+fn cases_of_long_notes() -> [File; 1] {
+    let entry_count_with_notes = MAX_ENTRIES - 100;
+    [list_of("passives", |number| {
+        if number < entry_count_with_notes {
+            let note = format!("{}{number:05}", "n".repeat(470));
+            format!(r#"{{"id":"p","additional_text":"{note}"}}"#)
+        } else {
+            let level = number - entry_count_with_notes + 1;
+            format!(r#"{{"id":"p","level_interval":[{level},{level}]}}"#)
+        }
+    })]
 }
 
 /// The number of the one case to measure, alone in its process, when `PATHWEAVER_CASE` gives
@@ -252,14 +281,17 @@ fn only_case() -> Option<usize> {
 }
 
 /// The cases to measure, each with its number from 1, those of many entries first, those of a
-/// long id last: all of them, or the one `PATHWEAVER_CASE` gives.
+/// long id then of long notes last: all of them, or the one `PATHWEAVER_CASE` gives.
 fn cases() -> Vec<(usize, File)> {
     let only = only_case();
     let cases = cases_of_many_entries().into_iter();
     let cases = cases.chain(cases_of_turns_at_every_level());
     let cases = cases.chain(cases_of_costly_turns());
-    let numbered = (1..).zip(cases.chain(cases_of_long_ids()));
-    numbered
+    let cases = cases
+        .chain(cases_of_long_ids())
+        .chain(cases_of_long_notes());
+    let numbered_cases = (1..).zip(cases);
+    numbered_cases
         .filter(|(number, _)| only.is_none_or(|only| only == *number))
         .collect()
 }
@@ -273,9 +305,9 @@ fn memory_in_kilobytes(line: &str) -> Option<u64> {
 }
 
 /// The most memory the levels of a case may add, alone in its process: the most one added
-/// when measured, 58 MB, rounded up, to catch a table of the turns that grows again; not what
-/// the page promises.
-const MOST_MEMORY_IN_KILOBYTES: u64 = 64 * 1024;
+/// when measured, 0.7 MB, with room, to catch a table of the turns that grows again; not what
+/// the page promises (58 MB before the limit of the entries).
+const MOST_MEMORY_IN_KILOBYTES: u64 = 8 * 1024;
 
 /// The memory the process holds now (`VmRSS`), from which the most it holds (`VmHWM`) is
 /// counted again; none after another case, whose memory the process still holds.
@@ -289,8 +321,9 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 /// case alone in its process, in the order of the cases, the markers and whether the build is a
 /// snapshot in one reading: 0.04 ms, 0.7 ms, 0.9 ms, 2.2 ms, 6.0 ms, 6.1 ms, 2.7 ms, 6.2 ms,
 /// 9.8 ms and 0.2 ms for the cases of many entries; 0.06 ms, 0.15 ms, 0.9 ms and 0.5 ms for those
-/// of turns at every level; 7.7 ms, 1.3 ms, 1.3 ms and 0.7 ms for those of costly turns; 1.3 ms
-/// and 0.01 ms for those of a long id. The memory they add to what the process holds, on Linux:
+/// of turns at every level; 7.7 ms, 1.3 ms, 1.3 ms and 0.7 ms for those of costly turns; 1.3 ms,
+/// 0.01 ms and 0.9 ms for those of a long id; 23 ms for that of long notes, the slowest, each turn
+/// comparing its 900 KB of notes. The memory they add to what the process holds, on Linux:
 /// 0.7 MB at most (the seventeenth case).
 ///
 /// Before the limit of the entries (4i2b), the files of 1 MB held up to 260,000 entries: the
@@ -326,7 +359,7 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 /// thing looked up in a list, the cases of one thing took 2.2 to 3.7 s.
 #[test]
 #[ignore = "a measure, to run in release"]
-fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
+fn the_levels_of_a_file_of_the_most_entries_are_read_in_less_than_a_second() {
     let mut times = String::new();
     for (number, (file, entries)) in &cases() {
         let build = Build::read(file).unwrap();
@@ -357,14 +390,14 @@ fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
 
 /// Measured on 2026-11-28 in release, natively, each file of 2,000 entries: 0.12 ms at most, then
 /// reading what the build holds at each of the 100 levels, which counting it over them would take
-/// at least, 14 ms at most (the first case). Before the limit of the entries, on files of 1 MB of
-/// up to 260,000 entries, 14 ms at most, and 1.2 s level by level. Since each entry is read as
-/// what it sets (`Setting`) before its levels are looked at, the note of an entry that doesn't
-/// apply is read too: the fourth case took 5 ms level by level before, the item of a hint its
-/// costly part, and the totals of the cases of one thing 0.2 to 0.6 ms less.
+/// at least, 26 ms at most (the case of long notes; 14 ms for the others). Before the limit of the
+/// entries, on files of 1 MB of up to 260,000 entries, 14 ms at most, and 1.2 s level by level.
+/// Since each entry is read as what it sets (`Setting`) before its levels are looked at, the note
+/// of an entry that doesn't apply is read too: the fourth case took 5 ms level by level before, the
+/// item of a hint its costly part, and the totals of the cases of one thing 0.2 to 0.6 ms less.
 #[test]
 #[ignore = "a measure, to run in release"]
-fn the_totals_of_a_file_of_the_largest_size_are_counted_in_a_few_milliseconds() {
+fn the_totals_of_a_file_of_the_most_entries_are_counted_in_a_few_milliseconds() {
     let mut times = String::new();
     for (number, (file, entries)) in &cases() {
         let build = Build::read(file).unwrap();
@@ -392,12 +425,12 @@ fn the_totals_of_a_file_of_the_largest_size_are_counted_in_a_few_milliseconds() 
 ///
 /// Measured on 2026-11-28 in release, natively, each file of 2,000 entries: 0.7 ms at most (the
 /// sixteenth, the seventeenth and the nineteenth cases, whose skill comes and goes with its
-/// supports). Before the limit of the entries, on files of 1 MB of up to 260,000 entries, 92 ms at
-/// most, the costly turns reading their 139,797 supports twice, and 1.7 s for the second case of
-/// a long id before its entry was ignored.
+/// supports; 0.5 ms for the case of long notes). Before the limit of the entries, on files of 1 MB
+/// of up to 260,000 entries, 92 ms at most, the costly turns reading their 139,797 supports twice,
+/// and 1.7 s for the second case of a long id before its entry was ignored.
 #[test]
 #[ignore = "a measure, to run in release"]
-fn the_changes_of_one_level_of_a_file_of_the_largest_size_are_read_in_less_than_a_fifth_of_a_second()
+fn the_changes_of_one_level_of_a_file_of_the_most_entries_are_read_in_less_than_a_fifth_of_a_second()
  {
     let mut times = String::new();
     for (number, (file, entries)) in &cases() {
