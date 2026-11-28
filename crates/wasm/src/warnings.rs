@@ -51,13 +51,29 @@ pub enum WarnedEntry {
     Hint { hint: SlotHint },
 }
 
+/// The numbers of an interval written as a list that cross the bridge, its first: one interval of
+/// a file of 1 MB may hold 524,000 numbers, which the warnings write as `[1, 2, 3, …]`
+/// (`specs.md`, Unknown and invalid entries).
+pub const INTERVAL_NUMBERS_SHOWN: usize = 3;
+
 /// A `level_interval` as the file writes it, [`LevelInterval`] as the interface reads it: a
-/// number, or a list of numbers.
+/// number, or a list of numbers cut after its first [`INTERVAL_NUMBERS_SHOWN`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
-#[serde(untagged)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum WrittenInterval {
-    Level(u32),
-    Levels(Vec<u32>),
+    Level {
+        level: u32,
+    },
+    Levels {
+        /// Its first numbers, [`INTERVAL_NUMBERS_SHOWN`] at most.
+        first_numbers: Vec<u32>,
+        /// Whether the list holds more numbers than its first.
+        is_cut: bool,
+    },
 }
 
 /// A support whose levels never meet those of its skill, [`SupportOutsideItsSkill`] as the
@@ -158,8 +174,11 @@ impl From<EntryName<'_>> for WarnedEntry {
 impl From<&LevelInterval> for WrittenInterval {
     fn from(interval: &LevelInterval) -> Self {
         match interval {
-            LevelInterval::Level(level) => Self::Level(*level),
-            LevelInterval::Levels(levels) => Self::Levels(levels.clone()),
+            LevelInterval::Level(level) => Self::Level { level: *level },
+            LevelInterval::Levels(levels) => Self::Levels {
+                first_numbers: (levels.iter().take(INTERVAL_NUMBERS_SHOWN).copied()).collect(),
+                is_cut: levels.len() > INTERVAL_NUMBERS_SHOWN,
+            },
         }
     }
 }

@@ -5,6 +5,12 @@
 /// `u64`, as the size of a file is.
 pub const MAX_BYTES: u64 = 1_048_576;
 
+/// The most entries of a build read, a passive, a skill, a support and a slot of the inventory
+/// each counting one, an entry ignored too: the largest build of the corpus holds 485. A file of
+/// 1 MB may write 260,000 passives, or 30,950 supports whose levels can't be read, each a
+/// warning: a file made to cost, rather than a build (`specs.md`, Opening builds).
+pub const MAX_ENTRIES: usize = 2000;
+
 /// The characters of a line of the text kept around a JSON error: a JSON pasted on one line
 /// would otherwise be shown whole.
 const EXCERPT_CHARS: usize = 80;
@@ -17,6 +23,8 @@ pub enum ReadError {
     TooLarge { bytes: u64 },
     /// Not text: bytes that aren't UTF-8, such as an image or an archive.
     NotText,
+    /// A build of more than [`MAX_ENTRIES`] entries, refused once it is read.
+    TooManyEntries { entry_count: usize },
     /// Not JSON: the line of the error, from 1, and its text. For a text that ends too soon,
     /// the last line that holds a character other than a space.
     NotJson {
@@ -48,6 +56,12 @@ impl std::fmt::Display for ReadError {
                 write!(formatter, "larger than {MAX_BYTES} bytes: {bytes} bytes")
             }
             Self::NotText => write!(formatter, "not text: bytes that aren't UTF-8"),
+            Self::TooManyEntries { entry_count } => {
+                write!(
+                    formatter,
+                    "more than {MAX_ENTRIES} entries: {entry_count} entries"
+                )
+            }
             Self::NotJson {
                 line,
                 column,

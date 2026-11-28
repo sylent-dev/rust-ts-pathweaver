@@ -100,6 +100,9 @@ tab-about = About
 
 # $bytes (Number), $limit (Number): the size of the file and the largest the core reads.
 refused-too-large = is { $bytes } bytes, larger than { $limit }
+# $entryCount (Number), $limit (Number): the entries of the build (its passives, skills, supports
+# and slots) and the most the core reads.
+refused-too-many-entries = has { $entryCount } entries, more than { $limit }
 # Bytes that aren't text (UTF-8), such as an image.
 refused-not-text = isn't a text file
 # $line (Number): from 1.

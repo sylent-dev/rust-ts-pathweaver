@@ -9,6 +9,17 @@ fn warnings_of(build: &serde_json::Value) -> serde_json::Value {
     serde_json::to_value(&kept.shown_build().warnings).unwrap()
 }
 
+/// An interval written as one number, as the page reads it.
+fn written_level(level: u32) -> serde_json::Value {
+    json!({ "kind": "level", "level": level })
+}
+
+/// An interval written as a list, as the page reads it: its first numbers, and whether it holds
+/// more.
+fn written_levels(first_numbers: &[u32], is_cut: bool) -> serde_json::Value {
+    json!({ "kind": "levels", "firstNumbers": first_numbers, "isCut": is_cut })
+}
+
 #[test]
 fn the_entries_of_levels_invalid_cross_with_their_ids_and_their_interval_as_written() {
     let build = json!({
@@ -28,11 +39,30 @@ fn the_entries_of_levels_invalid_cross_with_their_ids_and_their_interval_as_writ
     assert_eq!(
         warnings_of(&build)["invalidIntervals"],
         json!([
-            { "entry": { "kind": "passive", "id": "dexterity46" }, "interval": 130 },
-            { "entry": { "kind": "skill", "id": "s" }, "interval": [50, 10] },
-            { "entry": { "kind": "support", "id": "u", "skill": "s" }, "interval": [] },
-            { "entry": { "kind": "hint", "hint": hint }, "interval": [1, 50, 100] }
+            { "entry": { "kind": "passive", "id": "dexterity46" }, "interval": written_level(130) },
+            { "entry": { "kind": "skill", "id": "s" }, "interval": written_levels(&[50, 10], false) },
+            { "entry": { "kind": "support", "id": "u", "skill": "s" }, "interval": written_levels(&[], false) },
+            { "entry": { "kind": "hint", "hint": hint }, "interval": written_levels(&[1, 50, 100], false) }
         ])
+    );
+}
+
+#[test]
+fn an_interval_of_more_than_three_numbers_crosses_cut_after_them() {
+    let levels_1_to_100_000: Vec<u32> = (1..=100_000).collect();
+    let build = json!({
+        "name": "Warned",
+        "passives": [{ "id": "p", "level_interval": levels_1_to_100_000 }, { "id": "q", "level_interval": [1, 2, 3, 4] }]
+    });
+
+    let invalid_intervals = &warnings_of(&build)["invalidIntervals"];
+    assert_eq!(
+        invalid_intervals[0]["interval"],
+        written_levels(&[1, 2, 3], true)
+    );
+    assert_eq!(
+        invalid_intervals[1]["interval"],
+        written_levels(&[1, 2, 3], true)
     );
 }
 

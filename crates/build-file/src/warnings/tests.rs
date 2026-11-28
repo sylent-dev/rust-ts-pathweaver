@@ -130,15 +130,13 @@ fn a_level_of_more_changes_than_the_most_without_warning_is_crowded() {
 }
 
 #[test]
-fn the_supports_that_come_at_a_level_count_towards_its_crowding() {
-    let supports_from_level = |level: u32, supports: usize| {
-        let ids = (0..supports).map(
-            |number| json!({ "id": format!("u{level}-{number}"), "level_interval": [level, 100] }),
-        );
-        ids.collect::<Vec<_>>()
-    };
-    let mut supports = supports_from_level(2, MOST_CHANGES_WITHOUT_WARNING);
-    supports.extend(supports_from_level(3, MOST_CHANGES_WITHOUT_WARNING + 1));
+fn the_supports_that_come_or_go_at_a_level_count_towards_its_crowding() {
+    // 1,000 supports at level 2 alone, which go at level 3 as one more comes: 1,002 entries, under
+    // the most a build holds (`MAX_ENTRIES`).
+    let mut supports: Vec<_> = (0..MOST_CHANGES_WITHOUT_WARNING)
+        .map(|number| json!({ "id": format!("u{number}"), "level_interval": [2, 2] }))
+        .collect();
+    supports.push(json!({ "id": "v", "level_interval": [3, 100] }));
     let build = build(json!({ "skills": [{ "id": "s", "support_skills": supports }] }));
 
     let crowded: Vec<LevelChangeCount> = build.changing_levels().crowded_levels().collect();

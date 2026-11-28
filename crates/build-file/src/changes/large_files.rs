@@ -1,5 +1,5 @@
 //! The time and the memory the levels of a file as large as the reading allows take
-//! (`MAX_BYTES`): a file of a stranger may be made to cost, and the core runs on the main thread
+//! (`MAX_BYTES`, `MAX_ENTRIES`): a file of a stranger may be made to cost, and the core runs on the main thread
 //! of the page. Run it with `cargo test --release -p pathweaver-build-file large_files --
 //! --ignored --nocapture --test-threads=1`, one measure at a time: side by side, each slows the
 //! other. The memory of a case is measured, and checked, only alone in its process, with its
@@ -19,29 +19,46 @@
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 
-use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES, MAX_ID_BYTES};
+use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES, MAX_ENTRIES, MAX_ID_BYTES};
 
 /// The file of a build and the number of its entries.
 type File = (String, usize);
 
-/// A file of as many entries as fit in it between `opening` and `closing`, each written by
-/// `entry` from its number.
-fn file_of(opening: &str, closing: &str, entry: impl Fn(usize) -> String) -> File {
+/// The number of the entries of the build of a text, however many: read past the limit of
+/// [`Build::read`], which the cases are cut to.
+fn entry_count_past_the_limit(text: &str) -> usize {
+    serde_json::from_str::<Build>(text).unwrap().entry_count()
+}
+
+/// A file of as many items as fit in it between `opening` and `closing`, and as the reading
+/// allows ([`MAX_ENTRIES`]), each written by `item_of_number`: an item is an entry, or a skill
+/// with its supports, each item of a case holding as many entries, which a file of its first
+/// item and one of its first two items tell (an opening may end with a comma).
+fn file_of(opening: &str, closing: &str, item_of_number: impl Fn(usize) -> String) -> File {
+    let (first_item, second_item) = (item_of_number(0), item_of_number(1));
+    let entries_with_the_first_item =
+        entry_count_past_the_limit(&format!("{opening}{first_item}{closing}"));
+    let entries_with_the_first_two_items =
+        entry_count_past_the_limit(&format!("{opening}{first_item},{second_item}{closing}"));
+    let entries_per_item = entries_with_the_first_two_items - entries_with_the_first_item;
+    let entries_of_the_opening = entries_with_the_first_item - entries_per_item;
+    let most_items = (MAX_ENTRIES - entries_of_the_opening) / entries_per_item;
     let mut text = opening.to_owned();
-    let mut entries = 0;
-    loop {
-        let next = entry(entries);
-        if text.len() + next.len() + closing.len() + 1 > usize::try_from(MAX_BYTES).unwrap() {
+    let mut items_written = 0;
+    while items_written < most_items {
+        let next_item = item_of_number(items_written);
+        if text.len() + next_item.len() + closing.len() + 1 > usize::try_from(MAX_BYTES).unwrap() {
             break;
         }
-        if entries > 0 {
+        if items_written > 0 {
             text.push(',');
         }
-        text.push_str(&next);
-        entries += 1;
+        text.push_str(&next_item);
+        items_written += 1;
     }
     text.push_str(closing);
-    (text, entries)
+    let entry_count = entry_count_past_the_limit(&text);
+    (text, entry_count)
 }
 
 /// A file of as many entries of one of the lists of a build as fit in it.
@@ -166,8 +183,8 @@ fn cases_of_turns_at_every_level() -> [File; 4] {
 /// The cases where a turn costs the most, each the cheapest way to write it: a support whose
 /// notes, the same at every level, come in another order at each, a snapshot; as many supports
 /// as fit on a skill that comes and goes, each turning with it; the same on a skill that
-/// stays, read beside them; a skill written for each level with the same 1,487 supports, a
-/// snapshot.
+/// stays, read beside them; a skill written for each level with the same 19 supports, a
+/// snapshot (1,487 supports filled 1 MB before the limit of the entries).
 fn cases_of_costly_turns() -> [File; 4] {
     let scattered = |number: usize| number * 2_654_435_769 % 1_000_003;
     let supports = |opening: &str| {
@@ -179,7 +196,7 @@ fn cases_of_costly_turns() -> [File; 4] {
             |number| format!(r#""{number:x}""#),
         )
     };
-    let the_same_supports = (0..1487).map(|number| format!(r#""{number:x}""#));
+    let the_same_supports = (0..19).map(|number| format!(r#""{number:x}""#));
     let the_same_supports = the_same_supports.collect::<Vec<String>>().join(",");
     [
         file_of(
@@ -268,17 +285,17 @@ fn memory_held_in_kilobytes() -> Option<u64> {
     memory_in_kilobytes("VmRSS")
 }
 
-/// Measured on 2026-11-28 in release, natively, each file of 1 MB, each case alone in its process,
-/// in the order of the cases, the markers and whether the build is a snapshot in one reading:
-/// 1.9 ms, 14 ms, 19 ms, 18 ms, 73 ms, 73 ms, 48 ms, 43 ms, 0.24 s and 2.1 ms for the cases of many
-/// entries; 1.7 ms, 17 ms, 19 ms and 11 ms for those of turns at every level; 0.33 s, 0.15 s,
-/// 0.15 s and 0.12 s for those of costly turns; 0.14 s and 1.2 ms for those of a long id (on
-/// 2026-11-28, the second 3.2 s and 19 MB before it was ignored). The memory they add to what the
-/// process holds, on Linux: under 0.1 MB, 2.0 MB, 1.3 MB, 1.5 MB, 1.4 MB, 2.0 MB, 1.8 MB, 0.5 MB,
-/// 3.1 MB and 0.1 MB; 0.1 MB, 9.3 MB, 0.4 MB and 3.0 MB; 3.3 MB, 49 MB, 58 MB and 15 MB; 16 MB and
-/// under 0.1 MB. Reading all of what the build holds at two levels and comparing them, as before
-/// the turns, added 24 MB and 61 MB for a file like the sixteenth and the seventeenth (the review
-/// of 4g4c).
+/// Measured on 2026-11-28 in release, natively, each file of 2,000 entries (`MAX_ENTRIES`), each
+/// case alone in its process, in the order of the cases, the markers and whether the build is a
+/// snapshot in one reading: 0.04 ms, 0.7 ms, 0.9 ms, 2.2 ms, 6.0 ms, 6.1 ms, 2.7 ms, 6.2 ms,
+/// 9.8 ms and 0.2 ms for the cases of many entries; 0.06 ms, 0.15 ms, 0.9 ms and 0.5 ms for those
+/// of turns at every level; 7.7 ms, 1.3 ms, 1.3 ms and 0.7 ms for those of costly turns; 1.3 ms
+/// and 0.01 ms for those of a long id. The memory they add to what the process holds, on Linux:
+/// 0.7 MB at most (the seventeenth case).
+///
+/// Before the limit of the entries (4i2b), the files of 1 MB held up to 260,000 entries: the
+/// slowest case read in 0.33 s and the costliest added 58 MB; the second case of a long id took
+/// 3.2 s and 19 MB before its entry was ignored. The paragraphs below measured those files.
 ///
 /// While the entries of the turns were kept in a list for each thing, and each thing as last
 /// read in a sorted table of its own, the sixteenth and the seventeenth cases added 90 MB and
@@ -338,13 +355,11 @@ fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
     println!("{times}");
 }
 
-/// Measured on 2026-11-28 in release, natively, in the order of the cases: 6.5 ms, 1.2 ms, 1.1 ms,
-/// 0.9 ms, 0.4 ms, 0.4 ms, 0.6 ms, 0.2 ms, 0.6 ms and 0.3 ms, then 4.5 ms, 4.0 ms, 1.3 ms and
-/// 0.5 ms, then 0.5 ms, 3.8 ms, 4.1 ms and 14 ms, then 3.0 ms and 0.2 ms; reading what the build
-/// holds at each of the 100 levels, which counting it over them would take at least: 1.2 s, 135 ms,
-/// 161 ms, 12 ms, 83 ms, 87 ms, 66 ms, 50 ms, 0.27 s and 9.5 ms, then 1.2 s, 0.31 s, 9.4 ms and
-/// 0.28 s, then 0.35 s, 0.69 s, 0.70 s and 43 ms, then 0.70 s and 9.9 ms. Since each entry is read
-/// as what it sets (`Setting`) before its levels are looked at, the note of an entry that doesn't
+/// Measured on 2026-11-28 in release, natively, each file of 2,000 entries: 0.12 ms at most, then
+/// reading what the build holds at each of the 100 levels, which counting it over them would take
+/// at least, 14 ms at most (the first case). Before the limit of the entries, on files of 1 MB of
+/// up to 260,000 entries, 14 ms at most, and 1.2 s level by level. Since each entry is read as
+/// what it sets (`Setting`) before its levels are looked at, the note of an entry that doesn't
 /// apply is read too: the fourth case took 5 ms level by level before, the item of a hint its
 /// costly part, and the totals of the cases of one thing 0.2 to 0.6 ms less.
 #[test]
@@ -375,12 +390,11 @@ fn the_totals_of_a_file_of_the_largest_size_are_counted_in_a_few_milliseconds() 
 /// the page moves to while it is open, the cursor dragged across the track included: the
 /// slowest level of each case, read alone, without the levels before it.
 ///
-/// Measured on 2026-11-28 in release, natively, in the order of the cases: 2.2 ms, 5.3 ms,
-/// 3.8 ms, 2.4 ms, 6.0 ms, 6.9 ms, 5.5 ms, 4.3 ms, 16 ms and 1.8 ms for the cases of many
-/// entries; 2.6 ms, 8.9 ms, 6.2 ms and 7.9 ms for those of turns at every level; 14 ms, 83 ms,
-/// 86 ms and 26 ms for those of costly turns, the second and the third reading their 139,797
-/// supports twice, as every turn does, to keep those of the level alone; 92 ms and 1.8 ms for
-/// those of a long id (the second 1.7 s before it was ignored).
+/// Measured on 2026-11-28 in release, natively, each file of 2,000 entries: 0.7 ms at most (the
+/// sixteenth, the seventeenth and the nineteenth cases, whose skill comes and goes with its
+/// supports). Before the limit of the entries, on files of 1 MB of up to 260,000 entries, 92 ms at
+/// most, the costly turns reading their 139,797 supports twice, and 1.7 s for the second case of
+/// a long id before its entry was ignored.
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_changes_of_one_level_of_a_file_of_the_largest_size_are_read_in_less_than_a_fifth_of_a_second()

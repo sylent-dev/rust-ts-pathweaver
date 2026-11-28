@@ -58,7 +58,7 @@ pub use level_interval::LevelInterval;
 pub use levels::{EntryName, HIGHEST_LEVEL, InvalidInterval, LOWEST_LEVEL, LevelRange};
 pub use markup::{Colour, Markup, NamedColour, Piece, Size, Style};
 pub use nullable::Nullable;
-pub use read_error::{MAX_BYTES, ReadError};
+pub use read_error::{MAX_BYTES, MAX_ENTRIES, ReadError};
 pub use warnings::{EntryWarnings, MOST_CHANGES_WITHOUT_WARNING, SupportOutsideItsSkill};
 
 /// The fields of a JSON object that the format doesn't name, kept in their order.
@@ -118,8 +118,9 @@ impl Build {
     ///
     /// # Errors
     ///
-    /// When the text is larger than [`MAX_BYTES`], isn't JSON, isn't an object with a `name`, or
-    /// holds a value of the wrong type or misses a field ([`ReadError`]).
+    /// When the text is larger than [`MAX_BYTES`], isn't JSON, isn't an object with a `name`,
+    /// holds a value of the wrong type or misses a field, or more than [`MAX_ENTRIES`] entries
+    /// ([`ReadError`]).
     pub fn read(text: &str) -> Result<Self, ReadError> {
         if let Some(error) = ReadError::of_size(file_size_of(text.len())) {
             return Err(error);
@@ -127,7 +128,8 @@ impl Build {
         Self::read_measured(text)
     }
 
-    /// Reads a text whose size was checked: its byte order mark skipped, its JSON, its build.
+    /// Reads a text whose size was checked: its byte order mark skipped, its JSON, its build,
+    /// then the count of its entries.
     fn read_measured(text: &str) -> Result<Self, ReadError> {
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let value: Value =
@@ -138,7 +140,28 @@ impl Build {
         {
             return Err(ReadError::NotABuild);
         }
-        serde_path_to_error::deserialize(value).map_err(|error| ReadError::of_value(&error))
+        let build: Self =
+            serde_path_to_error::deserialize(value).map_err(|error| ReadError::of_value(&error))?;
+        let entry_count = build.entry_count();
+        if entry_count > MAX_ENTRIES {
+            return Err(ReadError::TooManyEntries { entry_count });
+        }
+        Ok(build)
+    }
+
+    /// The entries of the build, as [`MAX_ENTRIES`] counts them: each passive, skill, support
+    /// and slot of the inventory, ignored or not.
+    fn entry_count(&self) -> usize {
+        let skill_and_support_entries = self.skills.get().map_or(0, |skills| {
+            (skills.iter()).fold(0, |entries_counted: usize, skill| {
+                entries_counted
+                    .saturating_add(1)
+                    .saturating_add(skill.supports().len())
+            })
+        });
+        (self.passives.get().map_or(0, Vec::len))
+            .saturating_add(skill_and_support_entries)
+            .saturating_add(self.inventory_slots.get().map_or(0, Vec::len))
     }
 
     /// The text of the file, indented with four spaces as the files of Grinding Gear Games are.

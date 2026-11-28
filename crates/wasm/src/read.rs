@@ -129,6 +129,8 @@ pub enum RefusedFile {
     TooLarge { bytes: u64, limit: u64 },
     /// Not text: bytes that aren't UTF-8, such as an image.
     NotText,
+    /// More entries than the limit of the core.
+    TooManyEntries { entry_count: usize, limit: usize },
     /// The line of the error, from 1, and its text cut to 80 characters around the error;
     /// for a text that ends too soon, its last line with a character other than a space. The
     /// column of the core, in bytes, means nothing to JavaScript, which counts in UTF-16.
@@ -149,6 +151,10 @@ impl From<ReadError> for RefusedFile {
                 limit: pathweaver_build_file::MAX_BYTES,
             },
             ReadError::NotText => Self::NotText,
+            ReadError::TooManyEntries { entry_count } => Self::TooManyEntries {
+                entry_count,
+                limit: pathweaver_build_file::MAX_ENTRIES,
+            },
             ReadError::NotJson { line, excerpt, .. } => Self::NotJson { line, excerpt },
             ReadError::NotABuild => Self::NotABuild,
             ReadError::WrongValue { field } => Self::WrongValue { field },
@@ -530,7 +536,9 @@ mod tests {
     fn each_error_of_the_core_crosses_with_its_values() {
         let limit = pathweaver_build_file::MAX_BYTES;
         let too_large = " ".repeat(usize::try_from(limit + 1).unwrap());
-        let cases: [(&[u8], RefusedFile); 6] = [
+        let file_past_the_entry_limit =
+            serde_json::json!({ "name": "Crowded", "passives": vec!["p"; 2001] }).to_string();
+        let cases: [(&[u8], RefusedFile); 7] = [
             (
                 too_large.as_bytes(),
                 RefusedFile::TooLarge {
@@ -539,6 +547,13 @@ mod tests {
                 },
             ),
             (b"\x89PNG", RefusedFile::NotText),
+            (
+                file_past_the_entry_limit.as_bytes(),
+                RefusedFile::TooManyEntries {
+                    entry_count: 2001,
+                    limit: 2000,
+                },
+            ),
             (
                 b"{ oops",
                 RefusedFile::NotJson {
