@@ -1,6 +1,7 @@
 //! The time the levels of a file as large as the reading allows take (`MAX_BYTES`): a file of
 //! a stranger may be made to cost, and the core runs on the main thread of the page. Run it
-//! with `cargo test --release -p pathweaver-build-file large_files -- --ignored --nocapture`.
+//! with `cargo test --release -p pathweaver-build-file large_files -- --ignored --nocapture
+//! --test-threads=1`, one measure at a time: side by side, each slows the other.
 
 use std::fmt::Write;
 use std::time::{Duration, Instant};
@@ -35,9 +36,14 @@ fn list_of(part: &str, entry: impl Fn(usize) -> String) -> (Build, usize) {
 /// The entries of the cases, each written from its number: the first four give each entry a
 /// thing of its own, the next four one thing with a note of its own on each entry, the ninth one
 /// support whose note changes at every level beside those its other entries carry at all, the
-/// last a snapshot whose skill stops and starts again the same at every level.
-fn cases() -> [(Build, usize); 10] {
+/// tenth a snapshot whose skill stops and starts again the same at every level, the last that
+/// snapshot beside as many passives held at every level as fit: a long list and a turning
+/// level at every level.
+fn cases() -> [(Build, usize); 11] {
     let level = |number: usize| number % 100 + 1;
+    let skill_of_each_level: Vec<String> = (LOWEST_LEVEL..=HIGHEST_LEVEL)
+        .map(|level| format!(r#"{{"id":"s","level_interval":[{level},{level}]}}"#))
+        .collect();
     [
         list_of("passives", |number| format!(r#""p{number}""#)),
         list_of("passives", |number| {
@@ -100,21 +106,27 @@ fn cases() -> [(Build, usize); 10] {
                 level(number)
             )
         }),
+        build_of(
+            &format!(
+                r#"{{"name":"Large","skills":[{}],"passives":["#,
+                skill_of_each_level.join(",")
+            ),
+            "]}",
+            |number| format!(r#""p{number}""#),
+        ),
     ]
 }
 
-/// Measured on 2026-11-25 in release, natively, each file of 1 MB, in the order of the cases,
-/// the markers and whether the build is a snapshot: 28 ms, 0.38 s, 0.75 s, 21 ms, 0.17 s,
-/// 90 ms, 80 ms, 70 ms, 0.56 s and 22 ms. A snapshot is read twice, its markers then
-/// `is_snapshot` (the review of 4g4b), the fifth case 0.17 s against 77 ms for its markers
-/// alone. None of these cases has both a long list and a turning level at every level: a
-/// snapshot of one skill written `[n, n]` for each level beside 115,606 passives takes 3.5 s a
-/// reading, 7 s for the two (the second review of 4g4b), every level comparing the whole
-/// build; that case and its fix, comparing only what an entry touches at a level, are 4g4c
-/// (`roadmap.md`), which makes the double reading cheap again. The ninth case peaks at
-/// about 100 MB of memory, its notes copied at every level (the third review of 4c). Before the sorted tables of `held_once`, 10,000 passives (90 KB) took 6.1 s, 20,000
-/// took 23 s, and a snapshot of 1 MB took 3.8 s while every level was read; with the notes of
-/// a thing looked up in a list, the cases of one thing took 2.2 to 3.7 s.
+/// Measured on 2026-11-28 in release, natively, one test at a time (`--test-threads=1`), each
+/// file of 1 MB, in the order of the cases, the markers and whether the build is a snapshot:
+/// 27 ms, 0.36 s, 0.57 s, 16 ms, 0.16 s, 83 ms, 69 ms, 52 ms, 0.48 s, 21 ms and 8.3 s. The last
+/// case fails: each of its hundred levels is a turning level, where the whole build is read
+/// and compared with the level before, its 115,606 passives included, and a snapshot is read
+/// twice, its markers then `is_snapshot`. The ninth case peaks at about 100 MB of memory, its
+/// notes copied at every level. Before the sorted tables of `held_once`, 10,000 passives
+/// (90 KB) took 6.1 s, 20,000 took 23 s, and a snapshot of 1 MB took 3.8 s while every level
+/// was read; with the notes of a thing looked up in a list, the cases of one thing took 2.2 to
+/// 3.7 s.
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
@@ -136,11 +148,10 @@ fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
     println!("{times}");
 }
 
-/// Measured on 2026-11-24 in release, natively, in the order of the cases: 6.0 ms, 1.4 ms,
-/// 1.4 ms, 1.5 ms, 0.5 ms, 0.4 ms, 0.8 ms, 0.5 ms and 0.6 ms, and 0.5 ms for the snapshot
-/// added on 2026-11-25; reading what the build holds at each of the 100 levels, which counting
-/// it over them would take at least: 1.2 s, 126 ms, 139 ms, 5.5 ms, 75 ms, 80 ms, 69 ms, 53 ms,
-/// 0.28 s and 10 ms.
+/// Measured on 2026-11-28 in release, natively, in the order of the cases: 5.5 ms, 1.5 ms,
+/// 1.4 ms, 1.2 ms, 0.4 ms, 0.4 ms, 0.8 ms, 0.5 ms, 0.6 ms, 0.4 ms and 8.0 ms; reading what the
+/// build holds at each of the 100 levels, which counting it over them would take at least:
+/// 1.1 s, 121 ms, 129 ms, 4.8 ms, 78 ms, 83 ms, 69 ms, 53 ms, 0.27 s, 9.6 ms and 1.5 s.
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_totals_of_a_file_of_the_largest_size_are_counted_in_a_few_milliseconds() {
