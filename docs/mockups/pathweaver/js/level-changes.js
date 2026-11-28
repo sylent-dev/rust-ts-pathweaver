@@ -93,7 +93,7 @@ const changeTab = change => change.category === "passives" ? "tree"
 // window says last, not a link: nothing shows them. Its title keeps the whole count.
 const CHANGES_SHOWN = 200;
 const changesMore = more => more > 0
-  ? `<p class="app-changes-more is-variant-${chosen.changesMore}">and ${plural(more, "more change", "more changes")}</p>` : "";
+  ? `<p class="app-changes-more">and ${plural(more, "more change", "more changes")}</p>` : "";
 
 // The window: « N changes at N », then a line per change. On hover a line is lighter and says where
 // it leads in place of its detail (H4 of six hovers, the owner, 2026-11-19: no arrow, no chevron).

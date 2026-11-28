@@ -24,7 +24,7 @@ BUILDS.changes.bound = {
 };
 
 addSection(() => ["The window of « N changes » bounded: 200 lines, then « and N more changes », for a file made to cost", [
-  ["139,797 supports at level 2, the window scrolled to its end (the tabs « And N more » and « Past 9,999 » at the top)",
+  ["139,797 supports at level 2, the window scrolled to its end (the tabs « Past 9,999 » at the top)",
     `<div class="changes-bound">${changesCase("bound", "a file made to cost")}</div>`],
 ]]);
 
