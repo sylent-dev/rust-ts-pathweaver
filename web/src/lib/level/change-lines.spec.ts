@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import type { LevelChange } from '#lib/core.ts';
+import { changeLines } from './change-lines.ts';
+
+/** The names of the gems the game data know, the others by their id. */
+const NAMES: Record<string, string> = { spark: 'Spark', pierce: 'Pierce' };
+const gemName = (id: string): string => NAMES[id] ?? id;
+
+/** The line of one change, without its tab. */
+function lineOf(change: LevelChange): object {
+	const [line] = changeLines([change], gemName);
+	return { ...line, tab: undefined };
+}
+
+describe('a line of the window of « N changes »', () => {
+	it('says a skill that comes with its supports, a skill that goes, by its name or its id', () => {
+		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 5 })).toMatchObject({
+			sign: 'added',
+			category: 'skill',
+			name: 'Spark',
+			detail: 'with 5 supports'
+		});
+		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 1 })).toMatchObject({
+			detail: 'with 1 support'
+		});
+		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 0 })).toMatchObject({
+			detail: ''
+		});
+		expect(lineOf({ kind: 'skillRemoved', id: 'Unknown/Gem' })).toMatchObject({
+			sign: 'gone',
+			name: 'Unknown/Gem',
+			detail: ''
+		});
+	});
+
+	it('says the skill a support comes onto or leaves', () => {
+		expect(lineOf({ kind: 'supportAdded', id: 'pierce', skill: 'spark' })).toMatchObject({
+			sign: 'added',
+			category: 'support',
+			name: 'Pierce',
+			detail: 'on Spark'
+		});
+		expect(lineOf({ kind: 'supportRemoved', id: 'pierce', skill: 'spark' })).toMatchObject({
+			sign: 'gone',
+			detail: 'off Spark'
+		});
+	});
+
+	it('counts the passives taken, with their weapon set, and those given back', () => {
+		const taken = (weaponSet: 'shared' | 'first' | 'second', passives: number): object =>
+			lineOf({ kind: 'passivesTaken', weaponSet, passives });
+		expect(taken('shared', 12)).toEqual({
+			sign: 'added',
+			category: 'passive',
+			name: '12 passives',
+			detail: '',
+			tab: undefined
+		});
+		expect(taken('first', 1)).toMatchObject({ name: '1 passive', nameEnd: 'of set I' });
+		expect(taken('second', 3)).toMatchObject({ nameEnd: 'of set II' });
+		expect(lineOf({ kind: 'passivesGivenBack', passives: 34 })).toMatchObject({
+			sign: 'gone',
+			name: '34 passives',
+			detail: 'given back'
+		});
+	});
+
+	it('says a hint by its item and its slot, and the item it replaces', () => {
+		const ring = { slot: 'Ring1', item: { kind: 'unique', name: 'Blackflame' } } as const;
+		expect(lineOf({ kind: 'hintAdded', hint: ring })).toMatchObject({
+			sign: 'added',
+			category: 'gear',
+			name: 'Blackflame',
+			isUnique: true,
+			detail: 'Ring'
+		});
+		expect(
+			lineOf({
+				kind: 'hintReplaced',
+				hint: { slot: 'BodyArmour1', item: { kind: 'named', name: 'Sacramental Robe' } },
+				before: { kind: 'named', name: 'Wyrmscale Coat' }
+			})
+		).toMatchObject({
+			sign: 'replaced',
+			name: 'Sacramental Robe',
+			isUnique: false,
+			detail: 'Body · for Wyrmscale Coat'
+		});
+		expect(
+			lineOf({
+				kind: 'hintReplaced',
+				hint: { slot: 'Weapon1', item: { kind: 'unnamed' } },
+				before: { kind: 'unnamed' }
+			})
+		).toMatchObject({ name: 'a hint', detail: 'Weapon · for a hint' });
+		expect(
+			lineOf({ kind: 'hintRemoved', hint: { slot: 'Slot9', item: { kind: 'unnamed' } } })
+		).toMatchObject({ sign: 'gone', name: 'a hint', detail: 'Slot9' });
+	});
+
+	it('says a note set again on a skill, on a support of a skill and on a hint', () => {
+		expect(lineOf({ kind: 'skillNoteChanged', id: 'spark' })).toMatchObject({
+			sign: 'note',
+			category: 'note',
+			name: 'Spark',
+			detail: 'new note'
+		});
+		expect(lineOf({ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark' })).toMatchObject({
+			name: 'Pierce',
+			detail: 'on Spark · new note'
+		});
+		expect(
+			lineOf({ kind: 'hintTextChanged', hint: { slot: 'Belt1', item: { kind: 'unnamed' } } })
+		).toEqual({
+			sign: 'note',
+			category: 'note',
+			name: 'a hint',
+			detail: 'Belt · new text',
+			tab: undefined
+		});
+	});
+
+	it('leads a gem and its note to Skills, a hint and its text to Inventory, passives to the tree', () => {
+		const hint = { slot: 'Belt1', item: { kind: 'unnamed' } } as const;
+		const changes: LevelChange[] = [
+			{ kind: 'skillAdded', id: 'spark', supports: 0 },
+			{ kind: 'supportRemoved', id: 'pierce', skill: 'spark' },
+			{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark' },
+			{ kind: 'passivesGivenBack', passives: 2 },
+			{ kind: 'hintAdded', hint },
+			{ kind: 'hintTextChanged', hint }
+		];
+		expect(changeLines(changes, gemName).map((line) => line.tab)).toEqual([
+			'skills',
+			'skills',
+			'skills',
+			'tree',
+			'inventory',
+			'inventory'
+		]);
+	});
+});

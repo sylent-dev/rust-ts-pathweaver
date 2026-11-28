@@ -1,12 +1,13 @@
 //! The texts of a file the page shows as they are, without markup (`specs.md`, The header of a
-//! build): the name, the author and a `link` that isn't an address. Like the author's texts,
-//! they lose the characters that move the text around them (4g3, its third review): a mark
-//! that turns the direction, in the name of a build, would turn the words drawn after it.
+//! build): the name, the author and a `link` that isn't an address; and the name of the item a
+//! hint names, in the window of « N changes » (`specs.md`, Window layout). Like the author's
+//! texts, they lose the characters that move the text around them (4g3, its third review): a
+//! mark that turns the direction, in the name of a build, would turn the words drawn after it.
 
 use std::borrow::Cow;
 
-use crate::Build;
 use crate::markup::{is_blank, without_characters_that_move_the_text};
+use crate::{Build, HintItem, Markup, Piece};
 
 impl Build {
     /// The name of the build as the page shows it: without the characters that move the text
@@ -22,6 +23,26 @@ impl Build {
     #[must_use]
     pub fn shown_author(&self) -> Option<Cow<'_, str>> {
         self.author.get().and_then(|author| plain_text(author))
+    }
+}
+
+impl HintItem<'_> {
+    /// The name of the item as the window of « N changes » says it: its unique, or the first line
+    /// of its text read without its markup, each shown as it is; none for a hint without either,
+    /// or whose name shows nothing.
+    #[must_use]
+    pub fn shown_name(self) -> Option<String> {
+        match self {
+            Self::Unique(name) => plain_text(name).map(Cow::into_owned),
+            Self::Named(line) => {
+                let pieces = Markup::of(line).into_iter().map(|piece| match piece {
+                    Piece::Text { text, .. } | Piece::Link { address: text, .. } => text,
+                    Piece::LineBreak => " ".to_owned(),
+                });
+                plain_text(&pieces.collect::<String>()).map(Cow::into_owned)
+            }
+            Self::Unnamed => None,
+        }
     }
 }
 
@@ -105,6 +126,32 @@ mod tests {
             build.shown_author(),
             Some(Cow::Borrowed("Fubgun"))
         ));
+    }
+
+    #[test]
+    fn an_item_is_named_by_its_unique_or_by_the_first_line_of_its_text_without_its_markup() {
+        assert_eq!(
+            HintItem::Unique(" Blackflame ").shown_name().as_deref(),
+            Some("Blackflame")
+        );
+        assert_eq!(
+            HintItem::Named("<rgb(134, 189, 163)>{<b>{<m>{Wyrmscale Coat}}} \u{202e}")
+                .shown_name()
+                .as_deref(),
+            Some("Wyrmscale Coat")
+        );
+        // A tag the game doesn't know is written as it is, as in every author's text.
+        assert_eq!(
+            HintItem::Named("<shiny>{Ring}").shown_name().as_deref(),
+            Some("<shiny>{Ring}")
+        );
+        for nothing in [
+            HintItem::Unique("\u{200b}"),
+            HintItem::Named("<b>{ }"),
+            HintItem::Unnamed,
+        ] {
+            assert_eq!(nothing.shown_name(), None, "{nothing:?}");
+        }
     }
 
     #[test]

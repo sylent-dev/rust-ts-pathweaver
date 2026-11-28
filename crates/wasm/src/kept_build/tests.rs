@@ -1,7 +1,6 @@
 use serde_json::json;
 
 use super::*;
-use crate::markup::{MarkupPiece, MarkupStyle};
 use crate::read::read_file;
 
 /// The build of a text, kept as the page keeps it.
@@ -87,16 +86,7 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
         })
         .to_string(),
     );
-    let text = |text: &str| {
-        json!({
-            "kind": "named",
-            "text": { "pieces": [{
-                "kind": "text",
-                "text": text,
-                "style": { "isBold": false, "isItalic": false, "isUnderlined": false, "size": null, "colour": null }
-            }], "isCut": false }
-        })
-    };
+    let named = |name: &str| json!({ "kind": "named", "name": name });
 
     assert_eq!(
         serde_json::to_value(build.level_changes(10)).unwrap(),
@@ -108,7 +98,7 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
             { "kind": "passivesTaken", "weaponSet": "second", "passives": 1 },
             { "kind": "passivesGivenBack", "passives": 1 },
             { "kind": "hintAdded", "hint": { "slot": "Belt1", "item": { "kind": "unique", "name": "Headhunter" } } },
-            { "kind": "hintReplaced", "hint": { "slot": "Gloves1", "item": text("New gloves") }, "before": text("Old gloves") },
+            { "kind": "hintReplaced", "hint": { "slot": "Gloves1", "item": named("New gloves") }, "before": named("Old gloves") },
             { "kind": "hintRemoved", "hint": { "slot": "Ring1", "item": { "kind": "unnamed" } } },
             { "kind": "skillNoteChanged", "id": "D" },
             { "kind": "supportNoteChanged", "id": "V", "skill": "C" },
@@ -118,39 +108,32 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
 }
 
 #[test]
-fn the_item_a_hint_names_by_its_text_crosses_with_its_markup() {
+fn the_item_a_hint_names_by_its_text_crosses_without_its_markup_and_one_that_shows_nothing_unnamed()
+{
     let build = kept(
         r#"{ "name": "A", "passives": ["p"], "inventory_slots": [
-            { "inventory_id": "Weapon1", "level_interval": [5, 100], "additional_text": "<b>{Any} mace\nWith a socket" }
+            { "inventory_id": "Weapon1", "level_interval": [5, 100], "additional_text": "<b>{Any} mace\nWith a socket" },
+            { "inventory_id": "Ring1", "level_interval": [5, 100], "additional_text": "<b>{ }\nA ring" }
         ] }"#,
     );
 
-    let bold = MarkupStyle {
-        is_bold: true,
-        ..MarkupStyle::default()
+    let hint = |slot: &str, item| LevelChange::HintAdded {
+        hint: SlotHint {
+            slot: slot.to_owned(),
+            item,
+        },
     };
     assert_eq!(
         build.level_changes(5).changes,
-        [LevelChange::HintAdded {
-            hint: SlotHint {
-                slot: "Weapon1".to_owned(),
-                item: HintedItem::Named {
-                    text: MarkupText {
-                        pieces: vec![
-                            MarkupPiece::Text {
-                                text: "Any".to_owned(),
-                                style: bold,
-                            },
-                            MarkupPiece::Text {
-                                text: " mace".to_owned(),
-                                style: MarkupStyle::default(),
-                            },
-                        ],
-                        is_cut: false,
-                    },
-                },
-            },
-        }]
+        [
+            hint(
+                "Weapon1",
+                HintedItem::Named {
+                    name: "Any mace".to_owned()
+                }
+            ),
+            hint("Ring1", HintedItem::Unnamed),
+        ]
     );
 }
 

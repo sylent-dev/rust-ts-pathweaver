@@ -1,11 +1,13 @@
 <!-- The column of the level band between the level and the track (specs.md, Window layout): three
      blocks of 84 pixels, one under the other, ◀ and the level of the marker before, « N changes »
-     here, ▶ and the level of the marker after; a snapshot has ◀ and ▶ alone, greyed. The block of
-     « N changes » is kept at a level where nothing changes, so that ◀ and ▶ never move. -->
+     here, which opens its window, ▶ and the level of the marker after; a snapshot has ◀ and ▶
+     alone, greyed. The block of « N changes » is kept at a level where nothing changes, so that ◀
+     and ▶ never move. -->
 <script lang="ts">
 	import Icon from '#lib/icons/Icon.svelte';
 	import { t } from '#lib/i18n.ts';
 	import type { MarkerSide } from '#lib/page/open-builds.svelte.ts';
+	import { popup } from '#lib/page/popup.svelte.ts';
 	import { changesAt, type TrackLevels } from './level-track.ts';
 
 	interface Props {
@@ -25,6 +27,7 @@
 	let { levels, level, isStale, previous, next, ongo }: Props = $props();
 
 	const changes = $derived(changesAt(level, levels));
+	const isOpen = $derived(popup.isOpen('level-changes'));
 
 	/** The words of ◀ and ▶ for a screen reader: the marker they go to, or that there is none. */
 	const STEP_MESSAGES = {
@@ -55,9 +58,18 @@
 <div class={['steps', isStale && 'is-stale']}>
 	{@render step('previous', previous)}
 	{#if !levels.isSnapshot}
-		<span class={['block', 'here', changes === 0 ? 'is-none' : 'is-some']}>
-			{t('level-changes', { count: changes })}
-		</span>
+		{#if changes === 0}
+			<span class="block here is-none">{t('level-changes', { count: changes })}</span>
+		{:else}
+			<button
+				type="button"
+				class={['block', 'here', 'is-some', isOpen && 'is-open']}
+				aria-expanded={isOpen}
+				onclick={() => popup.toggle('level-changes')}
+			>
+				{t('level-changes', { count: changes })}
+			</button>
+		{/if}
 	{/if}
 	{@render step('next', next)}
 </div>
@@ -109,16 +121,28 @@
 		color: var(--on-band-weak);
 	}
 
-	/* A shade of the accent over the band, its words in the accent. */
+	/* A shade of the accent over the band, its words in the accent; the colour of the text on hover
+	   and while its window is open. */
 	.here {
 		font-size: 12px;
 		white-space: nowrap;
 	}
 
 	.here.is-some {
+		padding: 0;
+		border: none;
 		background: color-mix(in srgb, var(--accent) 12%, var(--band));
 		color: var(--accent);
 		font-weight: 600;
+		cursor: pointer;
+		transition:
+			color var(--hover-fade),
+			background 0.2s;
+	}
+
+	.here.is-some:is(:hover, .is-open) {
+		background: color-mix(in srgb, var(--accent) 22%, var(--band));
+		color: var(--on-band);
 	}
 
 	.here.is-none {

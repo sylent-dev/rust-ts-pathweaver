@@ -3,12 +3,11 @@
 //! time, such as the lines of the window of « N changes »; never one passive or one gem at a
 //! time, nor every level at once.
 
-use pathweaver_build_file::{Build, Change, HintItem, HintOnSlot, Markup, WeaponSet};
+use pathweaver_build_file::{Build, Change, HintItem, HintOnSlot, WeaponSet};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
-use crate::markup::MarkupText;
 use crate::read::OpenedBuild;
 
 /// A build open in the page, kept in the module of the core: a handle in JavaScript, whose
@@ -149,9 +148,9 @@ pub struct SlotHint {
 pub enum HintedItem {
     /// Its `unique_name`.
     Unique { name: String },
-    /// Without a unique: the first line of its text, with its markup.
-    Named { text: MarkupText },
-    /// A hint without a unique nor a text.
+    /// Without a unique: the first line of its text, without its markup.
+    Named { name: String },
+    /// A hint without a unique nor a text, or whose name shows nothing.
     Unnamed,
 }
 
@@ -228,13 +227,12 @@ impl From<HintOnSlot<'_>> for SlotHint {
 
 impl From<HintItem<'_>> for HintedItem {
     fn from(item: HintItem<'_>) -> Self {
+        let Some(name) = item.shown_name() else {
+            return Self::Unnamed;
+        };
         match item {
-            HintItem::Unique(name) => Self::Unique {
-                name: name.to_owned(),
-            },
-            HintItem::Named(text) => Self::Named {
-                text: Markup::of(text).into(),
-            },
+            HintItem::Unique(_) => Self::Unique { name },
+            HintItem::Named(_) => Self::Named { name },
             HintItem::Unnamed => Self::Unnamed,
         }
     }

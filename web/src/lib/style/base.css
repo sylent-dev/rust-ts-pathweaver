@@ -91,3 +91,12 @@
 	text-transform: uppercase;
 	color: var(--on-band-weak);
 }
+
+/* A category in small capitals, smaller, before what it sorts (the same review): « SKILL »,
+   « GEAR » on the lines of the window of « N changes ». */
+:where(.category) {
+	font-size: 10px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--on-band-weak);
+}

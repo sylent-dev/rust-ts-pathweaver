@@ -1,0 +1,137 @@
+// The lines of the window of « N changes » (specs.md, Window layout; js/level-changes.js of the
+// mock-up): a line a change of the core, in its order, with its sign, its category, its name and
+// what it hangs on, and the tab that shows it.
+
+import type { HintedItem, LevelChange, LevelWeaponSet, SlotHint } from '#lib/core.ts';
+import { t } from '#lib/i18n.ts';
+import type { BuildTab } from '#lib/page/build-tab.svelte.ts';
+
+/** What a change does, its sign: comes (+), replaces another (⇄), goes (−), or a note set again. */
+export type ChangeSign = 'added' | 'replaced' | 'gone' | 'note';
+
+/** The category of a change, written on every line so that a line reads alone. */
+export type ChangeCategory = 'skill' | 'support' | 'passive' | 'gear' | 'note';
+
+/** A line of the window. */
+export interface ChangeLine {
+	sign: ChangeSign;
+	category: ChangeCategory;
+	/** Its name, in semi-bold: a gem, an item, a number of passives. */
+	name: string;
+	/** Words after its name, in the weight of the text: the weapon set of passives taken. */
+	nameEnd?: string;
+	/** Whether the item it names is a unique, said small after its name. */
+	isUnique?: boolean;
+	/** What it hangs on, at its right, in grey; empty for nothing. */
+	detail: string;
+	/** The tab that shows its change. */
+	tab: BuildTab;
+}
+
+/** The name of a gem of an id, from the game data; its id while they aren't there or don't know it. */
+export type GemName = (id: string) => string;
+
+/** The lines of the changes of a level, in the order of the core. */
+export function changeLines(changes: readonly LevelChange[], gemName: GemName): ChangeLine[] {
+	return changes.map((change) => changeLine(change, gemName));
+}
+
+function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
+	switch (change.kind) {
+		case 'skillAdded':
+			return {
+				...gem('added', 'skill', gemName(change.id)),
+				detail: change.supports === 0 ? '' : t('changes-with-supports', { count: change.supports })
+			};
+		case 'skillRemoved':
+			return { ...gem('gone', 'skill', gemName(change.id)), detail: '' };
+		case 'supportAdded':
+			return {
+				...gem('added', 'support', gemName(change.id)),
+				detail: t('changes-on-skill', { skill: gemName(change.skill) })
+			};
+		case 'supportRemoved':
+			return {
+				...gem('gone', 'support', gemName(change.id)),
+				detail: t('changes-off-skill', { skill: gemName(change.skill) })
+			};
+		case 'passivesTaken':
+			return {
+				...passives('added', change.passives),
+				...nameEndOf(change.weaponSet),
+				detail: ''
+			};
+		case 'passivesGivenBack':
+			return { ...passives('gone', change.passives), detail: t('changes-given-back') };
+		case 'hintAdded':
+			return { ...hint('added', change.hint), detail: slotName(change.hint.slot) };
+		case 'hintReplaced':
+			return {
+				...hint('replaced', change.hint),
+				detail: t('changes-for-item', {
+					slot: slotName(change.hint.slot),
+					item: itemName(change.before)
+				})
+			};
+		case 'hintRemoved':
+			return { ...hint('gone', change.hint), detail: slotName(change.hint.slot) };
+		case 'skillNoteChanged':
+			return { ...gem('note', 'note', gemName(change.id)), detail: t('changes-new-note') };
+		case 'supportNoteChanged':
+			return {
+				...gem('note', 'note', gemName(change.id)),
+				detail: t('changes-new-note-on-skill', { skill: gemName(change.skill) })
+			};
+		case 'hintTextChanged':
+			return {
+				sign: 'note',
+				category: 'note',
+				name: itemName(change.hint.item),
+				detail: t('changes-new-text', { slot: slotName(change.hint.slot) }),
+				tab: 'inventory'
+			};
+	}
+}
+
+/** A line of a gem, or of its note, which the Skills tab shows. */
+function gem(sign: ChangeSign, category: ChangeCategory, name: string): Omit<ChangeLine, 'detail'> {
+	return { sign, category, name, tab: 'skills' };
+}
+
+/** A line of passives, which the tree shows. */
+function passives(sign: ChangeSign, count: number): Omit<ChangeLine, 'detail'> {
+	return { sign, category: 'passive', name: t('changes-passives', { count }), tab: 'tree' };
+}
+
+/** After passives taken, their weapon set: nothing for those of both sets. */
+function nameEndOf(weaponSet: LevelWeaponSet): Pick<ChangeLine, 'nameEnd'> {
+	switch (weaponSet) {
+		case 'shared':
+			return {};
+		case 'first':
+			return { nameEnd: t('changes-of-set-i') };
+		case 'second':
+			return { nameEnd: t('changes-of-set-ii') };
+	}
+}
+
+/** A line of a hint, or of its text, which the Inventory tab shows. */
+function hint(sign: ChangeSign, { item }: SlotHint): Omit<ChangeLine, 'detail'> {
+	return {
+		sign,
+		category: 'gear',
+		name: itemName(item),
+		isUnique: item.kind === 'unique',
+		tab: 'inventory'
+	};
+}
+
+/** The name of the item a hint names, « a hint » when it names none. */
+function itemName(item: HintedItem): string {
+	return item.kind === 'unnamed' ? t('changes-a-hint') : item.name;
+}
+
+/** The name of a slot of the inventory, from its id. */
+function slotName(slot: string): string {
+	return t('slot-name', { slot });
+}
