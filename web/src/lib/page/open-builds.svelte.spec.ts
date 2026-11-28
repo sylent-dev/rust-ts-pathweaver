@@ -1,29 +1,41 @@
 import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { OpenBuilds, type OpenBuild } from './open-builds.svelte.ts';
-
-/** A build kept in no core, for the tests that don't look at what is let go. */
-const notKept = { free: () => {} };
+import { keptInTests } from './opened-build.test-helper.ts';
 
 /** A build as the core reads it, from level 1 to 100, with its markers. */
 function build(contentKey: string, markers: number[] = []): OpenBuild {
 	return {
 		contentKey,
 		levels: { lowest: 1, highest: 100, markers, changeCounts: [], isSnapshot: false },
-		kept: notKept
+		kept: keptInTests()
 	};
 }
 
-/** A guide of the maps, from level 65 to 100. */
-const mapsGuide: OpenBuild = {
-	contentKey: 'maps',
-	levels: { lowest: 65, highest: 100, markers: [], changeCounts: [], isSnapshot: false },
-	kept: notKept
-};
+/** A guide of the maps, from level 65 to the highest level given. */
+function mapsGuide(highest = 100): OpenBuild {
+	return {
+		contentKey: 'maps',
+		levels: { lowest: 65, highest, markers: [], changeCounts: [], isSnapshot: false },
+		kept: keptInTests()
+	};
+}
 
-/** A build whose keeping in the core is watched: each one let go writes its name in `freed`. */
+/**
+ * A build whose keeping in the core is watched: each one let go writes its name in `freed`, and
+ * throws when let go twice, as wasm-bindgen does.
+ */
 function watched(contentKey: string, name: string, freed: string[]): OpenBuild {
-	return { ...build(contentKey), kept: { free: () => freed.push(name) } };
+	const kept = keptInTests();
+	return {
+		...build(contentKey),
+		kept: {
+			free: () => {
+				kept.free();
+				freed.push(name);
+			}
+		}
+	};
 }
 
 /** The open builds, once each of the builds given is opened in turn. */
@@ -48,16 +60,10 @@ describe('opening a build', () => {
 	});
 
 	it('adds it to the list and shows it at the highest level it covers', () => {
-		const openBuilds = opened(build('a'), {
-			...mapsGuide,
-			levels: { lowest: 65, highest: 90, markers: [], changeCounts: [], isSnapshot: false }
-		});
+		const maps = mapsGuide(90);
+		const openBuilds = opened(build('a'), maps);
 		expect(keys(openBuilds)).toEqual(['a', 'maps']);
-		expect(openBuilds.shown).toEqual({
-			contentKey: 'maps',
-			levels: { lowest: 65, highest: 90, markers: [], changeCounts: [], isSnapshot: false },
-			kept: notKept
-		});
+		expect(openBuilds.shown).toBe(maps);
 		expect(openBuilds.level).toBe(90);
 	});
 
@@ -68,7 +74,7 @@ describe('opening a build', () => {
 		openBuilds.show('b');
 		openBuilds.open(build('a'));
 		expect(keys(openBuilds)).toEqual(['a', 'b']);
-		expect(openBuilds.shown).toEqual(build('a'));
+		expect(openBuilds.shown?.contentKey).toBe('a');
 		expect(openBuilds.level).toBe(20);
 	});
 });
@@ -181,7 +187,7 @@ describe('the builds kept in the core', () => {
 
 describe('the level of the build shown', () => {
 	it('is brought back into the levels the build covers', () => {
-		const openBuilds = opened(mapsGuide);
+		const openBuilds = opened(mapsGuide());
 		openBuilds.showLevel(12);
 		expect(openBuilds.level).toBe(65);
 		openBuilds.showLevel(250);

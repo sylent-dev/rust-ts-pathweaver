@@ -47,8 +47,7 @@ export type ReadText =
  */
 export async function readText(text: string): Promise<ReadText> {
 	await loadCore();
-	const read = readBytes(new TextEncoder().encode(text));
-	return 'kept' in read ? { kind: 'build', build: read } : { kind: 'refused', refusal: read };
+	return readBytes(new TextEncoder().encode(text));
 }
 
 /** Reads one file, the core loaded. */
@@ -65,13 +64,13 @@ async function readFile(file: File): Promise<ReadFile> {
 		return { kind: 'refused', fileName: file.name, refusal: { reason: 'unreadable' } };
 	}
 	const read = readBytes(bytes);
-	return 'kept' in read
-		? { kind: 'build', build: read }
-		: { kind: 'refused', fileName: file.name, refusal: read };
+	return read.kind === 'build' ? read : { ...read, fileName: file.name };
 }
 
 /** The build of the bytes of a file, kept in the core, or why it is refused. */
-function readBytes(bytes: Uint8Array): ReadBuild | RefusedFile {
+function readBytes(bytes: Uint8Array): ReadText {
 	const read = readBuildFile(bytes);
-	return read instanceof KeptBuild ? { ...read.shown, kept: read } : read;
+	return read instanceof KeptBuild
+		? { kind: 'build', build: { ...read.shown, kept: read } }
+		: { kind: 'refused', refusal: read };
 }

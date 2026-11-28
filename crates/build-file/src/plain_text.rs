@@ -90,6 +90,8 @@ pub(crate) fn plain_text(text: &str) -> Option<Cow<'_, str>> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use serde_json::json;
 
     use super::*;
@@ -202,6 +204,8 @@ mod tests {
             ("Ring Int Base)", "Ring Int Base)"),
             ("(Int Base)", "(Int Base)"),
             ("Ring (Int base)", "Ring (Int base)"),
+            // The last parentheses alone.
+            ("Oak Mask (Two) (Dex/Int Base)", "Oak Mask (Two)"),
         ];
         for (name, shown) in names {
             assert_eq!(
@@ -228,25 +232,46 @@ mod tests {
                 HintItem::Unique(_) | HintItem::Unnamed => None,
             })
         });
-        let (mut lines, mut without_their_base) = (0, Vec::new());
+        let (mut lines, mut cut, mut kept_ending_in_parentheses) = (0, BTreeMap::new(), Vec::new());
         for line in first_lines {
             lines += 1;
-            let shown = HintItem::Named(line).shown_name();
             let whole = without_markup(line);
-            if shown.as_deref() != plain_text(&whole).as_deref() {
-                without_their_base.push(whole.trim().to_owned());
+            let whole = plain_text(&whole).map(Cow::into_owned);
+            let shown = HintItem::Named(line).shown_name();
+            match (whole, shown) {
+                (Some(whole), Some(shown)) if whole != shown => {
+                    *cut.entry((whole, shown)).or_insert(0) += 1;
+                }
+                (Some(whole), _) if whole.ends_with(')') => kept_ending_in_parentheses.push(whole),
+                _ => {}
             }
         }
 
-        // Measured on 2026-11-28, on the 32 files of 2026-11-16: 19 of an attribute or two,
-        // 4 « (Resistance Base) » of the files of Grinding Gear Games.
-        assert_eq!((lines, without_their_base.len()), (288, 23));
-        assert!(
-            without_their_base
-                .iter()
-                .all(|name| name.ends_with(" Base)")),
-            "{without_their_base:?}"
+        // Measured on 2026-11-28, on the 32 files of 2026-11-16: 23 names cut, by how many
+        // hints name each; none other ends in parentheses.
+        let cut: Vec<(&str, &str, usize)> = cut
+            .iter()
+            .map(|((whole, shown), hints)| (whole.as_str(), shown.as_str(), *hints))
+            .collect();
+        assert_eq!(lines, 288);
+        assert_eq!(
+            cut,
+            [
+                ("Any Ring (Resistance Base)", "Any Ring", 4),
+                ("Armour (Str Base)", "Armour", 8),
+                ("Barbed Bracers (Dex Base)", "Barbed Bracers", 1),
+                ("Bombard Crossbow (Str/Dex Base)", "Bombard Crossbow", 1),
+                ("Dragonscale Boots (Dex Base)", "Dragonscale Boots", 1),
+                ("Hunting Bracers (Dex Base)", "Hunting Bracers", 1),
+                ("Hunting Shoes (Dex/Int Base)", "Hunting Shoes", 1),
+                ("Oak Mask (Dex/Int Base)", "Oak Mask", 1),
+                ("Obliterator Bow (Dex Base)", "Obliterator Bow", 1),
+                ("Sacramental Robe (Int Base)", "Sacramental Robe", 1),
+                ("Twin Bow (Dex Base)", "Twin Bow", 2),
+                ("Wyrmscale Coat (Dex Base)", "Wyrmscale Coat", 1),
+            ]
         );
+        assert_eq!(kept_ending_in_parentheses, Vec::<String>::new());
     }
 
     #[test]

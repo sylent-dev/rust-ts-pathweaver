@@ -8,7 +8,7 @@ import type { LevelChange, ReadBuild } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
-import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
@@ -45,24 +45,27 @@ const CHANGES: Record<number, LevelChange[]> = {
 };
 
 /** A build that changes at 30 and at 60, kept in a core that gives the changes above. */
-const build: ReadBuild = {
-	...openedBuild('Changes', [30, 60]),
-	levels: {
-		lowest: 1,
-		highest: 100,
-		markers: [30, 60],
-		changeCounts: [
-			{ level: 30, changes: 3 },
-			{ level: 60, changes: 1 }
-		],
-		isSnapshot: false
-	},
-	kept: { changesAt: (level) => ({ changes: CHANGES[level] ?? [] }), free: () => {} }
-};
+function changingBuild(): ReadBuild {
+	return {
+		...openedBuild('Changes', [30, 60]),
+		levels: {
+			lowest: 1,
+			highest: 100,
+			markers: [30, 60],
+			changeCounts: [
+				{ level: 30, changes: 3 },
+				{ level: 60, changes: 1 }
+			],
+			isSnapshot: false
+		},
+		kept: keptInTests((level) => ({ changes: CHANGES[level] ?? [] }))
+	};
+}
 
 /** The band of the build opened and shown at a level, at 960 pixels as the narrowest page. */
 async function bandAt(level: number): Promise<void> {
 	await page.viewport(960, 800);
+	const build = changingBuild();
 	openBuilds.open(build);
 	openBuilds.showLevel(level);
 	shown = mount(LevelBand, { target: document.body, props: { build } });

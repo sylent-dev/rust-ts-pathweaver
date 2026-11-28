@@ -30,7 +30,10 @@
 		const state = pageGameData.state;
 		return (id) => (state.kind === 'loaded' ? (state.gameData.gem(id)?.name ?? id) : id);
 	});
-	const lines = $derived(changeLines(build.kept.changesAt(level).changes, gemName));
+	// Apart from the lines, so that the game data, once there, name the gems without asking the
+	// core again.
+	const changes = $derived(build.kept.changesAt(level).changes);
+	const lines = $derived(changeLines(changes, gemName));
 
 	/**
 	 * Shows the tab of a change and closes the window; the tree stays on the Overview, which shows
