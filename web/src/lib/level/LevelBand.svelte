@@ -1,7 +1,8 @@
 <!-- The level band of the page of a build (specs.md, Window layout; L6 of the mock-up), 84 pixels
      in the darker shade of the bands: the level shown in its box, the column of ◀, « N changes »
      and ▶, then the track of the levels the build covers. The level is that of the build shown, kept
-     by the state of the page (open-builds.svelte.ts). -->
+     by the state of the page (open-builds.svelte.ts); while the cursor is dragged, the box counts
+     the level under it, and the column, which still says the level left, fades. -->
 <script lang="ts">
 	import type { OpenedBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -19,16 +20,19 @@
 	const level = $derived(openBuilds.level ?? build.levels.highest);
 
 	let track = $state<LevelTrack>();
+	/** The level the cursor is dragged to, counting in the box; none at rest. */
+	let draggedLevel = $state<number>();
 </script>
 
 <div class="band graph-paper">
 	<div class="now">
 		<span class="caption label">{t('level')}</span>
-		<span class="number">{level}</span>
+		<span class="number">{draggedLevel ?? level}</span>
 	</div>
 	<LevelSteps
 		levels={build.levels}
 		{level}
+		isStale={draggedLevel !== undefined}
 		previous={openBuilds.markerBeside('previous')}
 		next={openBuilds.markerBeside('next')}
 		ongo={(marker) => {
@@ -36,7 +40,12 @@
 			track?.focusCursor();
 		}}
 	/>
-	<LevelTrack bind:this={track} levels={build.levels} {level} />
+	<LevelTrack
+		bind:this={track}
+		levels={build.levels}
+		{level}
+		ondrag={(dragged) => (draggedLevel = dragged)}
+	/>
 </div>
 
 <style>

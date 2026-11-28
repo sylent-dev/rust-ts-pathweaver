@@ -11,6 +11,8 @@
 		levels: TrackLevels;
 		/** The level shown. */
 		level: number;
+		/** Whether the cursor is dragged away from the level shown, which the column still says. */
+		isStale: boolean;
 		/** The marker before the level, if any. */
 		previous: number | undefined;
 		/** The marker after the level, if any. */
@@ -19,7 +21,7 @@
 		ongo: (marker: number) => void;
 	}
 
-	let { levels, level, previous, next, ongo }: Props = $props();
+	let { levels, level, isStale, previous, next, ongo }: Props = $props();
 
 	const changes = $derived(changesAt(level, levels));
 </script>
@@ -45,7 +47,7 @@
 	</button>
 {/snippet}
 
-<div class="steps">
+<div class={['steps', isStale && 'is-stale']}>
 	{@render step('previous', previous)}
 	{#if !levels.isSnapshot}
 		<span class={['block', 'here', changes === 0 ? 'is-none' : 'is-some']}>
@@ -63,6 +65,10 @@
 		gap: 1px;
 		width: 84px;
 		height: 100%;
+	}
+
+	.steps.is-stale {
+		opacity: 0.35;
 	}
 
 	.block {
