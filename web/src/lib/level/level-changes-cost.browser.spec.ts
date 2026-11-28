@@ -1,0 +1,110 @@
+// The time the window of « N changes » takes at the levels that change most, in files as large as
+// the reading allows (MAX_BYTES, 1 MB): from the click on « N changes » to the next frame, its
+// lines asked of the core and drawn. A file of a stranger may be made to cost, and the core and
+// the page share the main thread. Run it with the core built for release, in Chromium:
+//
+//     npm run wasm -- --release
+//     VITE_MEASURE=1 npx vitest --run --project browser level-changes-cost
+//
+// Measured on 2026-11-28 (4h4, its review), headless Chromium on the owner's machine, the page of
+// the tests, every line drawn:
+//
+//     supports onto a skill: 139,797 lines, drawn 8,440 ms, closed 639 ms
+//     hints: 14,038 lines, drawn 1,023 ms, closed 80 ms
+//
+// The levels of the corpus change 27 things at most.
+
+import { flushSync, mount, unmount } from 'svelte';
+import { describe, expect, it } from 'vitest';
+import { KeptBuild, loadCore, readBuildFile } from '#lib/core.ts';
+import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { popup } from '#lib/page/popup.svelte.ts';
+import '#lib/style/tokens.css';
+import '#lib/style/base.css';
+import LevelBand from './LevelBand.svelte';
+
+/** The largest file the core reads, `MAX_BYTES` of crates/build-file/src/read_error.rs. */
+const MAX_BYTES = 1_048_576;
+
+/** A file as large as the reading allows, `entry(number)` written again and again inside. */
+function fileOf(opening: string, closing: string, entry: (number: number) => string): Uint8Array {
+	const entries: string[] = [];
+	let length = opening.length + closing.length;
+	for (let number = 0; ; number += 1) {
+		const next = entry(number);
+		if (length + next.length + 1 > MAX_BYTES) {
+			break;
+		}
+		entries.push(next);
+		length += next.length + 1;
+	}
+	return new TextEncoder().encode(opening + entries.join(',') + closing);
+}
+
+/**
+ * The cases, each a level 2 where as many things change as fit in the file: supports that come
+ * onto a skill already there (the seventeenth case of crates/build-file/src/changes/large_files.rs),
+ * one line each; hints that come, one line each.
+ */
+const CASES = {
+	'supports onto a skill': () =>
+		fileOf(
+			'{"name":"Large","passives":["p"],"skills":["s",{"id":"s","level_interval":[2,50],"support_skills":[',
+			']}]}',
+			(number) => `"${number.toString(16)}"`
+		),
+	hints: () =>
+		fileOf(
+			'{"name":"Large","passives":["p"],"inventory_slots":[',
+			']}',
+			(number) =>
+				`{"inventory_id":"Ring1","level_interval":[2,100],"additional_text":"${number.toString(16)}"}`
+		)
+};
+
+/** The next frame drawn. */
+function nextFrame(): Promise<void> {
+	return new Promise((resolve) => {
+		requestAnimationFrame(() => {
+			setTimeout(resolve);
+		});
+	});
+}
+
+describe.skipIf(import.meta.env.VITE_MEASURE !== '1')(
+	'the window of the levels that change most',
+	() => {
+		it('is drawn in a time measured', { timeout: 600_000 }, async ({ annotate }) => {
+			await loadCore();
+			const lines: string[] = [];
+			for (const [name, file] of Object.entries(CASES)) {
+				const read = readBuildFile(file());
+				if (!(read instanceof KeptBuild)) {
+					throw new Error(`${name}: refused`);
+				}
+				const build = { ...read.shown, kept: read };
+				openBuilds.open(build);
+				openBuilds.showLevel(2);
+				const band = mount(LevelBand, { target: document.body, props: { build } });
+				flushSync();
+				const start = performance.now();
+				popup.toggle('level-changes');
+				flushSync();
+				await nextFrame();
+				const drawn = performance.now() - start;
+				const shown = document.querySelectorAll('[role="dialog"] li').length;
+				const closeStart = performance.now();
+				popup.close();
+				flushSync();
+				const closed = performance.now() - closeStart;
+				void unmount(band);
+				openBuilds.close(build.contentKey);
+				lines.push(
+					`${name}: ${String(shown)} lines, drawn ${drawn.toFixed(0)} ms, closed ${closed.toFixed(0)} ms`
+				);
+			}
+			await annotate(lines.join('\n'));
+			expect(lines).toHaveLength(Object.keys(CASES).length);
+		});
+	}
+);
