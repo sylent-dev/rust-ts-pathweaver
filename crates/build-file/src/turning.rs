@@ -205,3 +205,6 @@ fn in_the_order_of_the_file<T>(mut held: Vec<(usize, Held<'_, T>)>) -> Vec<Held<
     held.sort_unstable_by_key(|(place, _)| *place);
     held.into_iter().map(|(_, held)| held).collect()
 }
+
+#[cfg(test)]
+mod tests;

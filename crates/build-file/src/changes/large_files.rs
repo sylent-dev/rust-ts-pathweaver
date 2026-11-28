@@ -4,6 +4,13 @@
 //! --ignored --nocapture --test-threads=1`, one measure at a time: side by side, each slows the
 //! other. The memory of a case is measured alone in its process, with its number from 1 in
 //! `PATHWEAVER_CASE`: a process keeps the memory an earlier case gave back, and adds none.
+//!
+//! The measure is native. In the WebAssembly module of the page, the cases take about as long
+//! (the ninth: 0.42 s natively, 0.48 s in the module), their ids short; but two long strings
+//! are compared about 35 times slower there, and no case has a long id: a skill of an id of
+//! 500 KB with 69,048 supports takes 4.7 s natively and 157 s in the module, each sorted table
+//! comparing its id whole for each support (the review of 4g4c, 2026-11-28), until the length
+//! of an id is bounded (`roadmap.md`, 4i).
 
 use std::fmt::Write;
 use std::time::{Duration, Instant};
@@ -152,13 +159,58 @@ fn cases_of_turns_at_every_level() -> [File; 4] {
     ]
 }
 
+/// The cases where a turn costs the most, each the cheapest way to write it: a support whose
+/// notes, the same at every level, come in another order at each, a snapshot; as many supports
+/// as fit on a skill that comes and goes, each turning with it; the same on a skill that
+/// stays, read beside them; a skill written for each level with the same 1,487 supports, a
+/// snapshot.
+fn cases_of_costly_turns() -> [File; 4] {
+    let scattered = |number: usize| number * 2_654_435_769 % 1_000_003;
+    let supports = |opening: &str| {
+        file_of(
+            &format!(
+                r#"{{"name":"Large","passives":["p"],"skills":[{opening}{{"id":"s","level_interval":[2,50],"support_skills":["#
+            ),
+            "]}]}",
+            |number| format!(r#""{number:x}""#),
+        )
+    };
+    let the_same_supports = (0..1487).map(|number| format!(r#""{number:x}""#));
+    let the_same_supports = the_same_supports.collect::<Vec<String>>().join(",");
+    [
+        file_of(
+            r#"{"name":"Large","skills":[{"id":"s","support_skills":["#,
+            "]}]}",
+            |number| match number {
+                0..100 => format!(
+                    r#"{{"id":"u","level_interval":[{0},{0}],"additional_text":"{1}"}}"#,
+                    number + 1,
+                    if number % 2 == 0 { "x" } else { "y" }
+                ),
+                100 => r#"{"id":"u","additional_text":"x"}"#.to_owned(),
+                101 => r#"{"id":"u","additional_text":"y"}"#.to_owned(),
+                _ => format!(r#"{{"id":"u","additional_text":"n{}"}}"#, scattered(number)),
+            },
+        ),
+        supports(""),
+        supports(r#""s","#),
+        list_of("skills", |number| {
+            format!(
+                r#"{{"id":"s","level_interval":[{0},{0}],"support_skills":[{the_same_supports}]}}"#,
+                number % 100 + 1
+            )
+        }),
+    ]
+}
+
 /// The cases to measure, each with its number from 1, those of many entries first: all of
 /// them, or the one whose number `PATHWEAVER_CASE` gives, alone in its process.
 fn cases() -> Vec<(usize, File)> {
     let only = std::env::var("PATHWEAVER_CASE").ok();
     let only: Option<usize> = only.map(|number| number.parse().unwrap());
     let cases = cases_of_many_entries().into_iter();
-    let numbered = (1..).zip(cases.chain(cases_of_turns_at_every_level()));
+    let cases = cases.chain(cases_of_turns_at_every_level());
+    let numbered = (1..).zip(cases.chain(cases_of_costly_turns()));
     numbered
         .filter(|(number, _)| only.is_none_or(|only| only == *number))
         .collect()
@@ -189,11 +241,15 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 /// level gathered, the sixth to the ninth cases added 23 MB, 15 MB, 14 MB and 45 MB, their
 /// notes copied at every level, in the same time.
 ///
+/// The cases of costly turns: 1.01 s, above the second, its notes sorted again to compare them
+/// at every level, then 0.29 s, 0.29 s and 0.22 s; 2.4 MB, 102 MB, 127 MB and 17 MB, a list of
+/// entries kept for each support that turns.
+///
 /// Before the turns of a build (`turning.rs`), each level where an entry starts or has just
 /// stopped read the whole build and compared it with the level before: 27 ms, 0.36 s, 0.57 s,
 /// 16 ms, 0.16 s, 83 ms, 69 ms, 52 ms, 0.48 s and 21 ms; then 8.3 s, 1.05 s, 12 ms and 0.55 s.
-/// The fourth case and the thirteenth, of many things that each turn at few levels, pay the
-/// tables of the turns. Tried and left: reading both levels of a turn again took 0.75 s on the
+/// The fourth case and the thirteenth, of many things that turn (11,550 hints at two levels
+/// each, 544 passives at every level), pay the tables of the turns. Tried and left: reading both levels of a turn again took 0.75 s on the
 /// ninth case, so a thing is kept as last read; the entries of every thing kept, 48 ms on the
 /// first case, so only those of the things a level reads; a skill read again beside its support
 /// that turns, 0.53 s on the last case, so it is kept as it was.

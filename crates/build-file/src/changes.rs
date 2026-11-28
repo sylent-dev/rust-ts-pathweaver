@@ -107,7 +107,7 @@ impl Build {
     /// The markers of the build: the levels where it changes, from the lowest to the highest,
     /// but those where it only takes passives, which a file can add at every level. The changes
     /// of a level are let go before those of the next are read: gathered, those of a support
-    /// whose note changes at every level beside 27,720 others held 45 MB
+    /// whose note changes at every level beside 27,719 others held 45 MB
     /// (`changes/large_files.rs`).
     #[must_use]
     pub fn markers(&self) -> Vec<u32> {
@@ -121,7 +121,9 @@ impl<'a> BuildAtLevel<'a> {
     /// What changes from the level before to this one, in the order of the categories: the
     /// skills, the supports, the passives, the hints of the inventory, the notes; each in the
     /// order of the file. A thing held at both levels changes nothing, whatever the entries
-    /// that set it, unless its notes differ.
+    /// that set it, unless its notes differ. Given the things that turn at the level alone,
+    /// with the skills of the supports among them (`Turn`), it gives the changes of the whole
+    /// build.
     fn changes_since(&self, before: &Self) -> Vec<Change<'a>> {
         let mut changes = self.gem_changes_since(before);
         changes.extend(self.passive_changes_since(before));

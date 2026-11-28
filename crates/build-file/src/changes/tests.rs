@@ -751,7 +751,15 @@ fn the_changes_read_from_what_turns_at_a_level_are_those_of_the_whole_build() {
     for _ in 0..1000 {
         let build = draws.build();
         let by_level = build.changes_by_level();
-        assert_eq!(by_level, changes_of_the_whole_build(&build), "{build:?}");
+        let of_the_whole_build = changes_of_the_whole_build(&build);
+        assert_eq!(by_level, of_the_whole_build, "{build:?}");
+        // As they are written, the notes come in the order of the file, which two levels
+        // don't compare.
+        assert_eq!(
+            format!("{by_level:?}"),
+            format!("{of_the_whole_build:?}"),
+            "{build:?}"
+        );
         let changes = by_level.iter().flat_map(|level| &level.changes);
         kinds.extend(changes.map(kind));
     }
