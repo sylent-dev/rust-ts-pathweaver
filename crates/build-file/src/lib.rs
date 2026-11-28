@@ -39,6 +39,7 @@ mod nullable;
 mod plain_text;
 mod read_error;
 mod turning;
+mod warnings;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -52,12 +53,13 @@ pub use held::{
     BuildAtLevel, Held, HintItem, HintOnSlot, Notes, PassiveInSet, SupportOnSkill, WeaponSet,
 };
 pub use held_totals::HeldTotals;
-pub use ignored::MAX_ID_BYTES;
+pub use ignored::{IgnoredEntry, IgnoredKind, MAX_ID_BYTES};
 pub use level_interval::LevelInterval;
 pub use levels::{EntryName, HIGHEST_LEVEL, InvalidInterval, LOWEST_LEVEL, LevelRange};
 pub use markup::{Colour, Markup, NamedColour, Piece, Size, Style};
 pub use nullable::Nullable;
 pub use read_error::{MAX_BYTES, ReadError};
+pub use warnings::{EntryWarnings, MOST_CHANGES_WITHOUT_WARNING, SupportOutsideItsSkill};
 
 /// The fields of a JSON object that the format doesn't name, kept in their order.
 pub type Extra = Map<String, Value>;

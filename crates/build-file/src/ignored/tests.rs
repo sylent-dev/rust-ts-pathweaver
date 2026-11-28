@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 
 use crate::fixtures::{build, held, hint, support};
-use crate::{Build, HeldTotals, HintItem, LevelRange, MAX_ID_BYTES};
+use crate::{Build, HeldTotals, HintItem, IgnoredEntry, IgnoredKind, LevelRange, MAX_ID_BYTES};
 
 /// An id of `bytes` bytes, as a gem of the game is named.
 fn id_of(bytes: usize) -> String {
@@ -151,4 +151,60 @@ fn an_entry_ignored_is_written_back_as_it_was_read() {
     let build = Build::read(&file.to_string()).unwrap();
     let written: Value = serde_json::from_str(&build.write()).unwrap();
     assert_eq!(written, file);
+}
+
+#[test]
+fn the_entries_ignored_are_listed_in_the_order_of_the_file_a_skill_with_its_supports() {
+    let too_long = id_of(MAX_ID_BYTES + 1);
+    let other = format!("{too_long}B");
+    let build = build(json!({
+        "passives": ["strength89", too_long],
+        "skills": [
+            { "id": too_long, "support_skills": ["u", other] },
+            { "id": "s", "support_skills": ["u", other] }
+        ],
+        "inventory_slots": [
+            { "inventory_id": "Gloves" },
+            { "inventory_id": too_long, "unique_name": other },
+            { "inventory_id": "Weapon1", "unique_name": other }
+        ]
+    }));
+
+    let ignored = |id, kind| IgnoredEntry { id, kind };
+    assert_eq!(
+        build.ignored_entries().collect::<Vec<_>>(),
+        [
+            ignored(&too_long, IgnoredKind::Passive),
+            ignored(&too_long, IgnoredKind::Skill { supports: 2 }),
+            ignored(&other, IgnoredKind::Support { skill: "s" }),
+            ignored(&too_long, IgnoredKind::Slot),
+            ignored(&other, IgnoredKind::Unique { slot: "Weapon1" }),
+        ]
+    );
+}
+
+#[test]
+fn the_start_of_an_id_ignored_is_its_part_past_its_last_slash_among_its_first_bytes() {
+    fn start_of(id: &str) -> &str {
+        let entry = IgnoredEntry {
+            id,
+            kind: IgnoredKind::Passive,
+        };
+        entry.id_start()
+    }
+    let gem = format!("Metadata/Items/Gems/SkillGem{}", "A".repeat(500));
+    let past_the_bound = format!("Metadata/{}/Gems/SkillGemA", "B".repeat(MAX_ID_BYTES));
+    let a_character_across_the_bound = format!("{}é", "a".repeat(MAX_ID_BYTES - 1));
+    let a_slash_last = format!("{}/", "a".repeat(MAX_ID_BYTES - 1));
+
+    assert_eq!(
+        start_of(&gem),
+        format!("SkillGem{}", "A".repeat(MAX_ID_BYTES - 28))
+    );
+    assert_eq!(start_of(&past_the_bound), "B".repeat(MAX_ID_BYTES - 9));
+    assert_eq!(
+        start_of(&a_character_across_the_bound),
+        "a".repeat(MAX_ID_BYTES - 1)
+    );
+    assert_eq!(start_of(&a_slash_last), a_slash_last);
 }
