@@ -36,9 +36,10 @@ impl KeptBuild {
     /// What changes at a level of the build, in plain Rust for `cargo test`.
     #[must_use]
     pub fn level_changes(&self, level: u32) -> LevelChanges {
-        let changes = self.build.changes_at(level);
+        let shown = self.build.shown_changes_at(level);
         LevelChanges {
-            changes: changes.iter().map(LevelChange::from).collect(),
+            changes: shown.changes.iter().map(LevelChange::from).collect(),
+            more: shown.more,
         }
     }
 }
@@ -56,8 +57,8 @@ impl KeptBuild {
     }
 
     /// What changes at a level of the build, the lines of its window of « N changes », in the
-    /// order of the categories; none at a level where nothing does, or that the build doesn't
-    /// cover.
+    /// order of the categories, the first of them and how many others; none at a level where
+    /// nothing does, or that the build doesn't cover.
     ///
     /// # Errors
     ///
@@ -68,13 +69,16 @@ impl KeptBuild {
     }
 }
 
-/// What changes at a level of a build: the lines of its window of « N changes ».
+/// What changes at a level of a build, as its window of « N changes » shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelChanges {
-    /// In the order of the categories: the skills, the supports, the passives, the hints of the
-    /// inventory, the notes; each in the order of the file.
+    /// Its lines, the first [`pathweaver_build_file::CHANGES_SHOWN`] at most, in the order of
+    /// the categories: the skills, the supports, the passives, the hints of the inventory, the
+    /// notes; each in the order of the file.
     pub changes: Vec<LevelChange>,
+    /// How many changes come after them, not sent.
+    pub more: usize,
 }
 
 /// One change of a build at a level, [`Change`] as the interface reads it: a gem, a hint or a

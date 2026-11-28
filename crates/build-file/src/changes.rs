@@ -77,6 +77,21 @@ pub struct LevelChanges<'a> {
     pub changes: Vec<Change<'a>>,
 }
 
+/// The most changes of a level the window of « N changes » draws (`specs.md`, Window layout): a file
+/// made to cost drew 139,797 lines in 8.4 s (`web/src/lib/level/level-changes-cost.browser.spec.ts`),
+/// where the levels of the corpus change 27 things at most.
+pub const CHANGES_SHOWN: usize = 200;
+
+/// The changes of a level as its window shows them: the first [`CHANGES_SHOWN`], the others
+/// counted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownChanges<'a> {
+    /// In the order of the categories.
+    pub changes: Vec<Change<'a>>,
+    /// How many changes come after them, not shown.
+    pub more: usize,
+}
+
 /// Where a build changes over its levels, as far as the page moves among them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangingLevels {
@@ -121,6 +136,16 @@ impl Build {
     #[must_use]
     pub fn changes_at(&self, level: u32) -> Vec<Change<'_>> {
         self.turn_at(level).map(Turn::changes).unwrap_or_default()
+    }
+
+    /// What changes at `level` as its window shows it: its first [`CHANGES_SHOWN`] changes, in
+    /// the order of the categories, and how many come after them.
+    #[must_use]
+    pub fn shown_changes_at(&self, level: u32) -> ShownChanges<'_> {
+        let mut changes = self.changes_at(level);
+        let more = changes.len().saturating_sub(CHANGES_SHOWN);
+        changes.truncate(CHANGES_SHOWN);
+        ShownChanges { changes, more }
     }
 
     /// The changes of each level where something does, from the lowest to the highest, read

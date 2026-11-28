@@ -819,6 +819,45 @@ fn the_changes_of_a_level_read_alone_are_those_read_with_the_levels_before_it() 
 }
 
 #[test]
+fn a_level_shows_its_first_changes_and_counts_the_others() {
+    let supports: Vec<Value> = (0..CHANGES_SHOWN + 10)
+        .map(|number| json!({ "id": format!("S{number}"), "level_interval": [2, 100] }))
+        .collect();
+    let build = build(json!({
+        "passives": ["p"],
+        "skills": [{ "id": "Spark", "support_skills": supports }, { "id": "Comet", "level_interval": [2, 100] }]
+    }));
+
+    let shown = build.shown_changes_at(2);
+    let all = build.changes_at(2);
+    assert_eq!(all.len(), CHANGES_SHOWN + 11);
+    assert_eq!(shown.changes, all[..CHANGES_SHOWN]);
+    assert_eq!(shown.more, 11);
+    // The skill that comes first, in the order of the categories.
+    assert!(matches!(shown.changes[0], Change::SkillAdded { .. }));
+}
+
+#[test]
+fn a_level_of_as_many_changes_as_shown_counts_none_more() {
+    let supports: Vec<Value> = (0..CHANGES_SHOWN)
+        .map(|number| json!({ "id": format!("S{number}"), "level_interval": [2, 100] }))
+        .collect();
+    let build = build(
+        json!({ "passives": ["p"], "skills": [{ "id": "Spark", "support_skills": supports }] }),
+    );
+
+    let shown = build.shown_changes_at(2);
+    assert_eq!((shown.changes.len(), shown.more), (CHANGES_SHOWN, 0));
+    assert_eq!(
+        build.shown_changes_at(3),
+        ShownChanges {
+            changes: vec![],
+            more: 0
+        }
+    );
+}
+
+#[test]
 fn nothing_changes_at_a_level_a_build_doesnt_cover() {
     let build = build(json!({
         "skills": [

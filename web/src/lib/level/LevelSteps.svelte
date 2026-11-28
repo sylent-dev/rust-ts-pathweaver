@@ -26,8 +26,22 @@
 
 	let { levels, level, isStale, previous, next, ongo }: Props = $props();
 
+	/** The most changes « N changes » writes whole in its block. */
+	const MOST_CHANGES_WRITTEN_WHOLE = 9999;
+
 	const changes = $derived(changesAt(level, levels));
 	const isOpen = $derived(popup.isOpen('level-changes'));
+	/** The words of « N changes », whole for a screen reader. */
+	const changesWords = $derived(t('level-changes', { count: changes }));
+	/**
+	 * The words it shows: past 9,999, in thousands, so that they fit its block of 84 pixels
+	 * (« 10,000 changes » would take 88).
+	 */
+	const shownChangesWords = $derived(
+		changes > MOST_CHANGES_WRITTEN_WHOLE
+			? t('level-changes-thousands', { thousands: Math.round(changes / 1000) })
+			: changesWords
+	);
 
 	/** The words of ◀ and ▶ for a screen reader: the marker they go to, or that there is none. */
 	const STEP_MESSAGES = {
@@ -59,15 +73,16 @@
 	{@render step('previous', previous)}
 	{#if !levels.isSnapshot}
 		{#if changes === 0}
-			<span class="block here is-none">{t('level-changes', { count: changes })}</span>
+			<span class="block here is-none">{changesWords}</span>
 		{:else}
 			<button
 				type="button"
 				class={['block', 'here', 'is-some', isOpen && 'is-open']}
 				aria-expanded={isOpen}
+				aria-label={changesWords}
 				onclick={() => popup.toggle('level-changes')}
 			>
-				{t('level-changes', { count: changes })}
+				{shownChangesWords}
 			</button>
 		{/if}
 	{/if}

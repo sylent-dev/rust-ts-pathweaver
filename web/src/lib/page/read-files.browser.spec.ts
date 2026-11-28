@@ -25,11 +25,12 @@ describe('reading the files given', () => {
 		}
 		const { kept } = read.build;
 		expect(kept.changesAt(60)).toEqual({
+			more: 0,
 			changes: [
 				{ kind: 'hintAdded', hint: { slot: 'Ring1', item: { kind: 'unique', name: 'Blackflame' } } }
 			]
 		});
-		expect(kept.changesAt(61)).toEqual({ changes: [] });
+		expect(kept.changesAt(61)).toEqual({ changes: [], more: 0 });
 		kept.free();
 		expect(() => kept.changesAt(60)).toThrow();
 	});

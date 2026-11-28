@@ -13,6 +13,13 @@
 //     hints: 14,038 lines, drawn 1,023 ms, closed 80 ms
 //
 // The levels of the corpus change 27 things at most.
+//
+// Since 4h5 the window draws 200 lines at most (`CHANGES_SHOWN` of crates/build-file/src/changes.rs),
+// the core counting the others. Measured on 2026-11-28, the same way:
+//
+//     supports onto a skill: 200 lines, drawn 85 ms, closed 2 ms (the core reads the 139,797
+//         changes of the level, 84 ms natively, before it keeps 200)
+//     hints: 200 lines, drawn 25 ms, closed 1 ms
 
 import { flushSync, mount, unmount } from 'svelte';
 import { describe, expect, it } from 'vitest';

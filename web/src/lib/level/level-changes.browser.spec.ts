@@ -58,7 +58,7 @@ function changingBuild(): ReadBuild {
 			],
 			isSnapshot: false
 		},
-		kept: keptInTests((level) => ({ changes: CHANGES[level] ?? [] }))
+		kept: keptInTests((level) => ({ changes: CHANGES[level] ?? [], more: 0 }))
 	};
 }
 
@@ -203,5 +203,31 @@ describe('the window of « N changes »', () => {
 		document.body.click();
 		flushSync();
 		expect(changesWindow()).toBeNull();
+	});
+
+	it('says the changes past its lines, its title and « N changes » counting them all, in thousands past 9,999', async () => {
+		await page.viewport(960, 800);
+		const build: ReadBuild = {
+			...openedBuild('Large'),
+			levels: {
+				lowest: 1,
+				highest: 100,
+				markers: [2],
+				changeCounts: [{ level: 2, changes: 139_797 }],
+				isSnapshot: false
+			},
+			kept: keptInTests(() => ({ changes: CHANGES[60] ?? [], more: 139_796 }))
+		};
+		openBuilds.open(build);
+		openBuilds.showLevel(2);
+		shown = mount(LevelBand, { target: document.body, props: { build } });
+		flushSync();
+
+		const changes = page.getByRole('button', { name: '139,797 changes' });
+		await expect.element(changes).toHaveTextContent('140k changes');
+		await changes.click();
+
+		expect(windowWords()).toEqual(['139,797 changes at 2', 'Note Spark new note']);
+		await expect.element(page.getByText('and 139,796 more changes', { exact: true })).toBeVisible();
 	});
 });

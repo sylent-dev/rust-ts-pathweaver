@@ -7,7 +7,7 @@ import type { LevelChanges, ReadBuild } from '#lib/core.ts';
  * wasm-bindgen does once it is let go: a second `free`, or a level asked for after the first.
  */
 export function keptInTests(
-	changesAt: (level: number) => LevelChanges = () => ({ changes: [] })
+	changesAt: (level: number) => LevelChanges = () => ({ changes: [], more: 0 })
 ): ReadBuild['kept'] {
 	let isFreed = false;
 	const alive = (): void => {

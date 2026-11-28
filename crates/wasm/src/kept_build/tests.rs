@@ -90,7 +90,7 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
 
     assert_eq!(
         serde_json::to_value(build.level_changes(10)).unwrap(),
-        json!({ "changes": [
+        json!({ "more": 0, "changes": [
             { "kind": "skillAdded", "id": "B", "supports": 2 },
             { "kind": "skillRemoved", "id": "A" },
             { "kind": "supportAdded", "id": "T", "skill": "C" },
@@ -135,6 +135,35 @@ fn the_item_a_hint_names_by_its_text_crosses_without_its_markup_and_one_that_sho
             hint("Ring1", HintedItem::Unnamed),
         ]
     );
+}
+
+#[test]
+fn a_level_of_many_changes_crosses_its_first_lines_and_the_count_of_the_others() {
+    let supports: Vec<String> = (0..5000).map(|number| format!("S{number}")).collect();
+    let build = kept(
+        &json!({
+            "name": "A",
+            "skills": [{ "id": "B", "support_skills": ["Late"] }, { "id": "B", "level_interval": [2, 100], "support_skills": supports }]
+        })
+        .to_string(),
+    );
+
+    let changes = build.level_changes(2);
+    assert_eq!(
+        (changes.changes.len(), changes.more),
+        (
+            pathweaver_build_file::CHANGES_SHOWN,
+            5000 - pathweaver_build_file::CHANGES_SHOWN
+        )
+    );
+    assert_eq!(
+        changes.changes.first(),
+        Some(&LevelChange::SupportAdded {
+            id: "S0".to_owned(),
+            skill: "B".to_owned()
+        })
+    );
+    assert_eq!(serde_json::to_value(&changes).unwrap()["more"], json!(4800));
 }
 
 #[test]

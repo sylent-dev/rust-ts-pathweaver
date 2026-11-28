@@ -5,7 +5,8 @@
      what it hangs on at the right, where it leads in its place on hover: a line shows the tab of
      its change, and closes the window, which would hide it. It pops open once, then its lines are replaced at once as the
      level moves under it; at a level where nothing changes it stays open, unseen, until the next
-     one that does. It scrolls past 460 pixels. -->
+     one that does. It scrolls past 460 pixels. It draws the first 200 lines of a level, the core
+     counting the others, « and N more changes » under them. -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
 	import Icon from '#lib/icons/Icon.svelte';
@@ -32,8 +33,8 @@
 	});
 	// Apart from the lines, so that the game data, once there, name the gems without asking the
 	// core again.
-	const changes = $derived(build.kept.changesAt(level).changes);
-	const lines = $derived(changeLines(changes, gemName));
+	const shown = $derived(build.kept.changesAt(level));
+	const lines = $derived(changeLines(shown.changes, gemName));
 
 	/**
 	 * Shows the tab of a change and closes the window; the tree stays on the Overview, which shows
@@ -59,7 +60,7 @@
 	aria-labelledby="level-changes-title"
 >
 	<p id="level-changes-title" class="title caption">
-		{t('changes-title', { count: lines.length, level })}
+		{t('changes-title', { count: lines.length + shown.more, level })}
 	</p>
 	<ul class="lines">
 		{#each lines as line, index (index)}
@@ -88,6 +89,9 @@
 			</li>
 		{/each}
 	</ul>
+	{#if shown.more > 0}
+		<p class="more">{t('changes-more', { count: shown.more })}</p>
+	{/if}
 </div>
 
 <style>
@@ -123,6 +127,12 @@
 
 	.title {
 		margin: 2px 16px 6px;
+	}
+
+	/* Not a link: under the lines, from the left of their categories (16 + 12 + 8 pixels). */
+	.more {
+		margin: 4px 16px 0 36px;
+		color: var(--on-band-weak);
 	}
 
 	.lines {

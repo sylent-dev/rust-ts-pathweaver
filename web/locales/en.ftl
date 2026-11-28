@@ -167,6 +167,9 @@ level-changes = { $count ->
     [one] { $count } change
    *[other] { $count } changes
 }
+# The same past 9,999 changes, in thousands, rounded, so that its words fit their block: « 140k changes ».
+# $thousands (Number).
+level-changes-thousands = { $thousands }k changes
 # On hover of a marker of the track. $level (Number), $count (Number).
 level-marker = Level { $level }: { $count ->
     [one] { $count } change
@@ -182,6 +185,12 @@ changes-title = { $count ->
     [one] { $count } change
    *[other] { $count } changes
 } at { $level }
+# Under the lines of a level that changes more than the window draws (200), in the weak grey.
+# $count (Number): the changes not drawn.
+changes-more = { $count ->
+    [one] and { $count } more change
+   *[other] and { $count } more changes
+}
 # The category of a line, in small capitals, written on every line.
 changes-skill = Skill
 changes-support = Support
