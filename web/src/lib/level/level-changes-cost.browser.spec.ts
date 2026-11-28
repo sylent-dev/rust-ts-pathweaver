@@ -1,7 +1,8 @@
 // The time the window of « N changes » takes at the levels that change most, in files as large as
-// the reading allows (MAX_BYTES, 1 MB, and MAX_ENTRIES, 2,000 entries): from the click on « N changes » to the next frame, its
-// lines asked of the core and drawn. A file of a stranger may be made to cost, and the core and
-// the page share the main thread. Run it with the core built for release, in Chromium:
+// the reading allows (MAX_BYTES, 1 MB, and MAX_ENTRIES, 2,000 entries): from the click on
+// « N changes » to the next frame, its lines asked of the core and drawn. A file of a stranger
+// may be made to cost, and the core and the page share the main thread. Run it with the core
+// built for release, in Chromium:
 //
 //     npm run wasm -- --release
 //     VITE_MEASURE=1 npx vitest --run --project browser level-changes-cost
@@ -39,22 +40,25 @@ import LevelBand from './LevelBand.svelte';
 /** The largest file the core reads, `MAX_BYTES` of crates/build-file/src/read_error.rs. */
 const MAX_BYTES = 1_048_576;
 
-/** The most entries of a build the core reads, `MAX_ENTRIES` of crates/build-file/src/read_error.rs. */
+/**
+ * The most entries of a build the core reads, `MAX_ENTRIES` of
+ * crates/build-file/src/read_error.rs.
+ */
 const MAX_ENTRIES = 2000;
 
 /**
  * A file as large as the reading allows, `entryOfNumber(number)` written again and again inside,
- * one entry each, beside the `entriesOfTheOpening` its opening writes.
+ * one entry each, beside the `entryCountOfTheOpening` its opening writes.
  */
 function fileOf(
 	opening: string,
-	entriesOfTheOpening: number,
+	entryCountOfTheOpening: number,
 	closing: string,
 	entryOfNumber: (number: number) => string
 ): Uint8Array {
 	const entriesWritten: string[] = [];
 	let length = opening.length + closing.length;
-	for (let number = 0; number < MAX_ENTRIES - entriesOfTheOpening; number += 1) {
+	for (let number = 0; number < MAX_ENTRIES - entryCountOfTheOpening; number += 1) {
 		const nextEntry = entryOfNumber(number);
 		if (length + nextEntry.length + 1 > MAX_BYTES) {
 			break;

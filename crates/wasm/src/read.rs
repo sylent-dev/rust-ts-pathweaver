@@ -76,14 +76,18 @@ impl From<pathweaver_build_file::LevelChangeCount> for LevelChangeCount {
 
 impl BuildLevels {
     /// The levels of a build, from where it changes over them.
-    fn of(build: &Build, changing: ChangingLevels) -> Self {
+    fn of(build: &Build, changing_levels: ChangingLevels) -> Self {
         let levels = build.covered_levels();
         Self {
             lowest: levels.first(),
             highest: levels.last(),
-            is_snapshot: changing.is_snapshot(),
-            markers: changing.markers,
-            change_counts: changing.change_counts.into_iter().map(Into::into).collect(),
+            is_snapshot: changing_levels.is_snapshot(),
+            markers: changing_levels.markers,
+            change_counts: changing_levels
+                .change_counts
+                .into_iter()
+                .map(Into::into)
+                .collect(),
         }
     }
 }
@@ -190,11 +194,11 @@ impl OpenedBuild {
     pub(crate) fn of(build: &Build) -> Self {
         let description = build.description_markup();
         let guide = Guide::of(build.link.as_deref(), description.as_ref()).map(BuildGuide::from);
-        let changing = build.changing_levels();
+        let changing_levels = build.changing_levels();
         Self {
             content_key: build.content_key(),
-            warnings: BuildWarnings::of(build, &changing),
-            levels: BuildLevels::of(build, changing),
+            warnings: BuildWarnings::of(build, &changing_levels),
+            levels: BuildLevels::of(build, changing_levels),
             totals: build.held_totals().into(),
             description: description.map(MarkupText::from),
             guide,

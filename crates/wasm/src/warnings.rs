@@ -135,7 +135,7 @@ pub enum IgnoredEntryKind {
 
 impl BuildWarnings {
     /// The warnings of a build, the crowded levels read from the changes the page reads already.
-    pub(crate) fn of(build: &Build, changing: &ChangingLevels) -> Self {
+    pub(crate) fn of(build: &Build, changing_levels: &ChangingLevels) -> Self {
         let entry_warnings = build.entry_warnings();
         Self {
             invalid_intervals: entry_warnings
@@ -146,7 +146,7 @@ impl BuildWarnings {
             supports_outside_their_skill: (entry_warnings.supports_outside_their_skill.iter())
                 .map(Into::into)
                 .collect(),
-            crowded_levels: changing.crowded_levels().map(Into::into).collect(),
+            crowded_levels: changing_levels.crowded_levels().map(Into::into).collect(),
             ignored_entries: entry_warnings
                 .ignored_entries
                 .iter()
@@ -157,10 +157,10 @@ impl BuildWarnings {
 }
 
 impl From<&InvalidInterval<'_>> for InvalidIntervalWarning {
-    fn from(invalid: &InvalidInterval<'_>) -> Self {
+    fn from(invalid_interval: &InvalidInterval<'_>) -> Self {
         Self {
-            entry: invalid.entry.into(),
-            interval: invalid.interval.into(),
+            entry: invalid_interval.entry.into(),
+            interval: invalid_interval.interval.into(),
         }
     }
 }
@@ -192,12 +192,12 @@ impl From<&LevelInterval> for WrittenInterval {
 }
 
 impl From<&SupportOutsideItsSkill<'_>> for SupportOutsideWarning {
-    fn from(outside: &SupportOutsideItsSkill<'_>) -> Self {
+    fn from(support_outside: &SupportOutsideItsSkill<'_>) -> Self {
         Self {
-            id: outside.support.id.to_owned(),
-            skill: outside.support.skill.to_owned(),
-            support_levels: outside.support_levels.into(),
-            skill_levels: outside.skill_levels.into(),
+            id: support_outside.support.id.to_owned(),
+            skill: support_outside.support.skill.to_owned(),
+            support_levels: support_outside.support_levels.into(),
+            skill_levels: support_outside.skill_levels.into(),
         }
     }
 }
@@ -212,11 +212,11 @@ impl From<LevelRange> for WarnedLevels {
 }
 
 impl From<&IgnoredEntry<'_>> for IgnoredWarning {
-    fn from(ignored: &IgnoredEntry<'_>) -> Self {
+    fn from(ignored_entry: &IgnoredEntry<'_>) -> Self {
         Self {
-            id_start: ignored.id_start().to_owned(),
-            id_bytes: ignored.id.len(),
-            entry_kind: ignored.entry_kind.into(),
+            id_start: ignored_entry.id_start().to_owned(),
+            id_bytes: ignored_entry.id.len(),
+            entry_kind: ignored_entry.entry_kind.into(),
         }
     }
 }

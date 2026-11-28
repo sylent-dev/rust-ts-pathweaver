@@ -18,7 +18,7 @@ const BROKEN_WARNINGS = [
   { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, 40), entryKind: "support", where: "Boneshatter", idBytes: 2048 },
 ];
 BUILDS.abouts.broken = { ...BUILDS.abouts.warnings, warnings: BROKEN_WARNINGS };
-BUILDS.abouts.levelsOnly = { ...BUILDS.abouts.warnings, warnings: BROKEN_WARNINGS.filter(w => w.part === "interval").slice(0, 1) };
+BUILDS.abouts.levelsOnly = { ...BUILDS.abouts.warnings, warnings: BROKEN_WARNINGS.filter(warning => warning.part === "interval").slice(0, 1) };
 
 const brokenHeader = () => {
   const about = BUILDS.abouts.broken;
