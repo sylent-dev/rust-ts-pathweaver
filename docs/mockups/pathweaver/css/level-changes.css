@@ -41,6 +41,12 @@
 .app-changes-lines .is-gone :is(.app-changes-name, b) { color: var(--on-band-weak); }
 .app-changes-tag { margin-left: 4px; font-size: 11px; color: var(--on-band-weak); }
 
+/* « and N more changes » past the bound of the lines (4h5), not a link: under the lines where the names start
+   (1: 16 + 12 + 8 + 50 + 8 pixels), or in the small capitals of the title (2). */
+.app-changes-more { margin: 4px 16px 0; color: var(--on-band-weak); }
+.app-changes-more.is-variant-1 { padding-left: 78px; font-size: 12px; }
+.app-changes-more.is-variant-2 { margin-top: 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+
 /* The sign, in the colour of the change (C1, the owner, 2026-11-19): green what comes, yellow orange
    what is replaced, red what goes, in semi-bold so that its colour shows. */
 .app-changes-sign { flex: none; width: 12px; text-align: center; font-weight: 600; color: var(--on-band-weak); }
