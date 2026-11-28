@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import type { BrowserCommand } from 'vitest/node';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { playwright } from '@vitest/browser-playwright';
@@ -9,6 +10,18 @@ import { playwright } from '@vitest/browser-playwright';
 // without changing the code.
 // SvelteKit refuses a value that doesn't start with `/` or ends with it.
 const base = (process.env.BASE_PATH ?? '') as '' | `/${string}`;
+
+/**
+ * Asks the page of the browser tests for less motion, as the system of a user does, or gives it
+ * back the motion of the system (`commands.setMotion` of `vitest/browser`, typed in
+ * src/browser-commands.d.ts).
+ */
+const setMotion: BrowserCommand<[motion: 'reduce' | 'no-preference']> = async (
+	{ page },
+	motion
+) => {
+	await page.emulateMedia({ reducedMotion: motion });
+};
 
 export default defineConfig({
 	plugins: [
@@ -60,7 +73,8 @@ export default defineConfig({
 						enabled: true,
 						headless: true,
 						provider: playwright(),
-						instances: [{ browser: 'chromium' }]
+						instances: [{ browser: 'chromium' }],
+						commands: { setMotion }
 					}
 				}
 			}

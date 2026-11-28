@@ -3,7 +3,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import type { OpenedBuild } from '#lib/core.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
@@ -14,7 +14,8 @@ import LevelBand from './LevelBand.svelte';
 
 let shown: ReturnType<typeof mount> | undefined;
 
-afterEach(() => {
+afterEach(async () => {
+	await commands.setMotion('no-preference');
 	if (shown !== undefined) {
 		void unmount(shown);
 		shown = undefined;
@@ -244,6 +245,23 @@ describe('the level band', () => {
 			[true, false],
 			[false, false]
 		]);
+	});
+
+	it('slides the cursor to the level ◀ goes to, and moves it at once with less motion', async () => {
+		await band(guideOfTheMaps);
+		const motions = () =>
+			cursor()
+				.getAnimations()
+				.map((animation) =>
+					animation instanceof CSSTransition ? animation.transitionProperty : 'other'
+				);
+
+		await page.getByRole('button', { name: 'Previous marker, level 90' }).click();
+		const sliding = motions();
+		await commands.setMotion('reduce');
+		await page.getByRole('button', { name: 'Previous marker, level 80' }).click();
+
+		expect([sliding, motions()]).toEqual([['left'], []]);
 	});
 
 	it('lets a drag cut short by the band leaving the page change no level', async () => {
