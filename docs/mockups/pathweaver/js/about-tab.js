@@ -128,8 +128,9 @@ function abWarningRow(warning, someLineHasAReason) {
   return `<li class="ab-warning">${abMark(warning)}${lineWords}${rightColumnWords ? `<span class="ab-warning-levels app-weak">${rightColumnWords}</span>` : ""}${reasonColumn}</li>`;
 }
 // The sentence over the parts: the version of the game data when an id is unknown, said of the lines without a
-// reason when others have one.
+// reason when others have one; that the ids weren't checked when the game data couldn't load (4i3).
 function abIntro(about, someLineHasAReason) {
+  if (about.gameDataFailed) return `<p class="ab-intro app-weak">The game data couldn't load: the ids they don't know aren't listed.</p>`;
   const restOfTheBuild = "The rest of the build shows as usual.";
   const usualCause = "a file made for another version of the game is the usual cause.";
   const intro = !about.warnings.some(abIsUnknown) ? restOfTheBuild
@@ -140,7 +141,10 @@ function abIntro(about, someLineHasAReason) {
 function abWarnings(about) {
   const someLineHasAReason = !about.warnings.every(abIsUnknown);
   const partsWithWarnings = Object.keys(AB_PARTS).map(part => [part, about.warnings.filter(warning => warning.part === part)]).filter(([, warningsOfPart]) => warningsOfPart.length);
-  return `${abTitle(`<span class="ab-warned">${plural(about.warnings.length, "warning")}</span>`)}${abIntro(about, someLineHasAReason)}
+  // No title without a warning: the game data that couldn't load say so alone (4i3: « 0 warnings » over it read
+  // as a contradiction).
+  const title = about.warnings.length ? abTitle(`<span class="ab-warned">${plural(about.warnings.length, "warning")}</span>`) : "";
+  return `${title}${abIntro(about, someLineHasAReason)}
   ${partsWithWarnings.map(([part, warningsOfPart]) => `<h4 class="ab-part">${AB_PARTS[part]} · ${warningsOfPart.length}</h4><ul class="ab-warnings">${warningsOfPart.map(warning => abWarningRow(warning, someLineHasAReason)).join("")}</ul>`).join("")}`;
 }
 
@@ -163,7 +167,7 @@ const abColophon = about => `<aside class="ab-colophon-side"><img class="ab-port
 // any (2k4: 31 builds of the 32 of the corpus have none).
 function aboutTab(level, source = "shown", { wide = false } = {}) {
   const about = BUILDS.abouts[source];
-  const warnings = about.warnings.length ? `<div class="ab-warnings-part" data-warnings="">${abWarnings(about)}</div>` : "";
+  const warnings = about.warnings.length || about.gameDataFailed ? `<div class="ab-warnings-part" data-warnings="">${abWarnings(about)}</div>` : "";
   return `<div class="app-about-tab"><div class="app-ab graph-paper"><div class="ab-colophon">
       ${abColophon(about)}
       ${wide && warnings ? `<div class="ab-aside">${warnings}</div>` : ""}

@@ -20,6 +20,10 @@ const WARNINGS_OF_EVERY_KIND = [
   { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, ID_START_BYTES), entryKind: "support", where: "Boneshatter", idLengthInBytes: 630 },
 ];
 BUILDS.abouts.everyKind = { ...BUILDS.abouts.warnings, warnings: WARNINGS_OF_EVERY_KIND };
+// The game data that couldn't load (4i3): the ids aren't checked, which the panel says, over the warnings of the
+// file if it has any, without a title when it has none.
+BUILDS.abouts.gameDataFailed = { ...BUILDS.abouts.warnings, gameDataFailed: true, warnings: [] };
+BUILDS.abouts.gameDataFailedWithLevels = { ...BUILDS.abouts.warnings, gameDataFailed: true, warnings: WARNINGS_OF_EVERY_KIND.filter(warning => warning.part === "interval").slice(0, 2) };
 BUILDS.abouts.levelsOnly = { ...BUILDS.abouts.warnings, warnings: WARNINGS_OF_EVERY_KIND.filter(warning => warning.part === "interval").slice(0, 1) };
 
 const everyKindHeader = () => {
@@ -30,5 +34,7 @@ const everyKindHeader = () => {
 addSection(() => ["The warnings that aren't unknown ids: levels that can't be read, a level of more than 1,000 changes, an entry ignored", [
   ["Every kind: two unknown gems, four levels, one level of changes, two entries ignored", aboutTabWindow("everyKind")],
   ["Only an interval that can't be read: its sentence alone", aboutTabWindow("levelsOnly")],
+  ["The game data couldn't load, no warning of the file: the sentence alone, no title", aboutTabWindow("gameDataFailed")],
+  ["The game data couldn't load, two levels that can't be read: « 2 warnings » over the sentence", aboutTabWindow("gameDataFailedWithLevels")],
   ["At 1,920 px: their column, and « 9 warnings » in the header", wideWindow("about", wideAbout(STATE.level, "everyKind"), everyKindHeader())],
 ]]);
