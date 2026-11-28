@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::turning::Turn;
 use crate::{
     Build, BuildAtLevel, Held, HintItem, HintOnSlot, Notes, PassiveInSet, SupportOnSkill, WeaponSet,
 };
@@ -113,13 +114,21 @@ impl Build {
         self.levels_with_changes().collect()
     }
 
+    /// What changes at `level`, in the order of the categories: the lines of its window of
+    /// « N changes », read from that level alone, never from those before it, whose changes the
+    /// page doesn't show; none where nothing does, at the lowest level the build covers and
+    /// at a level it doesn't cover.
+    #[must_use]
+    pub fn changes_at(&self, level: u32) -> Vec<Change<'_>> {
+        self.turn_at(level).map(Turn::changes).unwrap_or_default()
+    }
+
     /// The changes of each level where something does, from the lowest to the highest, read
-    /// as they are asked for. A level is compared with the one before on what turns there
-    /// alone (`turning.rs`): every other thing is held at both alike.
+    /// as they are asked for.
     fn levels_with_changes(&self) -> impl Iterator<Item = LevelChanges<'_>> {
         self.turns().filter_map(|turn| {
-            let changes = turn.held.changes_since(&turn.held_before);
             let level = turn.level;
+            let changes = turn.changes();
             (!changes.is_empty()).then_some(LevelChanges { level, changes })
         })
     }
@@ -145,6 +154,14 @@ impl Build {
             markers,
             change_counts,
         }
+    }
+}
+
+impl<'a> Turn<'a> {
+    /// What changes at the level of the turn. A level is compared with the one before on what
+    /// turns there alone (`turning.rs`): every other thing is held at both alike.
+    fn changes(self) -> Vec<Change<'a>> {
+        self.held.changes_since(&self.held_before)
     }
 }
 

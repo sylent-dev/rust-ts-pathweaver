@@ -27,7 +27,31 @@ impl Build {
     /// before, from the lowest to the highest, read as they are asked for.
     pub(crate) fn turns(&self) -> impl Iterator<Item = Turn<'_>> {
         let covered = self.covered_levels();
-        let supports = ListTurns::new(|| self.support_settings(), covered, BTreeMap::new());
+        let after_the_lowest =
+            LevelRange::between(covered.first().saturating_add(1), covered.last());
+        after_the_lowest.into_iter().flat_map(|turning_levels| {
+            let mut lists = self.lists(turning_levels);
+            let levels = turning_levels.first()..=turning_levels.last();
+            levels.map(move |level| lists.turn(level.saturating_sub(1), level))
+        })
+    }
+
+    /// The turn of the build at `level` alone, without reading the levels before it: none at
+    /// the lowest level it covers, which nothing comes before, nor at a level it doesn't cover.
+    pub(crate) fn turn_at(&self, level: u32) -> Option<Turn<'_>> {
+        let covered = self.covered_levels();
+        let before = level.checked_sub(1)?;
+        if !(covered.contains(before) && covered.contains(level)) {
+            return None;
+        }
+        let mut lists = self.lists(LevelRange::between(level, level)?);
+        Some(lists.turn(before, level))
+    }
+
+    /// The lists of the build, as the turns at `turning_levels` read them: each of these
+    /// levels has a level before it that the build covers.
+    fn lists(&self, turning_levels: LevelRange) -> Lists<'_> {
+        let supports = ListTurns::new(|| self.support_settings(), turning_levels, BTreeMap::new());
         // A support comes onto a skill already there, or leaves one that stays: its change is
         // read with its skill, which may hold at both levels without turning.
         let skills_of_turning_supports = supports.turning.iter().map(|(level, supports)| {
@@ -35,20 +59,16 @@ impl Build {
             (*level, skills)
         });
         let skills_of_turning_supports = skills_of_turning_supports.collect();
-        let mut lists = Lists {
+        Lists {
             skills: ListTurns::new(
                 || self.skill_settings(),
-                covered,
+                turning_levels,
                 skills_of_turning_supports,
             ),
             supports,
-            passives: ListTurns::new(|| self.passive_settings(), covered, BTreeMap::new()),
-            hints: ListTurns::new(|| self.hint_settings(), covered, BTreeMap::new()),
-        };
-        let levels = covered.first()..=covered.last();
-        let after_the_lowest = levels.clone().skip(1);
-        let with_the_level_before = levels.zip(after_the_lowest);
-        with_the_level_before.map(move |(before, level)| lists.turn(before, level))
+            passives: ListTurns::new(|| self.passive_settings(), turning_levels, BTreeMap::new()),
+            hints: ListTurns::new(|| self.hint_settings(), turning_levels, BTreeMap::new()),
+        }
     }
 }
 
@@ -61,7 +81,8 @@ struct Lists<'a> {
 }
 
 impl<'a> Lists<'a> {
-    /// The turn of a level, `before` the level before it.
+    /// The turn of a level, `before` the level before it. The lists keep each thing as they
+    /// last read it: their levels are read once each, from the lowest to the highest.
     fn turn(&mut self, before: u32, level: u32) -> Turn<'a> {
         let (skills_before, skills) = self.skills.read(before, level);
         let (supports_before, supports) = self.supports.read(before, level);
@@ -113,8 +134,8 @@ struct ThingRead<'a, T> {
 
 /// One list of a build (its skills, its passives…) as its turns read it.
 struct ListTurns<'a, T> {
-    /// The things that turn at each level of the build but its lowest: those an entry starts
-    /// to set there, or has just stopped setting.
+    /// The things that turn at each level its turns read: those an entry starts to set there,
+    /// or has just stopped setting.
     turning: ThingsByLevel<T>,
     /// The things read beside those that turn at a level, as they held at the level before.
     beside: ThingsByLevel<T>,
@@ -128,22 +149,22 @@ struct ListTurns<'a, T> {
 }
 
 impl<'a, T: Ord + Copy> ListTurns<'a, T> {
-    /// A list of a build that covers `covered`, from its entries, read twice, with the things
-    /// to read `beside` those that turn. The entries of a thing no level reads are left out:
-    /// a build of 115,965 passives held at every level keeps none.
+    /// A list of a build as the turns at `turning_levels` read it, from its entries, read
+    /// twice, with the things to read `beside` those that turn. The entries of a thing no level
+    /// reads are left out: a build of 115,965 passives held at every level keeps none.
     fn new<S: Iterator<Item = Setting<'a, T>>>(
         settings: impl Fn() -> S,
-        covered: LevelRange,
+        turning_levels: LevelRange,
         beside: ThingsByLevel<T>,
     ) -> Self {
         let mut turning = ThingsByLevel::new();
         for setting in settings() {
-            let turning_levels = setting.levels.map(|levels| {
+            let levels_it_turns_at = setting.levels.map(|levels| {
                 let after_the_last = levels.last().saturating_add(1);
                 [levels.first(), after_the_last]
             });
-            for level in turning_levels.into_iter().flatten() {
-                if covered.first() < level && level <= covered.last() {
+            for level in levels_it_turns_at.into_iter().flatten() {
+                if turning_levels.contains(level) {
                     turning.entry(level).or_default().insert(setting.what);
                 }
             }
