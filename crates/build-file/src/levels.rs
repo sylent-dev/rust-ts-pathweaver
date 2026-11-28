@@ -1,7 +1,9 @@
 //! The levels of the character an entry applies at (`specs.md`, The level).
 
 use crate::entries::Identified;
-use crate::{Build, Entry, HintOnSlot, InventorySlot, LevelInterval, SupportOnSkill};
+use crate::{
+    Build, Entry, HintOnSlot, InventorySlot, LevelInterval, Skill, Support, SupportOnSkill,
+};
 
 /// The lowest level of a character.
 pub const LOWEST_LEVEL: u32 = 1;
@@ -98,6 +100,45 @@ impl<T: Identified> Entry<T> {
             return None;
         }
         levels_of(self.level_interval())
+    }
+}
+
+/// The levels of a support against those of its skill (`specs.md`, The level): a support
+/// applies only where its skill applies too.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SupportLevels {
+    /// It applies at the levels both it and its skill apply at.
+    Applying(LevelRange),
+    /// Its levels never meet those of its skill: it applies at no level, a warning.
+    Outside {
+        levels: LevelRange,
+        skill_levels: LevelRange,
+    },
+    /// It or its skill applies at no level: an invalid interval, an entry ignored.
+    Never,
+}
+
+impl SupportLevels {
+    /// The levels of `support` on `skill`.
+    pub(crate) fn of(support: &Entry<Support>, skill: &Entry<Skill>) -> Self {
+        let Some((levels, skill_levels)) = support.levels().zip(skill.levels()) else {
+            return Self::Never;
+        };
+        match levels.shared_with(skill_levels) {
+            Some(shared) => Self::Applying(shared),
+            None => Self::Outside {
+                levels,
+                skill_levels,
+            },
+        }
+    }
+
+    /// The levels it applies at, none for a support that applies at no level.
+    pub(crate) fn applying(self) -> Option<LevelRange> {
+        match self {
+            Self::Applying(levels) => Some(levels),
+            Self::Outside { .. } | Self::Never => None,
+        }
     }
 }
 

@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use crate::levels::SupportLevels;
 use crate::{Build, Entry, InventorySlot, LevelRange, Passive};
 
 /// A thing a build holds at a level (a gem, a passive, the item of a hint), once, with the
@@ -168,15 +169,12 @@ impl Build {
     /// levels where both it and its skill apply.
     pub(crate) fn support_settings(&self) -> impl Iterator<Item = Setting<'_, SupportOnSkill<'_>>> {
         self.skills_read().flat_map(|skill| {
-            let skill_levels = skill.levels();
             skill.supports_read().map(move |support| Setting {
                 what: SupportOnSkill {
                     id: support.id(),
                     skill: skill.id(),
                 },
-                levels: skill_levels
-                    .zip(support.levels())
-                    .and_then(|(skill_levels, levels)| levels.shared_with(skill_levels)),
+                levels: SupportLevels::of(support, skill).applying(),
                 note: note(support.additional_text()),
             })
         })

@@ -2,6 +2,7 @@
 //! the entries whose levels apply at none, those ignored, the levels of too many changes. The
 //! unknown ids are told by the page, which holds the game data.
 
+use crate::levels::SupportLevels;
 use crate::{
     Build, ChangingLevels, IgnoredEntry, InvalidInterval, LevelChangeCount, LevelRange,
     SupportOnSkill,
@@ -45,20 +46,21 @@ impl Build {
     /// of the file; neither of them ignored.
     fn supports_outside_their_skill(&self) -> impl Iterator<Item = SupportOutsideItsSkill<'_>> {
         self.skills_read().flat_map(|skill| {
-            let skill_levels = skill.levels();
             skill.supports_read().filter_map(move |support| {
-                let (skill_levels, levels) = skill_levels.zip(support.levels())?;
-                levels
-                    .shared_with(skill_levels)
-                    .is_none()
-                    .then_some(SupportOutsideItsSkill {
+                match SupportLevels::of(support, skill) {
+                    SupportLevels::Outside {
+                        levels,
+                        skill_levels,
+                    } => Some(SupportOutsideItsSkill {
                         support: SupportOnSkill {
                             id: support.id(),
                             skill: skill.id(),
                         },
                         levels,
                         skill_levels,
-                    })
+                    }),
+                    SupportLevels::Applying(_) | SupportLevels::Never => None,
+                }
             })
         })
     }
