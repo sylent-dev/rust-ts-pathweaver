@@ -10,7 +10,8 @@
 
 const AB_PARTS = { ascendancy: "Ascendancy", passive: "Passives", gem: "Gems", unique: "Uniques", slot: "Slots", interval: "Levels", changes: "Changes", ignored: "Ignored" };
 const abShort = id => String(id).split("/").pop();
-const abSize = bytes => `${Math.round(bytes / 1024)} KB`;
+// A size in kilobytes, in bytes under one (4i3: an id ignored of 630 bytes read « 1 KB », one of 201 « 0 KB »).
+const abSize = bytes => (bytes < 1024 ? `${bytes} bytes` : `${Math.round(bytes / 1024)} KB`);
 const abCounts = about => [plural(about.counts.passives, "passive"), plural(about.counts.skills, "skill"), plural(about.counts.supports, "support"), plural(about.counts.hints, "item")];
 const abTitle = text => `<h3 class="ab-title app-title">${text}</h3>`;
 

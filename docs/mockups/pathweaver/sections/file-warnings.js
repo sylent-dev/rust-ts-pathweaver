@@ -6,7 +6,9 @@
 // and two of its gems the game data don't know. A known gem named as the game names it. A reason at the end of each line, the sticky note « ? » on each
 // (the owner, 2026-11-28; js/about-tab.js).
 
-const LONG_ID = "Metadata/Items/Gems/SkillGemAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+// The start of an id ignored is its first 200 bytes, as the core gives it (4i3).
+const LONG_ID = `Metadata/Items/Gems/SkillGem${"A".repeat(600)}`;
+const ID_START_BYTES = 200;
 const WARNINGS_OF_EVERY_KIND = [
   ...BUILDS.abouts.warnings.warnings.slice(0, 2),
   { part: "interval", id: "Metadata/Items/Gems/SupportGemBrutality", name: "Brutality", where: "Rolling Slam", intervalWritten: [50, 10] },
@@ -14,8 +16,8 @@ const WARNINGS_OF_EVERY_KIND = [
   { part: "interval", id: "dexterity46", where: "", intervalWritten: 130 },
   { part: "interval", id: "Doryani's Fist", where: "Gloves", intervalWritten: [1, 20, 40, 60, 80] },
   { part: "changes", level: 2, changeCount: 1200 },
-  { part: "ignored", id: LONG_ID.slice(0, 40), entryKind: "skill", where: "", supportCount: 600, idLengthInBytes: 512000 },
-  { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, 40), entryKind: "support", where: "Boneshatter", idLengthInBytes: 2048 },
+  { part: "ignored", id: LONG_ID.slice(0, ID_START_BYTES), entryKind: "skill", where: "", supportCount: 600, idLengthInBytes: 512000 },
+  { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, ID_START_BYTES), entryKind: "support", where: "Boneshatter", idLengthInBytes: 630 },
 ];
 BUILDS.abouts.everyKind = { ...BUILDS.abouts.warnings, warnings: WARNINGS_OF_EVERY_KIND };
 BUILDS.abouts.levelsOnly = { ...BUILDS.abouts.warnings, warnings: WARNINGS_OF_EVERY_KIND.filter(warning => warning.part === "interval").slice(0, 1) };
