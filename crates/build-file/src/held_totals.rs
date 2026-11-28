@@ -9,8 +9,8 @@ use crate::Build;
 use crate::held::Setting;
 
 /// How many things a build holds at one level at least: what applies at no level (an entry
-/// with an invalid interval, a support whose levels never meet those of its skill) counts
-/// nothing.
+/// with an invalid interval, an entry ignored, a support whose levels never meet those of its
+/// skill) counts nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HeldTotals {
     pub passives: usize,

@@ -65,6 +65,10 @@
 .ab-warning .app-unknown { flex: none; }
 .ab-warning-name { font-weight: 600; }
 .ab-warning-levels { flex: none; margin-left: auto; font-size: 11.5px; }
+/* The warnings that aren't unknown ids (4i1): the start of an id too long, 5em at least;
+   the reason of a line, at its end, empty for an unknown id. */
+.ab-cut { min-width: 5em; max-width: 16em; flex: 0 1 auto; }
+.ab-reason { flex: none; min-width: 8.2em; font-size: 11.5px; text-align: right; }
 
 /* A wide window (the page of a build at 1,920 px, js/wide-page.js, 2k4; from 1,600 px, the owner, 2026-11-21): A3, the warnings in a column
    between the colophon and the description (js/about-tab.js, wide), on the pane of the colophon. */

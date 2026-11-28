@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use crate::levels::SupportLevels;
 use crate::{Build, Entry, InventorySlot, LevelRange, Passive};
 
 /// A thing a build holds at a level (a gem, a passive, the item of a hint), once, with the
@@ -136,8 +137,8 @@ pub struct BuildAtLevel<'a> {
 /// of its author.
 pub(crate) struct Setting<'a, T> {
     pub what: T,
-    /// None for an entry that applies at no level: an invalid interval, a support whose levels
-    /// never meet those of its skill.
+    /// None for an entry that applies at no level: an invalid interval, an entry ignored, a
+    /// support whose levels never meet those of its skill.
     pub levels: Option<LevelRange>,
     pub note: Option<&'a str>,
 }
@@ -157,8 +158,7 @@ impl Build {
 
     /// What each skill of the build sets, in the order of the file.
     pub(crate) fn skill_settings(&self) -> impl Iterator<Item = Setting<'_, &str>> {
-        let skills = self.skills.get().into_iter().flatten();
-        skills.map(|skill| Setting {
+        self.skills_read().map(|skill| Setting {
             what: skill.id(),
             levels: skill.levels(),
             note: note(skill.additional_text()),
@@ -168,17 +168,13 @@ impl Build {
     /// What each support of the build sets on its skill, in the order of the file, at the
     /// levels where both it and its skill apply.
     pub(crate) fn support_settings(&self) -> impl Iterator<Item = Setting<'_, SupportOnSkill<'_>>> {
-        let skills = self.skills.get().into_iter().flatten();
-        skills.flat_map(|skill| {
-            let skill_levels = skill.levels();
-            skill.supports().iter().map(move |support| Setting {
+        self.skills_read().flat_map(|skill| {
+            skill.supports_read().map(move |support| Setting {
                 what: SupportOnSkill {
                     id: support.id(),
                     skill: skill.id(),
                 },
-                levels: skill_levels
-                    .zip(support.levels())
-                    .and_then(|(skill_levels, levels)| levels.shared_with(skill_levels)),
+                levels: SupportLevels::of(support, skill).applying_levels(),
                 note: note(support.additional_text()),
             })
         })
@@ -186,8 +182,7 @@ impl Build {
 
     /// What each passive of the build sets, in the order of the file.
     pub(crate) fn passive_settings(&self) -> impl Iterator<Item = Setting<'_, PassiveInSet<'_>>> {
-        let passives = self.passives.get().into_iter().flatten();
-        passives.map(|passive| Setting {
+        self.passives_read().map(|passive| Setting {
             what: passive.in_set(),
             levels: passive.levels(),
             note: note(passive.additional_text()),
@@ -196,8 +191,7 @@ impl Build {
 
     /// What each hint of the inventory sets, in the order of the file, its note its whole text.
     pub(crate) fn hint_settings(&self) -> impl Iterator<Item = Setting<'_, HintOnSlot<'_>>> {
-        let hints = self.inventory_slots.get().into_iter().flatten();
-        hints.map(|hint| Setting {
+        self.hints_read().map(|hint| Setting {
             what: hint.on_slot(),
             levels: hint.levels(),
             note: note(hint.additional_text.as_deref()),

@@ -11,10 +11,12 @@
 
 /* The file named in the colour of the text, its reason in the red (sections/home-refused-cases.js). */
 .home-drop-zone .home-drop-file { color: var(--text); }
-/* Several files: the title, then a line each, left aligned, four at most, above the call at the foot. */
+/* Several files: the title, then a line each, four at most, above the call at the foot. The list a block at the
+   centre of the zone, as wide as its longest line, its lines left aligned in it: on the axis of the title and of
+   the message of one file, each name starting at the same edge (the owner, 2026-11-28). */
 .home-drop-error.is-list { align-self: stretch; align-items: stretch; gap: 12px; margin-bottom: 30px; padding: 0 28px; text-align: left; }
 .home-drop-error.is-list strong { text-align: center; }
-.home-drop-files { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.home-drop-files { display: flex; align-self: center; max-width: 100%; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
 /* One line each, cut by « … » at the width of the zone, so that four always fit. */
 .home-drop-files li { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .home-drop-zone .home-drop-files .home-drop-reason { font-size: 13.5px; }

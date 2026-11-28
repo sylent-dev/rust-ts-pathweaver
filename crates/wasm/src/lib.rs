@@ -22,3 +22,4 @@
 mod kept_build;
 mod markup;
 mod read;
+mod warnings;

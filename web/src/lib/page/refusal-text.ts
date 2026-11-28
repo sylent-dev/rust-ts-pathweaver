@@ -22,6 +22,11 @@ export function refusalReason(refusal: FileRefusal): string {
 	switch (refusal.reason) {
 		case 'tooLarge':
 			return t('refused-too-large', { bytes: refusal.bytes, limit: refusal.limit });
+		case 'tooManyEntries':
+			return t('refused-too-many-entries', {
+				entryCount: refusal.entryCount,
+				limit: refusal.limit
+			});
 		case 'notText':
 			return t('refused-not-text');
 		case 'notJson':
@@ -51,6 +56,7 @@ export function refusalTitle(refused: readonly RefusedRead[]): string {
 		case 'notText':
 			return t('refused-zone-not-a-build-file');
 		case 'tooLarge':
+		case 'tooManyEntries':
 		case 'notJson':
 		case 'notABuild':
 		case 'wrongValue':

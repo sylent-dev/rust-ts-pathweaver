@@ -29,7 +29,7 @@ export function keptInTests(
 
 /**
  * A build of this key, named after it, from level 1 to 100, with these markers, holding nothing,
- * and kept in a core of the tests: nothing changes at any of its levels.
+ * without a warning, and kept in a core of the tests: nothing changes at any of its levels.
  */
 export function openedBuild(contentKey: string, markers: number[] = []): ReadBuild {
 	return {
@@ -41,6 +41,12 @@ export function openedBuild(contentKey: string, markers: number[] = []): ReadBui
 		guide: undefined,
 		levels: { lowest: 1, highest: 100, markers, changeCounts: [], isSnapshot: false },
 		totals: { passives: 0, skills: 0, supports: 0, hints: 0 },
+		warnings: {
+			invalidIntervals: [],
+			supportsOutsideTheirSkill: [],
+			crowdedLevels: [],
+			ignoredEntries: []
+		},
 		kept: keptInTests()
 	};
 }

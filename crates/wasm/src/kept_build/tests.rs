@@ -139,7 +139,7 @@ fn the_item_a_hint_names_by_its_text_crosses_without_its_markup_and_one_that_sho
 
 #[test]
 fn a_level_of_many_changes_crosses_its_first_lines_and_the_count_of_the_others() {
-    let supports: Vec<String> = (0..5000).map(|number| format!("S{number}")).collect();
+    let supports: Vec<String> = (0..1900).map(|number| format!("S{number}")).collect();
     let build = kept(
         &json!({
             "name": "A",
@@ -153,7 +153,7 @@ fn a_level_of_many_changes_crosses_its_first_lines_and_the_count_of_the_others()
         (changes.changes.len(), changes.more),
         (
             pathweaver_build_file::CHANGES_SHOWN,
-            5000 - pathweaver_build_file::CHANGES_SHOWN
+            1900 - pathweaver_build_file::CHANGES_SHOWN
         )
     );
     assert_eq!(
@@ -163,12 +163,12 @@ fn a_level_of_many_changes_crosses_its_first_lines_and_the_count_of_the_others()
             skill: "B".to_owned()
         })
     );
-    assert_eq!(serde_json::to_value(&changes).unwrap()["more"], json!(4800));
+    assert_eq!(serde_json::to_value(&changes).unwrap()["more"], json!(1700));
 }
 
 #[test]
 fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids() {
-    let supports: Vec<String> = (0..5000).map(|number| format!("S{number}")).collect();
+    let supports: Vec<String> = (0..1900).map(|number| format!("S{number}")).collect();
     let build = kept(
         &json!({
             "name": "A",
@@ -182,7 +182,7 @@ fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids(
         build.shown_changes(2).changes,
         [LevelChange::SkillAdded {
             id: "B".to_owned(),
-            supports: 5000,
+            supports: 1900,
         }]
     );
 }

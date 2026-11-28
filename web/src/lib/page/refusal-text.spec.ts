@@ -13,6 +13,7 @@ describe('the reason of a file refused', () => {
 	it('is written after its name, without a period, for each reason', () => {
 		expect([
 			refusalReason({ reason: 'tooLarge', bytes: 48_234_112, limit: 1_048_576 }),
+			refusalReason({ reason: 'tooManyEntries', entryCount: 261_904, limit: 2000 }),
 			refusalReason({ reason: 'notText' }),
 			refusalReason({ reason: 'notJson', line: 12, excerpt: '"level": 12,,' }),
 			refusalReason({ reason: 'notABuild' }),
@@ -21,6 +22,7 @@ describe('the reason of a file refused', () => {
 			refusalReason({ reason: 'unreadable' })
 		]).toEqual([
 			'is 48,234,112 bytes, larger than 1,048,576',
+			'has 261,904 entries, more than 2,000',
 			"isn't a text file",
 			"isn't valid JSON at line 12",
 			"isn't a build: an object with a name",
@@ -39,8 +41,19 @@ describe('the title of the files refused', () => {
 			refusal: { reason: 'tooLarge', bytes: 48_234_112, limit: 1_048_576 }
 		};
 
-		expect([refusalTitle([refused(1)]), refusalTitle([tooLarge])]).toEqual([
+		const tooManyEntries: RefusedRead = {
+			kind: 'refused',
+			fileName: 'Stranger.build',
+			refusal: { reason: 'tooManyEntries', entryCount: 261_904, limit: 2000 }
+		};
+
+		expect([
+			refusalTitle([refused(1)]),
+			refusalTitle([tooLarge]),
+			refusalTitle([tooManyEntries])
+		]).toEqual([
 			"That isn't a .build file",
+			"That build can't be read",
 			"That build can't be read"
 		]);
 	});

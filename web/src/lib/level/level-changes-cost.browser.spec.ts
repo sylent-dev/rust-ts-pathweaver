@@ -1,7 +1,8 @@
 // The time the window of « N changes » takes at the levels that change most, in files as large as
-// the reading allows (MAX_BYTES, 1 MB): from the click on « N changes » to the next frame, its
-// lines asked of the core and drawn. A file of a stranger may be made to cost, and the core and
-// the page share the main thread. Run it with the core built for release, in Chromium:
+// the reading allows (MAX_BYTES, 1 MB, and MAX_ENTRIES, 2,000 entries): from the click on
+// « N changes » to the next frame, its lines asked of the core and drawn. A file of a stranger
+// may be made to cost, and the core and the page share the main thread. Run it with the core
+// built for release, in Chromium:
 //
 //     npm run wasm -- --release
 //     VITE_MEASURE=1 npx vitest --run --project browser level-changes-cost
@@ -20,6 +21,12 @@
 //     supports onto a skill: 200 lines, drawn 85 ms, closed 2 ms (the core reads the 139,797
 //         changes of the level, 84 ms natively, before it keeps 200)
 //     hints: 200 lines, drawn 25 ms, closed 1 ms
+//
+// Since 4i2b a build holds 2,000 entries at most (`MAX_ENTRIES`), its level 2 changing 1,997
+// supports or 1,999 hints. Measured on 2026-11-28, the same way:
+//
+//     supports onto a skill: 200 lines, drawn 26 ms, closed 2 ms
+//     hints: 200 lines, drawn 17 ms, closed 1 ms
 
 import { flushSync, mount, unmount } from 'svelte';
 import { describe, expect, it } from 'vitest';
@@ -33,19 +40,33 @@ import LevelBand from './LevelBand.svelte';
 /** The largest file the core reads, `MAX_BYTES` of crates/build-file/src/read_error.rs. */
 const MAX_BYTES = 1_048_576;
 
-/** A file as large as the reading allows, `entry(number)` written again and again inside. */
-function fileOf(opening: string, closing: string, entry: (number: number) => string): Uint8Array {
-	const entries: string[] = [];
+/**
+ * The most entries of a build the core reads, `MAX_ENTRIES` of
+ * crates/build-file/src/read_error.rs.
+ */
+const MAX_ENTRIES = 2000;
+
+/**
+ * A file as large as the reading allows, `entryOfNumber(number)` written again and again inside,
+ * one entry each, beside the `entryCountOfTheOpening` its opening writes.
+ */
+function fileOf(
+	opening: string,
+	entryCountOfTheOpening: number,
+	closing: string,
+	entryOfNumber: (number: number) => string
+): Uint8Array {
+	const entriesWritten: string[] = [];
 	let length = opening.length + closing.length;
-	for (let number = 0; ; number += 1) {
-		const next = entry(number);
-		if (length + next.length + 1 > MAX_BYTES) {
+	for (let number = 0; number < MAX_ENTRIES - entryCountOfTheOpening; number += 1) {
+		const nextEntry = entryOfNumber(number);
+		if (length + nextEntry.length + 1 > MAX_BYTES) {
 			break;
 		}
-		entries.push(next);
-		length += next.length + 1;
+		entriesWritten.push(nextEntry);
+		length += nextEntry.length + 1;
 	}
-	return new TextEncoder().encode(opening + entries.join(',') + closing);
+	return new TextEncoder().encode(opening + entriesWritten.join(',') + closing);
 }
 
 /**
@@ -57,12 +78,14 @@ const CASES = {
 	'supports onto a skill': () =>
 		fileOf(
 			'{"name":"Large","passives":["p"],"skills":["s",{"id":"s","level_interval":[2,50],"support_skills":[',
+			3,
 			']}]}',
 			(number) => `"${number.toString(16)}"`
 		),
 	hints: () =>
 		fileOf(
 			'{"name":"Large","passives":["p"],"inventory_slots":[',
+			1,
 			']}',
 			(number) =>
 				`{"inventory_id":"Ring1","level_interval":[2,100],"additional_text":"${number.toString(16)}"}`

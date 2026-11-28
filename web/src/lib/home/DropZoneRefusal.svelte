@@ -71,7 +71,9 @@
 		color: var(--error);
 	}
 
-	/* Several files: the title, then a line each, left aligned. */
+	/* Several files: the title, then a line each. The list a block at the centre of the zone, as
+	   wide as its longest line, its lines left aligned in it: on the axis of the title, each name
+	   starting at the same edge (the owner, 2026-11-28). */
 	.is-list {
 		width: 100%;
 		align-items: stretch;
@@ -85,6 +87,8 @@
 
 	ul {
 		display: flex;
+		align-self: center;
+		max-width: 100%;
 		flex-direction: column;
 		gap: 6px;
 		margin: 0;

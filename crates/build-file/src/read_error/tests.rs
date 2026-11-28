@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use crate::{Build, MAX_BYTES, ReadError};
+use crate::{Build, MAX_BYTES, MAX_ENTRIES, MAX_ID_BYTES, ReadError};
 
 fn error_of(text: &str) -> ReadError {
     Build::read(text).unwrap_err()
@@ -425,4 +425,108 @@ fn a_level_that_isnt_a_whole_number_refuses_the_file_with_its_place() {
     })
     .to_string();
     assert!(Build::read(&read).is_ok());
+}
+
+/// A build of `passive_count` passives beside 1,000 entries of every other kind: a skill of 495
+/// supports, a skill written as its id alone, a skill whose id is too long with its support, and
+/// 501 slots. Its first passive, its skill too long with its support and one unique are entries
+/// ignored, which count as any other.
+fn build_of_passives_beside_1000_other_entries(passive_count: usize) -> String {
+    let id_too_long = "u".repeat(MAX_ID_BYTES + 1);
+    let mut slots: Vec<_> = (0..500)
+        .map(|number| json!({ "inventory_id": format!("i{number}") }))
+        .collect();
+    slots.push(json!({ "inventory_id": "Weapon1", "unique_name": id_too_long }));
+    let passive_ids: Vec<_> = std::iter::once(id_too_long.clone())
+        .chain((1..passive_count).map(|number| format!("p{number}")))
+        .collect();
+    let support_ids: Vec<_> = (0..495).map(|number| format!("u{number}")).collect();
+    json!({
+        "name": "Crowded",
+        "passives": passive_ids,
+        "skills": [
+            { "id": "s", "support_skills": support_ids },
+            "t",
+            { "id": id_too_long, "support_skills": ["v"] }
+        ],
+        "inventory_slots": slots
+    })
+    .to_string()
+}
+
+#[test]
+fn a_build_of_2000_entries_is_read_and_one_of_more_refused_with_its_count() {
+    assert_eq!(MAX_ENTRIES, 2000);
+    assert!(Build::read(&build_of_passives_beside_1000_other_entries(1000)).is_ok());
+    assert_eq!(
+        error_of(&build_of_passives_beside_1000_other_entries(1001)),
+        ReadError::TooManyEntries { entry_count: 2001 }
+    );
+}
+
+#[test]
+fn each_passive_skill_support_and_slot_counts_an_entry() {
+    let one_entry_past_the_limit = MAX_ENTRIES + 1;
+    let numbered_ids = |prefix: &str, id_count: usize| {
+        (0..id_count)
+            .map(|number| format!("{prefix}{number}"))
+            .collect::<Vec<_>>()
+    };
+    let slots: Vec<_> = (0..one_entry_past_the_limit)
+        .map(|number| json!({ "inventory_id": format!("i{number}") }))
+        .collect();
+    let builds_of_one_kind_of_entry = [
+        json!({ "name": "Passives", "passives": numbered_ids("p", one_entry_past_the_limit) }),
+        json!({ "name": "Skills", "skills": numbered_ids("s", one_entry_past_the_limit) }),
+        json!({ "name": "Supports", "skills": [{ "id": "s", "support_skills": numbered_ids("u", MAX_ENTRIES) }] }),
+        json!({ "name": "Slots", "inventory_slots": slots }),
+    ];
+
+    for build in builds_of_one_kind_of_entry {
+        assert_eq!(
+            error_of(&build.to_string()),
+            ReadError::TooManyEntries {
+                entry_count: one_entry_past_the_limit
+            }
+        );
+    }
+}
+
+#[test]
+fn a_build_of_too_many_entries_is_refused_for_them_before_its_types_are_read() {
+    let mut passives = vec![json!(3)];
+    passives.extend((0..MAX_ENTRIES).map(|number| json!(format!("p{number}"))));
+
+    assert_eq!(
+        error_of(&json!({ "name": "Bad", "passives": passives }).to_string()),
+        ReadError::TooManyEntries { entry_count: 2001 }
+    );
+}
+
+#[test]
+fn a_list_of_the_wrong_type_counts_no_entry_and_is_refused_for_its_type() {
+    // At the limit: counted as an entry, the list of the wrong type would refuse the build for
+    // its 2,001 entries rather than for its type.
+    let passive_ids: Vec<_> = (0..MAX_ENTRIES)
+        .map(|number| format!("p{number}"))
+        .collect();
+    let slots_of_the_wrong_type =
+        json!({ "name": "Bad", "passives": passive_ids, "inventory_slots": 3 });
+    let passive_ids_beside_a_skill: Vec<_> = (0..MAX_ENTRIES - 1)
+        .map(|number| format!("p{number}"))
+        .collect();
+    let supports_of_the_wrong_type = json!({
+        "name": "Bad",
+        "passives": passive_ids_beside_a_skill,
+        "skills": [{ "id": "s", "support_skills": 3 }]
+    });
+
+    assert_eq!(
+        error_of(&slots_of_the_wrong_type.to_string()),
+        wrong_value("inventory_slots")
+    );
+    assert_eq!(
+        error_of(&supports_of_the_wrong_type.to_string()),
+        wrong_value("skills[0].support_skills")
+    );
 }

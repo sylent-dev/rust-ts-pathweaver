@@ -31,6 +31,7 @@ mod fixtures;
 mod guide;
 mod held;
 mod held_totals;
+mod ignored;
 mod level_interval;
 mod levels;
 mod markup;
@@ -38,6 +39,7 @@ mod nullable;
 mod plain_text;
 mod read_error;
 mod turning;
+mod warnings;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -51,11 +53,13 @@ pub use held::{
     BuildAtLevel, Held, HintItem, HintOnSlot, Notes, PassiveInSet, SupportOnSkill, WeaponSet,
 };
 pub use held_totals::HeldTotals;
+pub use ignored::{IgnoredEntry, IgnoredEntryKind, MAX_ID_BYTES};
 pub use level_interval::LevelInterval;
 pub use levels::{EntryName, HIGHEST_LEVEL, InvalidInterval, LOWEST_LEVEL, LevelRange};
 pub use markup::{Colour, Markup, NamedColour, Piece, Size, Style};
 pub use nullable::Nullable;
-pub use read_error::{MAX_BYTES, ReadError};
+pub use read_error::{MAX_BYTES, MAX_ENTRIES, ReadError};
+pub use warnings::{EntryWarnings, MOST_CHANGES_WITHOUT_WARNING, SupportOutsideItsSkill};
 
 /// The fields of a JSON object that the format doesn't name, kept in their order.
 pub type Extra = Map<String, Value>;
@@ -114,8 +118,9 @@ impl Build {
     ///
     /// # Errors
     ///
-    /// When the text is larger than [`MAX_BYTES`], isn't JSON, isn't an object with a `name`, or
-    /// holds a value of the wrong type or misses a field ([`ReadError`]).
+    /// When the text is larger than [`MAX_BYTES`], isn't JSON, isn't an object with a `name`,
+    /// holds a value of the wrong type or misses a field, or more than [`MAX_ENTRIES`] entries
+    /// ([`ReadError`]).
     pub fn read(text: &str) -> Result<Self, ReadError> {
         if let Some(error) = ReadError::of_size(file_size_of(text.len())) {
             return Err(error);
@@ -123,18 +128,24 @@ impl Build {
         Self::read_measured(text)
     }
 
-    /// Reads a text whose size was checked: its byte order mark skipped, its JSON, its build.
+    /// Reads a text whose size was checked: its byte order mark skipped, its JSON, the count of
+    /// its entries, then its build. The entries are counted on the JSON, before its types: the
+    /// typed build of a list of entries holds several times the memory of its JSON, which the
+    /// memory of the page, that only grows, would keep.
     fn read_measured(text: &str) -> Result<Self, ReadError> {
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-        let value: Value =
+        let build_json: Value =
             serde_json::from_str(text).map_err(|error| ReadError::of_json(text, &error))?;
-        if !value
+        if !build_json
             .as_object()
             .is_some_and(|object| object.contains_key("name"))
         {
             return Err(ReadError::NotABuild);
         }
-        serde_path_to_error::deserialize(value).map_err(|error| ReadError::of_value(&error))
+        if let Some(error) = ReadError::of_entry_count(&build_json) {
+            return Err(error);
+        }
+        serde_path_to_error::deserialize(build_json).map_err(|error| ReadError::of_value(&error))
     }
 
     /// The text of the file, indented with four spaces as the files of Grinding Gear Games are.

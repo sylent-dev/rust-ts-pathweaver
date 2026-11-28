@@ -3,13 +3,14 @@
 
 use std::borrow::Cow;
 
-use pathweaver_build_file::{Build, Guide, HeldTotals, ReadError};
+use pathweaver_build_file::{Build, ChangingLevels, Guide, HeldTotals, ReadError};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
 
 use crate::kept_build::KeptBuild;
 use crate::markup::{BuildGuide, MarkupText};
+use crate::warnings::BuildWarnings;
 
 /// A build as the page opens it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
@@ -34,6 +35,8 @@ pub struct OpenedBuild {
     pub levels: BuildLevels,
     /// How many things it holds over its levels, each once: the entries of its colophon.
     pub totals: BuildTotals,
+    /// What the file alone says is wrong in it; the page adds the ids the game data don't know.
+    pub warnings: BuildWarnings,
 }
 
 /// The levels of a build, as far as the page moves among them (`specs.md`, The level).
@@ -71,16 +74,20 @@ impl From<pathweaver_build_file::LevelChangeCount> for LevelChangeCount {
     }
 }
 
-impl From<&Build> for BuildLevels {
-    fn from(build: &Build) -> Self {
+impl BuildLevels {
+    /// The levels of a build, from where it changes over them.
+    fn of(build: &Build, changing_levels: ChangingLevels) -> Self {
         let levels = build.covered_levels();
-        let changing = build.changing_levels();
         Self {
             lowest: levels.first(),
             highest: levels.last(),
-            is_snapshot: changing.is_snapshot(),
-            markers: changing.markers,
-            change_counts: changing.change_counts.into_iter().map(Into::into).collect(),
+            is_snapshot: changing_levels.is_snapshot(),
+            markers: changing_levels.markers,
+            change_counts: changing_levels
+                .change_counts
+                .into_iter()
+                .map(Into::into)
+                .collect(),
         }
     }
 }
@@ -126,6 +133,8 @@ pub enum RefusedFile {
     TooLarge { bytes: u64, limit: u64 },
     /// Not text: bytes that aren't UTF-8, such as an image.
     NotText,
+    /// More entries than the limit of the core.
+    TooManyEntries { entry_count: usize, limit: usize },
     /// The line of the error, from 1, and its text cut to 80 characters around the error;
     /// for a text that ends too soon, its last line with a character other than a space. The
     /// column of the core, in bytes, means nothing to JavaScript, which counts in UTF-16.
@@ -146,6 +155,10 @@ impl From<ReadError> for RefusedFile {
                 limit: pathweaver_build_file::MAX_BYTES,
             },
             ReadError::NotText => Self::NotText,
+            ReadError::TooManyEntries { entry_count } => Self::TooManyEntries {
+                entry_count,
+                limit: pathweaver_build_file::MAX_ENTRIES,
+            },
             ReadError::NotJson { line, excerpt, .. } => Self::NotJson { line, excerpt },
             ReadError::NotABuild => Self::NotABuild,
             ReadError::WrongValue { field } => Self::WrongValue { field },
@@ -181,9 +194,11 @@ impl OpenedBuild {
     pub(crate) fn of(build: &Build) -> Self {
         let description = build.description_markup();
         let guide = Guide::of(build.link.as_deref(), description.as_ref()).map(BuildGuide::from);
+        let changing_levels = build.changing_levels();
         Self {
             content_key: build.content_key(),
-            levels: BuildLevels::from(build),
+            warnings: BuildWarnings::of(build, &changing_levels),
+            levels: BuildLevels::of(build, changing_levels),
             totals: build.held_totals().into(),
             description: description.map(MarkupText::from),
             guide,
@@ -273,6 +288,12 @@ mod tests {
                         skills: 2,
                         supports: 2,
                         hints: 2,
+                    },
+                    warnings: BuildWarnings {
+                        invalid_intervals: vec![],
+                        supports_outside_their_skill: vec![],
+                        crowded_levels: vec![],
+                        ignored_entries: vec![],
                     },
             })
         );
@@ -519,7 +540,9 @@ mod tests {
     fn each_error_of_the_core_crosses_with_its_values() {
         let limit = pathweaver_build_file::MAX_BYTES;
         let too_large = " ".repeat(usize::try_from(limit + 1).unwrap());
-        let cases: [(&[u8], RefusedFile); 6] = [
+        let file_past_the_entry_limit =
+            serde_json::json!({ "name": "Crowded", "passives": vec!["p"; 2001] }).to_string();
+        let cases: [(&[u8], RefusedFile); 7] = [
             (
                 too_large.as_bytes(),
                 RefusedFile::TooLarge {
@@ -528,6 +551,13 @@ mod tests {
                 },
             ),
             (b"\x89PNG", RefusedFile::NotText),
+            (
+                file_past_the_entry_limit.as_bytes(),
+                RefusedFile::TooManyEntries {
+                    entry_count: 2001,
+                    limit: 2000,
+                },
+            ),
             (
                 b"{ oops",
                 RefusedFile::NotJson {
