@@ -293,6 +293,8 @@ warnings-title = { $count ->
 }
 # Under the title. $version (String): the version of the game data, such as 0.5.5.
 warnings-intro-unknown-ids = Not in the game data of { $version }: a file made for another version of the game is the usual cause. The rest of the build shows as usual.
+# In place of the others when the game data couldn't load.
+warnings-intro-game-data-failed = The game data couldn't load: the ids they don't know aren't listed.
 # The same when other lines say their reason.
 warnings-intro-unknown-ids-and-reasons = The ids without a reason aren't in the game data of { $version }: a file made for another version of the game is the usual cause. The rest of the build shows as usual.
 # Without an unknown id.
@@ -336,8 +338,8 @@ warnings-reason-unreadable = unreadable
 warnings-consequence-unreadable = Applies at no level: its levels can't be read.
 warnings-reason-outside-its-skill = outside its skill
 warnings-consequence-outside-its-skill = Applies at no level: its levels never meet those of its skill.
-warnings-reason-over-a-thousand = over 1,000
-warnings-consequence-over-a-thousand = No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.
+warnings-reason-crowded-level = over 1,000
+warnings-consequence-crowded-level = No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.
 warnings-reason-id-too-long = id too long
 warnings-consequence-id-too-long = An id of more than 200 bytes, which nothing in the game has: Pathweaver ignores its entry. The file downloaded keeps it.
 

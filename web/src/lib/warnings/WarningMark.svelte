@@ -11,10 +11,10 @@
 	let { tooltip }: Props = $props();
 </script>
 
-<span class="unknown-mark" title={tooltip} aria-hidden="true">?</span>
+<span class="warning-mark" title={tooltip} aria-hidden="true">?</span>
 
 <style>
-	.unknown-mark {
+	.warning-mark {
 		flex: none;
 		display: inline-grid;
 		place-items: center;

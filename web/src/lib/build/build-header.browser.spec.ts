@@ -94,8 +94,11 @@ describe('the header of a build', () => {
 		expect(element.querySelector('.warnings')?.textContent?.trim()).toBe('2 warnings');
 	});
 
-	it('shows the About tab scrolled to its warnings, at once when the system asks for less motion', async () => {
-		await commands.setMotion('reduce');
+	/**
+	 * The header and the panel of the tabs of a build of an unknown ascendancy whose long
+	 * description makes its About tab scroll, in a page whose tabs are 300 pixels high.
+	 */
+	async function headerOverTabsOfAWarnedBuild(): Promise<HTMLElement> {
 		await pageGameData.load();
 		const longDescription = Array.from({ length: 200 }, () => 'A line of the guide.').join('\n');
 		const build: OpenedBuild = {
@@ -123,22 +126,35 @@ describe('the header of a build', () => {
 		document.body.append(pageOfTheTest);
 		shown.push(mount(BuildHeader, { target: pageOfTheTest, props: { build } }));
 		shown.push(mount(BuildTabPanel, { target: pageOfTheTest, props: { id: 'panel', build } }));
-		shownTab.show('about');
 		flushSync();
-		const aboutTab = pageOfTheTest.querySelector('.about-tab');
-		aboutTab?.scrollTo({ top: 2000, behavior: 'instant' });
+		return pageOfTheTest;
+	}
 
-		pageOfTheTest.querySelector<HTMLButtonElement>('header .warnings')?.click();
+	it('shows the About tab from the Overview, scrolled to its warnings, which take the focus', async () => {
+		await commands.setMotion('reduce');
+		const pageWithTheTabs = await headerOverTabsOfAWarnedBuild();
+
+		pageWithTheTabs.querySelector<HTMLButtonElement>('header .warnings')?.click();
 
 		// The panel 24 pixels under the top of the tab, scrolled to 16 pixels over it.
-		expect([shownTab.current, aboutTab?.scrollTop]).toEqual(['about', 8]);
+		expect([
+			shownTab.current,
+			pageWithTheTabs.querySelector('.about-tab')?.scrollTop,
+			document.activeElement?.id
+		]).toEqual(['about', 8, 'warnings']);
 	});
 
-	it('shows the About tab from another tab', async () => {
-		const element = await header({ ascendancy: 'Ranger2' });
-		shownTab.show('skills');
-		element.querySelector<HTMLButtonElement>('.warnings')?.click();
-		expect(shownTab.current).toBe('about');
+	it('scrolls the About tab shown back up to its warnings', async () => {
+		await commands.setMotion('reduce');
+		const pageWithTheTabs = await headerOverTabsOfAWarnedBuild();
+		shownTab.show('about');
+		flushSync();
+		const aboutTab = pageWithTheTabs.querySelector('.about-tab');
+		aboutTab?.scrollTo({ top: 2000, behavior: 'instant' });
+
+		pageWithTheTabs.querySelector<HTMLButtonElement>('header .warnings')?.click();
+
+		expect(aboutTab?.scrollTop).toBe(8);
 	});
 
 	it('writes the ascendancy alone without an author', async () => {

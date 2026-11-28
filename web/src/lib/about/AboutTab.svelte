@@ -2,7 +2,7 @@
      as the Overview, scrolling inside, on the graph paper of the blocks: the colophon at the left
      on a pane as dark as a slot (Colophon.svelte), the description at the right at the width of
      a page of text, behind it the mark of a note of the author as a watermark; the warnings over
-     the description, only when the build has any, in a column of 460 pixels of their own between
+     the description, when the build has any or the game data couldn't load, in a column of 460 pixels of their own between
      the colophon and the description in a wide window. The file to download and where the game
      reads the builds (7) come with their step. -->
 <script lang="ts">
@@ -27,7 +27,7 @@
 	<div class="about graph-paper">
 		<Colophon {build} />
 		<div class="beside-colophon">
-			{#if warningsPanelContent.warningCount > 0}
+			{#if warningsPanelContent.isPanelDrawn}
 				<div class="warnings-column"><WarningsPanel content={warningsPanelContent} /></div>
 			{/if}
 			<div class="main">

@@ -1,6 +1,7 @@
 // The lines of the warnings panel of the About tab (specs.md, Unknown and invalid entries; the
 // About tab of the mock-up, js/about-tab.js): the warnings of the core and the ids the game data
-// don't know, by part, each part in the order of the file, a line each.
+// don't know, by part, a line each, each part in the order of the file but Levels, whose invalid
+// intervals come before the supports outside their skill, two lists of the core.
 
 import type {
 	FirstAndLastLevels,
@@ -14,7 +15,7 @@ import type {
 } from '#lib/core.ts';
 import type { GameData } from '#lib/game-data/game-data.ts';
 import { t, tAround } from '#lib/i18n.ts';
-import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import { type GameDataState, pageGameData } from '#lib/page/game-data.svelte.ts';
 import { unknownIdsOf } from './unknown-ids.ts';
 
 /**
@@ -46,10 +47,15 @@ export interface WarningLine {
 	readonly wholeIdOfName: string | undefined;
 	/** Whether the name is the start of an id, followed by « … ». */
 	readonly isNameCut: boolean;
-	/** After the name, in the weak grey: what carries it, what it is. */
-	readonly carrier: WordsAroundStrangerName | undefined;
-	/** At the right, in the weak grey: its levels, its count of changes, the length of its id. */
-	readonly rightColumnWords: string | undefined;
+	/** After the name, in the weak grey: the skill of a support, the slot of an item. */
+	readonly whatCarriesIt: WordsAroundStrangerName | undefined;
+	/** After the start of the id of an entry ignored, in the weak grey: « a skill, 600 supports ». */
+	readonly whatItIs: WordsAroundStrangerName | undefined;
+	/**
+	 * At the right, in the weak grey: its levels (as the file writes them when they can't be
+	 * read), its count of changes, or the count of bytes of its id.
+	 */
+	readonly levelsOrCountWords: string | undefined;
 	/** None for an unknown id, which the sentence over the parts explains. */
 	readonly reason: WarningReason | undefined;
 	/**
@@ -67,6 +73,11 @@ export interface WarningsOfPart {
 
 /** What the panel shows. */
 export interface WarningsPanelContent {
+	/**
+	 * Whether the About tab draws the panel: when the build has a warning, or when the game data
+	 * couldn't load, so that a build whose ids weren't checked never reads as sound.
+	 */
+	readonly isPanelDrawn: boolean;
 	/** Every line of every part: « N warnings ». */
 	readonly warningCount: number;
 	/** The parts that have a line, in the order of the panel. */
@@ -88,12 +99,14 @@ type GameDataIfLoaded = GameData | undefined;
 
 /**
  * What the panel shows of the warnings of a build: those of the core, with the ids the game
- * data don't know once they are there (`gameData`).
+ * data don't know once they have loaded; while they load, those of the core alone, the gems
+ * named by the end of their id.
  */
 export function warningsPanelContent(
 	build: Pick<OpenedBuild, 'ascendancy' | 'gemEntries' | 'warnings'>,
-	gameData: GameDataIfLoaded
+	gameDataState: GameDataState
 ): WarningsPanelContent {
+	const gameData = gameDataState.kind === 'loaded' ? gameDataState.gameData : undefined;
 	const { warnings } = build;
 	const linesWithAReason: Record<Exclude<WarningPart, 'ascendancy' | 'gems'>, WarningLine[]> = {
 		levels: [
@@ -115,10 +128,12 @@ export function warningsPanelContent(
 		.filter(({ lines }) => lines.length > 0);
 	const hasUnknownIds = unknownIdLines.ascendancy.length + unknownIdLines.gems.length > 0;
 	const someLineHasAReason = Object.values(linesWithAReason).some((lines) => lines.length > 0);
+	const warningCount = partsWithWarnings.reduce((count, { lines }) => count + lines.length, 0);
 	return {
-		warningCount: partsWithWarnings.reduce((count, { lines }) => count + lines.length, 0),
+		isPanelDrawn: warningCount > 0 || gameDataState.kind === 'failed',
+		warningCount,
 		partsWithWarnings,
-		intro: introOf(hasUnknownIds, someLineHasAReason, gameData),
+		intro: introOf(hasUnknownIds, someLineHasAReason, gameDataState),
 		someLineHasAReason
 	};
 }
@@ -159,20 +174,25 @@ function unknownIdLinesOf(
 export function pageWarningsPanelContent(
 	build: Pick<OpenedBuild, 'ascendancy' | 'gemEntries' | 'warnings'>
 ): WarningsPanelContent {
-	const { state } = pageGameData;
-	return warningsPanelContent(build, state.kind === 'loaded' ? state.gameData : undefined);
+	return warningsPanelContent(build, pageGameData.state);
 }
 
-/** The sentence over the parts: the version of the game data when an id is unknown. */
+/**
+ * The sentence over the parts: that the ids weren't checked when the game data couldn't load;
+ * the version of the game data when an id is unknown.
+ */
 function introOf(
 	hasUnknownIds: boolean,
 	someLineHasAReason: boolean,
-	gameData: GameDataIfLoaded
+	gameDataState: GameDataState
 ): string {
-	if (!hasUnknownIds || gameData === undefined) {
+	if (gameDataState.kind === 'failed') {
+		return t('warnings-intro-game-data-failed');
+	}
+	if (!hasUnknownIds || gameDataState.kind === 'loading') {
 		return t('warnings-intro-reasons-only');
 	}
-	const version = gameData.version;
+	const { version } = gameDataState.gameData;
 	return someLineHasAReason
 		? t('warnings-intro-unknown-ids-and-reasons', { version })
 		: t('warnings-intro-unknown-ids', { version });
@@ -212,6 +232,7 @@ function wordsAlone(text: string): WordsAroundStrangerName {
 	return { before: text, strangerName: undefined, after: '' };
 }
 
+/** Levels that follow one another, `1–40`. */
 function levelsWords({ first, last }: FirstAndLastLevels): string {
 	return t('warnings-levels', { first, last });
 }
@@ -246,61 +267,68 @@ function lineWithReason(lineWithoutReason: LineWithoutReason, reasonName: string
  */
 function unknownIdLine(
 	id: string,
-	carrier: WordsAroundStrangerName | undefined,
-	rightColumnWords: string | undefined,
+	whatCarriesIt: WordsAroundStrangerName | undefined,
+	ownLevelsWords: string | undefined,
 	version: string
 ): WarningLine {
 	return {
 		...nameStandingForId(idEnd(id), id),
 		isNameCut: false,
-		carrier,
-		rightColumnWords,
+		whatCarriesIt,
+		whatItIs: undefined,
+		levelsOrCountWords: ownLevelsWords,
 		reason: undefined,
 		markTooltip: t('warnings-not-in-game-data', { version })
 	};
 }
 
 /** The name of an entry and what carries it: a support on its skill, an item on its slot. */
-function entryNameAndCarrier(
+function entryNameAndWhatCarriesIt(
 	entry: WarnedEntry,
 	gameData: GameDataIfLoaded
-): Pick<WarningLine, 'name' | 'wholeIdOfName' | 'carrier'> {
+): Pick<WarningLine, 'name' | 'wholeIdOfName' | 'whatCarriesIt'> {
 	switch (entry.kind) {
 		case 'passive':
-			return { ...nameStandingForId(entry.id, entry.id), carrier: undefined };
+			return { ...nameStandingForId(entry.id, entry.id), whatCarriesIt: undefined };
 		case 'skill':
-			return { ...nameStandingForId(gemName(entry.id, gameData), entry.id), carrier: undefined };
+			return {
+				...nameStandingForId(gemName(entry.id, gameData), entry.id),
+				whatCarriesIt: undefined
+			};
 		case 'support':
 			return {
 				...nameStandingForId(gemName(entry.id, gameData), entry.id),
-				carrier: wordsAround('warnings-on-skill', 'skill', gemName(entry.skill, gameData))
+				whatCarriesIt: wordsAround('warnings-on-skill', 'skill', gemName(entry.skill, gameData))
 			};
 		case 'hint': {
 			const { slot, item } = entry.hint;
 			return item.kind === 'unnamed'
-				? { ...nameStandingForId(slot, slot), carrier: undefined }
+				? { ...nameStandingForId(slot, slot), whatCarriesIt: undefined }
 				: {
 						...nameStandingForId(item.name, item.name),
-						carrier: wordsAround('warnings-on-slot', 'slot', slot)
+						whatCarriesIt: wordsAround('warnings-on-slot', 'slot', slot)
 					};
 		}
 	}
 }
 
+/** The line of an entry whose `level_interval` is invalid, the interval at the right as written. */
 function invalidIntervalLine(
 	{ entry, interval }: InvalidIntervalWarning,
 	gameData: GameDataIfLoaded
 ): WarningLine {
 	return lineWithReason(
 		{
-			...entryNameAndCarrier(entry, gameData),
+			...entryNameAndWhatCarriesIt(entry, gameData),
 			isNameCut: false,
-			rightColumnWords: writtenIntervalWords(interval)
+			whatItIs: undefined,
+			levelsOrCountWords: writtenIntervalWords(interval)
 		},
 		'unreadable'
 	);
 }
 
+/** The line of a support whose levels never meet those of its skill, its own at the right. */
 function supportOutsideItsSkillLine(
 	{ id, skill, supportLevels, skillLevels }: SupportOutsideWarning,
 	gameData: GameDataIfLoaded
@@ -309,26 +337,29 @@ function supportOutsideItsSkillLine(
 		{
 			...nameStandingForId(gemName(id, gameData), id),
 			isNameCut: false,
-			carrier: wordsAround('warnings-on-skill-at', 'skill', gemName(skill, gameData), {
+			whatCarriesIt: wordsAround('warnings-on-skill-at', 'skill', gemName(skill, gameData), {
 				first: skillLevels.first,
 				last: skillLevels.last
 			}),
-			rightColumnWords: levelsWords(supportLevels)
+			whatItIs: undefined,
+			levelsOrCountWords: levelsWords(supportLevels)
 		},
 		'outside-its-skill'
 	);
 }
 
+/** The line of a level of more than 1,000 changes, its count of changes at the right. */
 function crowdedLevelLine({ level, changes }: LevelChangeCount): WarningLine {
 	return lineWithReason(
 		{
 			name: t('warnings-level', { level }),
 			wholeIdOfName: undefined,
 			isNameCut: false,
-			carrier: undefined,
-			rightColumnWords: t('warnings-change-count', { count: changes })
+			whatCarriesIt: undefined,
+			whatItIs: undefined,
+			levelsOrCountWords: t('warnings-change-count', { count: changes })
 		},
-		'over-a-thousand'
+		'crowded-level'
 	);
 }
 
@@ -363,18 +394,22 @@ function ignoredEntryKindWords(
 	}
 }
 
-/** An entry ignored: the start of its id past its last « / », never its whole id. */
+/**
+ * An entry ignored: the start of its id the core gives (past its last « / » among its first 200
+ * bytes), never its whole id, the count of bytes of its id at the right.
+ */
 function ignoredEntryLine(
 	{ idStart, idLengthInBytes, entryKind }: IgnoredWarning,
 	gameData: GameDataIfLoaded
 ): WarningLine {
 	return lineWithReason(
 		{
-			name: idEnd(idStart),
+			name: idStart,
 			wholeIdOfName: undefined,
 			isNameCut: true,
-			carrier: ignoredEntryKindWords(entryKind, gameData),
-			rightColumnWords: idLengthWords(idLengthInBytes)
+			whatCarriesIt: undefined,
+			whatItIs: ignoredEntryKindWords(entryKind, gameData),
+			levelsOrCountWords: idLengthWords(idLengthInBytes)
 		},
 		'id-too-long'
 	);

@@ -2,14 +2,20 @@
      invalid entries; js/about-tab.js of the mock-up): « N warnings » in the yellow of the sticky
      note, the sentence over the parts, then by part a line a warning: the sticky note « ? », the
      name in semi-bold (the end of an id, its whole id in its tooltip; a gem the game data know by
-     the name of the game), what carries it in the weak grey, at the right its levels, and, when a
-     line has one, the reason of each line at its end, what follows from it in its tooltip. Each
-     name written by a stranger isolated from its direction (`<bdi>`): an id may hold the marks
-     that turn a text. The About tab draws it only when the build has a warning. -->
+     the name of the game), what carries it or what it is in the weak grey, at the right its
+     levels or a count, and, when a line has one, the reason of each line at its end, what follows
+     from it in its tooltip. Each name written by a stranger isolated from its direction (`<bdi>`):
+     an id may hold the marks that turn a text. The About tab draws it when the build has a
+     warning, or when the game data couldn't load. It takes the focus when « N warnings » of the
+     header leads to it. -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
-	import UnknownMark from './UnknownMark.svelte';
-	import { WARNINGS_PANEL_ID, type WarningsPanelContent } from './warning-lines.ts';
+	import WarningMark from './WarningMark.svelte';
+	import {
+		WARNINGS_PANEL_ID,
+		type WarningsPanelContent,
+		type WordsAroundStrangerName
+	} from './warning-lines.ts';
 
 	interface Props {
 		/** The warnings of the build, one at least. */
@@ -19,7 +25,15 @@
 	let { content }: Props = $props();
 </script>
 
-<section id={WARNINGS_PANEL_ID} class="warnings" aria-labelledby="warnings-title">
+<!-- Words in the weak grey after the name, the name of a stranger among them isolated. -->
+{#snippet wordsAroundStrangerName(className: string, words: WordsAroundStrangerName)}
+	<span class={['words-after-name', className]}
+		>{words.before}{#if words.strangerName !== undefined}<bdi>{words.strangerName}</bdi
+			>{/if}{words.after}</span
+	>
+{/snippet}
+
+<section id={WARNINGS_PANEL_ID} class="warnings" aria-labelledby="warnings-title" tabindex="-1">
 	<h3 id="warnings-title" class="title">
 		{t('warnings-title', { count: content.warningCount })}
 	</h3>
@@ -29,19 +43,18 @@
 		<ul class="lines">
 			{#each lines as line, index (index)}
 				<li class="line">
-					<UnknownMark tooltip={line.markTooltip} />
+					<WarningMark tooltip={line.markTooltip} />
 					<span class={['name', line.isNameCut && 'is-cut']} title={line.wholeIdOfName}
 						><bdi>{line.name}</bdi>{#if line.isNameCut}…{/if}</span
 					>
-					{#if line.carrier !== undefined}
-						<span class="carrier"
-							>{line.carrier.before}{#if line.carrier.strangerName !== undefined}<bdi
-									>{line.carrier.strangerName}</bdi
-								>{/if}{line.carrier.after}</span
-						>
+					{#if line.whatCarriesIt !== undefined}
+						{@render wordsAroundStrangerName('what-carries-it', line.whatCarriesIt)}
 					{/if}
-					{#if line.rightColumnWords !== undefined}
-						<span class="right-column">{line.rightColumnWords}</span>
+					{#if line.whatItIs !== undefined}
+						{@render wordsAroundStrangerName('what-it-is', line.whatItIs)}
+					{/if}
+					{#if line.levelsOrCountWords !== undefined}
+						<span class="levels-or-count">{line.levelsOrCountWords}</span>
 					{/if}
 					{#if content.someLineHasAReason}
 						<span class="reason" title={line.reason?.consequence}>{line.reason?.words ?? ''}</span>
@@ -53,9 +66,11 @@
 </section>
 
 <style>
-	/* Scrolled to from « N warnings » of the header, a little under the top of the tab. */
+	/* Scrolled to from « N warnings » of the header, a little under the top of the tab, and given
+	   the focus, without a ring: the keyboard goes on from its lines. */
 	.warnings {
 		scroll-margin-top: 16px;
+		outline: none;
 	}
 
 	.title {
@@ -116,13 +131,13 @@
 		max-width: 16em;
 	}
 
-	.carrier,
-	.right-column,
+	.words-after-name,
+	.levels-or-count,
 	.reason {
 		color: var(--weak);
 	}
 
-	.right-column {
+	.levels-or-count {
 		flex: none;
 		margin-left: auto;
 		font-size: 11.5px;
@@ -137,7 +152,7 @@
 	}
 
 	/* The reason pushed to the right when the line has no right column. */
-	.carrier + .reason,
+	.words-after-name + .reason,
 	.name + .reason {
 		margin-left: auto;
 	}

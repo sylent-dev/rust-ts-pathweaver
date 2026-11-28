@@ -97,8 +97,8 @@ describe('the warnings panel', () => {
 		const [unknownLine, crowdedLine] = panel?.querySelectorAll('.line') ?? [];
 		expect([
 			unknownLine?.querySelector('.name')?.getAttribute('title'),
-			unknownLine?.querySelector('.unknown-mark')?.getAttribute('title'),
-			crowdedLine?.querySelector('.unknown-mark')?.getAttribute('title'),
+			unknownLine?.querySelector('.warning-mark')?.getAttribute('title'),
+			crowdedLine?.querySelector('.warning-mark')?.getAttribute('title'),
 			crowdedLine?.querySelector('.reason')?.getAttribute('title')
 		]).toEqual([
 			BRINK_OF_ANOTHER_FOLDER_ID,
@@ -114,11 +114,11 @@ describe('the warnings panel', () => {
 	});
 
 	it('isolates each name written by a stranger from its direction, the words around it kept outside', async () => {
-		const turningSkillId = 'Gem/‮SkillGemTurned';
+		const turningSkillId = 'Gem/\u{202e}SkillGemTurned';
 		const tab = await aboutTabOf([], {
 			supportsOutsideTheirSkill: [
 				{
-					id: 'Gem/‮SupportGemTurned',
+					id: 'Gem/\u{202e}SupportGemTurned',
 					skill: turningSkillId,
 					supportLevels: { first: 60, last: 80 },
 					skillLevels: { first: 1, last: 40 }
@@ -129,8 +129,8 @@ describe('the warnings panel', () => {
 
 		expect([
 			[...(line?.querySelectorAll('bdi') ?? [])].map((name) => name.textContent),
-			line?.querySelector('.carrier')?.lastChild?.textContent
-		]).toEqual([['‮SupportGemTurned', '‮SkillGemTurned'], ' at 1–40']);
+			line?.querySelector('.what-carries-it')?.lastChild?.textContent
+		]).toEqual([['\u{202e}SupportGemTurned', '\u{202e}SkillGemTurned'], ' at 1–40']);
 	});
 
 	it('stands over the description at the width of a page of text', async () => {

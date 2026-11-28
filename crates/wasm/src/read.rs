@@ -269,6 +269,23 @@ mod tests {
         read_file(bytes).map(|build| build.shown_build().clone())
     }
 
+    /// The gem entry of a skill of these levels, the last included.
+    fn skill_entry(id: &str, (first, last): (u32, u32)) -> GemEntry {
+        GemEntry {
+            id: id.to_owned(),
+            supported_skill_id: None,
+            own_levels: Some(FirstAndLastLevels { first, last }),
+        }
+    }
+
+    /// The gem entry of a support on this skill, of these levels of its own, the last included.
+    fn support_entry(id: &str, supported_skill_id: &str, levels: (u32, u32)) -> GemEntry {
+        GemEntry {
+            supported_skill_id: Some(supported_skill_id.to_owned()),
+            ..skill_entry(id, levels)
+        }
+    }
+
     /// A text that goes on no further than its pieces.
     fn whole(pieces: Vec<MarkupPiece>) -> MarkupText {
         MarkupText {
@@ -312,7 +329,20 @@ mod tests {
                         supports: 2,
                         hints: 2,
                     },
-                    gem_entries: GemEntry::list_of(&Build::read(text).unwrap()),
+                    gem_entries: vec![
+                        skill_entry("Metadata/Items/Gems/SkillGemBoneshatter", (1, 100)),
+                        skill_entry("Metadata/Items/Gems/SkillGemEarthquake", (1, 100)),
+                        support_entry(
+                            "Metadata/Items/Gems/SupportGemFastForward",
+                            "Metadata/Items/Gems/SkillGemEarthquake",
+                            (1, 100),
+                        ),
+                        support_entry(
+                            "Metadata/Items/Gems/SupportGemAftershock",
+                            "Metadata/Items/Gems/SkillGemEarthquake",
+                            (30, 100),
+                        ),
+                    ],
                     warnings: BuildWarnings {
                         invalid_intervals: vec![],
                         supports_outside_their_skill: vec![],

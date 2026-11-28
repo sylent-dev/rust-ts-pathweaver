@@ -33,14 +33,20 @@
 
 	const asksForLessMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
 
-	/** Shows the About tab, scrolled to its warnings, at once when the system asks for less motion. */
+	/**
+	 * Shows the About tab, scrolled to its warnings, at once when the system asks for less motion,
+	 * and gives them the focus, so that the keyboard and a screen reader go on from there. The
+	 * panel is drawn first (`flushSync`): from another tab, it isn't in the page yet.
+	 */
 	function showWarnings(): void {
 		shownTab.show('about');
 		flushSync();
-		document.getElementById(WARNINGS_PANEL_ID)?.scrollIntoView({
+		const warningsPanel = document.getElementById(WARNINGS_PANEL_ID);
+		warningsPanel?.scrollIntoView({
 			block: 'start',
 			behavior: asksForLessMotion.current ? 'instant' : 'smooth'
 		});
+		warningsPanel?.focus({ preventScroll: true });
 	}
 </script>
 

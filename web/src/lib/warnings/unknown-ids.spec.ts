@@ -46,6 +46,25 @@ describe('unknownIdsOf', () => {
 		});
 	});
 
+	it('compares the ids exactly: another case, a space at the end or a name every object has is unknown', async () => {
+		const gameData = await loadGameData();
+		const nearMisses = [
+			skillEntry('metadata/items/gems/skillgemspark'),
+			skillEntry('Metadata/Items/Gems/SkillGemSpark '),
+			skillEntry('constructor')
+		];
+
+		const unknownIds = unknownIdsOf(
+			{
+				ascendancy: undefined,
+				gemEntries: [skillEntry('Metadata/Items/Gems/SkillGemSpark'), ...nearMisses]
+			},
+			gameData
+		);
+
+		expect(unknownIds.unknownGemEntries).toEqual(nearMisses);
+	});
+
 	it('gives the id of an ascendancy the game data know not, and none for a build without one', async () => {
 		const gameData = await loadGameData();
 		expect([
