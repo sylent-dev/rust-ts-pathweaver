@@ -5,11 +5,11 @@ use crate::{
     Build, HeldTotals, HintItem, IgnoredEntry, IgnoredEntryKind, LevelRange, MAX_ID_BYTES,
 };
 
-/// An id of `bytes` bytes, as a gem of the game is named.
-fn gem_id_of_bytes(bytes: usize) -> String {
+/// An id of `id_length_in_bytes` bytes, as a gem of the game is named.
+fn gem_id_of_bytes(id_length_in_bytes: usize) -> String {
     let gem_folder_and_kind = "Metadata/Items/Gems/SkillGem";
-    let filling = "A".repeat(bytes - gem_folder_and_kind.len());
-    format!("{gem_folder_and_kind}{filling}")
+    let name_filling_the_id = "A".repeat(id_length_in_bytes - gem_folder_and_kind.len());
+    format!("{gem_folder_and_kind}{name_filling_the_id}")
 }
 
 /// The levels of the entries of a build of [`build_of_entries_named`]: its passive, its skill,
@@ -214,7 +214,7 @@ fn the_start_of_an_id_ignored_is_its_part_past_its_last_slash_among_its_first_by
     let gem_id = format!("Metadata/Items/Gems/SkillGem{}", "A".repeat(500));
     let slash_past_the_bound = format!("Metadata/{}/Gems/SkillGemA", "B".repeat(MAX_ID_BYTES));
     let a_character_across_the_bound = format!("{}é", "a".repeat(MAX_ID_BYTES - 1));
-    let slash_last = format!("{}/", "a".repeat(MAX_ID_BYTES - 1));
+    let id_ending_with_a_slash = format!("{}/", "a".repeat(MAX_ID_BYTES - 1));
 
     assert_eq!(
         id_start_of(&gem_id),
@@ -228,5 +228,5 @@ fn the_start_of_an_id_ignored_is_its_part_past_its_last_slash_among_its_first_by
         id_start_of(&a_character_across_the_bound),
         "a".repeat(MAX_ID_BYTES - 1)
     );
-    assert_eq!(id_start_of(&slash_last), slash_last);
+    assert_eq!(id_start_of(&id_ending_with_a_slash), id_ending_with_a_slash);
 }

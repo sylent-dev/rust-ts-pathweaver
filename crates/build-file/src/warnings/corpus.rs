@@ -55,7 +55,7 @@ fn no_build_of_the_corpus_has_a_warning_the_file_alone_tells() {
             .chain([most_changes_at_a_level])
             .max()
             .unwrap();
-        let entry_count = crate::entry_count_of(&serde_json::to_value(&build).unwrap());
+        let entry_count = crate::read_error::entry_count_of(&serde_json::to_value(&build).unwrap());
         largest_entry_count_of_a_build = largest_entry_count_of_a_build.max(entry_count);
     }
     assert_eq!(

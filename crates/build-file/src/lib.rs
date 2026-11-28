@@ -90,22 +90,6 @@ pub struct Build {
     pub extra: Extra,
 }
 
-/// The entries the JSON of a build writes, as [`MAX_ENTRIES`] counts them, before its types are
-/// read: each passive, skill, support and slot of the inventory, ignored or not; a list of the
-/// wrong type counts none, and is refused as such once the types are read.
-pub(crate) fn entry_count_of(build_json: &Value) -> usize {
-    let length_of_list = |list: Option<&Value>| list.and_then(Value::as_array).map_or(0, Vec::len);
-    let skills =
-        (build_json.get("skills").and_then(Value::as_array)).map_or(&[][..], Vec::as_slice);
-    let support_count = (skills.iter())
-        .map(|skill| length_of_list(skill.get("support_skills")))
-        .fold(0, usize::saturating_add);
-    length_of_list(build_json.get("passives"))
-        .saturating_add(skills.len())
-        .saturating_add(support_count)
-        .saturating_add(length_of_list(build_json.get("inventory_slots")))
-}
-
 /// The size of a text or of the bytes of a file, as the size of a file is given.
 fn file_size_of(length: usize) -> u64 {
     u64::try_from(length).unwrap_or(u64::MAX)
@@ -146,8 +130,8 @@ impl Build {
 
     /// Reads a text whose size was checked: its byte order mark skipped, its JSON, the count of
     /// its entries, then its build. The entries are counted on the JSON, before its types: the
-    /// typed build of a file of 260,000 passives took 90 MB more than its JSON, which the memory
-    /// of the page, that only grows, would keep (the second review of 4i2).
+    /// typed build of a list of entries holds several times the memory of its JSON, which the
+    /// memory of the page, that only grows, would keep.
     fn read_measured(text: &str) -> Result<Self, ReadError> {
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let build_json: Value =
@@ -158,9 +142,8 @@ impl Build {
         {
             return Err(ReadError::NotABuild);
         }
-        let entry_count = entry_count_of(&build_json);
-        if entry_count > MAX_ENTRIES {
-            return Err(ReadError::TooManyEntries { entry_count });
+        if let Some(error) = ReadError::of_entry_count(&build_json) {
+            return Err(error);
         }
         serde_path_to_error::deserialize(build_json).map_err(|error| ReadError::of_value(&error))
     }

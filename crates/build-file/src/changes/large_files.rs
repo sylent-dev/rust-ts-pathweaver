@@ -9,9 +9,11 @@
 //! PATHWEAVER_CASE=$case cargo test --release -p pathweaver-build-file the_levels_of_a_file --
 //! --ignored --nocapture --test-threads=1; done`.
 //!
-//! The measure is native. In the WebAssembly module of the page, the cases take about as long,
-//! their ids short (the review of 4g4c, 2026-11-28, read the ninth in 0.42 s natively and in
-//! 0.48 s in the module); but two long strings are compared about 35 times slower there: a
+//! The measure is native. In the WebAssembly module of the page, the cases of short strings take
+//! about as long (the review of 4g4c, 2026-11-28, read the ninth in 0.42 s natively and in
+//! 0.48 s in the module); but two long strings are compared many times slower there: the case
+//! of long notes opens in 23 ms natively and in 0.52 s in the page
+//! (`web/src/lib/page/opening-cost.browser.spec.ts`), accepted by the owner on 2026-11-28; a
 //! skill of an id of 500 KB with 69,048 supports took 4.7 s natively and 157 s in the module,
 //! each sorted table comparing its id whole for each support, and an id of 200 bytes 0.24 s and
 //! 0.42 s, so an entry of an id longer than `MAX_ID_BYTES` is ignored (`ignored.rs`), the
@@ -24,20 +26,23 @@ use std::time::{Duration, Instant};
 
 use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES, MAX_ENTRIES, MAX_ID_BYTES};
 
-/// The file of a build and the number of its entries.
-type File = (String, usize);
+/// The file of a case and the number of its entries.
+struct MeasuredFile {
+    text: String,
+    entry_count: usize,
+}
 
 /// The number of the entries of the build of a text, however many: read past the limit of
 /// [`Build::read`], which the cases are cut to.
 fn entry_count_past_the_limit(text: &str) -> usize {
-    crate::entry_count_of(&serde_json::from_str(text).unwrap())
+    crate::read_error::entry_count_of(&serde_json::from_str(text).unwrap())
 }
 
 /// A file of as many items as fit in it between `opening` and `closing`, and as the reading
 /// allows ([`MAX_ENTRIES`]), each written by `item_of_number`: an item is an entry, or a skill
 /// with its supports, each item of a case holding as many entries, which a file of its first
 /// item and one of its first two items tell (an opening may end with a comma).
-fn file_of(opening: &str, closing: &str, item_of_number: impl Fn(usize) -> String) -> File {
+fn file_of(opening: &str, closing: &str, item_of_number: impl Fn(usize) -> String) -> MeasuredFile {
     let (first_item, second_item) = (item_of_number(0), item_of_number(1));
     let entry_count_with_the_first_item =
         entry_count_past_the_limit(&format!("{opening}{first_item}{closing}"));
@@ -62,19 +67,23 @@ fn file_of(opening: &str, closing: &str, item_of_number: impl Fn(usize) -> Strin
     }
     text.push_str(closing);
     let entry_count = entry_count_past_the_limit(&text);
-    (text, entry_count)
+    MeasuredFile { text, entry_count }
 }
 
 /// A file of as many entries of one of the lists of a build as fit in it.
-fn list_of(part: &str, entry: impl Fn(usize) -> String) -> File {
-    file_of(&format!(r#"{{"name":"Large","{part}":["#), "]}", entry)
+fn list_of(part: &str, entry_of_number: impl Fn(usize) -> String) -> MeasuredFile {
+    file_of(
+        &format!(r#"{{"name":"Large","{part}":["#),
+        "]}",
+        entry_of_number,
+    )
 }
 
 /// The cases of many entries, each written from its number: the first four give each entry a
 /// thing of its own, the next four one thing with a note of its own on each entry, the ninth one
 /// support whose note changes at every level beside those its other entries carry at all, the
 /// tenth a snapshot whose skill stops and starts again the same at every level.
-fn cases_of_many_entries() -> [File; 10] {
+fn cases_of_many_entries() -> [MeasuredFile; 10] {
     let level = |number: usize| number % 100 + 1;
     [
         list_of("passives", |number| format!(r#""p{number}""#)),
@@ -146,7 +155,7 @@ fn cases_of_many_entries() -> [File; 10] {
 /// fit; one passive written for each level and listed again by every other entry; passives
 /// that each start and stop at every other level, 50 entries each; a skill with a note of its
 /// own on each entry, read beside its support, written for each level.
-fn cases_of_turns_at_every_level() -> [File; 4] {
+fn cases_of_turns_at_every_level() -> [MeasuredFile; 4] {
     let of_each_level = |id: &str| {
         let entries = (LOWEST_LEVEL..=HIGHEST_LEVEL)
             .map(|level| format!(r#"{{"id":"{id}","level_interval":[{level},{level}]}}"#));
@@ -189,7 +198,7 @@ fn cases_of_turns_at_every_level() -> [File; 4] {
 /// as fit on a skill that comes and goes, each turning with it; the same on a skill that
 /// stays, read beside them; a skill written for each level with the same 19 supports, a
 /// snapshot (1,487 supports filled 1 MB before the limit of the entries).
-fn cases_of_costly_turns() -> [File; 4] {
+fn cases_of_costly_turns() -> [MeasuredFile; 4] {
     let scattered = |number: usize| number * 2_654_435_769 % 1_000_003;
     let supports = |opening: &str| {
         file_of(
@@ -233,7 +242,7 @@ fn cases_of_costly_turns() -> [File; 4] {
 /// of the longest length an entry may have (`MAX_ID_BYTES`), then of an id of 500 KB, which an
 /// entry ignored keeps from every table; passives each of an id of that longest length, alike
 /// but for their last bytes, starting at every level.
-fn cases_of_long_ids() -> [File; 3] {
+fn cases_of_long_ids() -> [MeasuredFile; 3] {
     let supports_of_a_skill_named = |id: String| {
         file_of(
             &format!(
@@ -260,7 +269,7 @@ fn cases_of_long_ids() -> [File; 3] {
 /// for their last bytes, then the same passive alone at each level, so that each turn compares
 /// its notes whole on both its sides: 25 ms when the second review of 4i2 found it, two and a half
 /// times the slowest of the other cases.
-fn cases_of_long_notes() -> [File; 1] {
+fn cases_of_long_notes() -> [MeasuredFile; 1] {
     let entry_count_with_notes = MAX_ENTRIES - 100;
     [list_of("passives", |number| {
         if number < entry_count_with_notes {
@@ -282,7 +291,7 @@ fn only_case() -> Option<usize> {
 
 /// The cases to measure, each with its number from 1, those of many entries first, those of a
 /// long id then of long notes last: all of them, or the one `PATHWEAVER_CASE` gives.
-fn cases() -> Vec<(usize, File)> {
+fn cases() -> Vec<(usize, MeasuredFile)> {
     let only = only_case();
     let cases = cases_of_many_entries().into_iter();
     let cases = cases.chain(cases_of_turns_at_every_level());
@@ -305,8 +314,8 @@ fn memory_in_kilobytes(line: &str) -> Option<u64> {
 }
 
 /// The most memory the levels of a case may add, alone in its process: the most one added
-/// when measured, 0.7 MB, with room, to catch a table of the turns that grows again; not what
-/// the page promises (58 MB before the limit of the entries).
+/// when measured, less than 1 MB, with room, to catch a table of the turns that grows again;
+/// not what the page promises (58 MB before the limit of the entries).
 const MOST_MEMORY_IN_KILOBYTES: u64 = 8 * 1024;
 
 /// The memory the process holds now (`VmRSS`), from which the most it holds (`VmHWM`) is
@@ -324,7 +333,7 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 /// of turns at every level; 7.7 ms, 1.3 ms, 1.3 ms and 0.7 ms for those of costly turns; 1.3 ms,
 /// 0.01 ms and 0.9 ms for those of a long id; 23 ms for that of long notes, the slowest, each turn
 /// comparing its 900 KB of notes. The memory they add to what the process holds, on Linux:
-/// 0.7 MB at most (the seventeenth case).
+/// less than 1 MB for each.
 ///
 /// Before the limit of the entries (4i2b), the files of 1 MB held up to 260,000 entries: the
 /// slowest case read in 0.33 s and the costliest added 58 MB; the second case of a long id took
@@ -361,8 +370,9 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 #[ignore = "a measure, to run in release"]
 fn the_levels_of_a_file_of_the_most_entries_are_read_in_less_than_a_second() {
     let mut times = String::new();
-    for (number, (file, entries)) in &cases() {
-        let build = Build::read(file).unwrap();
+    for (case_number, measured_file) in &cases() {
+        let build = Build::read(&measured_file.text).unwrap();
+        let entry_count = measured_file.entry_count;
         let memory_before = memory_held_in_kilobytes();
         // What the bridge reads of the levels of a file it opens.
         let start = Instant::now();
@@ -376,7 +386,7 @@ fn the_levels_of_a_file_of_the_most_entries_are_read_in_less_than_a_second() {
         });
         writeln!(
             times,
-            "{number}: {entries} entries, {} markers, a snapshot {}: {elapsed:?}, {memory}",
+            "{case_number}: {entry_count} entries, {} markers, a snapshot {}: {elapsed:?}, {memory}",
             levels.markers.len(),
             levels.is_snapshot()
         )
@@ -399,8 +409,9 @@ fn the_levels_of_a_file_of_the_most_entries_are_read_in_less_than_a_second() {
 #[ignore = "a measure, to run in release"]
 fn the_totals_of_a_file_of_the_most_entries_are_counted_in_a_few_milliseconds() {
     let mut times = String::new();
-    for (number, (file, entries)) in &cases() {
-        let build = Build::read(file).unwrap();
+    for (case_number, measured_file) in &cases() {
+        let build = Build::read(&measured_file.text).unwrap();
+        let entry_count = measured_file.entry_count;
         let start = Instant::now();
         let totals = build.held_totals();
         let elapsed = start.elapsed();
@@ -411,7 +422,7 @@ fn the_totals_of_a_file_of_the_most_entries_are_counted_in_a_few_milliseconds() 
         let level_by_level = start.elapsed();
         writeln!(
             times,
-            "{number}: {entries} entries, {totals:?}: {elapsed:?}, level by level {level_by_level:?}"
+            "{case_number}: {entry_count} entries, {totals:?}: {elapsed:?}, level by level {level_by_level:?}"
         )
         .unwrap();
         assert!(elapsed < Duration::from_millis(100), "{times}");
@@ -433,24 +444,27 @@ fn the_totals_of_a_file_of_the_most_entries_are_counted_in_a_few_milliseconds() 
 fn the_changes_of_one_level_of_a_file_of_the_most_entries_are_read_in_less_than_a_fifth_of_a_second()
  {
     let mut times = String::new();
-    for (number, (file, entries)) in &cases() {
-        let build = Build::read(file).unwrap();
-        let mut slowest = (Duration::ZERO, LOWEST_LEVEL, 0);
+    for (case_number, measured_file) in &cases() {
+        let build = Build::read(&measured_file.text).unwrap();
+        let entry_count = measured_file.entry_count;
+        let (mut slowest_time, mut slowest_level, mut change_count_of_the_slowest) =
+            (Duration::ZERO, LOWEST_LEVEL, 0);
         for level in LOWEST_LEVEL..=HIGHEST_LEVEL {
             let start = Instant::now();
             let changes = build.changes_at(level);
             let elapsed = start.elapsed();
-            if elapsed > slowest.0 {
-                slowest = (elapsed, level, changes.len());
+            if elapsed > slowest_time {
+                (slowest_time, slowest_level, change_count_of_the_slowest) =
+                    (elapsed, level, changes.len());
             }
         }
-        let (elapsed, level, changes) = slowest;
         writeln!(
             times,
-            "{number}: {entries} entries, the slowest level {level} ({changes} changes): {elapsed:?}"
+            "{case_number}: {entry_count} entries, the slowest level {slowest_level} \
+             ({change_count_of_the_slowest} changes): {slowest_time:?}"
         )
         .unwrap();
-        assert!(elapsed < Duration::from_millis(200), "{times}");
+        assert!(slowest_time < Duration::from_millis(200), "{times}");
     }
     println!("{times}");
 }

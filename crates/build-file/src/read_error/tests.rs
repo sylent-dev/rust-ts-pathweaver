@@ -505,10 +505,28 @@ fn a_build_of_too_many_entries_is_refused_for_them_before_its_types_are_read() {
 
 #[test]
 fn a_list_of_the_wrong_type_counts_no_entry_and_is_refused_for_its_type() {
+    // At the limit: counted as an entry, the list of the wrong type would refuse the build for
+    // its 2,001 entries rather than for its type.
+    let passive_ids: Vec<_> = (0..MAX_ENTRIES)
+        .map(|number| format!("p{number}"))
+        .collect();
+    let slots_of_the_wrong_type =
+        json!({ "name": "Bad", "passives": passive_ids, "inventory_slots": 3 });
+    let passive_ids_beside_a_skill: Vec<_> = (0..MAX_ENTRIES - 1)
+        .map(|number| format!("p{number}"))
+        .collect();
+    let supports_of_the_wrong_type = json!({
+        "name": "Bad",
+        "passives": passive_ids_beside_a_skill,
+        "skills": [{ "id": "s", "support_skills": 3 }]
+    });
+
     assert_eq!(
-        error_of(
-            r#"{ "name": "Bad", "passives": 3, "skills": [3, { "id": "s", "support_skills": 3 }] }"#
-        ),
-        wrong_value("passives")
+        error_of(&slots_of_the_wrong_type.to_string()),
+        wrong_value("inventory_slots")
+    );
+    assert_eq!(
+        error_of(&supports_of_the_wrong_type.to_string()),
+        wrong_value("skills[0].support_skills")
     );
 }

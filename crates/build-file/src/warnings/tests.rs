@@ -143,9 +143,9 @@ fn the_supports_that_come_or_go_at_a_level_count_towards_its_crowding() {
     let build = build(json!({ "skills": [{ "id": "s", "support_skills": supports }] }));
 
     let crowded_levels: Vec<LevelChangeCount> = build.changing_levels().crowded_levels().collect();
-    let level_3 = LevelChangeCount {
+    let level_3_of_1001_changes = LevelChangeCount {
         level: 3,
         changes: 1001,
     };
-    assert_eq!(crowded_levels, [level_3]);
+    assert_eq!(crowded_levels, [level_3_of_1001_changes]);
 }

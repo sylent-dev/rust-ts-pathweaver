@@ -1,6 +1,8 @@
 //! Why a file or a text isn't a `.build` file the viewer can open (`specs.md`, Opening builds): data the
 //! interface writes as a sentence in each language, never a sentence of the core.
 
+use serde_json::Value;
+
 /// The largest file read, in bytes: 1 MB, when the largest file of the corpus is 72 KB. A
 /// `u64`, as the size of a file is.
 pub const MAX_BYTES: u64 = 1_048_576;
@@ -23,7 +25,8 @@ pub enum ReadError {
     TooLarge { bytes: u64 },
     /// Not text: bytes that aren't UTF-8, such as an image or an archive.
     NotText,
-    /// A build of more than [`MAX_ENTRIES`] entries, refused once it is read.
+    /// A build of more than [`MAX_ENTRIES`] entries, refused once its JSON is read, before its
+    /// types.
     TooManyEntries { entry_count: usize },
     /// Not JSON: the line of the error, from 1, and its text. For a text that ends too soon,
     /// the last line that holds a character other than a space.
@@ -88,6 +91,13 @@ impl ReadError {
         (bytes > MAX_BYTES).then_some(Self::TooLarge { bytes })
     }
 
+    /// The error of the JSON of a build of more than [`MAX_ENTRIES`] entries, counted before its
+    /// types are read ([`entry_count_of`]); none when it holds at most that many.
+    pub(crate) fn of_entry_count(build_json: &Value) -> Option<Self> {
+        let entry_count = entry_count_of(build_json);
+        (entry_count > MAX_ENTRIES).then_some(Self::TooManyEntries { entry_count })
+    }
+
     /// The error of a text `serde_json` couldn't read, at the line of the error
     /// ([`place_of`]); a text of spaces only isn't a build.
     pub(crate) fn of_json(text: &str, error: &serde_json::Error) -> Self {
@@ -120,6 +130,22 @@ impl ReadError {
             None => Self::WrongValue { field },
         }
     }
+}
+
+/// The entries the JSON of a build writes, as [`MAX_ENTRIES`] counts them, before its types are
+/// read: each passive, skill, support and slot of the inventory, ignored or not; a list of the
+/// wrong type counts none, and is refused as such once the types are read.
+pub(crate) fn entry_count_of(build_json: &Value) -> usize {
+    let length_of_list = |list: Option<&Value>| list.and_then(Value::as_array).map_or(0, Vec::len);
+    let skills =
+        (build_json.get("skills").and_then(Value::as_array)).map_or(&[][..], Vec::as_slice);
+    let support_count = (skills.iter())
+        .map(|skill| length_of_list(skill.get("support_skills")))
+        .fold(0, usize::saturating_add);
+    length_of_list(build_json.get("passives"))
+        .saturating_add(skills.len())
+        .saturating_add(support_count)
+        .saturating_add(length_of_list(build_json.get("inventory_slots")))
 }
 
 /// The line of a JSON error, from 1, its byte from 1 and its text; none for a text of spaces
