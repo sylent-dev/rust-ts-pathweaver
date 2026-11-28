@@ -31,6 +31,7 @@ mod fixtures;
 mod guide;
 mod held;
 mod held_totals;
+mod ignored;
 mod level_interval;
 mod levels;
 mod markup;
@@ -51,6 +52,7 @@ pub use held::{
     BuildAtLevel, Held, HintItem, HintOnSlot, Notes, PassiveInSet, SupportOnSkill, WeaponSet,
 };
 pub use held_totals::HeldTotals;
+pub use ignored::MAX_ID_BYTES;
 pub use level_interval::LevelInterval;
 pub use levels::{EntryName, HIGHEST_LEVEL, InvalidInterval, LOWEST_LEVEL, LevelRange};
 pub use markup::{Colour, Markup, NamedColour, Piece, Size, Style};

@@ -4,21 +4,22 @@
 //! --ignored --nocapture --test-threads=1`, one measure at a time: side by side, each slows the
 //! other. The memory of a case is measured, and checked, only alone in its process, with its
 //! number from 1 in `PATHWEAVER_CASE`: a process keeps the memory an earlier case gave back,
-//! and adds little or none. From `crates/build-file`: `for case in $(seq 18); do
+//! and adds little or none. From `crates/build-file`: `for case in $(seq 20); do
 //! PATHWEAVER_CASE=$case cargo test --release -p pathweaver-build-file the_levels_of_a_file --
 //! --ignored --nocapture --test-threads=1; done`.
 //!
 //! The measure is native. In the WebAssembly module of the page, the cases take about as long,
 //! their ids short (the review of 4g4c, 2026-11-28, read the ninth in 0.42 s natively and in
-//! 0.48 s in the module); but two long strings are compared about 35 times slower there, and
-//! no case has a long id: a skill of an id of 500 KB with 69,048 supports took 4.7 s natively
-//! and 157 s in the module, each sorted table comparing its id whole for each support, until
-//! the length of an id is bounded (`roadmap.md`, 4i).
+//! 0.48 s in the module); but two long strings are compared about 35 times slower there: a
+//! skill of an id of 500 KB with 69,048 supports took 4.7 s natively and 157 s in the module,
+//! each sorted table comparing its id whole for each support, and an id of 200 bytes 0.24 s and
+//! 0.42 s, so an entry of an id longer than `MAX_ID_BYTES` is ignored (`ignored.rs`), the last
+//! cases measuring an id at the bound and one past it.
 
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 
-use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES};
+use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES, MAX_ID_BYTES};
 
 /// The file of a build and the number of its entries.
 type File = (String, usize);
@@ -206,6 +207,25 @@ fn cases_of_costly_turns() -> [File; 4] {
     ]
 }
 
+/// The cases of a long id, of a skill that comes and goes with as many supports as fit beside a
+/// passive held at every level, each support comparing its skill in each sorted table: an id of the longest length an entry may have
+/// (`MAX_ID_BYTES`), and an id of 500 KB, which an entry ignored keeps from every table.
+fn cases_of_long_ids() -> [File; 2] {
+    let supports_of_a_skill_named = |id: String| {
+        file_of(
+            &format!(
+                r#"{{"name":"Large","passives":["p"],"skills":[{{"id":"{id}","level_interval":[2,50],"support_skills":["#
+            ),
+            "]}]}",
+            |number| format!(r#""{number:x}""#),
+        )
+    };
+    [
+        supports_of_a_skill_named("s".repeat(MAX_ID_BYTES)),
+        supports_of_a_skill_named("s".repeat(500 * 1024)),
+    ]
+}
+
 /// The number of the one case to measure, alone in its process, when `PATHWEAVER_CASE` gives
 /// one.
 fn only_case() -> Option<usize> {
@@ -213,13 +233,14 @@ fn only_case() -> Option<usize> {
     only.map(|number| number.parse().unwrap())
 }
 
-/// The cases to measure, each with its number from 1, those of many entries first: all of
-/// them, or the one `PATHWEAVER_CASE` gives.
+/// The cases to measure, each with its number from 1, those of many entries first, those of a
+/// long id last: all of them, or the one `PATHWEAVER_CASE` gives.
 fn cases() -> Vec<(usize, File)> {
     let only = only_case();
     let cases = cases_of_many_entries().into_iter();
     let cases = cases.chain(cases_of_turns_at_every_level());
-    let numbered = (1..).zip(cases.chain(cases_of_costly_turns()));
+    let cases = cases.chain(cases_of_costly_turns());
+    let numbered = (1..).zip(cases.chain(cases_of_long_ids()));
     numbered
         .filter(|(number, _)| only.is_none_or(|only| only == *number))
         .collect()
@@ -250,10 +271,11 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 /// process, in the order of the cases, the markers and whether the build is a snapshot in one
 /// reading: 1.9 ms, 14 ms, 19 ms, 18 ms, 73 ms, 73 ms, 48 ms, 43 ms, 0.24 s and 2.1 ms for the
 /// cases of many entries; 1.7 ms, 17 ms, 19 ms and 11 ms for those of turns at every level;
-/// 0.33 s, 0.15 s, 0.15 s and 0.12 s for those of costly turns. The memory they add to what
-/// the process holds, on Linux: under 0.1 MB, 2.0 MB, 1.3 MB, 1.5 MB, 1.4 MB, 2.0 MB, 1.8 MB,
-/// 0.5 MB, 3.1 MB and 0.1 MB; 0.1 MB, 9.3 MB, 0.4 MB and 3.0 MB; 3.3 MB, 49 MB, 58 MB and
-/// 15 MB. Reading all of what the build holds at two levels and comparing them, as before the
+/// 0.33 s, 0.15 s, 0.15 s and 0.12 s for those of costly turns; 0.14 s and 1.2 ms for those of
+/// a long id (on 2026-11-28, the second 3.2 s and 19 MB before it was ignored). The memory they
+/// add to what the process holds, on Linux: under 0.1 MB, 2.0 MB, 1.3 MB, 1.5 MB, 1.4 MB,
+/// 2.0 MB, 1.8 MB, 0.5 MB, 3.1 MB and 0.1 MB; 0.1 MB, 9.3 MB, 0.4 MB and 3.0 MB; 3.3 MB, 49 MB,
+/// 58 MB and 15 MB; 16 MB and under 0.1 MB. Reading all of what the build holds at two levels and comparing them, as before the
 /// turns, added 24 MB and 61 MB for a file like the sixteenth and the seventeenth (the review
 /// of 4g4c).
 ///
@@ -317,10 +339,11 @@ fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
 
 /// Measured on 2026-11-28 in release, natively, in the order of the cases: 6.5 ms, 1.2 ms,
 /// 1.1 ms, 0.9 ms, 0.4 ms, 0.4 ms, 0.6 ms, 0.2 ms, 0.6 ms and 0.3 ms, then 4.5 ms, 4.0 ms,
-/// 1.3 ms and 0.5 ms, then 0.5 ms, 3.8 ms, 4.1 ms and 14 ms; reading what the build holds at
-/// each of the 100 levels, which counting it over them would take at least: 1.2 s, 135 ms,
-/// 161 ms, 12 ms, 83 ms, 87 ms, 66 ms, 50 ms, 0.27 s and 9.5 ms, then 1.2 s, 0.31 s, 9.4 ms
-/// and 0.28 s, then 0.35 s, 0.69 s, 0.70 s and 43 ms. Since each entry is read as what it sets
+/// 1.3 ms and 0.5 ms, then 0.5 ms, 3.8 ms, 4.1 ms and 14 ms, then 3.0 ms and 0.2 ms; reading
+/// what the build holds at each of the 100 levels, which counting it over them would take at
+/// least: 1.2 s, 135 ms, 161 ms, 12 ms, 83 ms, 87 ms, 66 ms, 50 ms, 0.27 s and 9.5 ms, then
+/// 1.2 s, 0.31 s, 9.4 ms and 0.28 s, then 0.35 s, 0.69 s, 0.70 s and 43 ms, then 0.70 s and
+/// 9.9 ms. Since each entry is read as what it sets
 /// (`Setting`) before its levels are looked at, the note of an entry that doesn't apply is
 /// read too: the fourth case took 5 ms level by level before, the item of a hint its costly
 /// part, and the totals of the cases of one thing 0.2 to 0.6 ms less.
@@ -356,7 +379,8 @@ fn the_totals_of_a_file_of_the_largest_size_are_counted_in_a_few_milliseconds() 
 /// 3.8 ms, 2.4 ms, 6.0 ms, 6.9 ms, 5.5 ms, 4.3 ms, 16 ms and 1.8 ms for the cases of many
 /// entries; 2.6 ms, 8.9 ms, 6.2 ms and 7.9 ms for those of turns at every level; 14 ms, 83 ms,
 /// 86 ms and 26 ms for those of costly turns, the second and the third reading their 139,797
-/// supports twice, as every turn does, to keep those of the level alone.
+/// supports twice, as every turn does, to keep those of the level alone; 92 ms and 1.8 ms for
+/// those of a long id (the second 1.7 s before it was ignored).
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_changes_of_one_level_of_a_file_of_the_largest_size_are_read_in_less_than_a_fifth_of_a_second()

@@ -90,18 +90,25 @@ fn levels_of(interval: Option<&LevelInterval>) -> Option<LevelRange> {
 
 impl<T: Identified> Entry<T> {
     /// The levels the entry is set for: every level without a `level_interval`, none with an
-    /// invalid one. A support applies only at those of them where its skill applies too.
+    /// invalid one, nor for an entry ignored (`Entry::is_ignored`). A support applies only at
+    /// those of them where its skill applies too.
     #[must_use]
     pub fn levels(&self) -> Option<LevelRange> {
+        if self.is_ignored() {
+            return None;
+        }
         levels_of(self.level_interval())
     }
 }
 
 impl InventorySlot {
     /// The levels the hint applies at: every level without a `level_interval`, none with an
-    /// invalid one.
+    /// invalid one, nor for a hint ignored (`InventorySlot::is_ignored`).
     #[must_use]
     pub fn levels(&self) -> Option<LevelRange> {
+        if self.is_ignored() {
+            return None;
+        }
         levels_of(self.level_interval.get())
     }
 }
@@ -140,7 +147,8 @@ impl Build {
     /// highest level its entries apply at. An entry without a `level_interval` applies at every
     /// level, so covers 1 to 100: a guide of the maps covers 65 to 100 only when each of its
     /// passives, skills and hints writes its levels. A support covers no more than its skill,
-    /// an entry with an invalid interval none, and a build without a valid entry every level.
+    /// an entry with an invalid interval or ignored none, and a build without a valid entry
+    /// every level.
     #[must_use]
     pub fn covered_levels(&self) -> LevelRange {
         let covered = self
@@ -158,7 +166,8 @@ impl Build {
     }
 
     /// The entries whose `level_interval` is invalid, in the order of the file: the passives,
-    /// each skill followed by its supports, the hints of the inventory.
+    /// each skill followed by its supports, the hints of the inventory. An entry ignored isn't
+    /// one: the warnings list it as ignored.
     #[must_use]
     pub fn invalid_intervals(&self) -> Vec<InvalidInterval<'_>> {
         let intervals = self.named_intervals();
@@ -168,14 +177,24 @@ impl Build {
     }
 
     /// Every entry of the build with its `level_interval`, in the order of the file: the
-    /// passives, each skill followed by its supports, the hints of the inventory.
+    /// passives, each skill followed by its supports, the hints of the inventory; but the
+    /// entries ignored, and the supports of a skill ignored.
     fn named_intervals(&self) -> impl Iterator<Item = (EntryName<'_>, Option<&LevelInterval>)> {
-        let passives = self.passives.get().into_iter().flatten().map(|passive| {
-            let name = EntryName::Passive { id: passive.id() };
-            (name, passive.level_interval())
-        });
-        let gems = self.skills.get().into_iter().flatten().flat_map(|skill| {
-            let supports = skill.supports().iter().map(move |support| {
+        let passives = self.passives.get().into_iter().flatten();
+        let passives = passives
+            .filter(|passive| !passive.is_ignored())
+            .map(|passive| {
+                let name = EntryName::Passive { id: passive.id() };
+                (name, passive.level_interval())
+            });
+        let skills = self.skills.get().into_iter().flatten();
+        let skills = skills.filter(|skill| !skill.is_ignored());
+        let gems = skills.flat_map(|skill| {
+            let supports = skill
+                .supports()
+                .iter()
+                .filter(|support| !support.is_ignored());
+            let supports = supports.map(move |support| {
                 let name = EntryName::Support(SupportOnSkill {
                     id: support.id(),
                     skill: skill.id(),
@@ -185,12 +204,9 @@ impl Build {
             let name = EntryName::Skill { id: skill.id() };
             std::iter::once((name, skill.level_interval())).chain(supports)
         });
-        let hints = self
-            .inventory_slots
-            .get()
-            .into_iter()
-            .flatten()
-            .map(|hint| (EntryName::Hint(hint.on_slot()), hint.level_interval.get()));
+        let hints = self.inventory_slots.get().into_iter().flatten();
+        let hints = hints.filter(|hint| !hint.is_ignored());
+        let hints = hints.map(|hint| (EntryName::Hint(hint.on_slot()), hint.level_interval.get()));
         passives.chain(gems).chain(hints)
     }
 }

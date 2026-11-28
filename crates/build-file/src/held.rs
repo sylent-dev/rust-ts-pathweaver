@@ -136,8 +136,8 @@ pub struct BuildAtLevel<'a> {
 /// of its author.
 pub(crate) struct Setting<'a, T> {
     pub what: T,
-    /// None for an entry that applies at no level: an invalid interval, a support whose levels
-    /// never meet those of its skill.
+    /// None for an entry that applies at no level: an invalid interval, an entry ignored, a
+    /// support whose levels never meet those of its skill.
     pub levels: Option<LevelRange>,
     pub note: Option<&'a str>,
 }
