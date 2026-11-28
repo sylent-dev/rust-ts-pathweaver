@@ -10,7 +10,9 @@ The name comes first: a reader who sees only the name should know what the thing
 
 - A name says what a thing is or does, in the words of the domain (the field of the application, the services it reads), not how it is computed: `affix_limits`, not `counts`; `copied_lines`, not `list`.
 - A module or a type is named by what it gives, not by its place next to another one: no module `other_…`, `misc`, `utils` nor `common` (the module that tells the lines in doubt is `doubts`, not `other_readings`). `other` stays the word for the second of a pair (`other_fit`, `other_room`).
-- A name that needs its doc comment to be understood is renamed.
+- A name that needs its doc comment to be understood is renamed: it says what the value is in full, even when long (`place_among_entries`, not `number`, nor a bare `place` where two places exist), and a word that only a comment defines (« the number of a thing ») isn't a name. Vague words alone (`one`, `each`, `written`, `most`, `data`, `info`, `item`, `value`, `thing`) are never a name.
+- A name says what a thing holds or does, never where it shows nor which of its cases came first: `levels_or_count_words`, not `right_column_words`; the mark of every warning is `WarningMark`, not `UnknownMark` after the first kind it marked.
+- Each name is chosen explicit as it is written, in the code, its tests, the measures and the scripts of the mock-up alike, and every name a commit adds (its bindings, parameters, closures, fields, types, files) is read again before the commit, in `git diff --cached`, never left to the review (the owner, 2026-11-28, asked three times in one day).
 - Whole words. No abbreviation but those of the domain, of Rust and of the web: `id`, `ui`, `ctx`, `i18n`, `wasm`, `json`. A single letter only for an index or a closure parameter of a line or two.
 - One notion, one word, across the whole code. Two notions never share a word: when one word means two things, one of them is renamed.
 - Types are nouns (`ModifierTiers`). A function that computes a value is named by what it returns (`trade_tiers`, `possible`); a function that acts, by a verb (`save`, `send_copy`).
