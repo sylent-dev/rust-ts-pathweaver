@@ -3,14 +3,14 @@
 //! data, and writes them all by part.
 
 use pathweaver_build_file::{
-    Build, ChangingLevels, EntryName, IgnoredEntry, InvalidInterval, LevelInterval, LevelRange,
+    Build, ChangingLevels, EntryName, IgnoredEntry, InvalidInterval, LevelInterval,
     SupportOutsideItsSkill,
 };
 use serde::Serialize;
 use tsify::Tsify;
 
 use crate::kept_build::SlotHint;
-use crate::read::LevelChangeCount;
+use crate::read::{FirstAndLastLevels, LevelChangeCount};
 
 /// The warnings of a build the file alone tells, each list in the order of the file: the
 /// passives, each skill followed by its supports, the hints of the inventory.
@@ -83,17 +83,8 @@ pub enum WrittenInterval {
 pub struct SupportOutsideWarning {
     pub id: String,
     pub skill: String,
-    pub support_levels: WarnedLevels,
-    pub skill_levels: WarnedLevels,
-}
-
-/// Levels that follow one another, [`LevelRange`] as the interface reads it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct WarnedLevels {
-    pub first: u32,
-    /// Included.
-    pub last: u32,
+    pub support_levels: FirstAndLastLevels,
+    pub skill_levels: FirstAndLastLevels,
 }
 
 /// An entry ignored, [`IgnoredEntry`] as the interface reads it: never its whole id, which may
@@ -198,15 +189,6 @@ impl From<&SupportOutsideItsSkill<'_>> for SupportOutsideWarning {
             skill: support_outside.support.skill.to_owned(),
             support_levels: support_outside.support_levels.into(),
             skill_levels: support_outside.skill_levels.into(),
-        }
-    }
-}
-
-impl From<LevelRange> for WarnedLevels {
-    fn from(levels: LevelRange) -> Self {
-        Self {
-            first: levels.first(),
-            last: levels.last(),
         }
     }
 }

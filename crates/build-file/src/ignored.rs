@@ -66,7 +66,7 @@ impl Build {
 
     /// The skills Pathweaver reads, in the order of the file: all but those ignored, whose
     /// supports are ignored with them.
-    pub(crate) fn skills_read(&self) -> impl Iterator<Item = &Entry<Skill>> {
+    pub fn skills_read(&self) -> impl Iterator<Item = &Entry<Skill>> {
         let skills = self.skills.get().into_iter().flatten();
         skills.filter(|skill| !skill.is_ignored())
     }
@@ -82,7 +82,7 @@ impl Build {
 impl Entry<Skill> {
     /// The supports of the skill Pathweaver reads, in the order of the file: all but those
     /// ignored.
-    pub(crate) fn supports_read(&self) -> impl Iterator<Item = &Entry<Support>> {
+    pub fn supports_read(&self) -> impl Iterator<Item = &Entry<Support>> {
         let supports = self.supports().iter();
         supports.filter(|support| !support.is_ignored())
     }

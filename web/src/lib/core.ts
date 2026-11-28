@@ -29,6 +29,7 @@ export {
 	readBuildFile,
 	refusedBySize,
 	type BuildGuide,
+	type GemEntry,
 	type HintedItem,
 	type LevelChange,
 	type ShownChanges,
