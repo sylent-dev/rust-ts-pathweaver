@@ -3,8 +3,8 @@
 //! data, and writes them all by part.
 
 use pathweaver_build_file::{
-    Build, ChangingLevels, EntryName, IgnoredEntry, IgnoredKind, InvalidInterval, LevelInterval,
-    LevelRange, SupportOutsideItsSkill,
+    Build, ChangingLevels, EntryName, IgnoredEntry, InvalidInterval, LevelInterval, LevelRange,
+    SupportOutsideItsSkill,
 };
 use serde::Serialize;
 use tsify::Tsify;
@@ -92,7 +92,7 @@ pub struct IgnoredWarning {
     pub what: IgnoredWhat,
 }
 
-/// What an entry ignored is, [`IgnoredKind`] as the interface reads it.
+/// What an entry ignored is, [`pathweaver_build_file::IgnoredWhat`] as the interface reads it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(
     tag = "kind",
@@ -189,21 +189,22 @@ impl From<&IgnoredEntry<'_>> for IgnoredWarning {
         Self {
             id_start: ignored.id_start().to_owned(),
             id_bytes: ignored.id.len(),
-            what: ignored.kind.into(),
+            what: ignored.what.into(),
         }
     }
 }
 
-impl From<IgnoredKind<'_>> for IgnoredWhat {
-    fn from(kind: IgnoredKind<'_>) -> Self {
-        match kind {
-            IgnoredKind::Passive => Self::Passive,
-            IgnoredKind::Skill { supports } => Self::Skill { supports },
-            IgnoredKind::Support { skill } => Self::Support {
+impl From<pathweaver_build_file::IgnoredWhat<'_>> for IgnoredWhat {
+    fn from(what: pathweaver_build_file::IgnoredWhat<'_>) -> Self {
+        use pathweaver_build_file::IgnoredWhat as Ignored;
+        match what {
+            Ignored::Passive => Self::Passive,
+            Ignored::Skill { supports } => Self::Skill { supports },
+            Ignored::Support { skill } => Self::Support {
                 skill: skill.to_owned(),
             },
-            IgnoredKind::Slot => Self::Slot,
-            IgnoredKind::Unique { slot } => Self::Unique {
+            Ignored::Slot => Self::Slot,
+            Ignored::Unique { slot } => Self::Unique {
                 slot: slot.to_owned(),
             },
         }

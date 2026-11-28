@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 
 use crate::fixtures::{build, held, hint, support};
-use crate::{Build, HeldTotals, HintItem, IgnoredEntry, IgnoredKind, LevelRange, MAX_ID_BYTES};
+use crate::{Build, HeldTotals, HintItem, IgnoredEntry, IgnoredWhat, LevelRange, MAX_ID_BYTES};
 
 /// An id of `bytes` bytes, as a gem of the game is named.
 fn id_of(bytes: usize) -> String {
@@ -173,15 +173,15 @@ fn the_entries_ignored_are_listed_in_the_order_of_the_file_a_skill_with_its_supp
         ]
     }));
 
-    let ignored = |id, kind| IgnoredEntry { id, kind };
+    let ignored = |id, what| IgnoredEntry { id, what };
     assert_eq!(
         build.ignored_entries().collect::<Vec<_>>(),
         [
-            ignored(&too_long, IgnoredKind::Passive),
-            ignored(&too_long, IgnoredKind::Skill { supports: 2 }),
-            ignored(&other, IgnoredKind::Support { skill: "s" }),
-            ignored(&too_long, IgnoredKind::Slot),
-            ignored(&other, IgnoredKind::Unique { slot: "Weapon1" }),
+            ignored(&too_long, IgnoredWhat::Passive),
+            ignored(&too_long, IgnoredWhat::Skill { supports: 2 }),
+            ignored(&other, IgnoredWhat::Support { skill: "s" }),
+            ignored(&too_long, IgnoredWhat::Slot),
+            ignored(&other, IgnoredWhat::Unique { slot: "Weapon1" }),
         ]
     );
 }
@@ -191,7 +191,7 @@ fn the_start_of_an_id_ignored_is_its_part_past_its_last_slash_among_its_first_by
     fn start_of(id: &str) -> &str {
         let entry = IgnoredEntry {
             id,
-            kind: IgnoredKind::Passive,
+            what: IgnoredWhat::Passive,
         };
         entry.id_start()
     }

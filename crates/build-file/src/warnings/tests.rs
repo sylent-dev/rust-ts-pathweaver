@@ -2,7 +2,7 @@ use serde_json::json;
 
 use crate::fixtures::{build, support};
 use crate::{
-    ChangingLevels, EntryName, EntryWarnings, IgnoredEntry, IgnoredKind, InvalidInterval,
+    ChangingLevels, EntryName, EntryWarnings, IgnoredEntry, IgnoredWhat, InvalidInterval,
     LevelChangeCount, LevelInterval, LevelRange, MAX_ID_BYTES, MOST_CHANGES_WITHOUT_WARNING,
     SupportOutsideItsSkill,
 };
@@ -90,7 +90,7 @@ fn the_warnings_of_the_entries_are_their_invalid_intervals_supports_outside_and_
         }],
         ignored: vec![IgnoredEntry {
             id: &too_long,
-            kind: IgnoredKind::Passive,
+            what: IgnoredWhat::Passive,
         }],
     };
     assert_eq!(build.entry_warnings(), warnings);

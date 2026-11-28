@@ -39,7 +39,7 @@ impl InventorySlot {
         if is_too_long(&self.inventory_id) {
             return Some(IgnoredEntry {
                 id: &self.inventory_id,
-                kind: IgnoredKind::Slot,
+                what: IgnoredWhat::Slot,
             });
         }
         let unique = self
@@ -48,7 +48,7 @@ impl InventorySlot {
             .filter(|unique| is_too_long(unique))?;
         Some(IgnoredEntry {
             id: unique,
-            kind: IgnoredKind::Unique {
+            what: IgnoredWhat::Unique {
                 slot: &self.inventory_id,
             },
         })
@@ -93,12 +93,12 @@ impl Entry<Skill> {
 pub struct IgnoredEntry<'a> {
     /// The id too long: of the entry, or of the slot or the unique of a hint.
     pub id: &'a str,
-    pub kind: IgnoredKind<'a>,
+    pub what: IgnoredWhat<'a>,
 }
 
 /// What an entry ignored is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IgnoredKind<'a> {
+pub enum IgnoredWhat<'a> {
     Passive,
     /// A skill, which takes its supports with it: how many it has, ignored or not.
     Skill {
@@ -140,7 +140,7 @@ impl Build {
         let passives = passives.filter(|passive| passive.is_ignored());
         let passives = passives.map(|passive| IgnoredEntry {
             id: passive.id(),
-            kind: IgnoredKind::Passive,
+            what: IgnoredWhat::Passive,
         });
         let skills = self.skills.get().into_iter().flatten();
         let gems = skills.flat_map(ignored_gems);
@@ -157,7 +157,7 @@ fn ignored_gems(skill: &Entry<Skill>) -> Vec<IgnoredEntry<'_>> {
     if skill.is_ignored() {
         return vec![IgnoredEntry {
             id: skill.id(),
-            kind: IgnoredKind::Skill {
+            what: IgnoredWhat::Skill {
                 supports: supports.len(),
             },
         }];
@@ -165,7 +165,7 @@ fn ignored_gems(skill: &Entry<Skill>) -> Vec<IgnoredEntry<'_>> {
     let ignored = supports.iter().filter(|support| support.is_ignored());
     let ignored = ignored.map(|support| IgnoredEntry {
         id: support.id(),
-        kind: IgnoredKind::Support { skill: skill.id() },
+        what: IgnoredWhat::Support { skill: skill.id() },
     });
     ignored.collect()
 }

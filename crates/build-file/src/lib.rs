@@ -53,7 +53,7 @@ pub use held::{
     BuildAtLevel, Held, HintItem, HintOnSlot, Notes, PassiveInSet, SupportOnSkill, WeaponSet,
 };
 pub use held_totals::HeldTotals;
-pub use ignored::{IgnoredEntry, IgnoredKind, MAX_ID_BYTES};
+pub use ignored::{IgnoredEntry, IgnoredWhat, MAX_ID_BYTES};
 pub use level_interval::LevelInterval;
 pub use levels::{EntryName, HIGHEST_LEVEL, InvalidInterval, LOWEST_LEVEL, LevelRange};
 pub use markup::{Colour, Markup, NamedColour, Piece, Size, Style};
