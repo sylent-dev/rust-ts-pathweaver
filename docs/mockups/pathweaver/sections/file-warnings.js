@@ -8,7 +8,7 @@
 
 // The start of an id ignored is its first 200 bytes, as the core gives it (4i3).
 const LONG_ID = `Metadata/Items/Gems/SkillGem${"A".repeat(600)}`;
-const ID_START_BYTES = 200;
+const MAX_ID_BYTES = 200;
 const WARNINGS_OF_EVERY_KIND = [
   ...BUILDS.abouts.warnings.warnings.slice(0, 2),
   { part: "interval", id: "Metadata/Items/Gems/SupportGemBrutality", name: "Brutality", where: "Rolling Slam", intervalWritten: [50, 10] },
@@ -16,8 +16,8 @@ const WARNINGS_OF_EVERY_KIND = [
   { part: "interval", id: "dexterity46", where: "", intervalWritten: 130 },
   { part: "interval", id: "Doryani's Fist", where: "Gloves", intervalWritten: [1, 20, 40, 60, 80] },
   { part: "changes", level: 2, changeCount: 1200 },
-  { part: "ignored", id: LONG_ID.slice(0, ID_START_BYTES), entryKind: "skill", where: "", supportCount: 600, idLengthInBytes: 512000 },
-  { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, ID_START_BYTES), entryKind: "support", where: "Boneshatter", idLengthInBytes: 630 },
+  { part: "ignored", id: LONG_ID.slice(0, MAX_ID_BYTES), entryKind: "skill", where: "", supportCount: 600, idLengthInBytes: 512000 },
+  { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, MAX_ID_BYTES), entryKind: "support", where: "Boneshatter", idLengthInBytes: 630 },
 ];
 BUILDS.abouts.everyKind = { ...BUILDS.abouts.warnings, warnings: WARNINGS_OF_EVERY_KIND };
 // The game data that couldn't load (4i3): the ids aren't checked, which the panel says, over the warnings of the
@@ -28,7 +28,7 @@ BUILDS.abouts.levelsOnly = { ...BUILDS.abouts.warnings, warnings: WARNINGS_OF_EV
 
 const everyKindHeader = () => {
   const about = BUILDS.abouts.everyKind;
-  return buildHeader(about, about.warnings.length, { name: about.file, size: abSize(about.size) });
+  return buildHeader(about, about.warnings.length, { name: about.file, size: abByteCountWords(about.size) });
 };
 
 addSection(() => ["The warnings that aren't unknown ids: levels that can't be read, a level of more than 1,000 changes, an entry ignored", [

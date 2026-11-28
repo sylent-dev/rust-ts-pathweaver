@@ -293,12 +293,12 @@ warnings-title = { $count ->
 }
 # Under the title. $version (String): the version of the game data, such as 0.5.5.
 warnings-intro-unknown-ids = Not in the game data of { $version }: a file made for another version of the game is the usual cause. The rest of the build shows as usual.
-# In place of the others when the game data couldn't load.
-warnings-intro-game-data-failed = The game data couldn't load: the ids they don't know aren't listed.
 # The same when other lines say their reason.
 warnings-intro-unknown-ids-and-reasons = The ids without a reason aren't in the game data of { $version }: a file made for another version of the game is the usual cause. The rest of the build shows as usual.
 # Without an unknown id.
 warnings-intro-reasons-only = The rest of the build shows as usual.
+# In place of the others when the game data couldn't load.
+warnings-intro-game-data-failed = The game data couldn't load: the ids they don't know aren't listed.
 # The tooltip of the sticky note « ? » of an unknown id. $version (String).
 warnings-not-in-game-data = Not in the game data of { $version }
 # The title of each part, in small capitals. $count (Number): its warnings.
@@ -313,9 +313,9 @@ warnings-on-skill = on { $skill }
 warnings-on-skill-at = on { $skill } at { $first }–{ $last }
 warnings-on-slot = on { $slot }
 # At the right of a line, in the weak grey: its levels, the last included.
-warnings-levels = { $first }–{ $last }
+warnings-level-range = { $first }–{ $last }
 # The name of a level of more than 1,000 changes, and its count at the right. $level (Number), $count (Number).
-warnings-level = Level { $level }
+warnings-crowded-level-name = Level { $level }
 warnings-change-count = { $count ->
     [one] { $count } change
    *[other] { $count } changes

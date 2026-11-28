@@ -3,23 +3,13 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { commands } from 'vitest/browser';
 import GridFluid from './GridFluid.svelte';
-
-/** A wish for less motion the test sets, as the system would during the visit. */
-class LessMotion extends EventTarget {
-	matches = false;
-	readonly media = '(prefers-reduced-motion: reduce)';
-
-	/** The system turns the wish on or off. */
-	turn(on: boolean): void {
-		this.matches = on;
-		this.dispatchEvent(new Event('change'));
-	}
-}
 
 let shown: ReturnType<typeof mount> | undefined;
 
-afterEach(() => {
+afterEach(async () => {
+	await commands.setMotion('no-preference');
 	if (shown !== undefined) {
 		void unmount(shown);
 		shown = undefined;
@@ -28,9 +18,8 @@ afterEach(() => {
 });
 
 describe('the fluid', () => {
-	it('takes its canvas away when the system asks for less motion during the visit', () => {
-		const lessMotion = new LessMotion();
-		vi.spyOn(window, 'matchMedia').mockReturnValue(lessMotion as unknown as MediaQueryList);
+	it('takes its canvas away when the system asks for less motion during the visit', async () => {
+		await commands.setMotion('no-preference');
 		const host = document.createElement('div');
 		host.style.cssText = 'position: relative; width: 480px; height: 480px; --tile: 48px';
 		document.body.append(host);
@@ -38,10 +27,13 @@ describe('the fluid', () => {
 		flushSync();
 		expect(host.querySelector('canvas')).not.toBeNull();
 
-		lessMotion.turn(true);
-		flushSync();
+		// The system turns the wish on, as it would during the visit.
+		await commands.setMotion('reduce');
 
-		expect(host.querySelector('canvas')).toBeNull();
+		await vi.waitFor(() => {
+			flushSync();
+			expect(host.querySelector('canvas')).toBeNull();
+		});
 		host.remove();
 	});
 

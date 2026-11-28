@@ -14,23 +14,21 @@
 	import {
 		WARNINGS_PANEL_ID,
 		type WarningsPanelContent,
-		type WordsAroundStrangerName
+		type WordsAroundName
 	} from './warning-lines.ts';
 
 	interface Props {
-		/** The warnings of the build, one at least. */
+		/** The warnings of the build: one at least, or none when the game data couldn't load. */
 		content: WarningsPanelContent;
 	}
 
 	let { content }: Props = $props();
 </script>
 
-<!-- Words in the weak grey after the name, the name of a stranger among them isolated. -->
-{#snippet wordsAroundStrangerName(className: string, words: WordsAroundStrangerName)}
-	<span class={['words-after-name', className]}
-		>{words.before}{#if words.strangerName !== undefined}<bdi>{words.strangerName}</bdi
-			>{/if}{words.after}</span
-	>
+<!-- Words in the weak grey after the name, a name of the build or the game isolated among them. -->
+{#snippet wordsAroundName(words: WordsAroundName)}
+	{words.before}{#if words.nameFromBuildOrGame !== undefined}<bdi>{words.nameFromBuildOrGame}</bdi
+		>{/if}{words.after}
 {/snippet}
 
 <section id={WARNINGS_PANEL_ID} class="warnings" aria-labelledby="warnings-title" tabindex="-1">
@@ -39,22 +37,23 @@
 	</h3>
 	<p class="intro">{content.intro}</p>
 	{#each content.partsWithWarnings as { part, lines } (part)}
-		<h4 class="part">{t(`warnings-part-${part}`, { count: lines.length })}</h4>
+		<h4 class="part-title">{t(`warnings-part-${part}`, { count: lines.length })}</h4>
 		<ul class="lines">
 			{#each lines as line, index (index)}
 				<li class="line">
-					<WarningMark tooltip={line.markTooltip} />
-					<span class={['name', line.isNameCut && 'is-cut']} title={line.wholeIdOfName}
-						><bdi>{line.name}</bdi>{#if line.isNameCut}…{/if}</span
-					>
-					{#if line.whatCarriesIt !== undefined}
-						{@render wordsAroundStrangerName('what-carries-it', line.whatCarriesIt)}
-					{/if}
-					{#if line.whatItIs !== undefined}
-						{@render wordsAroundStrangerName('what-it-is', line.whatItIs)}
-					{/if}
-					{#if line.levelsOrCountWords !== undefined}
-						<span class="levels-or-count">{line.levelsOrCountWords}</span>
+					<WarningMark explanation={line.reason?.consequence ?? content.unknownIdExplanation} />
+					{#if line.kind === 'named'}
+						<span class="name" title={line.wholeIdOfName}><bdi>{line.name}</bdi></span>
+						{#if line.whatCarriesIt !== undefined}
+							<span class="what-carries-it">{@render wordsAroundName(line.whatCarriesIt)}</span>
+						{/if}
+						{#if line.levelsOrCountWords !== undefined}
+							<span class="levels-or-count">{line.levelsOrCountWords}</span>
+						{/if}
+					{:else}
+						<span class="name id-start"><bdi>{line.idStart}</bdi>…</span>
+						<span class="what-it-is">{@render wordsAroundName(line.whatItIs)}</span>
+						<span class="id-length">{line.idLengthWords}</span>
 					{/if}
 					{#if content.someLineHasAReason}
 						<span class="reason" title={line.reason?.consequence}>{line.reason?.words ?? ''}</span>
@@ -89,7 +88,7 @@
 		font-size: 12px;
 	}
 
-	.part {
+	.part-title {
 		margin: 10px 0 4px;
 		color: var(--on-band-weak);
 		font-size: 10.5px;
@@ -125,19 +124,22 @@
 
 	/* The start of an id too long, 5em at least: always 200 bytes, it gives way before what
 	   follows it, which says what it is. */
-	.name.is-cut {
+	.id-start {
 		flex: 0 100 auto;
 		min-width: 5em;
 		max-width: 16em;
 	}
 
-	.words-after-name,
+	.what-carries-it,
+	.what-it-is,
 	.levels-or-count,
+	.id-length,
 	.reason {
 		color: var(--weak);
 	}
 
-	.levels-or-count {
+	.levels-or-count,
+	.id-length {
 		flex: none;
 		margin-left: auto;
 		font-size: 11.5px;
@@ -151,9 +153,8 @@
 		text-align: right;
 	}
 
-	/* The reason pushed to the right when the line has no right column. */
-	.words-after-name + .reason,
-	.name + .reason {
+	/* The reason pushed to the right when the line has no levels nor count before it. */
+	.line > :not(.levels-or-count, .id-length) + .reason {
 		margin-left: auto;
 	}
 </style>

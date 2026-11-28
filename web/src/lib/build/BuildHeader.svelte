@@ -7,11 +7,11 @@
      tab scrolled to them; the file to download (7) comes after it. -->
 <script lang="ts">
 	import { flushSync } from 'svelte';
-	import { MediaQuery } from 'svelte/reactivity';
 	import type { OpenedBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { pageWarningsPanelContent, WARNINGS_PANEL_ID } from '#lib/warnings/warning-lines.ts';
 	import BuildByline from './BuildByline.svelte';
 	import BuildName from './BuildName.svelte';
@@ -30,8 +30,6 @@
 	const portrait = $derived(ascendancy?.kind === 'known' ? ascendancy.portrait : undefined);
 	// The count of the panel of the About tab, read from the same lines.
 	const warningCount = $derived(pageWarningsPanelContent(build).warningCount);
-
-	const asksForLessMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
 
 	/**
 	 * Shows the About tab, scrolled to its warnings, at once when the system asks for less motion,

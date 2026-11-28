@@ -4,14 +4,17 @@
      reason of another warning. Drawn only: the line it marks says its warning in words. -->
 <script lang="ts">
 	interface Props {
-		/** Why the line is a warning, in its tooltip. */
-		tooltip: string;
+		/**
+		 * What it explains, in its tooltip: what follows from the reason of its line, or the
+		 * version of the game data that don't know its id.
+		 */
+		explanation: string;
 	}
 
-	let { tooltip }: Props = $props();
+	let { explanation }: Props = $props();
 </script>
 
-<span class="warning-mark" title={tooltip} aria-hidden="true">?</span>
+<span class="warning-mark" title={explanation} aria-hidden="true">?</span>
 
 <style>
 	.warning-mark {

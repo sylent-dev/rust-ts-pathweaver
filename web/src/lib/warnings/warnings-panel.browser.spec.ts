@@ -7,25 +7,31 @@ import AboutTab from '#lib/about/AboutTab.svelte';
 import type { BuildWarnings, GemEntry, OpenedBuild } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import {
+	BONESHATTER_ID,
+	BRINK_OF_ANOTHER_FOLDER_ID,
+	skillGemEntry,
+	supportGemEntry
+} from './warned-build.test-helper.ts';
 
-let shown: ReturnType<typeof mount> | undefined;
+let mountedAboutTab: ReturnType<typeof mount> | undefined;
 let windowOfTheTab: HTMLElement | undefined;
 
 afterEach(() => {
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
+	if (mountedAboutTab !== undefined) {
+		void unmount(mountedAboutTab);
+		mountedAboutTab = undefined;
 	}
 	windowOfTheTab?.remove();
 	windowOfTheTab = undefined;
 });
 
 /**
- * The About tab of a build of these gem entries and warnings of the core, in a window of this
- * width (the container `window` of the page, whose width the layout reads), the game data of the
+ * The window of the page holding the About tab of a build of these gem entries and warnings of
+ * the core, of this width (the container `window` of the page, whose width the layout reads), the game data of the
  * page loaded.
  */
-async function aboutTabOf(
+async function windowWithAboutTabOf(
 	gemEntries: GemEntry[],
 	warningsOfTheCore: Partial<BuildWarnings>,
 	windowWidthInPixels = 1280
@@ -40,7 +46,7 @@ async function aboutTabOf(
 	windowOfTheTab = document.createElement('div');
 	windowOfTheTab.style.cssText = `container: window / inline-size; width: ${windowWidthInPixels}px`;
 	document.body.append(windowOfTheTab);
-	shown = mount(AboutTab, { target: windowOfTheTab, props: { build } });
+	mountedAboutTab = mount(AboutTab, { target: windowOfTheTab, props: { build } });
 	flushSync();
 	return windowOfTheTab;
 }
@@ -50,32 +56,32 @@ function foldedText(element: Element | null | undefined): string | undefined {
 	return element?.textContent?.replaceAll(/\s+/g, ' ').trim();
 }
 
-const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
-const BRINK_OF_ANOTHER_FOLDER_ID = 'Metadata/Items/Gems/SupportGemBrink';
-
-const UNKNOWN_BRINK_ON_BONESHATTER: GemEntry = {
-	id: BRINK_OF_ANOTHER_FOLDER_ID,
-	supportedSkillId: BONESHATTER_ID,
-	ownLevels: { first: 1, last: 100 }
-};
+const UNKNOWN_BRINK_ON_BONESHATTER: GemEntry = supportGemEntry(
+	BRINK_OF_ANOTHER_FOLDER_ID,
+	BONESHATTER_ID
+);
 
 describe('the warnings panel', () => {
 	it('is not drawn for a build without a warning', async () => {
-		const tab = await aboutTabOf(
-			[{ id: BONESHATTER_ID, supportedSkillId: undefined, ownLevels: { first: 1, last: 100 } }],
-			{}
-		);
-		expect([tab.querySelector('.warnings-column'), tab.querySelector('.main')]).toEqual([
-			null,
-			expect.any(HTMLElement)
-		]);
+		const windowOfTheTab = await windowWithAboutTabOf([skillGemEntry(BONESHATTER_ID)], {});
+		expect([
+			windowOfTheTab.querySelector('.warnings-frame'),
+			windowOfTheTab.querySelector('.description-pane')
+		]).toEqual([null, expect.any(HTMLElement)]);
 	});
 
-	it('lists its warnings by part, each line with its mark, its name, what carries it, its levels and its reason', async () => {
-		const tab = await aboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {
-			crowdedLevels: [{ level: 2, changes: 1200 }]
+	it('lists its warnings by part, each line with its mark, its name, what carries it or what it is, its levels or a count, and its reason', async () => {
+		const windowOfTheTab = await windowWithAboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {
+			crowdedLevels: [{ level: 2, changes: 1200 }],
+			ignoredEntries: [
+				{
+					idStart: 'SkillGemAAAA',
+					idLengthInBytes: 512_000,
+					entryKind: { kind: 'skill', supportCount: 600 }
+				}
+			]
 		});
-		const panel = tab.querySelector('.warnings-column');
+		const panel = windowOfTheTab.querySelector('.warnings-frame');
 
 		expect([
 			foldedText(panel?.querySelector('h3')),
@@ -85,13 +91,15 @@ describe('the warnings panel', () => {
 				[...line.children].map((piece) => foldedText(piece))
 			)
 		]).toEqual([
-			'2 warnings',
+			'3 warnings',
 			"The ids without a reason aren't in the game data of 0.5.5: a file made for another version of the game is the usual cause. The rest of the build shows as usual.",
-			['Gems · 1', 'Changes · 1'],
+			['Gems · 1', 'Changes · 1', 'Ignored · 1'],
 			[
 				// The column of the reasons is drawn on every line, empty for an unknown id.
 				['?', 'SupportGemBrink', 'on Boneshatter', '1–100', ''],
-				['?', 'Level 2', '1,200 changes', 'over 1,000']
+				['?', 'Level 2', '1,200 changes', 'over 1,000'],
+				// The start of an id ignored, never its whole id.
+				['?', 'SkillGemAAAA…', 'a skill, 600 supports', '500 KB', 'id too long']
 			]
 		]);
 		const [unknownLine, crowdedLine] = panel?.querySelectorAll('.line') ?? [];
@@ -109,13 +117,13 @@ describe('the warnings panel', () => {
 	});
 
 	it('draws no column of reasons when every line is an unknown id', async () => {
-		const tab = await aboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {});
-		expect(tab.querySelector('.warnings-column .reason')).toBeNull();
+		const windowOfTheTab = await windowWithAboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {});
+		expect(windowOfTheTab.querySelector('.warnings-frame .reason')).toBeNull();
 	});
 
 	it('isolates each name written by a stranger from its direction, the words around it kept outside', async () => {
 		const turningSkillId = 'Gem/\u{202e}SkillGemTurned';
-		const tab = await aboutTabOf([], {
+		const windowOfTheTab = await windowWithAboutTabOf([], {
 			supportsOutsideTheirSkill: [
 				{
 					id: 'Gem/\u{202e}SupportGemTurned',
@@ -125,35 +133,43 @@ describe('the warnings panel', () => {
 				}
 			]
 		});
-		const line = tab.querySelector('.warnings-column .line');
+		const line = windowOfTheTab.querySelector('.warnings-frame .line');
 
 		expect([
 			[...(line?.querySelectorAll('bdi') ?? [])].map((name) => name.textContent),
-			line?.querySelector('.what-carries-it')?.lastChild?.textContent
-		]).toEqual([['\u{202e}SupportGemTurned', '\u{202e}SkillGemTurned'], ' at 1–40']);
+			line?.querySelector('.what-carries-it')?.textContent
+		]).toEqual([
+			['\u{202e}SupportGemTurned', '\u{202e}SkillGemTurned'],
+			// The isolate holds the name alone: « on » and « at 1–40 » stay outside it.
+			'on \u{202e}SkillGemTurned at 1–40'
+		]);
 	});
 
 	it('stands over the description at the width of a page of text', async () => {
-		const tab = await aboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {}, 1280);
-		const warnings = tab.querySelector('.warnings-column')?.getBoundingClientRect();
-		const main = tab.querySelector('.main')?.getBoundingClientRect();
+		const windowOfTheTab = await windowWithAboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {}, 1280);
+		const warningsBox = windowOfTheTab.querySelector('.warnings-frame')?.getBoundingClientRect();
+		const descriptionBox = windowOfTheTab
+			.querySelector('.description-pane')
+			?.getBoundingClientRect();
 
 		// 600 pixels of text, between its margins of 32.
-		expect([warnings?.left, warnings?.width]).toEqual([main?.left, 664]);
-		expect(warnings?.bottom).toBeLessThanOrEqual(main?.top ?? 0);
+		expect([warningsBox?.left, warningsBox?.width]).toEqual([descriptionBox?.left, 664]);
+		expect(warningsBox?.bottom).toBeLessThanOrEqual(descriptionBox?.top ?? 0);
 	});
 
 	it('stands in a column of 460 pixels of its own between the colophon and the description in a wide window', async () => {
-		const tab = await aboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {}, 1700);
-		const colophon = tab.querySelector('.colophon')?.getBoundingClientRect();
-		const warnings = tab.querySelector('.warnings-column')?.getBoundingClientRect();
-		const main = tab.querySelector('.main')?.getBoundingClientRect();
+		const windowOfTheTab = await windowWithAboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {}, 1700);
+		const colophonBox = windowOfTheTab.querySelector('.colophon')?.getBoundingClientRect();
+		const warningsBox = windowOfTheTab.querySelector('.warnings-frame')?.getBoundingClientRect();
+		const descriptionBox = windowOfTheTab
+			.querySelector('.description-pane')
+			?.getBoundingClientRect();
 
-		expect([warnings?.left, warnings?.width, main?.left, main?.top]).toEqual([
-			colophon?.right,
-			460,
-			warnings?.right,
-			warnings?.top
-		]);
+		expect([
+			warningsBox?.left,
+			warningsBox?.width,
+			descriptionBox?.left,
+			descriptionBox?.top
+		]).toEqual([colophonBox?.right, 460, warningsBox?.right, warningsBox?.top]);
 	});
 });

@@ -2,9 +2,9 @@
      as the Overview, scrolling inside, on the graph paper of the blocks: the colophon at the left
      on a pane as dark as a slot (Colophon.svelte), the description at the right at the width of
      a page of text, behind it the mark of a note of the author as a watermark; the warnings over
-     the description, when the build has any or the game data couldn't load, in a column of 460 pixels of their own between
-     the colophon and the description in a wide window. The file to download and where the game
-     reads the builds (7) come with their step. -->
+     the description, when the build has any or the game data couldn't load, in a column of
+     460 pixels of their own between the colophon and the description in a wide window. The file
+     to download and where the game reads the builds (7) come with their step. -->
 <script lang="ts">
 	import type { OpenedBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -26,11 +26,11 @@
 <div class="about-tab">
 	<div class="about graph-paper">
 		<Colophon {build} />
-		<div class="beside-colophon">
+		<div class="warnings-and-description">
 			{#if warningsPanelContent.isPanelDrawn}
-				<div class="warnings-column"><WarningsPanel content={warningsPanelContent} /></div>
+				<div class="warnings-frame"><WarningsPanel content={warningsPanelContent} /></div>
 			{/if}
-			<div class="main">
+			<div class="description-pane">
 				<span class="watermark"><Icon name="note" size={240} /></span>
 				{#if build.description === undefined}
 					<p class="none">{t('about-no-description')}</p>
@@ -60,19 +60,19 @@
 	}
 
 	/* The warnings over the description, each at the width of a page of text. */
-	.beside-colophon {
+	.warnings-and-description {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
 		min-width: 0;
 	}
 
-	.warnings-column {
+	.warnings-frame {
 		max-width: 600px;
 		padding: 24px 32px 0;
 	}
 
-	.main {
+	.description-pane {
 		position: relative;
 		isolation: isolate;
 		flex: 1;
@@ -80,7 +80,7 @@
 		padding: 24px 32px 28px;
 	}
 
-	.warnings-column + .main {
+	.warnings-frame + .description-pane {
 		padding-top: 26px;
 	}
 
@@ -114,11 +114,11 @@
 	/* A wide window (2k4, from 1,600 pixels): the warnings in a column of their own between the
 	   colophon and the description, the description a little wider. */
 	@container window (min-width: 1600px) {
-		.beside-colophon {
+		.warnings-and-description {
 			flex-direction: row;
 		}
 
-		.warnings-column {
+		.warnings-frame {
 			flex: none;
 			width: 460px;
 			max-width: none;
@@ -126,8 +126,8 @@
 			padding: 24px 32px 28px;
 		}
 
-		.main,
-		.warnings-column + .main {
+		.description-pane,
+		.warnings-frame + .description-pane {
 			max-width: 680px;
 			padding-top: 24px;
 		}

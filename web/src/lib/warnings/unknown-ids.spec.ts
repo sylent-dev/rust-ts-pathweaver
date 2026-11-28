@@ -1,29 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import type { GemEntry } from '#lib/core.ts';
 import { loadGameData } from '#lib/game-data/game-data.ts';
 import { unknownIdsOf } from './unknown-ids.ts';
-
-/** A gem entry of a skill, from level 1 to 100. */
-function skillEntry(id: string): GemEntry {
-	return { id, supportedSkillId: undefined, ownLevels: { first: 1, last: 100 } };
-}
-
-/** A gem entry of a support on this skill, from level 1 to 100. */
-function supportEntry(id: string, supportedSkillId: string): GemEntry {
-	return { id, supportedSkillId, ownLevels: { first: 1, last: 100 } };
-}
+import {
+	BONESHATTER_ID,
+	BRINK_OF_ANOTHER_FOLDER_ID,
+	ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
+	skillGemEntry,
+	supportGemEntry
+} from './warned-build.test-helper.ts';
 
 describe('unknownIdsOf', () => {
 	it('gives the gem entries the game data know not, one per entry, in the order of the file', async () => {
 		const gameData = await loadGameData();
-		const rollingSlamOfAnotherFolder = skillEntry('Metadata/Items/Gem/SkillGemRollingSlam');
-		const brinkOnRollingSlam = supportEntry(
-			'Metadata/Items/Gems/SupportGemBrink',
+		const rollingSlamOfAnotherFolder = skillGemEntry(ROLLING_SLAM_OF_ANOTHER_FOLDER_ID);
+		const brinkOnRollingSlam = supportGemEntry(
+			BRINK_OF_ANOTHER_FOLDER_ID,
 			rollingSlamOfAnotherFolder.id
 		);
-		const boneshatter = skillEntry('Metadata/Items/Gems/SkillGemBoneshatter');
-		const brinkOnBoneshatter = supportEntry('Metadata/Items/Gems/SupportGemBrink', boneshatter.id);
-		const knownBrink = supportEntry('Metadata/Items/Gem/SupportGemBrink', boneshatter.id);
+		const boneshatter = skillGemEntry(BONESHATTER_ID);
+		const brinkOnBoneshatter = supportGemEntry(BRINK_OF_ANOTHER_FOLDER_ID, boneshatter.id);
+		const knownBrink = supportGemEntry('Metadata/Items/Gem/SupportGemBrink', boneshatter.id);
 
 		const unknownIds = unknownIdsOf(
 			{
@@ -49,15 +45,15 @@ describe('unknownIdsOf', () => {
 	it('compares the ids exactly: another case, a space at the end or a name every object has is unknown', async () => {
 		const gameData = await loadGameData();
 		const nearMisses = [
-			skillEntry('metadata/items/gems/skillgemspark'),
-			skillEntry('Metadata/Items/Gems/SkillGemSpark '),
-			skillEntry('constructor')
+			skillGemEntry('metadata/items/gems/skillgemspark'),
+			skillGemEntry('Metadata/Items/Gems/SkillGemSpark '),
+			skillGemEntry('constructor')
 		];
 
 		const unknownIds = unknownIdsOf(
 			{
 				ascendancy: undefined,
-				gemEntries: [skillEntry('Metadata/Items/Gems/SkillGemSpark'), ...nearMisses]
+				gemEntries: [skillGemEntry('Metadata/Items/Gems/SkillGemSpark'), ...nearMisses]
 			},
 			gameData
 		);

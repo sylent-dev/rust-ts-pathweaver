@@ -1,51 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import type { BuildWarnings, GemEntry, OpenedBuild } from '#lib/core.ts';
 import { loadGameData } from '#lib/game-data/game-data.ts';
-import { idEnd, warningsPanelContent } from './warning-lines.ts';
-
-type WarnedBuild = Pick<OpenedBuild, 'ascendancy' | 'gemEntries' | 'warnings'>;
-
-const NO_WARNING_OF_THE_CORE: BuildWarnings = {
-	invalidIntervals: [],
-	supportsOutsideTheirSkill: [],
-	crowdedLevels: [],
-	ignoredEntries: []
-};
-
-/** A build of a known ascendancy, of these gem entries and these warnings of the core. */
-function warnedBuild(
-	gemEntries: GemEntry[],
-	warningsOfTheCore: Partial<BuildWarnings> = {}
-): WarnedBuild {
-	return {
-		ascendancy: 'Witch3b',
-		gemEntries,
-		warnings: { ...NO_WARNING_OF_THE_CORE, ...warningsOfTheCore }
-	};
-}
-
-/** The tooltip of the sticky note of an unknown id. */
-const NOT_IN_GAME_DATA = 'Not in the game data of 0.5.5';
-
-const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
-const ROLLING_SLAM_OF_ANOTHER_FOLDER_ID = 'Metadata/Items/Gem/SkillGemRollingSlam';
-const BRINK_OF_ANOTHER_FOLDER_ID = 'Metadata/Items/Gems/SupportGemBrink';
+import { idEnd, type WarnedBuild, warningsPanelContent } from './warning-lines.ts';
+import {
+	BONESHATTER_ID,
+	BRINK_OF_ANOTHER_FOLDER_ID,
+	ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
+	skillGemEntry,
+	supportGemEntry,
+	warnedBuild
+} from './warned-build.test-helper.ts';
 
 describe('warningsPanelContent', () => {
 	it('lists the unknown gems by the end of their id, without a reason, under the version of the game data', async () => {
 		const gameData = await loadGameData();
 		const build = warnedBuild([
-			{ id: BONESHATTER_ID, supportedSkillId: undefined, ownLevels: { first: 1, last: 100 } },
-			{
-				id: BRINK_OF_ANOTHER_FOLDER_ID,
-				supportedSkillId: BONESHATTER_ID,
-				ownLevels: { first: 1, last: 100 }
-			},
-			{
-				id: ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
-				supportedSkillId: undefined,
-				ownLevels: undefined
-			}
+			skillGemEntry(BONESHATTER_ID),
+			supportGemEntry(BRINK_OF_ANOTHER_FOLDER_ID, BONESHATTER_ID),
+			skillGemEntry(ROLLING_SLAM_OF_ANOTHER_FOLDER_ID, 'invalidInterval')
 		]);
 
 		expect(warningsPanelContent(build, { kind: 'loaded', gameData })).toEqual({
@@ -56,30 +27,29 @@ describe('warningsPanelContent', () => {
 					part: 'gems',
 					lines: [
 						{
+							kind: 'named',
 							name: 'SupportGemBrink',
 							wholeIdOfName: BRINK_OF_ANOTHER_FOLDER_ID,
-							isNameCut: false,
 							// The skill it supports, known, by the name of the game.
-							whatCarriesIt: { before: 'on ', strangerName: 'Boneshatter', after: '' },
+							whatCarriesIt: { before: 'on ', nameFromBuildOrGame: 'Boneshatter', after: '' },
 							levelsOrCountWords: '1–100',
-							reason: undefined,
-							markTooltip: NOT_IN_GAME_DATA
+							reason: undefined
 						},
 						{
+							kind: 'named',
 							name: 'SkillGemRollingSlam',
 							wholeIdOfName: ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
-							isNameCut: false,
 							whatCarriesIt: undefined,
 							levelsOrCountWords: undefined,
-							reason: undefined,
-							markTooltip: NOT_IN_GAME_DATA
+							reason: undefined
 						}
 					]
 				}
 			],
 			intro:
 				'Not in the game data of 0.5.5: a file made for another version of the game is the usual cause. The rest of the build shows as usual.',
-			someLineHasAReason: false
+			someLineHasAReason: false,
+			unknownIdExplanation: 'Not in the game data of 0.5.5'
 		});
 	});
 
@@ -87,7 +57,7 @@ describe('warningsPanelContent', () => {
 		const gameData = await loadGameData();
 		const build: WarnedBuild = {
 			ascendancy: 'Ranger2',
-			gemEntries: [],
+			gemEntries: [skillGemEntry(ROLLING_SLAM_OF_ANOTHER_FOLDER_ID, { first: 1, last: 21 })],
 			warnings: {
 				invalidIntervals: [
 					{
@@ -155,7 +125,7 @@ describe('warningsPanelContent', () => {
 			words: 'outside its skill',
 			consequence: 'Applies at no level: its levels never meet those of its skill.'
 		};
-		const overAThousand = {
+		const crowdedLevel = {
 			words: 'over 1,000',
 			consequence:
 				'No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.'
@@ -170,13 +140,25 @@ describe('warningsPanelContent', () => {
 				part: 'ascendancy',
 				lines: [
 					{
+						kind: 'named',
 						name: 'Ranger2',
 						wholeIdOfName: undefined,
-						isNameCut: false,
 						whatCarriesIt: undefined,
 						levelsOrCountWords: undefined,
-						reason: undefined,
-						markTooltip: NOT_IN_GAME_DATA
+						reason: undefined
+					}
+				]
+			},
+			{
+				part: 'gems',
+				lines: [
+					{
+						kind: 'named',
+						name: 'SkillGemRollingSlam',
+						wholeIdOfName: ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
+						whatCarriesIt: undefined,
+						levelsOrCountWords: '1–21',
+						reason: undefined
 					}
 				]
 			},
@@ -184,49 +166,44 @@ describe('warningsPanelContent', () => {
 				part: 'levels',
 				lines: [
 					{
+						kind: 'named',
 						name: 'dexterity46',
 						wholeIdOfName: undefined,
-						isNameCut: false,
 						whatCarriesIt: undefined,
 						levelsOrCountWords: '130',
-						reason: unreadable,
-						markTooltip: unreadable.consequence
+						reason: unreadable
 					},
 					{
+						kind: 'named',
 						name: 'Clarity I',
 						wholeIdOfName: 'Metadata/Items/Gems/SupportGemClarity',
-						isNameCut: false,
-						whatCarriesIt: { before: 'on ', strangerName: 'Boneshatter', after: '' },
+						whatCarriesIt: { before: 'on ', nameFromBuildOrGame: 'Boneshatter', after: '' },
 						levelsOrCountWords: '[50, 10]',
-						reason: unreadable,
-						markTooltip: unreadable.consequence
+						reason: unreadable
 					},
 					{
+						kind: 'named',
 						name: "Doryani's Fist",
 						wholeIdOfName: undefined,
-						isNameCut: false,
-						whatCarriesIt: { before: 'on ', strangerName: 'Gloves', after: '' },
+						whatCarriesIt: { before: 'on ', nameFromBuildOrGame: 'Gloves', after: '' },
 						levelsOrCountWords: '[1, 20, 40, …]',
-						reason: unreadable,
-						markTooltip: unreadable.consequence
+						reason: unreadable
 					},
 					{
+						kind: 'named',
 						name: 'Ring1',
 						wholeIdOfName: undefined,
-						isNameCut: false,
 						whatCarriesIt: undefined,
 						levelsOrCountWords: '[]',
-						reason: unreadable,
-						markTooltip: unreadable.consequence
+						reason: unreadable
 					},
 					{
+						kind: 'named',
 						name: 'Clarity I',
 						wholeIdOfName: 'Metadata/Items/Gems/SupportGemClarity',
-						isNameCut: false,
-						whatCarriesIt: { before: 'on ', strangerName: 'Boneshatter', after: ' at 1–40' },
+						whatCarriesIt: { before: 'on ', nameFromBuildOrGame: 'Boneshatter', after: ' at 1–40' },
 						levelsOrCountWords: '60–80',
-						reason: outsideItsSkill,
-						markTooltip: outsideItsSkill.consequence
+						reason: outsideItsSkill
 					}
 				]
 			},
@@ -234,13 +211,12 @@ describe('warningsPanelContent', () => {
 				part: 'changes',
 				lines: [
 					{
+						kind: 'named',
 						name: 'Level 2',
 						wholeIdOfName: undefined,
-						isNameCut: false,
 						whatCarriesIt: undefined,
 						levelsOrCountWords: '1,200 changes',
-						reason: overAThousand,
-						markTooltip: overAThousand.consequence
+						reason: crowdedLevel
 					}
 				]
 			},
@@ -248,54 +224,48 @@ describe('warningsPanelContent', () => {
 				part: 'ignored',
 				lines: [
 					{
-						name: 'SkillGemAAAA',
-						wholeIdOfName: undefined,
-						isNameCut: true,
-						whatItIs: { before: 'a skill, 600 supports', strangerName: undefined, after: '' },
-						levelsOrCountWords: '500 KB',
-						reason: idTooLong,
-						markTooltip: idTooLong.consequence
+						kind: 'ignoredEntry',
+						idStart: 'SkillGemAAAA',
+						whatItIs: {
+							before: 'a skill, 600 supports',
+							nameFromBuildOrGame: undefined,
+							after: ''
+						},
+						idLengthWords: '500 KB',
+						reason: idTooLong
 					},
 					{
-						name: 'SupportGemAAAA',
-						wholeIdOfName: undefined,
-						isNameCut: true,
-						whatItIs: { before: 'a support on ', strangerName: 'Boneshatter', after: '' },
-						levelsOrCountWords: '201 bytes',
-						reason: idTooLong,
-						markTooltip: idTooLong.consequence
+						kind: 'ignoredEntry',
+						idStart: 'SupportGemAAAA',
+						whatItIs: { before: 'a support on ', nameFromBuildOrGame: 'Boneshatter', after: '' },
+						idLengthWords: '201 bytes',
+						reason: idTooLong
 					},
 					{
-						name: 'dexterityAAAA',
-						wholeIdOfName: undefined,
-						isNameCut: true,
-						whatItIs: { before: 'a passive', strangerName: undefined, after: '' },
-						levelsOrCountWords: '2 KB',
-						reason: idTooLong,
-						markTooltip: idTooLong.consequence
+						kind: 'ignoredEntry',
+						idStart: 'dexterityAAAA',
+						whatItIs: { before: 'a passive', nameFromBuildOrGame: undefined, after: '' },
+						idLengthWords: '2 KB',
+						reason: idTooLong
 					},
 					{
-						name: 'WeaponAAAA',
-						wholeIdOfName: undefined,
-						isNameCut: true,
-						whatItIs: { before: 'a slot', strangerName: undefined, after: '' },
-						levelsOrCountWords: '300 bytes',
-						reason: idTooLong,
-						markTooltip: idTooLong.consequence
+						kind: 'ignoredEntry',
+						idStart: 'WeaponAAAA',
+						whatItIs: { before: 'a slot', nameFromBuildOrGame: undefined, after: '' },
+						idLengthWords: '300 bytes',
+						reason: idTooLong
 					},
 					{
-						name: 'Doryani',
-						wholeIdOfName: undefined,
-						isNameCut: true,
-						whatItIs: { before: 'a unique on ', strangerName: 'Gloves', after: '' },
-						levelsOrCountWords: '300 bytes',
-						reason: idTooLong,
-						markTooltip: idTooLong.consequence
+						kind: 'ignoredEntry',
+						idStart: 'Doryani',
+						whatItIs: { before: 'a unique on ', nameFromBuildOrGame: 'Gloves', after: '' },
+						idLengthWords: '300 bytes',
+						reason: idTooLong
 					}
 				]
 			}
 		]);
-		expect(panelContent.warningCount).toBe(12);
+		expect(panelContent.warningCount).toBe(13);
 		expect(panelContent.someLineHasAReason).toBe(true);
 		expect(panelContent.intro).toBe(
 			"The ids without a reason aren't in the game data of 0.5.5: a file made for another version of the game is the usual cause. The rest of the build shows as usual."
@@ -316,22 +286,26 @@ describe('warningsPanelContent', () => {
 
 	it('lists no id as unknown while the game data are not there, and names the gems by the end of their id', () => {
 		const build: WarnedBuild = {
-			...warnedBuild([
-				{ id: BRINK_OF_ANOTHER_FOLDER_ID, supportedSkillId: BONESHATTER_ID, ownLevels: undefined }
-			]),
-			ascendancy: 'Ranger2',
-			warnings: {
-				...NO_WARNING_OF_THE_CORE,
-				invalidIntervals: [
-					{ entry: { kind: 'skill', id: BONESHATTER_ID }, interval: { kind: 'level', level: 130 } }
-				]
-			}
+			...warnedBuild(
+				[supportGemEntry(BRINK_OF_ANOTHER_FOLDER_ID, BONESHATTER_ID, 'invalidInterval')],
+				{
+					invalidIntervals: [
+						{
+							entry: { kind: 'skill', id: BONESHATTER_ID },
+							interval: { kind: 'level', level: 130 }
+						}
+					]
+				}
+			),
+			ascendancy: 'Ranger2'
 		};
 
 		const panelContent = warningsPanelContent(build, { kind: 'loading' });
 
 		expect(panelContent.partsWithWarnings.map(({ part }) => part)).toEqual(['levels']);
-		expect(panelContent.partsWithWarnings[0]?.lines[0]?.name).toBe('SkillGemBoneshatter');
+		expect(panelContent.partsWithWarnings[0]?.lines[0]).toMatchObject({
+			name: 'SkillGemBoneshatter'
+		});
 		expect([panelContent.isPanelDrawn, panelContent.intro]).toEqual([
 			true,
 			'The rest of the build shows as usual.'
@@ -351,11 +325,7 @@ describe('warningsPanelContent', () => {
 	});
 
 	it('draws the panel when the game data could not load, saying the ids were not checked', () => {
-		const unknownSkill = {
-			id: ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
-			supportedSkillId: undefined,
-			ownLevels: undefined
-		};
+		const unknownSkill = skillGemEntry(ROLLING_SLAM_OF_ANOTHER_FOLDER_ID);
 
 		const panelContent = warningsPanelContent(warnedBuild([unknownSkill]), { kind: 'failed' });
 
@@ -368,6 +338,7 @@ describe('warningsPanelContent', () => {
 });
 
 describe('idEnd', () => {
+	// The cases of `id_start` in the core (`crates/build-file/src/ignored/tests.rs`), the same rule.
 	it('gives what follows the last « / » of an id, or the whole id when nothing does', () => {
 		expect([idEnd(BONESHATTER_ID), idEnd('dexterity46'), idEnd('Metadata/'), idEnd('')]).toEqual([
 			'SkillGemBoneshatter',

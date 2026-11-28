@@ -10,7 +10,7 @@ function untitledWindow() {
   const about = BUILDS.abouts.untitled;
   const tab = { name: about.name, ascendancy: about.ascendancy, portrait: about.portrait };
   return `<div class="app-window" style="width:960px">${appBar(960, { builds: [tab, ...BUILDS.open.slice(1)] })}
-    ${buildHeader(about, 0, { name: about.file, size: abSize(about.size) })}${buildTabs("about")}${aboutTab(STATE.level, "untitled")}
+    ${buildHeader(about, 0, { name: about.file, size: abByteCountWords(about.size) })}${buildTabs("about")}${aboutTab(STATE.level, "untitled")}
   </div>`;
 }
 

@@ -78,7 +78,7 @@ describe('the About tab', () => {
 	it('says so when the author wrote no description', () => {
 		const panel = aboutTab({ description: undefined });
 		expect([
-			panel.querySelector('.main .none')?.textContent,
+			panel.querySelector('.description-pane .none')?.textContent,
 			panel.querySelector('.description')
 		]).toEqual(['The author wrote no description.', null]);
 	});

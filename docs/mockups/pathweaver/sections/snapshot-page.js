@@ -21,7 +21,7 @@ function snapshotWindow() {
   const tab = { name: about.name, ascendancy: about.ascendancy, portrait: about.portrait };
   const level = bandLevel("snapshot");
   return `<div class="app-window" style="width:1920px">${appBar(1920, { builds: [tab, ...BUILDS.open.slice(1)] })}
-    ${buildHeader(about, 0, { name: about.file, size: abSize(about.size) })}${levelBand({ key: "snapshot" })}${buildTabs("overview")}
+    ${buildHeader(about, 0, { name: about.file, size: abByteCountWords(about.size) })}${levelBand({ key: "snapshot" })}${buildTabs("overview")}
     <div class="app-overview">${treePanel(level, { view: "snapshot", snapshot: true })}${snapshotColumn(level)}</div>
   </div>`;
 }

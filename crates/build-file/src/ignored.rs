@@ -119,7 +119,9 @@ pub enum IgnoredEntryKind<'a> {
 impl<'a> IgnoredEntry<'a> {
     /// The start of its id as the warnings show it: past its last `/` among its first
     /// [`MAX_ID_BYTES`] bytes, as an unknown id shows its end, never cut inside a character;
-    /// those bytes whole when nothing follows their last `/`.
+    /// those bytes whole when nothing follows their last `/`. The same rule as `idEnd` of the
+    /// page (`web/src/lib/warnings/warning-lines.ts`), which names an id that crosses whole:
+    /// the core cuts the one that mustn't cross.
     #[must_use]
     pub fn id_start(&self) -> &'a str {
         let end_of_the_first_bytes = self.id.floor_char_boundary(MAX_ID_BYTES);

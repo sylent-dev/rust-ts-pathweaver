@@ -9,9 +9,9 @@
 // Amazon whose links are written in its description.
 
 const AB_PARTS = { ascendancy: "Ascendancy", passive: "Passives", gem: "Gems", unique: "Uniques", slot: "Slots", interval: "Levels", changes: "Changes", ignored: "Ignored" };
-const abShort = id => String(id).split("/").pop();
+const abIdEnd = id => String(id).split("/").pop();
 // A size in kilobytes, in bytes under one (4i3: an id ignored of 630 bytes read « 1 KB », one of 201 « 0 KB »).
-const abSize = bytes => (bytes < 1024 ? `${bytes} bytes` : `${Math.round(bytes / 1024)} KB`);
+const abByteCountWords = bytes => (bytes < 1024 ? `${bytes} bytes` : `${Math.round(bytes / 1024)} KB`);
 const abCounts = about => [plural(about.counts.passives, "passive"), plural(about.counts.skills, "skill"), plural(about.counts.supports, "support"), plural(about.counts.hints, "item")];
 const abTitle = text => `<h3 class="ab-title app-title">${text}</h3>`;
 
@@ -70,7 +70,7 @@ function abGuide(about) {
   const first = about.description.match(AB_URL)?.[0];
   return first ? `${abGuideLink(first)}<span class="ab-from app-weak">from the description</span>` : '<span class="app-weak">none</span>';
 }
-const abFile = about => `<button type="button" class="app-file ab-file" draggable="true" title="${escapeHtml(about.file)}">${fileIcon()}<span class="app-file-text"><span class="app-file-label">Download .build</span><small>${abSize(about.size)}</small></span></button>`;
+const abFile = about => `<button type="button" class="app-file ab-file" draggable="true" title="${escapeHtml(about.file)}">${fileIcon()}<span class="app-file-text"><span class="app-file-label">Download .build</span><small>${abByteCountWords(about.size)}</small></span></button>`;
 const abWhere = () => '<p class="ab-where app-weak">The game reads its builds in <code>Documents/My Games/Path of Exile 2/BuildPlanner</code>; on Steam Deck, in that folder of the Proton prefix.</p>';
 
 // The warnings: « 18 warnings », as the button ⚠ of the header, the whole title in the yellow of the sticky note
@@ -110,15 +110,15 @@ const abIntervalAsWritten = interval => {
 function abWarningWords(warning) {
   if (warning.part === "changes") return [`<span class="ab-warning-name">Level ${warning.level}</span>`, plural(warning.changeCount, "change")];
   if (warning.part === "ignored") {
-    const entryKindWords = `a ${warning.entryKind}${warning.where ? ` on ${escapeHtml(abShort(warning.where))}` : ""}${warning.supportCount ? `, ${plural(warning.supportCount, "support")}` : ""}`;
+    const whatItIsWords = `a ${warning.entryKind}${warning.where ? ` on ${escapeHtml(abIdEnd(warning.where))}` : ""}${warning.supportCount ? `, ${plural(warning.supportCount, "support")}` : ""}`;
     // The start of the id, past its last « / » among its first 200 bytes, as an unknown id shows its end.
-    return [`<span class="ab-warning-name ab-cut">${escapeHtml(abShort(warning.id))}…</span><span class="app-weak">${entryKindWords}</span>`, abSize(warning.idLengthInBytes)];
+    return [`<span class="ab-warning-name ab-cut">${escapeHtml(abIdEnd(warning.id))}…</span><span class="app-weak">${whatItIsWords}</span>`, abByteCountWords(warning.idLengthInBytes)];
   }
   // A gem the game data know is named as the game names it (`name`), the end of its id otherwise.
-  const nameWords = `<span class="ab-warning-name" title="${escapeHtml(warning.id)}">${escapeHtml(warning.name ?? abShort(warning.id))}</span>`;
-  const carrierWords = warning.where ? `<span class="app-weak">on ${escapeHtml(abShort(warning.where))}${warning.skillLevels ? ` at ${abLevels(warning.skillLevels)}` : ""}</span>` : "";
+  const nameWords = `<span class="ab-warning-name" title="${escapeHtml(warning.id)}">${escapeHtml(warning.name ?? abIdEnd(warning.id))}</span>`;
+  const whatCarriesItWords = warning.where ? `<span class="app-weak">on ${escapeHtml(abIdEnd(warning.where))}${warning.skillLevels ? ` at ${abLevels(warning.skillLevels)}` : ""}</span>` : "";
   const levelsWords = warning.intervalWritten !== undefined ? abIntervalAsWritten(warning.intervalWritten) : warning.levels ? abLevels(warning.levels) : "";
-  return [nameWords + carrierWords, levelsWords];
+  return [nameWords + whatCarriesItWords, levelsWords];
 }
 // The column of the reasons only when a line has one, so that a build of unknown ids alone shows as before.
 function abWarningRow(warning, someLineHasAReason) {
