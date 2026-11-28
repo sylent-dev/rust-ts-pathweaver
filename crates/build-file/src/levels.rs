@@ -1,7 +1,5 @@
 //! The levels of the character an entry applies at (`specs.md`, The level).
 
-use std::collections::BTreeSet;
-
 use crate::entries::Identified;
 use crate::{Build, Entry, HintOnSlot, InventorySlot, LevelInterval, SupportOnSkill};
 
@@ -157,17 +155,6 @@ impl Build {
         covered
             .reduce(LevelRange::stretched_to)
             .unwrap_or(LevelRange::ALL)
-    }
-
-    /// The levels where what the build holds may differ from the level before: those where an
-    /// entry starts to apply, and those just after one stops. At any other level, every entry
-    /// applies as it did at the level before.
-    pub(crate) fn turning_levels(&self) -> BTreeSet<u32> {
-        let levels = self.named_intervals();
-        let levels = levels.filter_map(|(_, interval)| levels_of(interval));
-        levels
-            .flat_map(|levels| [levels.first, levels.last.saturating_add(1)])
-            .collect()
     }
 
     /// The entries whose `level_interval` is invalid, in the order of the file: the passives,

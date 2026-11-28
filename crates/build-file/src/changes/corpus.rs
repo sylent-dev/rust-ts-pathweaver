@@ -5,6 +5,7 @@
 
 use std::time::Instant;
 
+use super::tests::changes_of_the_whole_build;
 use crate::fixtures::corpus;
 use crate::{Build, Change, Entry, LevelRange, Passive, WeaponSet};
 
@@ -148,6 +149,15 @@ fn the_levels_and_the_changes_of_each_build_of_the_corpus() {
     );
 
     assert_eq!(measured, NUMBERS);
+}
+
+#[test]
+#[ignore = "reads the corpus of inputs/builds, kept out of Git"]
+fn the_changes_of_each_build_of_the_corpus_are_those_of_the_whole_build() {
+    for (name, build) in corpus() {
+        let by_level = build.changes_by_level();
+        assert_eq!(by_level, changes_of_the_whole_build(&build), "{name}");
+    }
 }
 
 #[test]

@@ -1,14 +1,27 @@
-use serde_json::json;
+use serde_json::{Map, Value, json};
 
 use super::*;
 use crate::Build;
 use crate::fixtures::{build, held, hint, noted, passive, support};
 
-/// What changes at a level of a build, against the level before.
+/// What changes at a level of a build, none where nothing does.
 fn changes_at(build: &Build, level: u32) -> Vec<Change<'_>> {
-    build
-        .at_level(level)
-        .changes_since(&build.at_level(level - 1))
+    let mut by_level = build.changes_by_level().into_iter();
+    let at_level = by_level.find(|changes| changes.level == level);
+    at_level.map_or(Vec::new(), |at_level| at_level.changes)
+}
+
+/// The changes of a build read the long way: at each level after the lowest it covers, the
+/// whole build against the whole build at the level before.
+pub(super) fn changes_of_the_whole_build(build: &Build) -> Vec<LevelChanges<'_>> {
+    let levels = build.covered_levels();
+    let every_level = (levels.first() + 1..=levels.last()).filter_map(|level| {
+        let changes = build
+            .at_level(level)
+            .changes_since(&build.at_level(level - 1));
+        (!changes.is_empty()).then_some(LevelChanges { level, changes })
+    });
+    every_level.collect()
 }
 
 #[test]
@@ -620,15 +633,131 @@ fn the_changes_of_a_build_are_those_of_every_level_compared_with_the_one_before(
     ];
 
     for build in &builds {
-        let levels = build.covered_levels();
-        let every_level = (levels.first() + 1..=levels.last()).filter_map(|level| {
-            let changes = changes_at(build, level);
-            (!changes.is_empty()).then_some(LevelChanges { level, changes })
-        });
-        let every_level: Vec<LevelChanges> = every_level.collect();
+        let every_level = changes_of_the_whole_build(build);
         assert_eq!(build.changes_by_level(), every_level);
         assert!(every_level.len() > 2);
     }
+}
+
+/// Numbers that look drawn at random, the same at every run.
+struct Draws(u64);
+
+impl Draws {
+    /// A number below `bound` (xorshift, of Marsaglia).
+    fn below(&mut self, bound: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 % bound
+    }
+
+    fn one_of(&mut self, choices: &[Value]) -> Value {
+        let choice = usize::try_from(self.below(choices.len() as u64)).unwrap();
+        choices[choice].clone()
+    }
+
+    /// A list of fewer than `bound` values, each written by `value`.
+    fn list_of(&mut self, bound: u64, value: impl Fn(&mut Self) -> Value) -> Value {
+        (0..self.below(bound)).map(|_| value(self)).collect()
+    }
+
+    /// A `level_interval` among a few low levels, so that the entries meet: left out, a single
+    /// level, or two levels, the first sometimes above the second.
+    fn interval(&mut self) -> Value {
+        let level = |draws: &mut Self| draws.below(7);
+        match self.below(4) {
+            0 => Value::Null,
+            1 => json!(level(self)),
+            _ => json!([level(self), level(self)]),
+        }
+    }
+
+    /// An entry of a few fields, each drawn among its choices; one left out when it is null.
+    fn entry(&mut self, fields: &[(&str, &[Value])]) -> Map<String, Value> {
+        let mut entry = Map::new();
+        for (name, choices) in fields {
+            entry.insert((*name).to_owned(), self.one_of(choices));
+        }
+        entry.insert("level_interval".to_owned(), self.interval());
+        entry.retain(|_, value| !value.is_null());
+        entry
+    }
+
+    /// A build of a few entries that share a few ids, notes and levels: its things come, go,
+    /// come back and are listed twice.
+    fn build(&mut self) -> Build {
+        let note = [json!(null), json!("a note"), json!("another")];
+        let passives = self.list_of(6, |draws| {
+            let passive = draws.entry(&[
+                ("id", &[json!("p1"), json!("p2"), json!("p3")]),
+                ("weapon_set", &[json!(null), json!(1), json!(2)]),
+                ("additional_text", &note),
+            ]);
+            Value::Object(passive)
+        });
+        let skills = self.list_of(6, |draws| {
+            let mut skill = draws.entry(&[
+                ("id", &[json!("s1"), json!("s2"), json!("s3")]),
+                ("additional_text", &note),
+            ]);
+            let supports = draws.list_of(4, |draws| {
+                let support = draws.entry(&[
+                    ("id", &[json!("u1"), json!("u2")]),
+                    ("additional_text", &note),
+                ]);
+                Value::Object(support)
+            });
+            skill.insert("support_skills".to_owned(), supports);
+            Value::Object(skill)
+        });
+        let hints = self.list_of(6, |draws| {
+            let hint = draws.entry(&[
+                ("inventory_id", &[json!("Weapon1"), json!("Ring1")]),
+                ("unique_name", &[json!(null), json!(null), json!("Unique")]),
+                (
+                    "additional_text",
+                    &[json!(null), json!("A wand"), json!("A wand\nIts text")],
+                ),
+            ]);
+            Value::Object(hint)
+        });
+        build(json!({ "passives": passives, "skills": skills, "inventory_slots": hints }))
+    }
+}
+
+/// The kind of a change, to count the kinds a series of builds goes through.
+fn kind(change: &Change) -> &'static str {
+    match change {
+        Change::SkillAdded { .. } => "a skill added",
+        Change::SkillRemoved { .. } => "a skill removed",
+        Change::SupportAdded(_) => "a support added",
+        Change::SupportRemoved(_) => "a support removed",
+        Change::PassivesTaken { .. } => "passives taken",
+        Change::PassivesGivenBack(_) => "passives given back",
+        Change::HintAdded(_) => "a hint added",
+        Change::HintReplaced { .. } => "a hint replaced",
+        Change::HintRemoved(_) => "a hint removed",
+        Change::SkillNoteChanged(_) => "the note of a skill",
+        Change::SupportNoteChanged(_) => "the note of a support",
+        Change::HintTextChanged(_) => "the text of a hint",
+    }
+}
+
+#[test]
+fn the_changes_read_from_what_turns_at_a_level_are_those_of_the_whole_build() {
+    let mut draws = Draws(0x9E37_79B9_7F4A_7C15);
+    let mut kinds = BTreeSet::new();
+
+    for _ in 0..1000 {
+        let build = draws.build();
+        let by_level = build.changes_by_level();
+        assert_eq!(by_level, changes_of_the_whole_build(&build), "{build:?}");
+        let changes = by_level.iter().flat_map(|level| &level.changes);
+        kinds.extend(changes.map(kind));
+    }
+
+    // The builds drawn go through every kind of change.
+    assert_eq!(kinds.len(), 12);
 }
 
 #[test]

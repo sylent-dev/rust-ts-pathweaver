@@ -1,0 +1,207 @@
+//! The turns of a build: at each level, the things an entry starts to set there or has just
+//! stopped setting, with what the build holds of them and held at the level before. Any other
+//! thing is held at both levels alike and changes nothing, so that the changes of a level are
+//! read from what turns at it, never from the whole build: a snapshot of 115,606 passives
+//! beside a skill written again at each level took 8.3 s (`changes/large_files.rs`).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::held::Setting;
+use crate::{Build, BuildAtLevel, Held, HintOnSlot, LevelRange, PassiveInSet, SupportOnSkill};
+
+/// A level of a build, with what turns there.
+pub(crate) struct Turn<'a> {
+    pub level: u32,
+    /// What the build held at the level before, of the things that turn and of the skills of
+    /// the supports that do.
+    pub held_before: BuildAtLevel<'a>,
+    /// What the build holds at the level, of the same things. Compared with `held_before`, it
+    /// gives the changes of the whole build at the level.
+    pub held: BuildAtLevel<'a>,
+}
+
+impl Build {
+    /// The turns of the build at each level it covers but the lowest, which nothing comes
+    /// before, from the lowest to the highest, read as they are asked for.
+    pub(crate) fn turns(&self) -> impl Iterator<Item = Turn<'_>> {
+        let covered = self.covered_levels();
+        let supports = ListTurns::new(|| self.support_settings(), covered, BTreeMap::new());
+        // A support comes onto a skill already there, or leaves one that stays: its change is
+        // read with its skill, which may hold at both levels without turning.
+        let skills_of_turning_supports = supports.turning.iter().map(|(level, supports)| {
+            let skills: BTreeSet<&str> = supports.iter().map(|support| support.skill).collect();
+            (*level, skills)
+        });
+        let skills_of_turning_supports = skills_of_turning_supports.collect();
+        let mut lists = Lists {
+            skills: ListTurns::new(
+                || self.skill_settings(),
+                covered,
+                skills_of_turning_supports,
+            ),
+            supports,
+            passives: ListTurns::new(|| self.passive_settings(), covered, BTreeMap::new()),
+            hints: ListTurns::new(|| self.hint_settings(), covered, BTreeMap::new()),
+        };
+        let levels = covered.first()..=covered.last();
+        let after_the_lowest = levels.clone().skip(1);
+        let with_the_level_before = levels.zip(after_the_lowest);
+        with_the_level_before.map(move |(before, level)| lists.turn(before, level))
+    }
+}
+
+/// The lists of a build, each as its turns read it.
+struct Lists<'a> {
+    skills: ListTurns<'a, &'a str>,
+    supports: ListTurns<'a, SupportOnSkill<'a>>,
+    passives: ListTurns<'a, PassiveInSet<'a>>,
+    hints: ListTurns<'a, HintOnSlot<'a>>,
+}
+
+impl<'a> Lists<'a> {
+    /// The turn of a level, `before` the level before it.
+    fn turn(&mut self, before: u32, level: u32) -> Turn<'a> {
+        let (skills_before, skills) = self.skills.read(before, level);
+        let (supports_before, supports) = self.supports.read(before, level);
+        let (passives_before, passives) = self.passives.read(before, level);
+        let (hints_before, hints) = self.hints.read(before, level);
+        Turn {
+            level,
+            held_before: BuildAtLevel {
+                skills: skills_before,
+                supports: supports_before,
+                passives: passives_before,
+                hints: hints_before,
+            },
+            held: BuildAtLevel {
+                skills,
+                supports,
+                passives,
+                hints,
+            },
+        }
+    }
+}
+
+/// Things of a list, by a level of the build.
+type ThingsByLevel<T> = BTreeMap<u32, BTreeSet<T>>;
+
+/// An entry of a thing: its place among the entries of its list, the levels it applies at and
+/// its note.
+struct PlacedEntry<'a> {
+    place: usize,
+    levels: LevelRange,
+    note: Option<&'a str>,
+}
+
+/// A thing a list holds at a level, with the place of the first entry that sets it there: a
+/// list holds its things in the order of those places. None when no entry sets it there.
+type PlacedHeld<'a, T> = Option<(usize, Held<'a, T>)>;
+
+/// One list of a build (its skills, its passives…) as its turns read it.
+struct ListTurns<'a, T> {
+    /// The things that turn at each level of the build but its lowest: those an entry starts
+    /// to set there, or has just stopped setting.
+    turning: ThingsByLevel<T>,
+    /// The things read beside those that turn at a level, as they held at the level before.
+    beside: ThingsByLevel<T>,
+    /// The entries that apply at a level, of each thing read at one, in the order of the file.
+    entries: BTreeMap<T, Vec<PlacedEntry<'a>>>,
+    /// What the list holds of each thing read so far, as last read: a thing holds the same
+    /// until it turns, and it is read again at each level it turns at.
+    last_read: BTreeMap<T, PlacedHeld<'a, T>>,
+}
+
+impl<'a, T: Ord + Copy> ListTurns<'a, T> {
+    /// A list of a build that covers `covered`, from its entries, read twice, with the things
+    /// to read `beside` those that turn. The entries of a thing no level reads are left out:
+    /// a build of 115,965 passives held at every level keeps none.
+    fn new<S: Iterator<Item = Setting<'a, T>>>(
+        settings: impl Fn() -> S,
+        covered: LevelRange,
+        beside: ThingsByLevel<T>,
+    ) -> Self {
+        let mut turning = ThingsByLevel::new();
+        for setting in settings() {
+            let turning_levels = setting.levels.map(|levels| {
+                let after_the_last = levels.last().saturating_add(1);
+                [levels.first(), after_the_last]
+            });
+            for level in turning_levels.into_iter().flatten() {
+                if covered.first() < level && level <= covered.last() {
+                    turning.entry(level).or_default().insert(setting.what);
+                }
+            }
+        }
+        let read_at_a_level = turning.values().chain(beside.values()).flatten();
+        let read_at_a_level: BTreeSet<T> = read_at_a_level.copied().collect();
+        let mut entries: BTreeMap<T, Vec<PlacedEntry<'a>>> = BTreeMap::new();
+        for (place, setting) in settings().enumerate() {
+            let Some(levels) = setting.levels else {
+                continue;
+            };
+            if read_at_a_level.contains(&setting.what) {
+                let of_thing = entries.entry(setting.what).or_default();
+                of_thing.push(PlacedEntry {
+                    place,
+                    levels,
+                    note: setting.note,
+                });
+            }
+        }
+        Self {
+            turning,
+            beside,
+            entries,
+            last_read: BTreeMap::new(),
+        }
+    }
+
+    /// What the list held at the level `before` and what it holds at `level`, of the things
+    /// read there, each as the whole list read at that level holds them: in the order of the
+    /// file, with the notes of all their entries.
+    fn read(&mut self, before: u32, level: u32) -> (Vec<Held<'a, T>>, Vec<Held<'a, T>>) {
+        let (mut held_before, mut held) = (Vec::new(), Vec::new());
+        let turning = self.turning.get(&level);
+        for thing in turning.into_iter().flatten() {
+            let now = held_at(&self.entries, *thing, level);
+            let last_read = self.last_read.insert(*thing, now.clone());
+            held_before.extend(last_read.unwrap_or_else(|| held_at(&self.entries, *thing, before)));
+            held.extend(now);
+        }
+        let turns = |thing: &T| turning.is_some_and(|turning| turning.contains(thing));
+        let beside = self.beside.get(&level).into_iter().flatten();
+        for thing in beside.filter(|thing| !turns(thing)) {
+            let as_before = self.last_read.entry(*thing);
+            let as_before = as_before.or_insert_with(|| held_at(&self.entries, *thing, before));
+            held_before.extend(as_before.clone());
+            held.extend(as_before.clone());
+        }
+        (
+            in_the_order_of_the_file(held_before),
+            in_the_order_of_the_file(held),
+        )
+    }
+}
+
+/// A thing as its list holds it at a level, from the entries of the list by their thing: with
+/// the notes of the entries that set it there.
+fn held_at<'a, T: Ord>(
+    entries: &BTreeMap<T, Vec<PlacedEntry<'a>>>,
+    thing: T,
+    level: u32,
+) -> PlacedHeld<'a, T> {
+    let of_thing = entries.get(&thing).into_iter().flatten();
+    let mut applying = of_thing
+        .filter(|entry| entry.levels.contains(level))
+        .peekable();
+    let place = applying.peek()?.place;
+    let notes = applying.filter_map(|entry| entry.note).collect();
+    Some((place, Held { what: thing, notes }))
+}
+
+/// The things held, by the place of the first entry that sets each.
+fn in_the_order_of_the_file<T>(mut held: Vec<(usize, Held<'_, T>)>) -> Vec<Held<'_, T>> {
+    held.sort_unstable_by_key(|(place, _)| *place);
+    held.into_iter().map(|(_, held)| held).collect()
+}
