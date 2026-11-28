@@ -33,10 +33,14 @@
 	/** How long the tail waits for the next step before it shrinks back to the cursor. */
 	const TAIL_WAIT_MS = 40;
 
+	/** The words of the track the dragged cursor may cover: the levels at its ends, a snapshot. */
+	const TRACK_WORDS = ['lowest', 'highest', 'snapshot'] as const;
+	type TrackWord = (typeof TRACK_WORDS)[number];
+
 	let track = $state<HTMLElement>();
 	let cursor = $state<HTMLElement>();
-	/** The words of the track the dragged cursor may cover: the levels at its ends, a snapshot. */
-	const words: (HTMLElement | undefined)[] = $state([]);
+	/** The words of the track, drawn; none while a word isn't (`bind:this` gives it back `null`). */
+	const words: Partial<Record<TrackWord, HTMLElement | null>> = $state({});
 
 	/** The drag under way: the level it left, where the ghost stays, and the level it is at. */
 	let drag = $state<{ from: number; level: number }>();
@@ -45,8 +49,8 @@
 	let tailWait: ReturnType<typeof setTimeout> | undefined;
 	/** Whether the cursor just set down settles back to its height. */
 	let isLanding = $state(false);
-	/** Which of the words the dragged cursor covers, by their place in `words`. */
-	let covered = $state<boolean[]>([]);
+	/** The words the dragged cursor covers. */
+	let covered = $state<ReadonlySet<TrackWord>>(new Set());
 
 	const cursorLevel = $derived(drag?.level ?? level);
 
@@ -123,13 +127,18 @@
 	// cursor lifted.
 	$effect(() => {
 		if (drag === undefined || cursor === undefined) {
-			covered = [];
+			covered = new Set();
 			return;
 		}
+		// Measured again at each level the cursor steps to: `drag.level` changes in place, and
+		// the effect follows only what it reads.
 		void cursorLevel;
 		const cursorBox = cursor.getBoundingClientRect();
-		covered = words.map(
-			(element) => element !== undefined && covers(cursorBox, element.getBoundingClientRect())
+		covered = new Set(
+			TRACK_WORDS.filter((word) => {
+				const element = words[word];
+				return element ? covers(cursorBox, element.getBoundingClientRect()) : false;
+			})
 		);
 	});
 
@@ -146,7 +155,7 @@
 <div bind:this={track} class="track" onclick={showLevelAt}>
 	<span class="line"></span>
 	{#if levels.isSnapshot}
-		<span bind:this={words[2]} class={['note', covered[2] && 'is-covered']}
+		<span bind:this={words.snapshot} class={['note', covered.has('snapshot') && 'is-covered']}
 			>{t('level-snapshot')}</span
 		>
 	{/if}
@@ -181,11 +190,15 @@
 		aria-valuenow={cursorLevel}
 		onanimationend={() => (isLanding = false)}
 	></span>
-	<span bind:this={words[0]} class={['end', covered[0] && 'is-covered']} style:left="0"
-		>{levels.lowest}</span
+	<span
+		bind:this={words.lowest}
+		class={['end', covered.has('lowest') && 'is-covered']}
+		style:left="0">{levels.lowest}</span
 	>
-	<span bind:this={words[1]} class={['end', covered[1] && 'is-covered']} style:left="100%"
-		>{levels.highest}</span
+	<span
+		bind:this={words.highest}
+		class={['end', covered.has('highest') && 'is-covered']}
+		style:left="100%">{levels.highest}</span
 	>
 </div>
 

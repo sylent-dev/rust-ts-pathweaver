@@ -222,24 +222,27 @@ describe('the level band', () => {
 		expect(moving).toEqual(['left', Math.round((track.clientWidth * 3) / 35)]);
 	});
 
-	it('fades the level at an end only while the lifted cursor covers it', async () => {
+	it('fades the level at an end only while the lifted cursor covers it, measured at each level it steps to', async () => {
 		const element = await band(guideOfTheMaps);
 		const track = trackOf(element);
-		const highest = [...element.querySelectorAll('.end')].at(-1);
+		const [lowest, highest] = element.querySelectorAll('.end');
+		const faded = () => [lowest, highest].map((end) => end?.classList.contains('is-covered'));
 
-		const atRest = highest?.classList.contains('is-covered');
+		const atRest = faded();
 		cursor().dispatchEvent(pointer('pointerdown', track, 1));
-		cursor().dispatchEvent(pointer('pointermove', track, 0.99));
-		cursor().dispatchEvent(pointer('pointermove', track, 1));
 		flushSync();
-		const lifted = highest?.classList.contains('is-covered');
-		cursor().dispatchEvent(pointer('pointerup', track, 1));
+		const liftedAtTheTop = faded();
+		cursor().dispatchEvent(pointer('pointermove', track, 0));
+		flushSync();
+		const liftedAtTheBottom = faded();
+		cursor().dispatchEvent(pointer('pointerup', track, 0));
 		flushSync();
 
-		expect([atRest, lifted, highest?.classList.contains('is-covered')]).toEqual([
-			false,
-			true,
-			false
+		expect([atRest, liftedAtTheTop, liftedAtTheBottom, faded()]).toEqual([
+			[false, false],
+			[false, true],
+			[true, false],
+			[false, false]
 		]);
 	});
 
@@ -269,11 +272,15 @@ describe('the level band', () => {
 		const element = await band(guideOfTheMaps);
 		const track = trackOf(element);
 
+		// Heard as it bubbles: the click of the release stops at the cursor.
+		let clicksOnTrack = 0;
+		track.addEventListener('click', () => (clicksOnTrack += 1));
+
 		await userEvent.dragAndDrop(cursor(), track, {
 			targetPosition: { x: track.clientWidth * 0.4, y: 42 }
 		});
 
-		expect(openBuilds.level).toBe(79);
+		expect([openBuilds.level, clicksOnTrack]).toEqual([79, 0]);
 	});
 
 	it('draws the cursor in the accent, wider, when Tab reaches it, and white when a click does', async () => {

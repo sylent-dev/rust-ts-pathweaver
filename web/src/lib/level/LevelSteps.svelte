@@ -5,13 +5,14 @@
 <script lang="ts">
 	import Icon from '#lib/icons/Icon.svelte';
 	import { t } from '#lib/i18n.ts';
+	import type { MarkerSide } from '#lib/page/open-builds.svelte.ts';
 	import { changesAt, type TrackLevels } from './level-track.ts';
 
 	interface Props {
 		levels: TrackLevels;
 		/** The level shown. */
 		level: number;
-		/** Whether the cursor is dragged away from the level shown, which the column still says. */
+		/** Whether the cursor is being dragged, so that the column still says the level left. */
 		isStale: boolean;
 		/** The marker before the level, if any. */
 		previous: number | undefined;
@@ -24,25 +25,29 @@
 	let { levels, level, isStale, previous, next, ongo }: Props = $props();
 
 	const changes = $derived(changesAt(level, levels));
+
+	/** The words of ◀ and ▶ for a screen reader: the marker they go to, or that there is none. */
+	const STEP_MESSAGES = {
+		previous: { toMarker: 'level-previous-marker', noMarker: 'level-no-previous-marker' },
+		next: { toMarker: 'level-next-marker', noMarker: 'level-no-next-marker' }
+	} satisfies Record<MarkerSide, { toMarker: string; noMarker: string }>;
 </script>
 
-{#snippet step(direction: 'previous' | 'next', marker: number | undefined)}
+{#snippet step(side: MarkerSide, marker: number | undefined)}
 	<button
 		type="button"
 		class="block step"
 		disabled={marker === undefined}
 		aria-label={marker === undefined
-			? t(direction === 'previous' ? 'level-no-previous-marker' : 'level-no-next-marker')
-			: t(direction === 'previous' ? 'level-previous-marker' : 'level-next-marker', {
-					level: marker
-				})}
+			? t(STEP_MESSAGES[side].noMarker)
+			: t(STEP_MESSAGES[side].toMarker, { level: marker })}
 		onclick={() => {
 			if (marker !== undefined) {
 				ongo(marker);
 			}
 		}}
 	>
-		<Icon name={direction} size={16} />
+		<Icon name={side} size={16} />
 		<span class="goes-to">{marker ?? t('level-no-marker')}</span>
 	</button>
 {/snippet}
