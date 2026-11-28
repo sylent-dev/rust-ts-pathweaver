@@ -18,10 +18,6 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
-  // The warnings that aren't unknown ids (4i1, sections/file-warnings.js): where each kind says why, and the mark
-  // of their lines.
-  warningSentence: { label: "Why", options: { kind: "A sentence per kind", line: "A reason per line" }, fallback: "kind" },
-  warningMark: { label: "Mark", options: { bang: "« ! » for the others", question: "« ? » on every line", none: "None for the others" }, fallback: "bang" },
 };
 
 const SECTIONS = [];

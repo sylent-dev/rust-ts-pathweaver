@@ -76,60 +76,61 @@ const abWhere = () => '<p class="ab-where app-weak">The game reads its builds in
 // (the owner, 2026-11-21: how many warnings a build has matters before starting it; « Warnings 18 », the number
 // alone in the yellow, read oddly); then by part, « GEMS · 18 », the warnings of a part (12 gems in 18 warnings for the leveling
 // guide of the corpus), each with the sticky note « ? », the end of the id, what carries it, its levels.
-// The warnings that aren't unknown ids (4i1, the owner, 2026-11-28; to decide, variants warningSentence and
-// warningMark): the levels that can't be read, or a support's that never meet its skill's (« Levels »); a level of
-// more than 1,000 changes (« Changes »); an entry ignored, its id longer than 200 bytes (« Ignored »). Each kind
-// has its sentence: before its parts (kind), or one sentence for them all and a reason on each line (line).
-const AB_KINDS = [
-  { parts: ["ascendancy", "passive", "gem", "unique", "slot"], unknown: true,
-    sentence: () => `Not in the game data of ${BUILDS.treeVersion}: a file made for another version of the game is the usual cause. The rest of the build shows as usual.`,
-    reason: () => `not in ${BUILDS.treeVersion}` },
-  { parts: ["interval"],
-    sentence: () => "These entries apply at no level: their levels can't be read, or a support's never meet those of its skill.",
-    reason: w => (w.written === undefined ? "never with its skill" : "levels unread") },
-  { parts: ["changes"],
-    sentence: () => "No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.",
-    reason: () => "more than 1,000" },
-  { parts: ["ignored"],
-    sentence: () => "An id of more than 200 bytes, which nothing in the game has: Pathweaver ignores its entry. The file downloaded keeps it.",
-    reason: () => "id too long" },
-];
-const abKind = part => AB_KINDS.find(kind => kind.parts.includes(part));
-// The mark of a line: the sticky note « ? » of an unknown id; for the other warnings, « ? » too, « ! » on the
-// same note, or none (the variant warningMark).
-const abMark = w => {
-  if (abKind(w.part).unknown || chosen.warningMark === "question") return UNKNOWN_MARK;
-  return chosen.warningMark === "bang" ? '<span class="app-unknown">!</span>' : '<span class="ab-no-mark"></span>';
+// The warnings that aren't unknown ids (4i1): the levels that can't be read, or a support's that never meet its
+// skill's (« Levels »); a level of more than 1,000 changes (« Changes »); an entry ignored, its id longer than 200
+// bytes (« Ignored »). Each line says its reason at its end, what follows from it in its tooltip; an unknown id
+// says none, the sentence over the parts naming the version of the game data; the sticky note « ? » on every line,
+// the sign of a warning in the yellow of « N warnings », its tooltip the reason of the line (the owner, 2026-11-28:
+// a reason per line reads as one table, where a sentence per kind broke the list; « ! » on the note, a sign to
+// guess without a legend, set aside).
+const AB_UNKNOWN_PARTS = ["ascendancy", "passive", "gem", "unique", "slot"];
+const AB_REASONS = {
+  interval: w => (w.written === undefined
+    ? ["outside its skill", "Applies at no level: its levels never meet those of its skill."]
+    : ["unreadable", "Applies at no level: its levels can't be read."]),
+  changes: () => ["over 1,000", "No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes."],
+  ignored: () => ["id too long", "An id of more than 200 bytes, which nothing in the game has: Pathweaver ignores its entry. The file downloaded keeps it."],
 };
+const abIsUnknown = w => AB_UNKNOWN_PARTS.includes(w.part);
+const abMark = w => (abIsUnknown(w) ? UNKNOWN_MARK : `<span class="app-unknown" title="${AB_REASONS[w.part](w)[1]}">?</span>`);
 const abLevels = levels => `${levels[0]}–${levels[1]}`;
 // What a line writes after its mark: the end of the id and what carries it, or the level of the changes; at its
 // right, its levels, as written when they can't be read, the count of the changes, the length of the id.
 function abWarningWords(w) {
   if (w.part === "changes") return [`<span class="ab-warning-name">Level ${w.level}</span>`, plural(w.count, "change")];
   if (w.part === "ignored") {
-    const what = `a ${w.kind}${w.where ? ` on ${escapeHtml(abShort(w.where))}` : ""}${w.supports ? `, with its ${plural(w.supports, "support")}` : ""}`;
-    return [`<span class="ab-warning-name ab-cut">${escapeHtml(w.id)}…</span><span class="app-weak">${what}</span>`, abSize(w.bytes)];
+    const what = `a ${w.kind}${w.where ? ` on ${escapeHtml(abShort(w.where))}` : ""}${w.supports ? `, ${plural(w.supports, "support")}` : ""}`;
+    // The start of the id, past its last « / » among its first 200 bytes, as an unknown id shows its end.
+    return [`<span class="ab-warning-name ab-cut">${escapeHtml(abShort(w.id))}…</span><span class="app-weak">${what}</span>`, abSize(w.bytes)];
   }
-  const name = `<span class="ab-warning-name" title="${escapeHtml(w.id)}">${escapeHtml(abShort(w.id))}</span>`;
+  // A gem the game data know is named as the game names it (`name`), the end of its id otherwise.
+  const name = `<span class="ab-warning-name" title="${escapeHtml(w.id)}">${escapeHtml(w.name ?? abShort(w.id))}</span>`;
   const on = w.where ? `<span class="app-weak">on ${escapeHtml(abShort(w.where))}${w.skillLevels ? ` at ${abLevels(w.skillLevels)}` : ""}</span>` : "";
   const levels = w.written ?? (w.levels ? abLevels(w.levels) : "");
   return [name + on, levels];
 }
-function abWarningRow(w) {
+// The column of the reasons only when a line has one, so that a build of unknown ids alone shows as before.
+function abWarningRow(w, reasons) {
   const [words, right] = abWarningWords(w);
-  const reason = chosen.warningSentence === "line" ? `<span class="ab-reason app-weak">${abKind(w.part).reason(w)}</span>` : "";
-  return `<li class="ab-warning">${abMark(w)}${words}${right ? `<span class="ab-warning-levels app-weak">${right}</span>` : ""}${reason}</li>`;
+  const [reason, follows] = abIsUnknown(w) ? ["", ""] : AB_REASONS[w.part](w);
+  const reasonCell = reasons ? `<span class="ab-reason app-weak"${follows ? ` title="${follows}"` : ""}>${reason}</span>` : "";
+  return `<li class="ab-warning">${abMark(w)}${words}${right ? `<span class="ab-warning-levels app-weak">${right}</span>` : ""}${reasonCell}</li>`;
 }
-const abParts = (about, parts) => parts.map(part => [part, about.warnings.filter(w => w.part === part)]).filter(([, list]) => list.length)
-  .map(([part, list]) => `<h4 class="ab-part">${AB_PARTS[part]} · ${list.length}</h4><ul class="ab-warnings">${list.map(abWarningRow).join("")}</ul>`).join("");
-const abIntro = text => `<p class="ab-intro app-weak">${text}</p>`;
+// The sentence over the parts: the version of the game data when an id is unknown, said of the lines without a
+// reason when others have one.
+function abIntro(about, reasons) {
+  const rest = "The rest of the build shows as usual.";
+  const cause = "a file made for another version of the game is the usual cause.";
+  const text = !about.warnings.some(abIsUnknown) ? rest
+    : reasons ? `The ids without a reason aren't in the game data of ${BUILDS.treeVersion}: ${cause} ${rest}`
+    : `Not in the game data of ${BUILDS.treeVersion}: ${cause} ${rest}`;
+  return `<p class="ab-intro app-weak">${text}</p>`;
+}
 function abWarnings(about) {
-  const title = abTitle(`<span class="ab-warned">${plural(about.warnings.length, "warning")}</span>`);
-  const kinds = AB_KINDS.filter(kind => about.warnings.some(w => kind.parts.includes(w.part)));
-  if (chosen.warningSentence === "line") {
-    return `${title}${abIntro("Pathweaver reads these entries otherwise than the game may. The rest of the build shows as usual.")}${abParts(about, kinds.flatMap(kind => kind.parts))}`;
-  }
-  return `${title}${kinds.map(kind => `<div class="ab-kind">${abIntro(kind.sentence())}${abParts(about, kind.parts)}</div>`).join("")}`;
+  const reasons = !about.warnings.every(abIsUnknown);
+  const parts = Object.keys(AB_PARTS).map(part => [part, about.warnings.filter(w => w.part === part)]).filter(([, list]) => list.length);
+  return `${abTitle(`<span class="ab-warned">${plural(about.warnings.length, "warning")}</span>`)}${abIntro(about, reasons)}
+  ${parts.map(([part, list]) => `<h4 class="ab-part">${AB_PARTS[part]} · ${list.length}</h4><ul class="ab-warnings">${list.map(w => abWarningRow(w, reasons)).join("")}</ul>`).join("")}`;
 }
 
 // The watermark of the description (2k3b, the owner, 2026-11-21): the mark of a note of the author, filled,
