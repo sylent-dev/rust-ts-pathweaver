@@ -208,8 +208,9 @@ fn cases_of_costly_turns() -> [File; 4] {
 }
 
 /// The cases of a long id, of a skill that comes and goes with as many supports as fit beside a
-/// passive held at every level, each support comparing its skill in each sorted table: an id of the longest length an entry may have
-/// (`MAX_ID_BYTES`), and an id of 500 KB, which an entry ignored keeps from every table.
+/// passive held at every level, each support comparing its skill in each sorted table: an id of the
+/// longest length an entry may have (`MAX_ID_BYTES`), and an id of 500 KB, which an entry ignored
+/// keeps from every table.
 fn cases_of_long_ids() -> [File; 2] {
     let supports_of_a_skill_named = |id: String| {
         file_of(
@@ -267,16 +268,16 @@ fn memory_held_in_kilobytes() -> Option<u64> {
     memory_in_kilobytes("VmRSS")
 }
 
-/// Measured on 2026-11-28 in release, natively, each file of 1 MB, each case alone in its
-/// process, in the order of the cases, the markers and whether the build is a snapshot in one
-/// reading: 1.9 ms, 14 ms, 19 ms, 18 ms, 73 ms, 73 ms, 48 ms, 43 ms, 0.24 s and 2.1 ms for the
-/// cases of many entries; 1.7 ms, 17 ms, 19 ms and 11 ms for those of turns at every level;
-/// 0.33 s, 0.15 s, 0.15 s and 0.12 s for those of costly turns; 0.14 s and 1.2 ms for those of
-/// a long id (on 2026-11-28, the second 3.2 s and 19 MB before it was ignored). The memory they
-/// add to what the process holds, on Linux: under 0.1 MB, 2.0 MB, 1.3 MB, 1.5 MB, 1.4 MB,
-/// 2.0 MB, 1.8 MB, 0.5 MB, 3.1 MB and 0.1 MB; 0.1 MB, 9.3 MB, 0.4 MB and 3.0 MB; 3.3 MB, 49 MB,
-/// 58 MB and 15 MB; 16 MB and under 0.1 MB. Reading all of what the build holds at two levels and comparing them, as before the
-/// turns, added 24 MB and 61 MB for a file like the sixteenth and the seventeenth (the review
+/// Measured on 2026-11-28 in release, natively, each file of 1 MB, each case alone in its process,
+/// in the order of the cases, the markers and whether the build is a snapshot in one reading:
+/// 1.9 ms, 14 ms, 19 ms, 18 ms, 73 ms, 73 ms, 48 ms, 43 ms, 0.24 s and 2.1 ms for the cases of many
+/// entries; 1.7 ms, 17 ms, 19 ms and 11 ms for those of turns at every level; 0.33 s, 0.15 s,
+/// 0.15 s and 0.12 s for those of costly turns; 0.14 s and 1.2 ms for those of a long id (on
+/// 2026-11-28, the second 3.2 s and 19 MB before it was ignored). The memory they add to what the
+/// process holds, on Linux: under 0.1 MB, 2.0 MB, 1.3 MB, 1.5 MB, 1.4 MB, 2.0 MB, 1.8 MB, 0.5 MB,
+/// 3.1 MB and 0.1 MB; 0.1 MB, 9.3 MB, 0.4 MB and 3.0 MB; 3.3 MB, 49 MB, 58 MB and 15 MB; 16 MB and
+/// under 0.1 MB. Reading all of what the build holds at two levels and comparing them, as before
+/// the turns, added 24 MB and 61 MB for a file like the sixteenth and the seventeenth (the review
 /// of 4g4c).
 ///
 /// While the entries of the turns were kept in a list for each thing, and each thing as last
@@ -337,16 +338,15 @@ fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
     println!("{times}");
 }
 
-/// Measured on 2026-11-28 in release, natively, in the order of the cases: 6.5 ms, 1.2 ms,
-/// 1.1 ms, 0.9 ms, 0.4 ms, 0.4 ms, 0.6 ms, 0.2 ms, 0.6 ms and 0.3 ms, then 4.5 ms, 4.0 ms,
-/// 1.3 ms and 0.5 ms, then 0.5 ms, 3.8 ms, 4.1 ms and 14 ms, then 3.0 ms and 0.2 ms; reading
-/// what the build holds at each of the 100 levels, which counting it over them would take at
-/// least: 1.2 s, 135 ms, 161 ms, 12 ms, 83 ms, 87 ms, 66 ms, 50 ms, 0.27 s and 9.5 ms, then
-/// 1.2 s, 0.31 s, 9.4 ms and 0.28 s, then 0.35 s, 0.69 s, 0.70 s and 43 ms, then 0.70 s and
-/// 9.9 ms. Since each entry is read as what it sets
-/// (`Setting`) before its levels are looked at, the note of an entry that doesn't apply is
-/// read too: the fourth case took 5 ms level by level before, the item of a hint its costly
-/// part, and the totals of the cases of one thing 0.2 to 0.6 ms less.
+/// Measured on 2026-11-28 in release, natively, in the order of the cases: 6.5 ms, 1.2 ms, 1.1 ms,
+/// 0.9 ms, 0.4 ms, 0.4 ms, 0.6 ms, 0.2 ms, 0.6 ms and 0.3 ms, then 4.5 ms, 4.0 ms, 1.3 ms and
+/// 0.5 ms, then 0.5 ms, 3.8 ms, 4.1 ms and 14 ms, then 3.0 ms and 0.2 ms; reading what the build
+/// holds at each of the 100 levels, which counting it over them would take at least: 1.2 s, 135 ms,
+/// 161 ms, 12 ms, 83 ms, 87 ms, 66 ms, 50 ms, 0.27 s and 9.5 ms, then 1.2 s, 0.31 s, 9.4 ms and
+/// 0.28 s, then 0.35 s, 0.69 s, 0.70 s and 43 ms, then 0.70 s and 9.9 ms. Since each entry is read
+/// as what it sets (`Setting`) before its levels are looked at, the note of an entry that doesn't
+/// apply is read too: the fourth case took 5 ms level by level before, the item of a hint its
+/// costly part, and the totals of the cases of one thing 0.2 to 0.6 ms less.
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_totals_of_a_file_of_the_largest_size_are_counted_in_a_few_milliseconds() {
