@@ -2,11 +2,17 @@
      portrait on the left, square, the full height of the header, as in the tabs of the band above;
      its name; « by author · ascendancy class », the class in a darker grey. An ascendancy the game
      data don't know is its id, as the file writes it; a build without one has its square empty,
-     since a .build file names no class. The warnings (4i) and the file to download (7) come on its
-     right. -->
+     since a .build file names no class. On its right, when the build has warnings, « N warnings »
+     in the yellow of the sticky note « ? », the full height of the header, which shows the About
+     tab scrolled to them; the file to download (7) comes after it. -->
 <script lang="ts">
+	import { flushSync } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { OpenedBuild } from '#lib/core.ts';
+	import { t } from '#lib/i18n.ts';
+	import { shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { pageWarningsPanelContent, WARNINGS_PANEL_ID } from '#lib/warnings/warning-lines.ts';
 	import BuildByline from './BuildByline.svelte';
 	import BuildName from './BuildName.svelte';
 	import { pageAscendancy } from './named-ascendancy.ts';
@@ -22,6 +28,20 @@
 
 	const ascendancy = $derived(pageAscendancy(build.ascendancy, 88));
 	const portrait = $derived(ascendancy?.kind === 'known' ? ascendancy.portrait : undefined);
+	// The count of the panel of the About tab, read from the same lines.
+	const warningCount = $derived(pageWarningsPanelContent(build).warningCount);
+
+	const asksForLessMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
+
+	/** Shows the About tab, scrolled to its warnings, at once when the system asks for less motion. */
+	function showWarnings(): void {
+		shownTab.show('about');
+		flushSync();
+		document.getElementById(WARNINGS_PANEL_ID)?.scrollIntoView({
+			block: 'start',
+			behavior: asksForLessMotion.current ? 'instant' : 'smooth'
+		});
+	}
 </script>
 
 <header class="header graph-paper">
@@ -34,6 +54,11 @@
 		<h1 class="name"><BuildName name={build.name} /></h1>
 		<p class="by"><BuildByline author={build.author} {ascendancy} /></p>
 	</div>
+	{#if warningCount > 0}
+		<button type="button" class="warnings" onclick={showWarnings}>
+			{t('warnings-title', { count: warningCount })}
+		</button>
+	{/if}
 </header>
 
 <style>
@@ -73,6 +98,28 @@
 		line-height: 1.25;
 		letter-spacing: var(--title-spacing);
 		text-transform: var(--title-transform);
+	}
+
+	/* « 18 warnings » in words in the yellow of the sticky note, on that yellow at 12 % (20 % on
+	   hover), the full height of the header, 20 pixels on each side of its words, without an icon
+	   (2k4, 2k5, the owner, 2026-11-21). */
+	.warnings {
+		flex: none;
+		align-self: stretch;
+		padding: 0 20px;
+		border: none;
+		border-radius: 0;
+		background: color-mix(in srgb, var(--unknown-note) 12%, transparent);
+		color: var(--unknown-note);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 600;
+		cursor: pointer;
+		transition: background-color var(--hover-fade);
+	}
+
+	.warnings:hover {
+		background: color-mix(in srgb, var(--unknown-note) 20%, transparent);
 	}
 
 	.by {

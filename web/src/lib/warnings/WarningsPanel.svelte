@@ -9,7 +9,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import UnknownMark from './UnknownMark.svelte';
-	import type { WarningsPanelContent } from './warning-lines.ts';
+	import { WARNINGS_PANEL_ID, type WarningsPanelContent } from './warning-lines.ts';
 
 	interface Props {
 		/** The warnings of the build, one at least. */
@@ -19,7 +19,7 @@
 	let { content }: Props = $props();
 </script>
 
-<section class="warnings" aria-labelledby="warnings-title">
+<section id={WARNINGS_PANEL_ID} class="warnings" aria-labelledby="warnings-title">
 	<h3 id="warnings-title" class="title">
 		{t('warnings-title', { count: content.warningCount })}
 	</h3>
@@ -53,6 +53,11 @@
 </section>
 
 <style>
+	/* Scrolled to from « N warnings » of the header, a little under the top of the tab. */
+	.warnings {
+		scroll-margin-top: 16px;
+	}
+
 	.title {
 		margin: 0 0 8px;
 		color: var(--unknown-note);

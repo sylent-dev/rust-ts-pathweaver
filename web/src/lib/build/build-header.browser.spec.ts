@@ -2,27 +2,37 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
+import { commands } from 'vitest/browser';
 import type { OpenedBuild } from '#lib/core.ts';
+import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import BuildHeader from './BuildHeader.svelte';
+import BuildTabPanel from './BuildTabPanel.svelte';
 
-let shown: ReturnType<typeof mount> | undefined;
+let shown: ReturnType<typeof mount>[] = [];
+let pageOfTheTest: HTMLElement | undefined;
 
-afterEach(() => {
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
+afterEach(async () => {
+	await commands.setMotion('no-preference');
+	for (const component of shown) {
+		void unmount(component);
 	}
+	shown = [];
+	pageOfTheTest?.remove();
+	pageOfTheTest = undefined;
+	shownTab.show('overview');
 });
 
 /** The header of a build, once the game data have named its ascendancy. */
 async function header(build: Partial<OpenedBuild>): Promise<HTMLElement> {
 	await pageGameData.load();
-	shown = mount(BuildHeader, {
-		target: document.body,
-		props: { build: { ...openedBuild('key'), name: 'Spark Stormweaver', ...build } }
-	});
+	shown.push(
+		mount(BuildHeader, {
+			target: document.body,
+			props: { build: { ...openedBuild('key'), name: 'Spark Stormweaver', ...build } }
+		})
+	);
 	flushSync();
 	const element = document.querySelector('header');
 	if (element === null) {
@@ -69,6 +79,66 @@ describe('the header of a build', () => {
 	it('calls a build whose name shows nothing untitled, in the weak grey', async () => {
 		const element = await header({ name: undefined });
 		expect(element.querySelector('h1 .untitled')?.textContent).toBe('Untitled build');
+	});
+
+	it('draws no « N warnings » for a build without a warning', async () => {
+		const element = await header({});
+		expect(element.querySelector('.warnings')).toBeNull();
+	});
+
+	it('counts the warnings of the core and the ids the game data know not, as the panel does', async () => {
+		const element = await header({
+			ascendancy: 'Ranger2',
+			warnings: { ...openedBuild('key').warnings, crowdedLevels: [{ level: 2, changes: 1001 }] }
+		});
+		expect(element.querySelector('.warnings')?.textContent?.trim()).toBe('2 warnings');
+	});
+
+	it('shows the About tab scrolled to its warnings, at once when the system asks for less motion', async () => {
+		await commands.setMotion('reduce');
+		await pageGameData.load();
+		const longDescription = Array.from({ length: 200 }, () => 'A line of the guide.').join('\n');
+		const build: OpenedBuild = {
+			...openedBuild('key'),
+			ascendancy: 'Ranger2',
+			description: {
+				pieces: [
+					{
+						kind: 'text',
+						text: longDescription,
+						style: {
+							isBold: false,
+							isItalic: false,
+							isUnderlined: false,
+							size: undefined,
+							colour: undefined
+						}
+					}
+				],
+				isCut: false
+			}
+		};
+		pageOfTheTest = document.createElement('div');
+		pageOfTheTest.style.setProperty('--build-tab-height', '300px');
+		document.body.append(pageOfTheTest);
+		shown.push(mount(BuildHeader, { target: pageOfTheTest, props: { build } }));
+		shown.push(mount(BuildTabPanel, { target: pageOfTheTest, props: { id: 'panel', build } }));
+		shownTab.show('about');
+		flushSync();
+		const aboutTab = pageOfTheTest.querySelector('.about-tab');
+		aboutTab?.scrollTo({ top: 2000, behavior: 'instant' });
+
+		pageOfTheTest.querySelector<HTMLButtonElement>('header .warnings')?.click();
+
+		// The panel 24 pixels under the top of the tab, scrolled to 16 pixels over it.
+		expect([shownTab.current, aboutTab?.scrollTop]).toEqual(['about', 8]);
+	});
+
+	it('shows the About tab from another tab', async () => {
+		const element = await header({ ascendancy: 'Ranger2' });
+		shownTab.show('skills');
+		element.querySelector<HTMLButtonElement>('.warnings')?.click();
+		expect(shownTab.current).toBe('about');
 	});
 
 	it('writes the ascendancy alone without an author', async () => {

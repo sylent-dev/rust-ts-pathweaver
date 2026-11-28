@@ -77,6 +77,12 @@ export interface WarningsPanelContent {
 	readonly someLineHasAReason: boolean;
 }
 
+/**
+ * The id of the warnings panel in the page, where « N warnings » of the header leads, so that it
+ * scrolls the About tab to it.
+ */
+export const WARNINGS_PANEL_ID = 'warnings';
+
 /** The game data a line reads its names from, none while they load or when they couldn't. */
 type GameDataIfLoaded = GameData | undefined;
 
