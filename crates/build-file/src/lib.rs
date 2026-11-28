@@ -42,7 +42,7 @@ mod turning;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-pub use changes::{Change, ChangingLevels, LevelChanges};
+pub use changes::{Change, ChangingLevels, LevelChanges, LevelCount};
 pub use entries::{Entry, InventorySlot, Passive, Skill, Support};
 pub use guide::Guide;
 pub use held::{

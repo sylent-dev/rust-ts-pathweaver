@@ -18,7 +18,7 @@
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 
-use crate::{Build, ChangingLevels, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES};
+use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES};
 
 /// The file of a build and the number of its entries.
 type File = (String, usize);
@@ -293,10 +293,7 @@ fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
         let memory_before = memory_held_in_kilobytes();
         // What the bridge reads of the levels of a file it opens.
         let start = Instant::now();
-        let ChangingLevels {
-            markers,
-            is_snapshot,
-        } = build.changing_levels();
+        let levels = build.changing_levels();
         let elapsed = start.elapsed();
         let memory_added = memory_in_kilobytes("VmHWM")
             .zip(memory_before)
@@ -306,8 +303,9 @@ fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
         });
         writeln!(
             times,
-            "{number}: {entries} entries, {} markers, a snapshot {is_snapshot}: {elapsed:?}, {memory}",
-            markers.len()
+            "{number}: {entries} entries, {} markers, a snapshot {}: {elapsed:?}, {memory}",
+            levels.markers.len(),
+            levels.is_snapshot()
         )
         .unwrap();
         assert!(elapsed < Duration::from_secs(1), "{times}");

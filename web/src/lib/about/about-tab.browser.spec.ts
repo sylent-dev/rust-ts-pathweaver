@@ -100,7 +100,7 @@ describe('the About tab', () => {
 
 	it('gives the levels of a build without a marker that is no snapshot, and its entries, each thing once', () => {
 		const panel = aboutTab({
-			levels: { lowest: 65, highest: 100, markers: [], isSnapshot: false },
+			levels: { lowest: 65, highest: 100, markers: [], counts: [], isSnapshot: false },
 			totals: { passives: 1, skills: 10, supports: 35, hints: 14 }
 		});
 		expect(facts(panel)).toEqual([
@@ -112,7 +112,7 @@ describe('the About tab', () => {
 
 	it('says a build that is the same at every level is a snapshot', () => {
 		const panel = aboutTab({
-			levels: { lowest: 1, highest: 100, markers: [], isSnapshot: true }
+			levels: { lowest: 1, highest: 100, markers: [], counts: [], isSnapshot: true }
 		});
 		expect(facts(panel)[0]).toEqual(['Levels', 'a snapshot']);
 	});

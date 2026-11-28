@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use pathweaver_build_file::{Build, ChangingLevels, Guide, HeldTotals, ReadError};
+use pathweaver_build_file::{Build, Guide, HeldTotals, LevelCount, ReadError};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
@@ -15,8 +15,13 @@ use crate::markup::{BuildGuide, MarkupText};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum BuildFile {
-    Build { build: OpenedBuild },
-    Refused { error: RefusedFile },
+    /// Boxed, so that a file refused doesn't take the room of a build.
+    Build {
+        build: Box<OpenedBuild>,
+    },
+    Refused {
+        error: RefusedFile,
+    },
 }
 
 /// A build as the page opens it.
@@ -55,22 +60,39 @@ pub struct BuildLevels {
     /// The markers: the levels where the build changes, but those where it only takes
     /// passives, each once, from the lowest to the highest.
     pub markers: Vec<u32>,
+    /// How many changes each level where something changes has, the passives taken included,
+    /// from the lowest to the highest: « N changes » in the level band.
+    pub counts: Vec<LevelChangeCount>,
     /// Whether it is a snapshot, the same at every level it covers, the passives included.
     pub is_snapshot: bool,
+}
+
+/// How many changes a level has, [`LevelCount`] as the interface reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelChangeCount {
+    pub level: u32,
+    /// At least one.
+    pub changes: usize,
+}
+
+impl From<LevelCount> for LevelChangeCount {
+    fn from(count: LevelCount) -> Self {
+        let LevelCount { level, changes } = count;
+        Self { level, changes }
+    }
 }
 
 impl From<&Build> for BuildLevels {
     fn from(build: &Build) -> Self {
         let levels = build.covered_levels();
-        let ChangingLevels {
-            markers,
-            is_snapshot,
-        } = build.changing_levels();
+        let changing = build.changing_levels();
         Self {
             lowest: levels.first(),
             highest: levels.last(),
-            markers,
-            is_snapshot,
+            is_snapshot: changing.is_snapshot(),
+            markers: changing.markers,
+            counts: changing.counts.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -175,7 +197,7 @@ pub fn read_file(bytes: &[u8]) -> BuildFile {
             let guide =
                 Guide::of(build.link.as_deref(), description.as_ref()).map(BuildGuide::from);
             BuildFile::Build {
-                build: OpenedBuild {
+                build: Box::new(OpenedBuild {
                     content_key: build.content_key(),
                     levels: BuildLevels::from(&build),
                     totals: build.held_totals().into(),
@@ -184,7 +206,7 @@ pub fn read_file(bytes: &[u8]) -> BuildFile {
                     name: build.shown_name().map(Cow::into_owned),
                     author: build.shown_author().map(Cow::into_owned),
                     ascendancy: build.ascendancy.into_option(),
-                },
+                }),
             }
         }
         Err(error) => BuildFile::Refused {
@@ -225,7 +247,7 @@ mod tests {
         assert_eq!(
             read_file(text.as_bytes()),
             BuildFile::Build {
-                build: OpenedBuild {
+                build: Box::new(OpenedBuild {
                     content_key: Build::read(text).unwrap().content_key(),
                     name: Some("Every Field".to_owned()),
                     author: Some("Pathweaver".to_owned()),
@@ -241,6 +263,11 @@ mod tests {
                         lowest: 1,
                         highest: 100,
                         markers: vec![30, 51, 60],
+                        // A support comes at 30, passives are taken at 40, given back at
+                        // 51, and a ring comes at 60.
+                        counts: [30, 40, 51, 60]
+                            .map(|level| LevelChangeCount { level, changes: 1 })
+                            .to_vec(),
                         is_snapshot: false,
                     },
                     totals: BuildTotals {
@@ -249,7 +276,7 @@ mod tests {
                         supports: 2,
                         hints: 2,
                     },
-                },
+                }),
             }
         );
     }
@@ -442,7 +469,7 @@ mod tests {
     }
 
     #[test]
-    fn a_build_gives_the_levels_it_covers_its_markers_and_whether_it_is_a_snapshot() {
+    fn a_build_gives_the_levels_it_covers_its_markers_and_the_count_of_their_changes() {
         let guide_of_the_maps = r#"{ "name": "Maps", "skills": [
             { "id": "Spark", "level_interval": [65, 89] },
             { "id": "Comet", "level_interval": [90, 100] }
@@ -457,6 +484,16 @@ mod tests {
                 lowest: 65,
                 highest: 100,
                 markers: vec![90],
+                counts: vec![
+                    LevelChangeCount {
+                        level: 70,
+                        changes: 1,
+                    },
+                    LevelChangeCount {
+                        level: 90,
+                        changes: 2,
+                    },
+                ],
                 is_snapshot: false,
             }
         );
@@ -475,6 +512,7 @@ mod tests {
                 lowest: 1,
                 highest: 100,
                 markers: vec![],
+                counts: vec![],
                 is_snapshot: true,
             }
         );
