@@ -166,7 +166,7 @@ fn the_snapshots_of_the_corpus_are_its_builds_without_a_change() {
     let corpus = corpus();
     let snapshots: Vec<&str> = corpus
         .iter()
-        .filter(|(_, build)| build.changing_levels().is_snapshot)
+        .filter(|(_, build)| build.changing_levels().is_snapshot())
         .map(|(name, _)| name.as_str())
         .collect();
 

@@ -13,6 +13,9 @@
 		// Its ends cut flat, like the corners of the drop zone it leads to.
 		add: { kind: 'line', path: 'M8 3v10M3 8h10', lineCap: 'butt' },
 		down: { kind: 'line', path: 'M4.5 6.5 8 10l3.5-3.5' },
+		// ◀ and ▶ of the level band, to the marker before and after.
+		previous: { kind: 'filled', path: 'M11 2.5 4.5 8l6.5 5.5z' },
+		next: { kind: 'filled', path: 'M5 2.5 11.5 8 5 13.5z' },
 		// The mark of a note of the author, a speech bubble (js/level-changes.js).
 		note: { kind: 'filled', path: 'M2 3h12v8.2H7.2L3.4 14.2V11.2H2z' }
 	} satisfies Record<string, IconDrawing>;

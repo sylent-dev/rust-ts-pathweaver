@@ -82,9 +82,26 @@ pub struct ChangingLevels {
     /// The markers: the levels where the build changes, from the lowest to the highest, but
     /// those where it only takes passives, which a file can add at every level.
     pub markers: Vec<u32>,
+    /// How many changes each level where something changes has, the passives taken included,
+    /// from the lowest to the highest: « N changes » in the level band.
+    pub change_counts: Vec<LevelChangeCount>,
+}
+
+/// How many changes a level has, the lines of its window of « N changes ».
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LevelChangeCount {
+    pub level: u32,
+    /// At least one.
+    pub changes: usize,
+}
+
+impl ChangingLevels {
     /// Whether the build is a snapshot, the same at every level it covers: nothing changes at
     /// any of them, the passives taken included (`specs.md`, The level).
-    pub is_snapshot: bool,
+    #[must_use]
+    pub fn is_snapshot(&self) -> bool {
+        self.change_counts.is_empty()
+    }
 }
 
 impl Build {
@@ -107,23 +124,26 @@ impl Build {
         })
     }
 
-    /// The markers of the build and whether it is a snapshot, from one reading of its levels.
-    /// The changes of a level are let go before those of the next are read: gathered, those of
-    /// a support whose note changes at every level beside 27,719 others held 45 MB
+    /// The markers of the build and how many changes each level has, from one reading of its
+    /// levels. The changes of a level are let go before those of the next are read: gathered,
+    /// those of a support whose note changes at every level beside 27,719 others held 45 MB
     /// (`changes/large_files.rs`).
     #[must_use]
     pub fn changing_levels(&self) -> ChangingLevels {
         let mut markers = Vec::new();
-        let mut is_snapshot = true;
+        let mut change_counts = Vec::new();
         for level in self.levels_with_changes() {
-            is_snapshot = false;
             if level.changes.iter().any(Change::makes_marker) {
                 markers.push(level.level);
             }
+            change_counts.push(LevelChangeCount {
+                level: level.level,
+                changes: level.changes.len(),
+            });
         }
         ChangingLevels {
             markers,
-            is_snapshot,
+            change_counts,
         }
     }
 }

@@ -151,6 +151,30 @@ next-community-search = Votes and search, by ascendancy
 next-community-versions = The versions of a build
 next-community-french = In French too
 
+## The level band: the level of the character the build is shown at, and where it changes.
+
+# Over the number of the level, in small capitals; the name of its slider for a screen reader.
+level = Level
+# ◀ and ▶, for a screen reader: the marker they go to. $level (Number).
+level-previous-marker = Previous marker, level { $level }
+level-next-marker = Next marker, level { $level }
+level-no-previous-marker = No marker before this level
+level-no-next-marker = No marker after this level
+# Under ◀ or ▶ when no marker is on its side.
+level-no-marker = –
+# Between ◀ and ▶: how many things change at the level shown. $count (Number).
+level-changes = { $count ->
+    [one] { $count } change
+   *[other] { $count } changes
+}
+# On hover of a marker of the track. $level (Number), $count (Number).
+level-marker = Level { $level }: { $count ->
+    [one] { $count } change
+   *[other] { $count } changes
+}
+# Over the track of a build that is the same at every level.
+level-snapshot = A snapshot: the same at every level
+
 ## The About tab: what the file says of the build besides its levels.
 
 # In the weak grey, in place of the description of a file that has none.

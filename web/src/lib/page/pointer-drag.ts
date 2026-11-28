@@ -15,10 +15,15 @@ export interface DragHandlers {
 	/** The pointer moved, on the element or away from it. */
 	move(place: PointerPlace): void;
 	/**
-	 * The drag is over: the pointer was released, or taken back by the system (a gesture of a
-	 * touch screen), or the element left the page.
+	 * The drag is over where the pointer left it: the pointer was released, or taken back by the
+	 * system (a gesture of a touch screen).
 	 */
 	drop(): void;
+	/**
+	 * The drag is cut short: the element left the page while it was dragged (a second finger
+	 * showed another build), and what the drag would have changed stays as it was.
+	 */
+	abandon(): void;
 }
 
 /** What a drag needs of its element. */
@@ -90,7 +95,8 @@ export function dragged(handlers: DragHandlers): (element: DraggedElement) => ()
 			element.removeEventListener('pointercancel', release);
 			element.removeEventListener('click', stopClickOfRelease, true);
 			if (draggingPointerId !== undefined) {
-				drop();
+				draggingPointerId = undefined;
+				handlers.abandon();
 			}
 		};
 	};

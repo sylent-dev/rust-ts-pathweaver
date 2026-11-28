@@ -1,13 +1,13 @@
-# Opening builds: the tests (4e, 4f, 4g)
+# Opening builds: the tests (4e, 4f, 4g, 4h)
 
-The home page of the first visit opens builds three ways: files dropped anywhere on the page, files chosen with a click on the zone, and the JSON of a build pasted in the zone become a field; when nothing opens, the zone says why. These tests check what only a real browser shows: the files of the desktop, the clipboard, the page lit under files. Since 4f1, a build opened shows its page: its header and its five tabs, their panels still empty; since 4f2, the band of the open builds over it, a tab per build and +, which chooses more; since 4f3, the band of the site over both, and between them the notice of the files refused; since 4f4, the box of What's next; since 4g4b, the About tab, its colophon and the links of its guide and its description. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+The home page of the first visit opens builds three ways: files dropped anywhere on the page, files chosen with a click on the zone, and the JSON of a build pasted in the zone become a field; when nothing opens, the zone says why. These tests check what only a real browser shows: the files of the desktop, the clipboard, the page lit under files. Since 4f1, a build opened shows its page: its header and its five tabs, their panels still empty; since 4f2, the band of the open builds over it, a tab per build and +, which chooses more; since 4f3, the band of the site over both, and between them the notice of the files refused; since 4f4, the box of What's next; since 4g4b, the About tab, its colophon and the links of its guide and its description; since 4h1, the level band under the header. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
 2. Run every test in Firefox, then the tests 1, 4, 8, 10, 11, 12, 13 and 14 again in a Chromium (Chrome, Edge, Brave).
 3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
-4. The files of `inputs/builds/`: `ggg-titan-warrior-sample.build`, `pob-twobyul-deadeye.build`, `utkarshbehre-spark-comet.build`, `maxroll-aer0-ice-shot-amazon.build`, `mobalytics-animeprincess-coc-comet-annotated.build`; any image of the desktop, named `passive-tree.png` here; and a file `broken.build` made in a text editor, of these three lines:
+4. The files of `inputs/builds/`: `ggg-titan-warrior-sample.build`, `pob-twobyul-deadeye.build`, `utkarshbehre-spark-comet.build`, `maxroll-aer0-ice-shot-amazon.build`, `mobalytics-animeprincess-coc-comet-annotated.build`, `poe2-tools-fubgun-ice-shot-campaign.build`, `maxroll-cptn-garbage-flameblast-gemling-mapping.build`; any image of the desktop, named `passive-tree.png` here; and a file `broken.build` made in a text editor, of these three lines:
 
    ```
    {
@@ -67,7 +67,13 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 14. **The links of the About tab**: drop `maxroll-aer0-ice-shot-amazon.build` and click the **About** tab; hover the guide in the colophon at the left, under « Guide », and leave the pointer there a second; click it. Back on the tab of Pathweaver, hover the second chip of the description, « maxroll.gg », and click it. Then drop `mobalytics-animeprincess-coc-comet-annotated.build`, show its **About** tab, hover its guide and click it. Then drop `long-guide.build` and show its **About** tab. Last, drop `ggg-titan-warrior-sample.build` and show its **About** tab.
     ✅ The colophon shows the portrait of the Amazon fading toward its foot, the name of the build over it, then each fact under its title in grey: « Levels » over « 1–100 », « Entries » over « 171 passives », « 16 skills », « 58 supports » and « 26 items », « Guide » over the guide: « maxroll.gg » in blue, semi-bold, turning white on hover, « from the description » small and grey under it. Its tooltip gives its whole address, `https://maxroll.gg/poe2/build-guides/ice-shot-amazon-build-guide`; the click opens it in a new tab, the page of Pathweaver staying as it was in its own tab. The chip of the description gives `https://maxroll.gg/poe2/planner/0pgpe000` in its tooltip and opens the planner in a new tab. The guide of the Mobalytics build, « mobalytics.gg », has no « from the description » under it, gives `https://mobalytics.gg/poe-2/builds/animeprincess-coc-comet-stormweaver` in its tooltip and opens it in a new tab. The guide of « Long guide » reads « …and-builds-for-poe2.evil.io » on one line, inside the dark pane, its whole address in its tooltip. The colophon of « Titan Warrior » says « a snapshot » under « Levels », and « none » in grey under « Guide ».
 
-15. **Your own scenarios**: whatever else you want to try.
+15. **The level band**: drop `poe2-tools-fubgun-ice-shot-campaign.build`. Click ◀; press ← twice, then →; hover the blue tick of level 42 on the track, exactly (it is one pixel wide), and wait a second; click in the middle of the track. Then drop `maxroll-cptn-garbage-flameblast-gemling-mapping.build`, then `ggg-titan-warrior-sample.build`.
+    ✅ Under the header, a dark band: « LEVEL » in small grey capitals over a large « 100 » on the left; then a column of three blocks: ◀ and « 60 », « 0 changes » in grey, ▶ and « – » greyed; then the track, a line with blue ticks, « 1 » and « 100 » under its ends, a white bar at its right end. The click on ◀ slides the bar to its level: « 60 », « 13 changes » in blue on a blue shade, ◀ « 46 », ▶ « – ». ← goes to 46, then 42 (« 18 changes »), → back to 46, the bar sliding each time. The tick of 42 says « Level 42: 18 changes ». The click shows the level under it, about 50, « 0 changes » in grey, ◀ « 46 », ▶ « 60 ». The guide of the maps opens at 100, its track from « 65 » to « 100 », ◀ « 90 ». « Titan Warrior » says « A snapshot: the same at every level » over its track, ◀ and ▶ greyed with « – », and no « N changes » between them.
+
+16. **The arrows of a field and under a box**, in Firefox: on the first visit, click **Paste JSON**, type `abc`, then press ← twice. Drop `poe2-tools-fubgun-ice-shot-campaign.build`, click ◀ (level 60), click **What's next**, press → and ←; click on the words of a line of a card, press → and ← again; close the box with Esc, then press ← once more.
+    ✅ ← moves the caret of the field between « a » and « b », no build opening. Under the box, the arrows change nothing: once the box is closed, the level is still 60, ◀ « 46 »; the last ← goes to 46.
+
+17. **Your own scenarios**: whatever else you want to try.
 
 ## Results
 
@@ -87,4 +93,6 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 | 12. Six builds in a narrow window | | |
 | 13. What's next | | |
 | 14. The links of the About tab | | |
-| 15. Your own scenarios | | |
+| 15. The level band | | |
+| 16. The arrows of a field and under a box | | |
+| 17. Your own scenarios | | |

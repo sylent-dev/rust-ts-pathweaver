@@ -82,3 +82,12 @@
 		transition: none;
 	}
 }
+
+/* A caption in small capitals over what it names, in the weak grey of a band (the backlog, the
+   review of the style sheets of 2n2): « LEVEL » over the number of the level band. */
+:where(.caption) {
+	font-size: 11px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--on-band-weak);
+}

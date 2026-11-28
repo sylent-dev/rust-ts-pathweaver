@@ -1,7 +1,8 @@
-<!-- The page of a build (specs.md, Window layout), from top to bottom: its header, the level band
-     (4h), the row of its tabs and the panel of the one shown. -->
+<!-- The page of a build (specs.md, Window layout), from top to bottom: its header, the level band,
+     the row of its tabs and the panel of the one shown. -->
 <script lang="ts">
 	import type { OpenedBuild } from '#lib/core.ts';
+	import LevelBand from '#lib/level/LevelBand.svelte';
 	import BuildHeader from './BuildHeader.svelte';
 	import BuildTabPanel from './BuildTabPanel.svelte';
 	import BuildTabs from './BuildTabs.svelte';
@@ -15,6 +16,11 @@
 
 <main class="build-page">
 	<BuildHeader {build} />
+	<!-- Drawn again for each build shown, so that its cursor never slides from the level of
+	     another. -->
+	{#key build.contentKey}
+		<LevelBand {build} />
+	{/key}
 	<BuildTabs panelId="build-tab-panel" />
 	<BuildTabPanel id="build-tab-panel" {build} />
 </main>

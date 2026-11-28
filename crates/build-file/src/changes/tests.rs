@@ -527,6 +527,40 @@ fn a_level_where_the_build_only_takes_passives_is_no_marker() {
 }
 
 #[test]
+fn each_level_with_a_change_counts_its_changes_the_passives_taken_included() {
+    let build = build(json!({
+        "passives": [
+            { "id": "melee17", "level_interval": [10, 100] },
+            { "id": "melee18", "level_interval": [10, 100], "weapon_set": 1 },
+            { "id": "melee19", "level_interval": [10, 100] }
+        ],
+        "skills": [
+            { "id": "Spark", "level_interval": [1, 39], "support_skills": ["Pierce"] },
+            { "id": "Comet", "level_interval": [40, 100], "support_skills": ["Pierce", "Fork"] }
+        ],
+        "inventory_slots": [{ "inventory_id": "Weapon1", "level_interval": [40, 100] }]
+    }));
+
+    let change_counts = build.changing_levels().change_counts;
+
+    // At 10, the passives shared and those of set I, two groups; at 40, Comet comes with its
+    // supports, Spark goes with its own, and a hint comes.
+    assert_eq!(
+        change_counts,
+        [
+            LevelChangeCount {
+                level: 10,
+                changes: 2
+            },
+            LevelChangeCount {
+                level: 40,
+                changes: 3
+            }
+        ]
+    );
+}
+
+#[test]
 fn nothing_changes_at_the_lowest_level_a_build_covers() {
     let build = build(json!({
         "passives": [{ "id": "strength89", "level_interval": [65, 100] }],
@@ -549,7 +583,7 @@ fn a_build_that_is_the_same_at_every_level_has_no_change_and_no_marker() {
 
     assert_eq!(snapshot.changes_by_level(), []);
     assert_eq!(snapshot.changing_levels().markers, [] as [u32; 0]);
-    assert!(snapshot.changing_levels().is_snapshot);
+    assert!(snapshot.changing_levels().is_snapshot());
 }
 
 #[test]
@@ -560,7 +594,7 @@ fn a_build_that_only_takes_passives_along_its_levels_is_no_snapshot_though_it_ha
     }));
 
     assert_eq!(build.changing_levels().markers, [] as [u32; 0]);
-    assert!(!build.changing_levels().is_snapshot);
+    assert!(!build.changing_levels().is_snapshot());
 }
 
 #[test]
@@ -576,8 +610,8 @@ fn a_build_whose_entries_stop_and_start_again_the_same_or_cover_only_late_levels
         "skills": [{ "id": "Comet", "level_interval": [65, 100] }]
     }));
 
-    assert!(again.changing_levels().is_snapshot);
-    assert!(late.changing_levels().is_snapshot);
+    assert!(again.changing_levels().is_snapshot());
+    assert!(late.changing_levels().is_snapshot());
 }
 
 #[test]
@@ -589,7 +623,7 @@ fn a_build_that_changes_only_at_its_highest_level_is_no_snapshot() {
         ]
     }));
 
-    assert!(!build.changing_levels().is_snapshot);
+    assert!(!build.changing_levels().is_snapshot());
 }
 
 #[test]

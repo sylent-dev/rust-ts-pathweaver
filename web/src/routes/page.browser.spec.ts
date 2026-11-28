@@ -139,6 +139,33 @@ describe('the bands of the page of a build', () => {
 		await expect.element(report).toHaveAttribute('target', '_blank');
 		await expect.element(band.getByRole('button', { name: "What's next" })).toBeVisible();
 	});
+
+	it('draws the level of each build shown at once, never sliding from the level of another', async () => {
+		await opening.open([
+			new File(['{ "name": "Ember" }'], 'ember.build'),
+			new File(['{ "name": "Frost" }'], 'frost.build')
+		]);
+		const frost = openBuilds.shown?.contentKey;
+		const ember = openBuilds.all.find((build) => build.contentKey !== frost)?.contentKey;
+		if (frost === undefined || ember === undefined) {
+			throw new Error('two builds open');
+		}
+		const cursor = () => page.getByRole('slider', { name: 'Level' }).element();
+		openBuilds.show(ember);
+		openBuilds.showLevel(40);
+		flushSync();
+		// The cursor of Ember slid to 40 and rests there, from where a change of its place would
+		// slide again.
+		await expect.poll(() => cursor().getAnimations().length).toBe(0);
+
+		openBuilds.show(frost);
+		flushSync();
+
+		expect([cursor().getAttribute('aria-valuenow'), cursor().getAnimations().length]).toEqual([
+			'100',
+			0
+		]);
+	});
 });
 
 describe('the notice of the files refused', () => {

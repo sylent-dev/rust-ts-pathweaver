@@ -36,7 +36,8 @@ function draggedElement(): { element: FakeElement; told: string[]; detach: () =>
 	const detach = dragged({
 		start: ({ clientX, clientY }) => told.push(`start ${clientX},${clientY}`),
 		move: ({ clientX, clientY }) => told.push(`move ${clientX},${clientY}`),
-		drop: () => told.push('drop')
+		drop: () => told.push('drop'),
+		abandon: () => told.push('abandon')
 	})(element);
 	return { element, told, detach };
 }
@@ -115,13 +116,13 @@ describe('dragged', () => {
 		expect(told).toEqual([]);
 	});
 
-	it('drops a drag under way when detached', () => {
+	it('abandons a drag under way when detached, without dropping it', () => {
 		const { element, told, detach } = draggedElement();
 		element.dispatchEvent(pointer('pointerdown'));
 		detach();
 		element.dispatchEvent(pointer('pointermove', { clientX: 14 }));
 		element.dispatchEvent(pointer('pointerup'));
-		expect(told).toEqual(['start 0,0', 'drop']);
+		expect(told).toEqual(['start 0,0', 'abandon']);
 	});
 });
 
