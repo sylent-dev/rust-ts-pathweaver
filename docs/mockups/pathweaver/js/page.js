@@ -18,9 +18,6 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
-  // « N changes » between ◀ and ▶ past 9,999 changes, wider than its block of 84 pixels at 10,000 (4h5): the whole
-  // count, 91 pixels at « 139,797 changes » (3), or thousands as « k », « 140k changes », 76 pixels (4).
-  bigCount: { label: "Past 9,999", options: { 3: "3 · whole", 4: "4 · 140k" }, fallback: "4" },
 };
 
 const SECTIONS = [];

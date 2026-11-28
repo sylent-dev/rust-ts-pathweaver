@@ -20,8 +20,9 @@ ICONS.note = '<path d="M2 3h12v8.2H7.2L3.4 14.2V11.2H2z" fill="currentColor" str
 // « N changes », the block between ◀ and ▶, or « 0 changes » in grey when there is none, the block
 // kept so that ◀ and ▶ never move; no chevron, since it opens a window, not a menu (the owner,
 // 2026-11-18).
-// Past 9,999, the count in thousands, so that its words fit the block (4h5, « Past 9,999 » at the top).
-const shortCount = count => chosen.bigCount === "4" && count > 9999 ? `${Math.round(count / 1000)}k changes` : plural(count, "change");
+// Past 9,999, the count in thousands, rounded, so that its words fit the block of 84 pixels: « 140k changes »
+// (4h5, the owner, 2026-11-28; the whole count, 91 pixels at « 139,797 changes », set aside).
+const shortCount = count => count > 9999 ? `${Math.round(count / 1000)}k changes` : plural(count, "change");
 function changesLink(record, open) {
   if (!record) return `<span class="app-level-block app-changes-here app-changes-none">0 changes</span>`;
   return `<button type="button" class="app-level-block app-changes-here app-changes-link ${open ? "is-open" : ""}" data-action="changes-toggle" aria-expanded="${open}">${shortCount(record.count)}</button>`;

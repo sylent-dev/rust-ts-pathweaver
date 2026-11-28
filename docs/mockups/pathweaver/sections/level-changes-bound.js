@@ -1,7 +1,7 @@
 // The window of « N changes » bounded (4h5, the review of 4h4): a file of a stranger made to cost, of 1 MB, whose
 // skill takes 139,797 supports at level 2, each a line, drawn in 8.4 s. The core sends the first 200 lines and
 // counts the others; the window draws them, then « and 139,597 more changes »; its title keeps the whole count,
-// « N changes » too or in thousands, past 9,999, whose words leave its block of 84 pixels. The supports of such a file are named by ids the game data don't know (« 1a2b »).
+// « N changes » counts in thousands past 9,999, « 140k changes », whose words would leave its block of 84 pixels. The supports of such a file are named by ids the game data don't know (« 1a2b »).
 
 const BOUND_SUPPORTS = 139797;
 BUILDS.changes.bound = {
@@ -24,7 +24,7 @@ BUILDS.changes.bound = {
 };
 
 addSection(() => ["The window of « N changes » bounded: 200 lines, then « and N more changes », for a file made to cost", [
-  ["139,797 supports at level 2, the window scrolled to its end (the tabs « Past 9,999 » at the top)",
+  ["139,797 supports at level 2, the window scrolled to its end",
     `<div class="changes-bound">${changesCase("bound", "a file made to cost")}</div>`],
 ]]);
 
