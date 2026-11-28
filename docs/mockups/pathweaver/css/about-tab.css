@@ -65,6 +65,14 @@
 .ab-warning .app-unknown { flex: none; }
 .ab-warning-name { font-weight: 600; }
 .ab-warning-levels { flex: none; margin-left: auto; font-size: 11.5px; }
+/* The warnings that aren't unknown ids (4i1): each kind after the one before, its sentence over its parts; the
+   start of an id too long, cut first, so that what carries it stays whole; a line without a mark keeps its
+   place; the reason of a line, at its end. */
+.ab-kind + .ab-kind { margin-top: 14px; }
+.ab-cut { min-width: 3em; max-width: 16em; flex: 0 1 auto; }
+.ab-cut + .app-weak { flex: none; }
+.ab-no-mark { flex: none; width: 14px; }
+.ab-reason { flex: none; min-width: 7.5em; font-size: 11.5px; text-align: right; }
 
 /* A wide window (the page of a build at 1,920 px, js/wide-page.js, 2k4; from 1,600 px, the owner, 2026-11-21): A3, the warnings in a column
    between the colophon and the description (js/about-tab.js, wide), on the pane of the colophon. */
