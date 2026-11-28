@@ -1,0 +1,244 @@
+//! A build kept in the module of the core while it is open in the page (`docs/code-quality.md`,
+//! The core and the bridge): its file read once, then asked for a whole view of one level at a
+//! time, such as the lines of the window of « N changes »; never one passive or one gem at a
+//! time, nor every level at once.
+
+use pathweaver_build_file::{Build, Change, HintItem, HintOnSlot, Markup, WeaponSet};
+use serde::Serialize;
+use tsify::{Ts, Tsify};
+use wasm_bindgen::prelude::{JsError, wasm_bindgen};
+
+use crate::markup::MarkupText;
+use crate::read::OpenedBuild;
+
+/// A build open in the page, kept in the module of the core: a handle in JavaScript, whose
+/// `free()` lets the build go once its tab closes (wasm-bindgen frees it too, later, when the
+/// garbage collector takes a handle forgotten).
+#[wasm_bindgen]
+#[derive(Debug)]
+pub struct KeptBuild {
+    build: Build,
+    shown: OpenedBuild,
+}
+
+impl KeptBuild {
+    /// The build of a file and what the page shows of it.
+    pub(crate) fn new(build: Build) -> Self {
+        let shown = OpenedBuild::of(&build);
+        Self { build, shown }
+    }
+
+    /// What the page shows of the build, in plain Rust for `cargo test`.
+    #[must_use]
+    pub fn shown_build(&self) -> &OpenedBuild {
+        &self.shown
+    }
+
+    /// What changes at a level of the build, in plain Rust for `cargo test`.
+    #[must_use]
+    pub fn level_changes(&self, level: u32) -> LevelChanges {
+        let changes = self.build.changes_at(level);
+        LevelChanges {
+            changes: changes.iter().map(LevelChange::from).collect(),
+        }
+    }
+}
+
+#[wasm_bindgen]
+impl KeptBuild {
+    /// What the page shows of the build: its name, its levels, its colophon…
+    ///
+    /// # Errors
+    ///
+    /// When the result can't be made a JavaScript object, which it never is.
+    #[wasm_bindgen(getter)]
+    pub fn shown(&self) -> Result<Ts<OpenedBuild>, JsError> {
+        Ok(Ts::from_rust(&self.shown)?)
+    }
+
+    /// What changes at a level of the build, the lines of its window of « N changes », in the
+    /// order of the categories; none at a level where nothing does, or that the build doesn't
+    /// cover.
+    ///
+    /// # Errors
+    ///
+    /// When the result can't be made a JavaScript object, which it never is.
+    #[wasm_bindgen(js_name = changesAt)]
+    pub fn changes_at(&self, level: u32) -> Result<Ts<LevelChanges>, JsError> {
+        Ok(Ts::from_rust(&self.level_changes(level))?)
+    }
+}
+
+/// What changes at a level of a build: the lines of its window of « N changes ».
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelChanges {
+    /// In the order of the categories: the skills, the supports, the passives, the hints of the
+    /// inventory, the notes; each in the order of the file.
+    pub changes: Vec<LevelChange>,
+}
+
+/// One change of a build at a level, [`Change`] as the interface reads it: a gem, a hint or a
+/// note counts as one change, each group of passives as one. Its gems and passives by their
+/// ids, which the interface names from the game data; the things it brings by their number,
+/// which the window says (« with 3 supports », « 12 passives »).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum LevelChange {
+    /// A skill comes, with its supports.
+    SkillAdded { id: String, supports: usize },
+    /// A skill goes, and its supports with it.
+    SkillRemoved { id: String },
+    /// A support comes onto a skill already there.
+    SupportAdded { id: String, skill: String },
+    /// A support leaves a skill that stays.
+    SupportRemoved { id: String, skill: String },
+    /// Passives taken in a weapon set.
+    PassivesTaken {
+        weapon_set: LevelWeaponSet,
+        passives: usize,
+    },
+    /// Passives given back, of every weapon set: a respec.
+    PassivesGivenBack { passives: usize },
+    /// A hint comes on a slot.
+    HintAdded { hint: SlotHint },
+    /// A hint comes on a slot where the hint of another item goes.
+    HintReplaced { hint: SlotHint, before: HintedItem },
+    /// A hint goes.
+    HintRemoved { hint: SlotHint },
+    /// A skill that stays is set again with other notes of its author.
+    SkillNoteChanged { id: String },
+    /// A support that stays on its skill is set again with other notes.
+    SupportNoteChanged { id: String, skill: String },
+    /// A hint that stays is set again with another text.
+    HintTextChanged { hint: SlotHint },
+}
+
+/// The weapon set passives are taken in, [`WeaponSet`] as the interface reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum LevelWeaponSet {
+    /// In both sets.
+    Shared,
+    /// Set I.
+    First,
+    /// Set II.
+    Second,
+}
+
+/// A hint on its slot, [`HintOnSlot`] as the interface reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct SlotHint {
+    /// The `inventory_id` of the slot, such as `Weapon1`.
+    pub slot: String,
+    pub item: HintedItem,
+}
+
+/// The item a hint names, [`HintItem`] as the interface reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum HintedItem {
+    /// Its `unique_name`.
+    Unique { name: String },
+    /// Without a unique: the first line of its text, with its markup.
+    Named { text: MarkupText },
+    /// A hint without a unique nor a text.
+    Unnamed,
+}
+
+impl From<&Change<'_>> for LevelChange {
+    fn from(change: &Change<'_>) -> Self {
+        match change {
+            Change::SkillAdded { skill, supports } => Self::SkillAdded {
+                id: skill.what.to_owned(),
+                supports: supports.len(),
+            },
+            Change::SkillRemoved { id } => Self::SkillRemoved {
+                id: (*id).to_owned(),
+            },
+            Change::SupportAdded(support) => Self::SupportAdded {
+                id: support.what.id.to_owned(),
+                skill: support.what.skill.to_owned(),
+            },
+            Change::SupportRemoved(support) => Self::SupportRemoved {
+                id: support.id.to_owned(),
+                skill: support.skill.to_owned(),
+            },
+            Change::PassivesTaken {
+                weapon_set,
+                passives,
+            } => Self::PassivesTaken {
+                weapon_set: (*weapon_set).into(),
+                passives: passives.len(),
+            },
+            Change::PassivesGivenBack(passives) => Self::PassivesGivenBack {
+                passives: passives.len(),
+            },
+            Change::HintAdded(hint) => Self::HintAdded {
+                hint: hint.what.into(),
+            },
+            Change::HintReplaced { hint, before } => Self::HintReplaced {
+                hint: hint.what.into(),
+                before: (*before).into(),
+            },
+            Change::HintRemoved(hint) => Self::HintRemoved {
+                hint: (*hint).into(),
+            },
+            Change::SkillNoteChanged(skill) => Self::SkillNoteChanged {
+                id: skill.what.to_owned(),
+            },
+            Change::SupportNoteChanged(support) => Self::SupportNoteChanged {
+                id: support.what.id.to_owned(),
+                skill: support.what.skill.to_owned(),
+            },
+            Change::HintTextChanged(hint) => Self::HintTextChanged {
+                hint: hint.what.into(),
+            },
+        }
+    }
+}
+
+impl From<WeaponSet> for LevelWeaponSet {
+    fn from(weapon_set: WeaponSet) -> Self {
+        match weapon_set {
+            WeaponSet::Shared => Self::Shared,
+            WeaponSet::First => Self::First,
+            WeaponSet::Second => Self::Second,
+        }
+    }
+}
+
+impl From<HintOnSlot<'_>> for SlotHint {
+    fn from(hint: HintOnSlot<'_>) -> Self {
+        Self {
+            slot: hint.slot.to_owned(),
+            item: hint.item.into(),
+        }
+    }
+}
+
+impl From<HintItem<'_>> for HintedItem {
+    fn from(item: HintItem<'_>) -> Self {
+        match item {
+            HintItem::Unique(name) => Self::Unique {
+                name: name.to_owned(),
+            },
+            HintItem::Named(text) => Self::Named {
+                text: Markup::of(text).into(),
+            },
+            HintItem::Unnamed => Self::Unnamed,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

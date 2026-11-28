@@ -4,7 +4,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import type { OpenedBuild } from '#lib/core.ts';
+import type { ReadBuild } from '#lib/core.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { hearKey } from '#lib/page/page-events.ts';
@@ -26,7 +26,7 @@ afterEach(async () => {
 });
 
 /** A guide of the maps, from 65 to 100, that changes at 70 (passives alone), 80 and 90. */
-const guideOfTheMaps: OpenedBuild = {
+const guideOfTheMaps: ReadBuild = {
 	...openedBuild('Maps'),
 	levels: {
 		lowest: 65,
@@ -42,7 +42,7 @@ const guideOfTheMaps: OpenedBuild = {
 };
 
 /** The band of a build opened and shown, at 960 pixels as the narrowest page. */
-async function band(build: OpenedBuild): Promise<HTMLElement> {
+async function band(build: ReadBuild): Promise<HTMLElement> {
 	await page.viewport(960, 400);
 	openBuilds.open(build);
 	shown = mount(LevelBand, { target: document.body, props: { build } });

@@ -1,7 +1,7 @@
 // The core of Pathweaver, compiled to WebAssembly by `npm run wasm` (see
 // scripts/build-wasm.ts).
 
-import init from '#lib/wasm/pathweaver.js';
+import init, { type KeptBuild, type OpenedBuild } from '#lib/wasm/pathweaver.js';
 
 /**
  * Loads the WebAssembly module, fetched once whatever the number of calls. A failure is written
@@ -17,20 +17,33 @@ export async function loadCore(): Promise<void> {
 }
 
 /**
- * The build of the text of a file, or why it is refused, and why a file is refused from its size
- * alone (see crates/wasm/src/read.rs), to call once `loadCore` has resolved. A file that isn't a
- * build is a result, never an exception. An author's text crosses as its pieces, each with its
- * style, and whether the core cut it (see crates/wasm/src/markup.rs).
+ * The build of the bytes of a file, kept in the core, or why it is refused, and why a file is
+ * refused from its size alone (see crates/wasm/src/read.rs), to call once `loadCore` has resolved.
+ * A file that isn't a build is a result, never an exception. A build kept is asked for a whole
+ * view of a level at a time, such as its changes (see crates/wasm/src/kept_build.rs). An author's
+ * text crosses as its pieces, each with its style, and whether the core cut it (see
+ * crates/wasm/src/markup.rs).
  */
 export {
+	KeptBuild,
 	readBuildFile,
 	refusedBySize,
-	type BuildFile,
 	type BuildGuide,
+	type HintedItem,
+	type LevelChange,
+	type LevelChanges,
+	type LevelWeaponSet,
 	type MarkupColourName,
 	type MarkupPiece,
 	type MarkupStyle,
 	type MarkupText,
 	type OpenedBuild,
-	type RefusedFile
+	type RefusedFile,
+	type SlotHint
 } from '#lib/wasm/pathweaver.js';
+
+/**
+ * A build the core has read: what the page shows of it, and the build kept in the core, asked for
+ * a level (`changesAt`) and let go once it closes (`free`).
+ */
+export type ReadBuild = OpenedBuild & { readonly kept: Pick<KeptBuild, 'changesAt' | 'free'> };

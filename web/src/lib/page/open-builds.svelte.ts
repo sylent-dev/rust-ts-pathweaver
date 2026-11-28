@@ -4,13 +4,16 @@
 // (docs/technical-choices.md, State of the interface).
 
 import { type BandLayout, bandLayout } from '#lib/bands/band-layout.ts';
-import type { OpenedBuild } from '#lib/core.ts';
+import type { KeptBuild, OpenedBuild, ReadBuild } from '#lib/core.ts';
 
 /**
  * A build open in the page: what the state reads of a build the core has read from its file, the
- * key of its content and the levels the page moves among.
+ * key of its content and the levels the page moves among, and the build kept in the core, let go
+ * once it closes.
  */
-export type OpenBuild = Pick<OpenedBuild, 'contentKey' | 'levels'>;
+export type OpenBuild = Pick<OpenedBuild, 'contentKey' | 'levels'> & {
+	readonly kept: Pick<KeptBuild, 'free'>;
+};
 
 /** The side of the level a marker is looked for on. */
 export type MarkerSide = 'previous' | 'next';
@@ -62,7 +65,8 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 
 	/**
 	 * Opens a build and shows it, at the highest level it covers. The same content already open
-	 * isn't added again: the build already open is shown, at the level it was left at.
+	 * isn't added again: the build already open is shown, at the level it was left at, and the one
+	 * given is let go in the core.
 	 */
 	open(build: Build): void {
 		this.openAll([build]);
@@ -70,13 +74,16 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 
 	/**
 	 * Opens builds, dropped or chosen together, in their order, each at the highest level it
-	 * covers, and shows the last; the same content already open isn't added again. Only the build
-	 * shown moves to a tab, once: the others keep their order, whether the band is measured or not.
+	 * covers, and shows the last; the same content already open isn't added again, and the build
+	 * given is let go in the core. Only the build shown moves to a tab, once: the others keep their
+	 * order, whether the band is measured or not.
 	 */
 	openAll(builds: readonly Build[]): void {
 		const added = [...this.#builds];
 		for (const build of builds) {
-			if (!added.some((open) => open.contentKey === build.contentKey)) {
+			if (added.some((open) => open.contentKey === build.contentKey)) {
+				build.kept.free();
+			} else {
 				added.push(build);
 				this.#levels[build.contentKey] = build.levels.highest;
 			}
@@ -127,15 +134,17 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	}
 
 	/**
-	 * Takes a build off the list. When it was the one shown, the build after it in the list is
-	 * shown, the one before it when it was the last, none when it was the only one: a tab then,
-	 * since a build closed frees the place of a tab.
+	 * Takes a build off the list and lets it go in the core. When it was the one shown, the build
+	 * after it in the list is shown, the one before it when it was the last, none when it was the
+	 * only one: a tab then, since a build closed frees the place of a tab.
 	 */
 	close(contentKey: string): void {
 		const index = this.#builds.findIndex((build) => build.contentKey === contentKey);
-		if (index === -1) {
+		const closed = this.#builds[index];
+		if (closed === undefined) {
 			return;
 		}
+		closed.kept.free();
 		this.#builds = this.#builds.toSpliced(index, 1);
 		delete this.#levels[contentKey];
 		if (this.#shownKey === contentKey) {
@@ -177,4 +186,4 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 }
 
 /** The builds open in the page. */
-export const openBuilds = new OpenBuilds<OpenedBuild>();
+export const openBuilds = new OpenBuilds<ReadBuild>();

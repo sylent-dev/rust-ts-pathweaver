@@ -6,23 +6,10 @@ use std::borrow::Cow;
 use pathweaver_build_file::{Build, Guide, HeldTotals, ReadError};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
-use wasm_bindgen::prelude::{JsError, wasm_bindgen};
+use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
 
+use crate::kept_build::KeptBuild;
 use crate::markup::{BuildGuide, MarkupText};
-
-/// What a file gives: its build, or why it is refused. Not an exception: a file of a stranger
-/// that isn't a build is expected.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum BuildFile {
-    /// Boxed, so that a file refused doesn't take the room of a build.
-    Build {
-        build: Box<OpenedBuild>,
-    },
-    Refused {
-        error: RefusedFile,
-    },
-}
 
 /// A build as the page opens it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
@@ -189,49 +176,60 @@ pub fn refused_by_size_of_file(bytes: u64) -> Result<Option<Ts<RefusedFile>>, Js
         .transpose()?)
 }
 
-/// The build of the bytes of a file, or why it is refused, in plain Rust for `cargo test`.
-#[must_use]
-pub fn read_file(bytes: &[u8]) -> BuildFile {
-    match Build::read_bytes(bytes) {
-        Ok(build) => {
-            let description = build.description_markup();
-            let guide =
-                Guide::of(build.link.as_deref(), description.as_ref()).map(BuildGuide::from);
-            BuildFile::Build {
-                build: Box::new(OpenedBuild {
-                    content_key: build.content_key(),
-                    levels: BuildLevels::from(&build),
-                    totals: build.held_totals().into(),
-                    description: description.map(MarkupText::from),
-                    guide,
-                    name: build.shown_name().map(Cow::into_owned),
-                    author: build.shown_author().map(Cow::into_owned),
-                    ascendancy: build.ascendancy.into_option(),
-                }),
-            }
+impl OpenedBuild {
+    /// What the page shows of a build.
+    pub(crate) fn of(build: &Build) -> Self {
+        let description = build.description_markup();
+        let guide = Guide::of(build.link.as_deref(), description.as_ref()).map(BuildGuide::from);
+        Self {
+            content_key: build.content_key(),
+            levels: BuildLevels::from(build),
+            totals: build.held_totals().into(),
+            description: description.map(MarkupText::from),
+            guide,
+            name: build.shown_name().map(Cow::into_owned),
+            author: build.shown_author().map(Cow::into_owned),
+            ascendancy: build.ascendancy.get().cloned(),
         }
-        Err(error) => BuildFile::Refused {
-            error: error.into(),
-        },
     }
 }
 
-/// The build of the bytes of a file, or why it is refused: the bytes as they are on the disk,
-/// a `Uint8Array` in JavaScript, so that the core measures the file and not its text, and says
-/// when it isn't text.
+/// The build of the bytes of a file, kept in the module of the core, or why it is refused, in
+/// plain Rust for `cargo test`.
 ///
 /// # Errors
 ///
-/// When the result can't be made a JavaScript object, which it never is.
-#[wasm_bindgen(js_name = readBuildFile)]
-pub fn read_build_file(bytes: &[u8]) -> Result<Ts<BuildFile>, JsError> {
-    Ok(Ts::from_rust(&read_file(bytes))?)
+/// Why the file is refused. Not an exception: a file of a stranger that isn't a build is
+/// expected.
+pub fn read_file(bytes: &[u8]) -> Result<KeptBuild, RefusedFile> {
+    Ok(KeptBuild::new(Build::read_bytes(bytes)?))
+}
+
+/// The build of the bytes of a file, kept in the module of the core, or why it is refused: the
+/// bytes as they are on the disk, a `Uint8Array` in JavaScript, so that the core measures the
+/// file and not its text, and says when it isn't text. A file refused is a value, never an
+/// exception: a file of a stranger that isn't a build is expected.
+///
+/// # Errors
+///
+/// When the reason of a file refused can't be made a JavaScript object, which it never is.
+#[wasm_bindgen(js_name = readBuildFile, unchecked_return_type = "KeptBuild | RefusedFile")]
+pub fn read_build_file(bytes: &[u8]) -> Result<JsValue, JsError> {
+    Ok(match read_file(bytes) {
+        Ok(build) => build.into(),
+        Err(refused) => Ts::from_rust(&refused)?.into(),
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::markup::{MarkupColour, MarkupColourName, MarkupPiece, MarkupSize, MarkupStyle};
+
+    /// What the page shows of the build of a file, or why it is refused.
+    fn shown(bytes: &[u8]) -> Result<OpenedBuild, RefusedFile> {
+        read_file(bytes).map(|build| build.shown_build().clone())
+    }
 
     /// A text that goes on no further than its pieces.
     fn whole(pieces: Vec<MarkupPiece>) -> MarkupText {
@@ -246,9 +244,8 @@ mod tests {
         let text = include_str!("../../build-file/tests/builds/every-field.build");
 
         assert_eq!(
-            read_file(text.as_bytes()),
-            BuildFile::Build {
-                build: Box::new(OpenedBuild {
+            shown(text.as_bytes()),
+            Ok(OpenedBuild {
                     content_key: Build::read(text).unwrap().content_key(),
                     name: Some("Every Field".to_owned()),
                     author: Some("Pathweaver".to_owned()),
@@ -277,8 +274,7 @@ mod tests {
                         supports: 2,
                         hints: 2,
                     },
-                }),
-            }
+            })
         );
     }
 
@@ -287,7 +283,7 @@ mod tests {
         let text = r#"{ "name": "Amazon", "link": "",
             "description": "<b>{<rgb(134, 189, 163)>{Guide}}:\r\nhttps://maxroll.gg/a." }"#;
 
-        let BuildFile::Build { build } = read_file(text.as_bytes()) else {
+        let Ok(build) = shown(text.as_bytes()) else {
             panic!("the text is a build");
         };
         let green = MarkupStyle {
@@ -337,7 +333,7 @@ mod tests {
             "x\\n".repeat(501)
         );
 
-        let BuildFile::Build { build } = read_file(text.as_bytes()) else {
+        let Ok(build) = shown(text.as_bytes()) else {
             panic!("the text is a build");
         };
         let step = [
@@ -362,7 +358,7 @@ mod tests {
         let text = r#"{ "name": "Styles", "description":
             "<i>{<u>{<s>{a}<m>{b}<l>{c}}}<gold>{d}<gray>{e}<unique>{f}" }"#;
 
-        let BuildFile::Build { build } = read_file(text.as_bytes()) else {
+        let Ok(build) = shown(text.as_bytes()) else {
             panic!("the text is a build");
         };
         let italic_underlined = |size| MarkupStyle {
@@ -405,7 +401,7 @@ mod tests {
             .chain([("gray", "grey")])
         {
             let text = format!(r#"{{ "name": "Colours", "description": "<{written}>{{x}}" }}"#);
-            let BuildFile::Build { build } = read_file(text.as_bytes()) else {
+            let Ok(build) = shown(text.as_bytes()) else {
                 panic!("the text is a build");
             };
             let Some([MarkupPiece::Text { style, .. }]) = build
@@ -429,7 +425,7 @@ mod tests {
             let text = format!(
                 r#"{{ "name": "Guide", "link": "{link}", "description": "{description}" }}"#
             );
-            let BuildFile::Build { build } = read_file(text.as_bytes()) else {
+            let Ok(build) = shown(text.as_bytes()) else {
                 panic!("the text is a build");
             };
             serde_json::to_value(build.guide).unwrap()
@@ -454,7 +450,7 @@ mod tests {
         let text = r#"{ "name": "\u202bIce Shot\u2069", "author": "\u202e ",
             "link": "my \u2066guide" }"#;
 
-        let BuildFile::Build { build } = read_file(text.as_bytes()) else {
+        let Ok(build) = shown(text.as_bytes()) else {
             panic!("the text is a build");
         };
         assert_eq!(
@@ -476,7 +472,7 @@ mod tests {
             { "id": "Comet", "level_interval": [90, 100] }
         ], "passives": [{ "id": "melee17", "level_interval": [70, 100] }] }"#;
 
-        let BuildFile::Build { build } = read_file(guide_of_the_maps.as_bytes()) else {
+        let Ok(build) = shown(guide_of_the_maps.as_bytes()) else {
             panic!("the text is a build");
         };
         assert_eq!(
@@ -504,7 +500,7 @@ mod tests {
     fn a_snapshot_crosses_the_bridge_as_a_snapshot() {
         let snapshot = r#"{ "name": "Ninja", "skills": [{ "id": "Spark" }] }"#;
 
-        let BuildFile::Build { build } = read_file(snapshot.as_bytes()) else {
+        let Ok(build) = shown(snapshot.as_bytes()) else {
             panic!("the text is a build");
         };
         assert_eq!(
@@ -555,7 +551,7 @@ mod tests {
         ];
 
         for (bytes, error) in cases {
-            assert_eq!(read_file(bytes), BuildFile::Refused { error });
+            assert_eq!(shown(bytes), Err(error));
         }
     }
 

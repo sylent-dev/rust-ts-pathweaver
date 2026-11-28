@@ -2,19 +2,29 @@ import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { OpenBuilds, type OpenBuild } from './open-builds.svelte.ts';
 
+/** A build kept in no core, for the tests that don't look at what is let go. */
+const notKept = { free: () => {} };
+
 /** A build as the core reads it, from level 1 to 100, with its markers. */
 function build(contentKey: string, markers: number[] = []): OpenBuild {
 	return {
 		contentKey,
-		levels: { lowest: 1, highest: 100, markers, changeCounts: [], isSnapshot: false }
+		levels: { lowest: 1, highest: 100, markers, changeCounts: [], isSnapshot: false },
+		kept: notKept
 	};
 }
 
 /** A guide of the maps, from level 65 to 100. */
 const mapsGuide: OpenBuild = {
 	contentKey: 'maps',
-	levels: { lowest: 65, highest: 100, markers: [], changeCounts: [], isSnapshot: false }
+	levels: { lowest: 65, highest: 100, markers: [], changeCounts: [], isSnapshot: false },
+	kept: notKept
 };
+
+/** A build whose keeping in the core is watched: each one let go writes its name in `freed`. */
+function watched(contentKey: string, name: string, freed: string[]): OpenBuild {
+	return { ...build(contentKey), kept: { free: () => freed.push(name) } };
+}
 
 /** The open builds, once each of the builds given is opened in turn. */
 function opened(...builds: OpenBuild[]): OpenBuilds {
@@ -45,7 +55,8 @@ describe('opening a build', () => {
 		expect(keys(openBuilds)).toEqual(['a', 'maps']);
 		expect(openBuilds.shown).toEqual({
 			contentKey: 'maps',
-			levels: { lowest: 65, highest: 90, markers: [], changeCounts: [], isSnapshot: false }
+			levels: { lowest: 65, highest: 90, markers: [], changeCounts: [], isSnapshot: false },
+			kept: notKept
 		});
 		expect(openBuilds.level).toBe(90);
 	});
@@ -142,6 +153,29 @@ describe('closing a build', () => {
 		openBuilds.close('c');
 		expect(keys(openBuilds)).toEqual(['a', 'b']);
 		expect(openBuilds.shown?.contentKey).toBe('b');
+	});
+});
+
+describe('the builds kept in the core', () => {
+	it('are let go once closed, each once, and kept while open', () => {
+		const freed: string[] = [];
+		const openBuilds = opened(watched('a', 'a', freed), watched('b', 'b', freed));
+		openBuilds.close('a');
+		openBuilds.close('a');
+		expect(freed).toEqual(['a']);
+		openBuilds.showNone();
+		expect(freed).toEqual(['a']);
+	});
+
+	it('are let go when their content is open already, the build open kept', () => {
+		const freed: string[] = [];
+		const openBuilds = opened(watched('a', 'first', freed));
+		openBuilds.open(watched('a', 'again', freed));
+		openBuilds.openAll([watched('b', 'b', freed), watched('b', 'b twice', freed)]);
+		expect(freed).toEqual(['again', 'b twice']);
+		expect(keys(openBuilds)).toEqual(['a', 'b']);
+		openBuilds.close('a');
+		expect(freed).toEqual(['again', 'b twice', 'first']);
 	});
 });
 

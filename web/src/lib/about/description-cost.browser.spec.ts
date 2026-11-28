@@ -30,7 +30,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
-import { loadCore, readBuildFile } from '#lib/core.ts';
+import { KeptBuild, loadCore, readBuildFile } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import '#lib/style/tokens.css';
 
@@ -86,10 +86,11 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the descriptions that cos
 			const read = timeOf(() => {
 				result = readBuildFile(bytes);
 			});
-			if (result?.kind !== 'build') {
+			if (!(result instanceof KeptBuild)) {
 				throw new Error(`${name}: refused`);
 			}
-			const { build } = result;
+			const build = result.shown;
+			result.free();
 			shownTab.show('overview');
 			const panel = mount(BuildTabPanel, {
 				target: document.body,
