@@ -2,6 +2,7 @@
 //! each thing once, whatever the number of entries that set it there.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
 use crate::{Build, Entry, InventorySlot, LevelRange, Passive};
 
@@ -14,16 +15,33 @@ pub struct Held<'a, T> {
 }
 
 /// The notes of the author on the entries that set a thing at a level: several when two entries
-/// set it with different notes. Each note once, in the order of the file, the author's; two
-/// levels compare them as a set, so that neither a note listed again nor the order of the
-/// entries is a change of note.
-#[derive(Debug, Clone, Default)]
-pub struct Notes<'a>(Vec<&'a str>);
+/// set it with different notes. Each note once; two levels compare them as a set, so that
+/// neither a note listed again nor the order of the entries is a change of note. Behind one
+/// pointer, none without a note: most things have none, and a build of 139,797 supports that
+/// turn holds each several times (`changes/large_files.rs`).
+#[derive(Clone, Default)]
+pub struct Notes<'a>(Option<Box<NoteLists<'a>>>);
+
+/// The notes of a thing that has some, listed twice.
+#[derive(Clone)]
+struct NoteLists<'a> {
+    /// In the order of the file, the author's.
+    in_the_order_of_the_file: Vec<&'a str>,
+    /// Sorted, as two levels compare them: sorted at each comparison, the 26,913 notes of a
+    /// support that come in another order at every level took a second.
+    sorted: Vec<&'a str>,
+}
 
 impl<'a> Notes<'a> {
     /// The notes, in the order of the file.
     pub fn iter(&self) -> impl Iterator<Item = &'a str> + '_ {
-        self.0.iter().copied()
+        let lists = self.0.iter();
+        lists.flat_map(|lists| lists.in_the_order_of_the_file.iter().copied())
+    }
+
+    /// The notes sorted, as two levels compare them.
+    fn sorted(&self) -> &[&'a str] {
+        self.0.as_ref().map_or(&[], |lists| &lists.sorted)
     }
 }
 
@@ -31,24 +49,27 @@ impl<'a> Notes<'a> {
 impl<'a> FromIterator<&'a str> for Notes<'a> {
     fn from_iter<I: IntoIterator<Item = &'a str>>(notes: I) -> Self {
         let mut seen = BTreeSet::new();
-        Self(
-            notes
-                .into_iter()
-                .filter(|note| seen.insert(*note))
-                .collect(),
-        )
+        let first_seen = notes.into_iter().filter(|note| seen.insert(*note));
+        let in_the_order_of_the_file: Vec<&str> = first_seen.collect();
+        let lists = (!in_the_order_of_the_file.is_empty()).then(|| NoteLists {
+            in_the_order_of_the_file,
+            sorted: seen.into_iter().collect(),
+        });
+        Self(lists.map(Box::new))
+    }
+}
+
+/// The notes as a list, in the order of the file.
+impl fmt::Debug for Notes<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_list().entries(self.iter()).finish()
     }
 }
 
 /// The same notes, whatever their order.
 impl PartialEq for Notes<'_> {
     fn eq(&self, other: &Self) -> bool {
-        let sorted = |notes: &Self| {
-            let mut notes = notes.0.clone();
-            notes.sort_unstable();
-            notes
-        };
-        self.0 == other.0 || (self.0.len() == other.0.len() && sorted(self) == sorted(other))
+        self.sorted() == other.sorted()
     }
 }
 

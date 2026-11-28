@@ -233,7 +233,7 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 
 /// Measured on 2026-11-28 in release, natively, each file of 1 MB, each case alone in its
 /// process, in the order of the cases, the markers and whether the build is a snapshot: 3.2 ms,
-/// 32 ms, 30 ms, 31 ms, 0.15 s, 73 ms, 48 ms, 44 ms, 0.42 s and 4.1 ms for the cases of many
+/// 32 ms, 30 ms, 31 ms, 0.15 s, 73 ms, 48 ms, 44 ms, 0.25 s and 4.1 ms for the cases of many
 /// entries; 3.1 ms, 28 ms, 28 ms and 17 ms for those of turns at every level. A snapshot is
 /// read twice, its markers then `is_snapshot`. The memory they add to what the process holds,
 /// on Linux: 0.1 MB, 4.9 MB, 0.3 MB, 5.4 MB, 0.3 MB, 0.7 MB, 0.5 MB, 0.4 MB, 2.4 MB and 0.2 MB;
@@ -241,9 +241,11 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 /// level gathered, the sixth to the ninth cases added 23 MB, 15 MB, 14 MB and 45 MB, their
 /// notes copied at every level, in the same time.
 ///
-/// The cases of costly turns: 1.01 s, above the second, its notes sorted again to compare them
-/// at every level, then 0.29 s, 0.29 s and 0.22 s; 2.4 MB, 102 MB, 127 MB and 17 MB, a list of
-/// entries kept for each support that turns.
+/// The cases of costly turns: 0.64 s, then 0.26 s, 0.27 s and 0.22 s; 4.1 MB, 90 MB, 96 MB and
+/// 17 MB, a list of entries kept for each support that turns. While the notes of a thing were
+/// sorted each time two levels compared them, the first took 1.01 s and the ninth case of many
+/// entries 0.42 s; kept sorted in each thing held rather than behind its one pointer, they
+/// added 37 MB and 52 MB to the second and the third.
 ///
 /// Before the turns of a build (`turning.rs`), each level where an entry starts or has just
 /// stopped read the whole build and compared it with the level before: 27 ms, 0.36 s, 0.57 s,
