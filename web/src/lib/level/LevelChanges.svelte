@@ -2,14 +2,17 @@
      pixels under the level band from the left edge of the column of the arrows, 440 pixels wide,
      in the darker shade of the bands: « N changes at N » in small capitals, then a line a change,
      its sign in the colour of the change, its category in small capitals, its name cut to fit,
-     what it hangs on at the right. It pops open once, then its lines are replaced at once as the
+     what it hangs on at the right, where it leads in its place on hover: a line shows the tab of
+     its change, and closes the window, which would hide it. It pops open once, then its lines are replaced at once as the
      level moves under it; at a level where nothing changes it stays open, unseen, until the next
      one that does. It scrolls past 460 pixels. -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { t } from '#lib/i18n.ts';
+	import { type BuildTab, shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { popup } from '#lib/page/popup.svelte.ts';
 	import { type ChangeSign, changeLines, type GemName } from './change-lines.ts';
 
 	interface Props {
@@ -29,6 +32,17 @@
 	});
 	const lines = $derived(changeLines(build.kept.changesAt(level).changes, gemName));
 
+	/**
+	 * Shows the tab of a change and closes the window; the tree stays on the Overview, which shows
+	 * it already.
+	 */
+	function show(tab: BuildTab): void {
+		if (!(tab === 'tree' && shownTab.current === 'overview')) {
+			shownTab.show(tab);
+		}
+		popup.close();
+	}
+
 	/** The sign of a change but a note set again, whose sign is the mark of a note. */
 	const SIGNS = { added: '+', replaced: '⇄', gone: '−' } satisfies Record<
 		Exclude<ChangeSign, 'note'>,
@@ -46,21 +60,28 @@
 	</p>
 	<ul class="lines">
 		{#each lines as line, index (index)}
-			<li class={`is-${line.sign}`}>
-				<span class="sign">
-					{#if line.sign === 'note'}
-						<Icon name="note" size={12} />
-					{:else}
-						{SIGNS[line.sign]}
-					{/if}
-				</span>
-				<span class="category">{t(`changes-${line.category}`)}</span>
-				<span class="name">
-					<b><bdi>{line.name}</bdi></b>
-					{#if line.nameEnd !== undefined}{line.nameEnd}{/if}
-					{#if line.isUnique === true}<span class="tag">{t('changes-unique')}</span>{/if}
-				</span>
-				<span class="right"><span class="detail"><bdi>{line.detail}</bdi></span></span>
+			<li>
+				<button type="button" class={['line', `is-${line.sign}`]} onclick={() => show(line.tab)}>
+					<span class="sign">
+						{#if line.sign === 'note'}
+							<Icon name="note" size={12} />
+						{:else}
+							{SIGNS[line.sign]}
+						{/if}
+					</span>
+					<span class="category">{t(`changes-${line.category}`)}</span>
+					<span class="name">
+						<b><bdi>{line.name}</bdi></b>
+						{#if line.nameEnd !== undefined}{line.nameEnd}{/if}
+						{#if line.isUnique === true}<span class="tag">{t('changes-unique')}</span>{/if}
+					</span>
+					<!-- Where it leads first, never empty, gives the cell its baseline, which the empty
+					     detail of passives taken doesn't. -->
+					<span class="right">
+						<span class="leads" aria-hidden="true">{t(`tab-${line.tab}`)}</span>
+						<span class="detail"><bdi>{line.detail}</bdi></span>
+					</span>
+				</button>
 			</li>
 		{/each}
 	</ul>
@@ -107,12 +128,25 @@
 		list-style: none;
 	}
 
-	li {
+	/* The whole line a link, a shade lighter on hover. */
+	.line {
 		display: flex;
 		align-items: baseline;
 		gap: 8px;
+		width: 100%;
 		padding: 2px 16px;
+		border: none;
+		background: none;
+		color: inherit;
+		font: inherit;
 		line-height: 1.4;
+		text-align: left;
+		cursor: pointer;
+		transition: background 0.15s;
+	}
+
+	.line:is(:hover, :focus-visible) {
+		background: color-mix(in srgb, var(--on-band) 8%, transparent);
 	}
 
 	/* In the colour of the change, in semi-bold so that its colour shows: green what comes, yellow
@@ -168,18 +202,42 @@
 		color: var(--on-band-weak);
 	}
 
+	/* What it hangs on and where it leads share one cell, as wide as the wider of the two, so that
+	   the hover only swaps them and nothing beside them moves. */
 	.right {
 		flex: 0 1 auto;
 		min-width: 0;
 		margin-left: auto;
+		display: grid;
+		grid-template-columns: minmax(0, max-content);
+		justify-items: end;
 		font-size: 11px;
 		white-space: nowrap;
+	}
+
+	.right > * {
+		grid-area: 1 / 1;
+		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 
 	.detail {
 		color: var(--on-band-weak);
+	}
+
+	.leads {
+		visibility: hidden;
+		font-weight: 600;
+		color: var(--accent);
+	}
+
+	.line:is(:hover, :focus-visible) .detail {
+		visibility: hidden;
+	}
+
+	.line:is(:hover, :focus-visible) .leads {
+		visibility: visible;
 	}
 
 	/* A thin line in the accent, square ends, on no track: the accent, since it can be dragged.

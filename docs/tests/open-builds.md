@@ -1,11 +1,11 @@
 # Opening builds: the tests (4e, 4f, 4g, 4h)
 
-The home page of the first visit opens builds three ways: files dropped anywhere on the page, files chosen with a click on the zone, and the JSON of a build pasted in the zone become a field; when nothing opens, the zone says why. These tests check what only a real browser shows: the files of the desktop, the clipboard, the page lit under files. Since 4f1, a build opened shows its page: its header and its five tabs, their panels still empty; since 4f2, the band of the open builds over it, a tab per build and +, which chooses more; since 4f3, the band of the site over both, and between them the notice of the files refused; since 4f4, the box of What's next; since 4g4b, the About tab, its colophon and the links of its guide and its description; since 4h1, the level band under the header. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+The home page of the first visit opens builds three ways: files dropped anywhere on the page, files chosen with a click on the zone, and the JSON of a build pasted in the zone become a field; when nothing opens, the zone says why. These tests check what only a real browser shows: the files of the desktop, the clipboard, the page lit under files. Since 4f1, a build opened shows its page: its header and its five tabs, their panels still empty; since 4f2, the band of the open builds over it, a tab per build and +, which chooses more; since 4f3, the band of the site over both, and between them the notice of the files refused; since 4f4, the box of What's next; since 4g4b, the About tab, its colophon and the links of its guide and its description; since 4h1, the level band under the header; since 4h4, the window of « N changes » under it. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
-2. Run every test in Firefox, then the tests 1, 4, 8, 10, 11, 12, 13 and 14 again in a Chromium (Chrome, Edge, Brave).
+2. Run every test in Firefox, then the tests 1, 4, 8, 10, 11, 12, 13, 14 and 17 again in a Chromium (Chrome, Edge, Brave).
 3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
 4. The files of `inputs/builds/`: `ggg-titan-warrior-sample.build`, `pob-twobyul-deadeye.build`, `utkarshbehre-spark-comet.build`, `maxroll-aer0-ice-shot-amazon.build`, `mobalytics-animeprincess-coc-comet-annotated.build`, `poe2-tools-fubgun-ice-shot-campaign.build`, `maxroll-cptn-garbage-flameblast-gemling-mapping.build`; any image of the desktop, named `passive-tree.png` here; and a file `broken.build` made in a text editor, of these three lines:
 
@@ -73,7 +73,10 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 16. **The arrows of a field and under a box**, in Firefox: on the first visit, click **Paste JSON**, type `abc`, then press ← twice. Drop `poe2-tools-fubgun-ice-shot-campaign.build`, click ◀ (level 60), click **What's next**, press → and ←; click on the words of a line of a card, press → and ← again; close the box with Esc, then press ← once more.
     ✅ ← moves the caret of the field between « a » and « b », no build opening. Under the box, the arrows change nothing: once the box is closed, the level is still 60, ◀ « 46 »; the last ← goes to 46.
 
-17. **Your own scenarios**: whatever else you want to try.
+17. **The window of « N changes »**: drop `poe2-tools-fubgun-ice-shot-campaign.build`, click ◀ (level 60), then click « 13 changes ». Hover a line, then click the line « 8 passives of set I ». Click « 13 changes » again; press the mouse button on the white bar of the track, drag it to the left until the box of the level says 44, move down out of the band, over the tabs, and let go there. Press ←, then click under the window, on the page. Click « N changes » once more, then press Esc.
+    ✅ The window opens under the band, from the left edge of the column of ◀ and ▶: « 13 CHANGES AT 60 » in small grey capitals, then 9 lines « − SKILL » (Ice Shot first, Tornado Shot last), « + PASSIVE 9 passives », « + PASSIVE 8 passives of set I », « + PASSIVE 11 passives of set II », « − PASSIVE 5 passives given back ». On hover a line is lighter and says where it leads at its right in blue (« Skills », « Tree »). The click on the passives closes the window, the Overview still shown. After the drag let go over the tabs, at 44, the window is still open, with the changes of 44, or unseen if nothing changes there; after ← it shows « 18 CHANGES AT 42 ». The click on the page closes it, and so does Esc.
+
+18. **Your own scenarios**: whatever else you want to try.
 
 ## Results
 
@@ -95,4 +98,5 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 | 14. The links of the About tab | | |
 | 15. The level band | | |
 | 16. The arrows of a field and under a box | | |
-| 17. Your own scenarios | | |
+| 17. The window of « N changes » | | |
+| 18. Your own scenarios | | |
