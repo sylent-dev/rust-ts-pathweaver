@@ -53,6 +53,13 @@ describe('tAround', () => {
 		expect(tAround('build-by', 'author')).toEqual({ before: 'by ', after: '' });
 	});
 
+	it('formats the other values of the message around the one drawn apart', () => {
+		expect(tAround('warnings-on-skill-at', 'skill', { first: 1, last: 40 })).toEqual({
+			before: 'on ',
+			after: ' at 1–40'
+		});
+	});
+
 	it("gives the whole message before a value it doesn't write, and warns", () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		expect(tAround('build-by', 'name')).toEqual({ before: 'by {$author}', after: '' });

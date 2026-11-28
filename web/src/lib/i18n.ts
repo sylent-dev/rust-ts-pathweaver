@@ -55,11 +55,17 @@ export function t(id: string, args?: MessageArguments): string {
 const VALUE_PLACE = '\u{E000}';
 
 /**
- * The text of a message before and after its one value (`variable`, as `author` for
- * `{ $author }`), so that the page draws the value apart: a name written by a stranger in an
- * isolate of its direction (`<bdi>`), which never moves the words around it.
+ * The text of a message before and after one of its values (`variable`, as `author` for
+ * `{ $author }`), its other values given (`otherArguments`), so that the page draws the value
+ * apart: a name written by a stranger in an isolate of its direction (`<bdi>`), which never moves
+ * the words around it.
  */
-export function tAround(id: string, variable: string): { before: string; after: string } {
-	const [before = '', ...after] = t(id, { [variable]: VALUE_PLACE }).split(VALUE_PLACE);
+export function tAround(
+	id: string,
+	variable: string,
+	otherArguments: MessageArguments = {}
+): { before: string; after: string } {
+	const text = t(id, { ...otherArguments, [variable]: VALUE_PLACE });
+	const [before = '', ...after] = text.split(VALUE_PLACE);
 	return { before, after: after.join('') };
 }

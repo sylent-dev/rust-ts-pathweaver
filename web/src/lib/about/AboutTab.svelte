@@ -1,13 +1,17 @@
 <!-- The About tab of a build (specs.md, Window layout: the About tab; 2k3 of the mock-up), as high
      as the Overview, scrolling inside, on the graph paper of the blocks: the colophon at the left
      on a pane as dark as a slot (Colophon.svelte), the description at the right at the width of
-     a page of text, behind it the mark of a note of the author as a watermark. The warnings (4i),
-     the file to download and where the game reads the builds (7) come with their steps. -->
+     a page of text, behind it the mark of a note of the author as a watermark; the warnings over
+     the description, only when the build has any, in a column of 460 pixels of their own between
+     the colophon and the description in a wide window. The file to download and where the game
+     reads the builds (7) come with their step. -->
 <script lang="ts">
 	import type { OpenedBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import AuthorText from '#lib/markup/AuthorText.svelte';
+	import { pageWarningsPanelContent } from '#lib/warnings/warning-lines.ts';
+	import WarningsPanel from '#lib/warnings/WarningsPanel.svelte';
 	import Colophon from './Colophon.svelte';
 
 	interface Props {
@@ -15,18 +19,25 @@
 	}
 
 	let { build }: Props = $props();
+
+	const warningsPanelContent = $derived(pageWarningsPanelContent(build));
 </script>
 
 <div class="about-tab">
 	<div class="about graph-paper">
 		<Colophon {build} />
-		<div class="main">
-			<span class="watermark"><Icon name="note" size={240} /></span>
-			{#if build.description === undefined}
-				<p class="none">{t('about-no-description')}</p>
-			{:else}
-				<div class="description"><AuthorText text={build.description} /></div>
+		<div class="beside-colophon">
+			{#if warningsPanelContent.warningCount > 0}
+				<div class="warnings-column"><WarningsPanel content={warningsPanelContent} /></div>
 			{/if}
+			<div class="main">
+				<span class="watermark"><Icon name="note" size={240} /></span>
+				{#if build.description === undefined}
+					<p class="none">{t('about-no-description')}</p>
+				{:else}
+					<div class="description"><AuthorText text={build.description} /></div>
+				{/if}
+			</div>
 		</div>
 	</div>
 </div>
@@ -48,12 +59,29 @@
 		line-height: 1.5;
 	}
 
+	/* The warnings over the description, each at the width of a page of text. */
+	.beside-colophon {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.warnings-column {
+		max-width: 600px;
+		padding: 24px 32px 0;
+	}
+
 	.main {
 		position: relative;
 		isolation: isolate;
 		flex: 1;
 		max-width: 600px;
 		padding: 24px 32px 28px;
+	}
+
+	.warnings-column + .main {
+		padding-top: 26px;
 	}
 
 	/* The mark of a note, filled, 240 pixels, in the middle of the part, behind the words, at 3 %
@@ -83,10 +111,25 @@
 		font-size: 12.5px;
 	}
 
-	/* A wide window (2k4, from 1,600 pixels): the description a little wider. */
+	/* A wide window (2k4, from 1,600 pixels): the warnings in a column of their own between the
+	   colophon and the description, the description a little wider. */
 	@container window (min-width: 1600px) {
-		.main {
+		.beside-colophon {
+			flex-direction: row;
+		}
+
+		.warnings-column {
+			flex: none;
+			width: 460px;
+			max-width: none;
+			box-sizing: border-box;
+			padding: 24px 32px 28px;
+		}
+
+		.main,
+		.warnings-column + .main {
 			max-width: 680px;
+			padding-top: 24px;
 		}
 	}
 </style>

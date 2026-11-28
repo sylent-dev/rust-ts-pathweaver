@@ -29,9 +29,14 @@ export {
 	readBuildFile,
 	refusedBySize,
 	type BuildGuide,
+	type BuildWarnings,
+	type FirstAndLastLevels,
 	type GemEntry,
 	type HintedItem,
+	type IgnoredWarning,
+	type InvalidIntervalWarning,
 	type LevelChange,
+	type LevelChangeCount,
 	type ShownChanges,
 	type LevelWeaponSet,
 	type MarkupColourName,
@@ -40,7 +45,10 @@ export {
 	type MarkupText,
 	type OpenedBuild,
 	type RefusedFile,
-	type SlotHint
+	type SlotHint,
+	type SupportOutsideWarning,
+	type WarnedEntry,
+	type WrittenInterval
 } from '#lib/wasm/pathweaver.js';
 
 /**
