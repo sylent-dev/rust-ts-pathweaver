@@ -41,8 +41,19 @@ describe('the title of the files refused', () => {
 			refusal: { reason: 'tooLarge', bytes: 48_234_112, limit: 1_048_576 }
 		};
 
-		expect([refusalTitle([refused(1)]), refusalTitle([tooLarge])]).toEqual([
+		const tooManyEntries: RefusedRead = {
+			kind: 'refused',
+			fileName: 'Stranger.build',
+			refusal: { reason: 'tooManyEntries', entryCount: 261_904, limit: 2000 }
+		};
+
+		expect([
+			refusalTitle([refused(1)]),
+			refusalTitle([tooLarge]),
+			refusalTitle([tooManyEntries])
+		]).toEqual([
 			"That isn't a .build file",
+			"That build can't be read",
 			"That build can't be read"
 		]);
 	});
