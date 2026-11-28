@@ -28,22 +28,49 @@ impl Build {
 
 impl HintItem<'_> {
     /// The name of the item as the window of « N changes » says it: its unique, or the first line
-    /// of its text read without its markup, each shown as it is; none for a hint without either,
-    /// or whose name shows nothing.
+    /// of its text read without its markup and without the base its author wrote after it, each
+    /// shown as it is; none for a hint without either, or whose name shows nothing.
     #[must_use]
     pub fn shown_name(self) -> Option<String> {
         match self {
             Self::Unique(name) => plain_text(name).map(Cow::into_owned),
             Self::Named(line) => {
-                let pieces = Markup::of(line).into_iter().map(|piece| match piece {
-                    Piece::Text { text, .. } | Piece::Link { address: text, .. } => text,
-                    Piece::LineBreak => " ".to_owned(),
-                });
-                plain_text(&pieces.collect::<String>()).map(Cow::into_owned)
+                let text = without_markup(line);
+                let name = plain_text(&text)?;
+                Some(without_base(&name).to_owned())
             }
             Self::Unnamed => None,
         }
     }
+}
+
+/// An author's text read without its markup: its tags gone, a line break a space.
+fn without_markup(text: &str) -> String {
+    let pieces = Markup::of(text).into_iter().map(|piece| match piece {
+        Piece::Text { text, .. } | Piece::Link { address: text, .. } => text,
+        Piece::LineBreak => " ".to_owned(),
+    });
+    pieces.collect()
+}
+
+/// The name of an item without the base its author wrote after it, in parentheses at its end
+/// (`specs.md`, Window layout: « Sacramental Robe », not « Sacramental Robe (Int Base) »): the
+/// window says what changes, not what the item is. Measured on the corpus on 2026-11-28 (the
+/// owner): 23 names of its 288 end in « (… Base) », 19 of an attribute or two (« (Dex/Int
+/// Base) ») and 4 « (Resistance Base) », none other in parentheses. A name that is its base alone
+/// is kept whole.
+fn without_base(name: &str) -> &str {
+    let Some(before_closing) = name.strip_suffix(" Base)") else {
+        return name;
+    };
+    let Some((before_base, base)) = before_closing.rsplit_once('(') else {
+        return name;
+    };
+    let without = before_base.trim_end();
+    if base.contains(')') || without.is_empty() {
+        return name;
+    }
+    without
 }
 
 /// A text of the file shown as it is: without the characters that move the text around it,
@@ -140,6 +167,12 @@ mod tests {
                 .as_deref(),
             Some("Wyrmscale Coat")
         );
+        assert_eq!(
+            HintItem::Named("<rgb(162, 207, 251)>{<b>{<m>{Sacramental Robe (Int Base)}}}")
+                .shown_name()
+                .as_deref(),
+            Some("Sacramental Robe")
+        );
         // A tag the game doesn't know is written as it is, as in every author's text.
         assert_eq!(
             HintItem::Named("<shiny>{Ring}").shown_name().as_deref(),
@@ -152,6 +185,68 @@ mod tests {
         ] {
             assert_eq!(nothing.shown_name(), None, "{nothing:?}");
         }
+    }
+
+    #[test]
+    fn an_item_is_named_without_the_base_its_author_wrote_after_it() {
+        let names = [
+            ("Oak Mask (Dex/Int Base)", "Oak Mask"),
+            ("Bombard Crossbow (Str/Dex Base)", "Bombard Crossbow"),
+            ("Any Ring  (Resistance Base)", "Any Ring"),
+            // Only a base at the end, in its parentheses, and never the whole name.
+            (
+                "Ring (Int Base) of the North",
+                "Ring (Int Base) of the North",
+            ),
+            ("Ring (Int) Base)", "Ring (Int) Base)"),
+            ("Ring Int Base)", "Ring Int Base)"),
+            ("(Int Base)", "(Int Base)"),
+            ("Ring (Int base)", "Ring (Int base)"),
+        ];
+        for (name, shown) in names {
+            assert_eq!(
+                HintItem::Named(name).shown_name().as_deref(),
+                Some(shown),
+                "{name}"
+            );
+        }
+        // A unique is named by the game, never by its author.
+        assert_eq!(
+            HintItem::Unique("Ring (Int Base)").shown_name().as_deref(),
+            Some("Ring (Int Base)")
+        );
+    }
+
+    #[test]
+    #[ignore = "reads the corpus of inputs/builds, kept out of Git"]
+    fn the_names_of_the_corpus_that_lose_their_base() {
+        let corpus = crate::fixtures::corpus();
+        let first_lines = corpus.values().flat_map(|build| {
+            let slots = build.inventory_slots.get().map_or(&[][..], Vec::as_slice);
+            slots.iter().filter_map(|slot| match slot.on_slot().item {
+                HintItem::Named(line) => Some(line),
+                HintItem::Unique(_) | HintItem::Unnamed => None,
+            })
+        });
+        let (mut lines, mut without_their_base) = (0, Vec::new());
+        for line in first_lines {
+            lines += 1;
+            let shown = HintItem::Named(line).shown_name();
+            let whole = without_markup(line);
+            if shown.as_deref() != plain_text(&whole).as_deref() {
+                without_their_base.push(whole.trim().to_owned());
+            }
+        }
+
+        // Measured on 2026-11-28, on the 32 files of 2026-11-16: 19 of an attribute or two,
+        // 4 « (Resistance Base) » of the files of Grinding Gear Games.
+        assert_eq!((lines, without_their_base.len()), (288, 23));
+        assert!(
+            without_their_base
+                .iter()
+                .all(|name| name.ends_with(" Base)")),
+            "{without_their_base:?}"
+        );
     }
 
     #[test]
