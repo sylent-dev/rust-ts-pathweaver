@@ -3,13 +3,14 @@
 
 use std::borrow::Cow;
 
-use pathweaver_build_file::{Build, Guide, HeldTotals, ReadError};
+use pathweaver_build_file::{Build, ChangingLevels, Guide, HeldTotals, ReadError};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
 
 use crate::kept_build::KeptBuild;
 use crate::markup::{BuildGuide, MarkupText};
+use crate::warnings::BuildWarnings;
 
 /// A build as the page opens it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
@@ -34,6 +35,8 @@ pub struct OpenedBuild {
     pub levels: BuildLevels,
     /// How many things it holds over its levels, each once: the entries of its colophon.
     pub totals: BuildTotals,
+    /// What the file alone says is wrong in it; the page adds the ids the game data don't know.
+    pub warnings: BuildWarnings,
 }
 
 /// The levels of a build, as far as the page moves among them (`specs.md`, The level).
@@ -71,10 +74,10 @@ impl From<pathweaver_build_file::LevelChangeCount> for LevelChangeCount {
     }
 }
 
-impl From<&Build> for BuildLevels {
-    fn from(build: &Build) -> Self {
+impl BuildLevels {
+    /// The levels of a build, from where it changes over them.
+    fn of(build: &Build, changing: ChangingLevels) -> Self {
         let levels = build.covered_levels();
-        let changing = build.changing_levels();
         Self {
             lowest: levels.first(),
             highest: levels.last(),
@@ -181,9 +184,11 @@ impl OpenedBuild {
     pub(crate) fn of(build: &Build) -> Self {
         let description = build.description_markup();
         let guide = Guide::of(build.link.as_deref(), description.as_ref()).map(BuildGuide::from);
+        let changing = build.changing_levels();
         Self {
             content_key: build.content_key(),
-            levels: BuildLevels::from(build),
+            warnings: BuildWarnings::of(build, &changing),
+            levels: BuildLevels::of(build, changing),
             totals: build.held_totals().into(),
             description: description.map(MarkupText::from),
             guide,
@@ -273,6 +278,12 @@ mod tests {
                         skills: 2,
                         supports: 2,
                         hints: 2,
+                    },
+                    warnings: BuildWarnings {
+                        invalid_intervals: vec![],
+                        supports_outside_their_skill: vec![],
+                        crowded_levels: vec![],
+                        ignored: vec![],
                     },
             })
         );
