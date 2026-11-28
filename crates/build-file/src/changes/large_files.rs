@@ -285,14 +285,14 @@ fn cases_of_long_notes() -> [MeasuredFile; 1] {
 /// The number of the one case to measure, alone in its process, when `PATHWEAVER_CASE` gives
 /// one.
 fn only_case() -> Option<usize> {
-    let only = std::env::var("PATHWEAVER_CASE").ok();
-    only.map(|number| number.parse().unwrap())
+    let case_number_given = std::env::var("PATHWEAVER_CASE").ok();
+    case_number_given.map(|case_number| case_number.parse().unwrap())
 }
 
 /// The cases to measure, each with its number from 1, those of many entries first, those of a
 /// long id then of long notes last: all of them, or the one `PATHWEAVER_CASE` gives.
 fn cases() -> Vec<(usize, MeasuredFile)> {
-    let only = only_case();
+    let only_case_number = only_case();
     let cases = cases_of_many_entries().into_iter();
     let cases = cases.chain(cases_of_turns_at_every_level());
     let cases = cases.chain(cases_of_costly_turns());
@@ -301,16 +301,20 @@ fn cases() -> Vec<(usize, MeasuredFile)> {
         .chain(cases_of_long_notes());
     let numbered_cases = (1..).zip(cases);
     numbered_cases
-        .filter(|(number, _)| only.is_none_or(|only| only == *number))
+        .filter(|(case_number, _)| {
+            only_case_number.is_none_or(|only_case_number| only_case_number == *case_number)
+        })
         .collect()
 }
 
 /// A line of `/proc/self/status`, where Linux tells the memory of the process, in kilobytes;
 /// none on a system that doesn't tell it.
-fn memory_in_kilobytes(line: &str) -> Option<u64> {
+fn memory_in_kilobytes(status_line_start: &str) -> Option<u64> {
     let status = std::fs::read_to_string("/proc/self/status").ok()?;
-    let line = status.lines().find(|status| status.starts_with(line))?;
-    line.split_whitespace().nth(1)?.parse().ok()
+    let status_line = status
+        .lines()
+        .find(|line| line.starts_with(status_line_start))?;
+    status_line.split_whitespace().nth(1)?.parse().ok()
 }
 
 /// The most memory the levels of a case may add, alone in its process: the most one added
@@ -369,7 +373,7 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_levels_of_a_file_of_the_most_entries_are_read_in_less_than_a_second() {
-    let mut times = String::new();
+    let mut measured_lines = String::new();
     for (case_number, measured_file) in &cases() {
         let build = Build::read(&measured_file.text).unwrap();
         let entry_count = measured_file.entry_count;
@@ -385,17 +389,17 @@ fn the_levels_of_a_file_of_the_most_entries_are_read_in_less_than_a_second() {
             format!("{added} kB more")
         });
         writeln!(
-            times,
+            measured_lines,
             "{case_number}: {entry_count} entries, {} markers, a snapshot {}: {elapsed:?}, {memory}",
             levels.markers.len(),
             levels.is_snapshot()
         )
         .unwrap();
-        assert!(elapsed < Duration::from_secs(1), "{times}");
+        assert!(elapsed < Duration::from_secs(1), "{measured_lines}");
         let within_the_most = memory_added.is_none_or(|added| added < MOST_MEMORY_IN_KILOBYTES);
-        assert!(within_the_most, "{times}");
+        assert!(within_the_most, "{measured_lines}");
     }
-    println!("{times}");
+    println!("{measured_lines}");
 }
 
 /// Measured on 2026-11-28 in release, natively, each file of 2,000 entries: 0.12 ms at most, then
@@ -408,7 +412,7 @@ fn the_levels_of_a_file_of_the_most_entries_are_read_in_less_than_a_second() {
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_totals_of_a_file_of_the_most_entries_are_counted_in_a_few_milliseconds() {
-    let mut times = String::new();
+    let mut measured_lines = String::new();
     for (case_number, measured_file) in &cases() {
         let build = Build::read(&measured_file.text).unwrap();
         let entry_count = measured_file.entry_count;
@@ -421,13 +425,13 @@ fn the_totals_of_a_file_of_the_most_entries_are_counted_in_a_few_milliseconds() 
         }
         let level_by_level = start.elapsed();
         writeln!(
-            times,
+            measured_lines,
             "{case_number}: {entry_count} entries, {totals:?}: {elapsed:?}, level by level {level_by_level:?}"
         )
         .unwrap();
-        assert!(elapsed < Duration::from_millis(100), "{times}");
+        assert!(elapsed < Duration::from_millis(100), "{measured_lines}");
     }
-    println!("{times}");
+    println!("{measured_lines}");
 }
 
 /// The window of « N changes » reads the changes of one level when it opens and at each level
@@ -443,7 +447,7 @@ fn the_totals_of_a_file_of_the_most_entries_are_counted_in_a_few_milliseconds() 
 #[ignore = "a measure, to run in release"]
 fn the_changes_of_one_level_of_a_file_of_the_most_entries_are_read_in_less_than_a_fifth_of_a_second()
  {
-    let mut times = String::new();
+    let mut measured_lines = String::new();
     for (case_number, measured_file) in &cases() {
         let build = Build::read(&measured_file.text).unwrap();
         let entry_count = measured_file.entry_count;
@@ -459,12 +463,15 @@ fn the_changes_of_one_level_of_a_file_of_the_most_entries_are_read_in_less_than_
             }
         }
         writeln!(
-            times,
+            measured_lines,
             "{case_number}: {entry_count} entries, the slowest level {slowest_level} \
              ({change_count_of_the_slowest} changes): {slowest_time:?}"
         )
         .unwrap();
-        assert!(slowest_time < Duration::from_millis(200), "{times}");
+        assert!(
+            slowest_time < Duration::from_millis(200),
+            "{measured_lines}"
+        );
     }
-    println!("{times}");
+    println!("{measured_lines}");
 }

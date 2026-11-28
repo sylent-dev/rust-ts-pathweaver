@@ -36,7 +36,7 @@ fn no_build_of_the_corpus_has_a_warning_the_file_alone_tells() {
         supports_outside_their_skill: vec![],
         ignored_entries: vec![],
     };
-    let mut longest_id_bytes = 0;
+    let mut longest_id_length_in_bytes = 0;
     let mut most_changes_at_a_level = 0;
     let mut largest_entry_count_of_a_build = 0;
     for (file_name, build) in corpus() {
@@ -47,7 +47,10 @@ fn no_build_of_the_corpus_has_a_warning_the_file_alone_tells() {
         let id_lengths = ids_written_by_the_entries_of(&build)
             .into_iter()
             .map(str::len);
-        longest_id_bytes = id_lengths.chain([longest_id_bytes]).max().unwrap();
+        longest_id_length_in_bytes = id_lengths
+            .chain([longest_id_length_in_bytes])
+            .max()
+            .unwrap();
         let change_counts = changing_levels.change_counts.iter();
         let changes_at_each_level =
             change_counts.map(|level_change_count| level_change_count.changes);
@@ -60,7 +63,7 @@ fn no_build_of_the_corpus_has_a_warning_the_file_alone_tells() {
     }
     assert_eq!(
         (
-            longest_id_bytes,
+            longest_id_length_in_bytes,
             most_changes_at_a_level,
             largest_entry_count_of_a_build
         ),

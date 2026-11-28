@@ -7,26 +7,26 @@
 // (the owner, 2026-11-28; js/about-tab.js).
 
 const LONG_ID = "Metadata/Items/Gems/SkillGemAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-const BROKEN_WARNINGS = [
+const WARNINGS_OF_EVERY_KIND = [
   ...BUILDS.abouts.warnings.warnings.slice(0, 2),
   { part: "interval", id: "Metadata/Items/Gems/SupportGemBrutality", name: "Brutality", where: "Rolling Slam", intervalWritten: [50, 10] },
   { part: "interval", id: "Metadata/Items/Gems/SupportGemClarity", name: "Clarity", where: "Boneshatter", levels: [60, 80], skillLevels: [1, 40] },
   { part: "interval", id: "dexterity46", where: "", intervalWritten: 130 },
   { part: "interval", id: "Doryani's Fist", where: "Gloves", intervalWritten: [1, 20, 40, 60, 80] },
   { part: "changes", level: 2, changeCount: 1200 },
-  { part: "ignored", id: LONG_ID.slice(0, 40), entryKind: "skill", where: "", supportCount: 600, idBytes: 512000 },
-  { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, 40), entryKind: "support", where: "Boneshatter", idBytes: 2048 },
+  { part: "ignored", id: LONG_ID.slice(0, 40), entryKind: "skill", where: "", supportCount: 600, idLengthInBytes: 512000 },
+  { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, 40), entryKind: "support", where: "Boneshatter", idLengthInBytes: 2048 },
 ];
-BUILDS.abouts.broken = { ...BUILDS.abouts.warnings, warnings: BROKEN_WARNINGS };
-BUILDS.abouts.levelsOnly = { ...BUILDS.abouts.warnings, warnings: BROKEN_WARNINGS.filter(warning => warning.part === "interval").slice(0, 1) };
+BUILDS.abouts.everyKind = { ...BUILDS.abouts.warnings, warnings: WARNINGS_OF_EVERY_KIND };
+BUILDS.abouts.levelsOnly = { ...BUILDS.abouts.warnings, warnings: WARNINGS_OF_EVERY_KIND.filter(warning => warning.part === "interval").slice(0, 1) };
 
-const brokenHeader = () => {
-  const about = BUILDS.abouts.broken;
+const everyKindHeader = () => {
+  const about = BUILDS.abouts.everyKind;
   return buildHeader(about, about.warnings.length, { name: about.file, size: abSize(about.size) });
 };
 
 addSection(() => ["The warnings that aren't unknown ids: levels that can't be read, a level of more than 1,000 changes, an entry ignored", [
-  ["Every kind: two unknown gems, four levels, one level of changes, two entries ignored", aboutTabWindow("broken")],
+  ["Every kind: two unknown gems, four levels, one level of changes, two entries ignored", aboutTabWindow("everyKind")],
   ["Only an interval that can't be read: its sentence alone", aboutTabWindow("levelsOnly")],
-  ["At 1,920 px: their column, and « 9 warnings » in the header", wideWindow("about", wideAbout(STATE.level, "broken"), brokenHeader())],
+  ["At 1,920 px: their column, and « 9 warnings » in the header", wideWindow("about", wideAbout(STATE.level, "everyKind"), everyKindHeader())],
 ]]);

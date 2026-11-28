@@ -20,6 +20,17 @@ fn written_levels(first_numbers: &[u32], is_cut: bool) -> serde_json::Value {
     json!({ "kind": "levels", "firstNumbers": first_numbers, "isCut": is_cut })
 }
 
+/// An interval written as a list of [`crate::warnings::INTERVAL_NUMBERS_SHOWN`] numbers at most,
+/// which crosses whole.
+fn written_levels_whole(numbers: &[u32]) -> serde_json::Value {
+    written_levels(numbers, false)
+}
+
+/// An interval written as a longer list, which crosses cut after `first_numbers`.
+fn written_levels_cut_after(first_numbers: &[u32]) -> serde_json::Value {
+    written_levels(first_numbers, true)
+}
+
 #[test]
 fn the_entries_of_levels_invalid_cross_with_their_ids_and_their_interval_as_written() {
     let build = json!({
@@ -41,9 +52,9 @@ fn the_entries_of_levels_invalid_cross_with_their_ids_and_their_interval_as_writ
         warnings_of(&build)["invalidIntervals"],
         json!([
             { "entry": { "kind": "passive", "id": "dexterity46" }, "interval": written_level(130) },
-            { "entry": { "kind": "skill", "id": "s" }, "interval": written_levels(&[50, 10], false) },
-            { "entry": { "kind": "support", "id": "u", "skill": "s" }, "interval": written_levels(&[], false) },
-            { "entry": { "kind": "hint", "hint": gloves_hint }, "interval": written_levels(&[1, 50, 100], false) }
+            { "entry": { "kind": "skill", "id": "s" }, "interval": written_levels_whole(&[50, 10]) },
+            { "entry": { "kind": "support", "id": "u", "skill": "s" }, "interval": written_levels_whole(&[]) },
+            { "entry": { "kind": "hint", "hint": gloves_hint }, "interval": written_levels_whole(&[1, 50, 100]) }
         ])
     );
 }
@@ -59,11 +70,11 @@ fn an_interval_of_more_than_three_numbers_crosses_cut_after_them() {
     let invalid_intervals = &warnings_of(&build)["invalidIntervals"];
     assert_eq!(
         invalid_intervals[0]["interval"],
-        written_levels(&[1, 2, 3], true)
+        written_levels_cut_after(&[1, 2, 3])
     );
     assert_eq!(
         invalid_intervals[1]["interval"],
-        written_levels(&[1, 2, 3], true)
+        written_levels_cut_after(&[1, 2, 3])
     );
 }
 
@@ -105,14 +116,14 @@ fn an_entry_ignored_crosses_with_the_start_of_its_id_never_its_whole_id() {
     });
 
     let id_start = format!("SkillGem{}", "A".repeat(MAX_ID_BYTES - 28));
-    let id_bytes = id_too_long.len();
+    let id_length_in_bytes = id_too_long.len();
     assert_eq!(
         warnings_of(&build)["ignoredEntries"],
         json!([
-            { "idStart": id_start, "idBytes": id_bytes, "entryKind": { "kind": "skill", "supportCount": 2 } },
-            { "idStart": id_start, "idBytes": id_bytes, "entryKind": { "kind": "support", "skill": "s" } },
-            { "idStart": id_start, "idBytes": id_bytes, "entryKind": { "kind": "slot" } },
-            { "idStart": id_start, "idBytes": id_bytes, "entryKind": { "kind": "unique", "slot": "Weapon1" } }
+            { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "skill", "supportCount": 2 } },
+            { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "support", "skill": "s" } },
+            { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "slot" } },
+            { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "unique", "slot": "Weapon1" } }
         ])
     );
 }

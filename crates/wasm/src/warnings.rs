@@ -104,7 +104,7 @@ pub struct IgnoredWarning {
     /// The start of its id the warnings show ([`IgnoredEntry::id_start`]).
     pub id_start: String,
     /// The length of its whole id, in bytes.
-    pub id_bytes: usize,
+    pub id_length_in_bytes: usize,
     pub entry_kind: IgnoredEntryKind,
 }
 
@@ -215,7 +215,7 @@ impl From<&IgnoredEntry<'_>> for IgnoredWarning {
     fn from(ignored_entry: &IgnoredEntry<'_>) -> Self {
         Self {
             id_start: ignored_entry.id_start().to_owned(),
-            id_bytes: ignored_entry.id.len(),
+            id_length_in_bytes: ignored_entry.id.len(),
             entry_kind: ignored_entry.entry_kind.into(),
         }
     }

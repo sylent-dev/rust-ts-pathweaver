@@ -6,7 +6,7 @@ use crate::{
 };
 
 /// An id of `id_length_in_bytes` bytes, as a gem of the game is named.
-fn gem_id_of_bytes(id_length_in_bytes: usize) -> String {
+fn gem_id_of_length_in_bytes(id_length_in_bytes: usize) -> String {
     let gem_folder_and_kind = "Metadata/Items/Gems/SkillGem";
     let name_filling_the_id = "A".repeat(id_length_in_bytes - gem_folder_and_kind.len());
     format!("{gem_folder_and_kind}{name_filling_the_id}")
@@ -47,9 +47,9 @@ fn an_entry_of_an_id_of_the_longest_length_applies_and_one_a_byte_longer_is_igno
     let hint_by_its_unique = |id: &str| json!({ "inventory_id": "Weapon1", "unique_name": id });
     for hint_fields in [hint_by_its_slot, hint_by_its_unique] {
         let build_of_the_longest_id =
-            build_of_entries_named(&gem_id_of_bytes(MAX_ID_BYTES), hint_fields);
+            build_of_entries_named(&gem_id_of_length_in_bytes(MAX_ID_BYTES), hint_fields);
         let build_of_an_id_too_long =
-            build_of_entries_named(&gem_id_of_bytes(MAX_ID_BYTES + 1), hint_fields);
+            build_of_entries_named(&gem_id_of_length_in_bytes(MAX_ID_BYTES + 1), hint_fields);
 
         assert_eq!(
             levels_of_each_entry(&build_of_the_longest_id),
@@ -74,7 +74,7 @@ fn the_length_of_an_id_is_counted_in_bytes() {
 
 #[test]
 fn an_entry_ignored_is_held_at_no_level_and_counts_in_no_total() {
-    let id_too_long = gem_id_of_bytes(MAX_ID_BYTES + 1);
+    let id_too_long = gem_id_of_length_in_bytes(MAX_ID_BYTES + 1);
     let build = build(json!({
         "passives": [id_too_long, "strength89"],
         "skills": [id_too_long, { "id": "s", "support_skills": [id_too_long, "u"] }],
@@ -105,7 +105,7 @@ fn an_entry_ignored_is_held_at_no_level_and_counts_in_no_total() {
 
 #[test]
 fn a_skill_ignored_takes_its_supports_with_it() {
-    let id_too_long = gem_id_of_bytes(MAX_ID_BYTES + 1);
+    let id_too_long = gem_id_of_length_in_bytes(MAX_ID_BYTES + 1);
     let build = build(json!({
         "skills": [{ "id": id_too_long, "support_skills": ["u", "v"] }, "s"]
     }));
@@ -116,7 +116,7 @@ fn a_skill_ignored_takes_its_supports_with_it() {
 
 #[test]
 fn an_entry_ignored_covers_no_level_and_changes_nothing() {
-    let id_too_long = gem_id_of_bytes(MAX_ID_BYTES + 1);
+    let id_too_long = gem_id_of_length_in_bytes(MAX_ID_BYTES + 1);
     let build = build(json!({
         "passives": [
             { "id": id_too_long, "level_interval": [1, 10] },
@@ -135,7 +135,7 @@ fn an_entry_ignored_covers_no_level_and_changes_nothing() {
 
 #[test]
 fn an_entry_ignored_is_no_invalid_interval_nor_are_the_supports_of_a_skill_ignored() {
-    let id_too_long = gem_id_of_bytes(MAX_ID_BYTES + 1);
+    let id_too_long = gem_id_of_length_in_bytes(MAX_ID_BYTES + 1);
     let build = build(json!({
         "passives": [{ "id": id_too_long, "level_interval": [50, 10] }],
         "skills": [
@@ -153,7 +153,7 @@ fn an_entry_ignored_is_no_invalid_interval_nor_are_the_supports_of_a_skill_ignor
 
 #[test]
 fn an_entry_ignored_is_written_back_as_it_was_read() {
-    let id_too_long = gem_id_of_bytes(MAX_ID_BYTES + 1);
+    let id_too_long = gem_id_of_length_in_bytes(MAX_ID_BYTES + 1);
     let build_json = json!({
         "name": "A build",
         "passives": [id_too_long],
@@ -168,7 +168,7 @@ fn an_entry_ignored_is_written_back_as_it_was_read() {
 
 #[test]
 fn the_entries_ignored_are_listed_in_the_order_of_the_file_a_skill_with_its_supports() {
-    let id_too_long = gem_id_of_bytes(MAX_ID_BYTES + 1);
+    let id_too_long = gem_id_of_length_in_bytes(MAX_ID_BYTES + 1);
     let longer_id_too_long = format!("{id_too_long}B");
     let build = build(json!({
         "passives": ["strength89", id_too_long],

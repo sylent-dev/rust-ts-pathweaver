@@ -111,7 +111,7 @@ function abWarningWords(warning) {
   if (warning.part === "ignored") {
     const entryKindWords = `a ${warning.entryKind}${warning.where ? ` on ${escapeHtml(abShort(warning.where))}` : ""}${warning.supportCount ? `, ${plural(warning.supportCount, "support")}` : ""}`;
     // The start of the id, past its last « / » among its first 200 bytes, as an unknown id shows its end.
-    return [`<span class="ab-warning-name ab-cut">${escapeHtml(abShort(warning.id))}…</span><span class="app-weak">${entryKindWords}</span>`, abSize(warning.idBytes)];
+    return [`<span class="ab-warning-name ab-cut">${escapeHtml(abShort(warning.id))}…</span><span class="app-weak">${entryKindWords}</span>`, abSize(warning.idLengthInBytes)];
   }
   // A gem the game data know is named as the game names it (`name`), the end of its id otherwise.
   const nameWords = `<span class="ab-warning-name" title="${escapeHtml(warning.id)}">${escapeHtml(warning.name ?? abShort(warning.id))}</span>`;
