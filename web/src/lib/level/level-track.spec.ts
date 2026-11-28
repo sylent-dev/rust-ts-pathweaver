@@ -49,10 +49,10 @@ describe('the track of the level band', () => {
 	});
 
 	it('counts the changes of a level, 0 where nothing changes', () => {
-		const counts = [
+		const changeCounts = [
 			{ level: 10, changes: 2 },
 			{ level: 40, changes: 3 }
 		];
-		expect([10, 11, 40].map((level) => changesAt(level, { counts }))).toEqual([2, 0, 3]);
+		expect([10, 11, 40].map((level) => changesAt(level, { changeCounts }))).toEqual([2, 0, 3]);
 	});
 });

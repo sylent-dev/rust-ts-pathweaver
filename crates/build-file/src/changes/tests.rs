@@ -541,18 +541,18 @@ fn each_level_with_a_change_counts_its_changes_the_passives_taken_included() {
         "inventory_slots": [{ "inventory_id": "Weapon1", "level_interval": [40, 100] }]
     }));
 
-    let counts = build.changing_levels().counts;
+    let change_counts = build.changing_levels().change_counts;
 
     // At 10, the passives shared and those of set I, two groups; at 40, Comet comes with its
     // supports, Spark goes with its own, and a hint comes.
     assert_eq!(
-        counts,
+        change_counts,
         [
-            LevelCount {
+            LevelChangeCount {
                 level: 10,
                 changes: 2
             },
-            LevelCount {
+            LevelChangeCount {
                 level: 40,
                 changes: 3
             }

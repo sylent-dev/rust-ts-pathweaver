@@ -31,7 +31,7 @@ const guideOfTheMaps: OpenedBuild = {
 		lowest: 65,
 		highest: 100,
 		markers: [80, 90],
-		counts: [
+		changeCounts: [
 			{ level: 70, changes: 1 },
 			{ level: 80, changes: 3 },
 			{ level: 90, changes: 1 }
@@ -138,7 +138,7 @@ describe('the level band', () => {
 	it('says a snapshot over its track, ◀ and ▶ alone and greyed, without « N changes »', async () => {
 		const element = await band({
 			...openedBuild('Ninja'),
-			levels: { lowest: 1, highest: 100, markers: [], counts: [], isSnapshot: true }
+			levels: { lowest: 1, highest: 100, markers: [], changeCounts: [], isSnapshot: true }
 		});
 
 		expect(words(element)).toEqual([

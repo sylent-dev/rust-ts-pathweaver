@@ -84,12 +84,12 @@ pub struct ChangingLevels {
     pub markers: Vec<u32>,
     /// How many changes each level where something changes has, the passives taken included,
     /// from the lowest to the highest: « N changes » in the level band.
-    pub counts: Vec<LevelCount>,
+    pub change_counts: Vec<LevelChangeCount>,
 }
 
 /// How many changes a level has, the lines of its window of « N changes ».
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LevelCount {
+pub struct LevelChangeCount {
     pub level: u32,
     /// At least one.
     pub changes: usize,
@@ -100,7 +100,7 @@ impl ChangingLevels {
     /// any of them, the passives taken included (`specs.md`, The level).
     #[must_use]
     pub fn is_snapshot(&self) -> bool {
-        self.counts.is_empty()
+        self.change_counts.is_empty()
     }
 }
 
@@ -131,17 +131,20 @@ impl Build {
     #[must_use]
     pub fn changing_levels(&self) -> ChangingLevels {
         let mut markers = Vec::new();
-        let mut counts = Vec::new();
+        let mut change_counts = Vec::new();
         for level in self.levels_with_changes() {
             if level.changes.iter().any(Change::makes_marker) {
                 markers.push(level.level);
             }
-            counts.push(LevelCount {
+            change_counts.push(LevelChangeCount {
                 level: level.level,
                 changes: level.changes.len(),
             });
         }
-        ChangingLevels { markers, counts }
+        ChangingLevels {
+            markers,
+            change_counts,
+        }
     }
 }
 
