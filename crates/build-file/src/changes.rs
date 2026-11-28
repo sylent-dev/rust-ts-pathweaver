@@ -105,10 +105,13 @@ impl Build {
     }
 
     /// The markers of the build: the levels where it changes, from the lowest to the highest,
-    /// but those where it only takes passives, which a file can add at every level.
+    /// but those where it only takes passives, which a file can add at every level. The changes
+    /// of a level are let go before those of the next are read: gathered, those of a support
+    /// whose note changes at every level beside 27,720 others held 45 MB
+    /// (`changes/large_files.rs`).
     #[must_use]
     pub fn markers(&self) -> Vec<u32> {
-        let by_level = self.changes_by_level().into_iter();
+        let by_level = self.levels_with_changes();
         let with_marker = by_level.filter(|level| level.changes.iter().any(Change::makes_marker));
         with_marker.map(|level| level.level).collect()
     }

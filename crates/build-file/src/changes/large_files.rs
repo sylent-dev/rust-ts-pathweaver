@@ -1,16 +1,21 @@
-//! The time the levels of a file as large as the reading allows take (`MAX_BYTES`): a file of
-//! a stranger may be made to cost, and the core runs on the main thread of the page. Run it
-//! with `cargo test --release -p pathweaver-build-file large_files -- --ignored --nocapture
-//! --test-threads=1`, one measure at a time: side by side, each slows the other.
+//! The time and the memory the levels of a file as large as the reading allows take
+//! (`MAX_BYTES`): a file of a stranger may be made to cost, and the core runs on the main thread
+//! of the page. Run it with `cargo test --release -p pathweaver-build-file large_files --
+//! --ignored --nocapture --test-threads=1`, one measure at a time: side by side, each slows the
+//! other. The memory of a case is measured alone in its process, with its number from 1 in
+//! `PATHWEAVER_CASE`: a process keeps the memory an earlier case gave back, and adds none.
 
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 
 use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES};
 
-/// A build of as many entries as fit in a file between `opening` and `closing`, each written by
+/// The file of a build and the number of its entries.
+type File = (String, usize);
+
+/// A file of as many entries as fit in it between `opening` and `closing`, each written by
 /// `entry` from its number.
-fn build_of(opening: &str, closing: &str, entry: impl Fn(usize) -> String) -> (Build, usize) {
+fn file_of(opening: &str, closing: &str, entry: impl Fn(usize) -> String) -> File {
     let mut text = opening.to_owned();
     let mut entries = 0;
     loop {
@@ -25,19 +30,19 @@ fn build_of(opening: &str, closing: &str, entry: impl Fn(usize) -> String) -> (B
         entries += 1;
     }
     text.push_str(closing);
-    (Build::read(&text).unwrap(), entries)
+    (text, entries)
 }
 
-/// A build of as many entries of one of its lists as fit in a file.
-fn list_of(part: &str, entry: impl Fn(usize) -> String) -> (Build, usize) {
-    build_of(&format!(r#"{{"name":"Large","{part}":["#), "]}", entry)
+/// A file of as many entries of one of the lists of a build as fit in it.
+fn list_of(part: &str, entry: impl Fn(usize) -> String) -> File {
+    file_of(&format!(r#"{{"name":"Large","{part}":["#), "]}", entry)
 }
 
 /// The cases of many entries, each written from its number: the first four give each entry a
 /// thing of its own, the next four one thing with a note of its own on each entry, the ninth one
 /// support whose note changes at every level beside those its other entries carry at all, the
 /// tenth a snapshot whose skill stops and starts again the same at every level.
-fn cases_of_many_entries() -> [(Build, usize); 10] {
+fn cases_of_many_entries() -> [File; 10] {
     let level = |number: usize| number % 100 + 1;
     [
         list_of("passives", |number| format!(r#""p{number}""#)),
@@ -84,7 +89,7 @@ fn cases_of_many_entries() -> [(Build, usize); 10] {
                 level(number)
             )
         }),
-        build_of(
+        file_of(
             r#"{"name":"Large","skills":[{"id":"s","support_skills":["#,
             "]}]}",
             |number| match number {
@@ -109,14 +114,14 @@ fn cases_of_many_entries() -> [(Build, usize); 10] {
 /// fit; one passive written for each level and listed again by every other entry; passives
 /// that each start and stop at every other level, 50 entries each; a skill with a note of its
 /// own on each entry, read beside its support, written for each level.
-fn cases_of_turns_at_every_level() -> [(Build, usize); 4] {
+fn cases_of_turns_at_every_level() -> [File; 4] {
     let of_each_level = |id: &str| {
         let entries = (LOWEST_LEVEL..=HIGHEST_LEVEL)
             .map(|level| format!(r#"{{"id":"{id}","level_interval":[{level},{level}]}}"#));
         entries.collect::<Vec<String>>().join(",")
     };
     [
-        build_of(
+        file_of(
             &format!(
                 r#"{{"name":"Large","skills":[{}],"passives":["#,
                 of_each_level("s")
@@ -124,7 +129,7 @@ fn cases_of_turns_at_every_level() -> [(Build, usize); 4] {
             "]}",
             |number| format!(r#""p{number}""#),
         ),
-        build_of(
+        file_of(
             &format!(r#"{{"name":"Large","passives":[{},"#, of_each_level("p")),
             "]}",
             |_| r#""p""#.to_owned(),
@@ -136,7 +141,7 @@ fn cases_of_turns_at_every_level() -> [(Build, usize); 4] {
                 number % 50 * 2 + 1
             )
         }),
-        build_of(
+        file_of(
             &format!(
                 r#"{{"name":"Large","skills":[{{"id":"s","support_skills":[{}]}},"#,
                 of_each_level("u")
@@ -147,18 +152,42 @@ fn cases_of_turns_at_every_level() -> [(Build, usize); 4] {
     ]
 }
 
-/// Every case, those of many entries first.
-fn cases() -> Vec<(Build, usize)> {
+/// The cases to measure, each with its number from 1, those of many entries first: all of
+/// them, or the one whose number `PATHWEAVER_CASE` gives, alone in its process.
+fn cases() -> Vec<(usize, File)> {
+    let only = std::env::var("PATHWEAVER_CASE").ok();
+    let only: Option<usize> = only.map(|number| number.parse().unwrap());
     let cases = cases_of_many_entries().into_iter();
-    cases.chain(cases_of_turns_at_every_level()).collect()
+    let numbered = (1..).zip(cases.chain(cases_of_turns_at_every_level()));
+    numbered
+        .filter(|(number, _)| only.is_none_or(|only| only == *number))
+        .collect()
 }
 
-/// Measured on 2026-11-28 in release, natively, one test at a time (`--test-threads=1`), each
-/// file of 1 MB, in the order of the cases, the markers and whether the build is a snapshot:
-/// 3.0 ms, 34 ms, 35 ms, 32 ms, 0.14 s, 76 ms, 51 ms, 46 ms, 0.46 s and 5.3 ms for the cases of
-/// many entries; 3.3 ms, 44 ms, 33 ms and 21 ms for those of turns at every level. A snapshot is
-/// read twice, its markers then `is_snapshot`. The ninth case peaks at about 100 MB of memory,
-/// its notes copied at every level.
+/// A line of `/proc/self/status`, where Linux tells the memory of the process, in kilobytes;
+/// none on a system that doesn't tell it.
+fn memory_in_kilobytes(line: &str) -> Option<u64> {
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    let line = status.lines().find(|status| status.starts_with(line))?;
+    line.split_whitespace().nth(1)?.parse().ok()
+}
+
+/// The memory the process holds now (`VmRSS`), from which the most it holds (`VmHWM`) is
+/// counted again.
+fn memory_held_in_kilobytes() -> Option<u64> {
+    std::fs::write("/proc/self/clear_refs", "5").ok()?;
+    memory_in_kilobytes("VmRSS")
+}
+
+/// Measured on 2026-11-28 in release, natively, each file of 1 MB, each case alone in its
+/// process, in the order of the cases, the markers and whether the build is a snapshot: 3.2 ms,
+/// 32 ms, 30 ms, 31 ms, 0.15 s, 73 ms, 48 ms, 44 ms, 0.42 s and 4.1 ms for the cases of many
+/// entries; 3.1 ms, 28 ms, 28 ms and 17 ms for those of turns at every level. A snapshot is
+/// read twice, its markers then `is_snapshot`. The memory they add to what the process holds,
+/// on Linux: 0.1 MB, 4.9 MB, 0.3 MB, 5.4 MB, 0.3 MB, 0.7 MB, 0.5 MB, 0.4 MB, 2.4 MB and 0.2 MB;
+/// 0.1 MB, 7.3 MB, 2.2 MB and 1.4 MB. While the markers were read from the changes of every
+/// level gathered, the sixth to the ninth cases added 23 MB, 15 MB, 14 MB and 45 MB, their
+/// notes copied at every level, in the same time.
 ///
 /// Before the turns of a build (`turning.rs`), each level where an entry starts or has just
 /// stopped read the whole build and compared it with the level before: 27 ms, 0.36 s, 0.57 s,
@@ -176,15 +205,20 @@ fn cases() -> Vec<(Build, usize)> {
 #[ignore = "a measure, to run in release"]
 fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
     let mut times = String::new();
-    for (build, entries) in &cases() {
+    for (number, (file, entries)) in &cases() {
+        let build = Build::read(file).unwrap();
+        let memory_before = memory_held_in_kilobytes();
         // What the bridge reads of the levels of a file it opens.
         let start = Instant::now();
         let markers = build.markers();
         let is_snapshot = build.is_snapshot();
         let elapsed = start.elapsed();
+        let memory_added = memory_in_kilobytes("VmHWM")
+            .zip(memory_before)
+            .map(|(highest, before)| highest.saturating_sub(before));
         writeln!(
             times,
-            "{entries} entries, {} markers, a snapshot {is_snapshot}: {elapsed:?}",
+            "{number}: {entries} entries, {} markers, a snapshot {is_snapshot}: {elapsed:?}, {memory_added:?} kB more",
             markers.len()
         )
         .unwrap();
@@ -205,7 +239,8 @@ fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
 #[ignore = "a measure, to run in release"]
 fn the_totals_of_a_file_of_the_largest_size_are_counted_in_a_few_milliseconds() {
     let mut times = String::new();
-    for (build, entries) in &cases() {
+    for (number, (file, entries)) in &cases() {
+        let build = Build::read(file).unwrap();
         let start = Instant::now();
         let totals = build.held_totals();
         let elapsed = start.elapsed();
@@ -216,7 +251,7 @@ fn the_totals_of_a_file_of_the_largest_size_are_counted_in_a_few_milliseconds() 
         let level_by_level = start.elapsed();
         writeln!(
             times,
-            "{entries} entries, {totals:?}: {elapsed:?}, level by level {level_by_level:?}"
+            "{number}: {entries} entries, {totals:?}: {elapsed:?}, level by level {level_by_level:?}"
         )
         .unwrap();
         assert!(elapsed < Duration::from_millis(100), "{times}");
