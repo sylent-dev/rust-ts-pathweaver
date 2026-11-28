@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use pathweaver_build_file::{Build, Guide, HeldTotals, ReadError};
+use pathweaver_build_file::{Build, ChangingLevels, Guide, HeldTotals, ReadError};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
@@ -62,11 +62,15 @@ pub struct BuildLevels {
 impl From<&Build> for BuildLevels {
     fn from(build: &Build) -> Self {
         let levels = build.covered_levels();
+        let ChangingLevels {
+            markers,
+            is_snapshot,
+        } = build.changing_levels();
         Self {
             lowest: levels.first(),
             highest: levels.last(),
-            markers: build.markers(),
-            is_snapshot: build.is_snapshot(),
+            markers,
+            is_snapshot,
         }
     }
 }

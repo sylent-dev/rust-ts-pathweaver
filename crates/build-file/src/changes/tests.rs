@@ -523,7 +523,7 @@ fn a_level_where_the_build_only_takes_passives_is_no_marker() {
         .map(|level| level.level)
         .collect();
     assert_eq!(with_a_change, [10, 11, 23, 40, 65, 90]);
-    assert_eq!(build.markers(), [23, 40, 65, 90]);
+    assert_eq!(build.changing_levels().markers, [23, 40, 65, 90]);
 }
 
 #[test]
@@ -536,7 +536,7 @@ fn nothing_changes_at_the_lowest_level_a_build_covers() {
         ]
     }));
 
-    assert_eq!(build.markers(), [90]);
+    assert_eq!(build.changing_levels().markers, [90]);
 }
 
 #[test]
@@ -548,8 +548,8 @@ fn a_build_that_is_the_same_at_every_level_has_no_change_and_no_marker() {
     }));
 
     assert_eq!(snapshot.changes_by_level(), []);
-    assert_eq!(snapshot.markers(), [] as [u32; 0]);
-    assert!(snapshot.is_snapshot());
+    assert_eq!(snapshot.changing_levels().markers, [] as [u32; 0]);
+    assert!(snapshot.changing_levels().is_snapshot);
 }
 
 #[test]
@@ -559,8 +559,8 @@ fn a_build_that_only_takes_passives_along_its_levels_is_no_snapshot_though_it_ha
         "skills": [{ "id": "Spark" }]
     }));
 
-    assert_eq!(build.markers(), [] as [u32; 0]);
-    assert!(!build.is_snapshot());
+    assert_eq!(build.changing_levels().markers, [] as [u32; 0]);
+    assert!(!build.changing_levels().is_snapshot);
 }
 
 #[test]
@@ -576,8 +576,8 @@ fn a_build_whose_entries_stop_and_start_again_the_same_or_cover_only_late_levels
         "skills": [{ "id": "Comet", "level_interval": [65, 100] }]
     }));
 
-    assert!(again.is_snapshot());
-    assert!(late.is_snapshot());
+    assert!(again.changing_levels().is_snapshot);
+    assert!(late.changing_levels().is_snapshot);
 }
 
 #[test]
@@ -589,7 +589,7 @@ fn a_build_that_changes_only_at_its_highest_level_is_no_snapshot() {
         ]
     }));
 
-    assert!(!build.is_snapshot());
+    assert!(!build.changing_levels().is_snapshot);
 }
 
 #[test]
@@ -601,7 +601,7 @@ fn a_change_at_the_highest_level_of_a_build_is_a_marker() {
         ]
     }));
 
-    assert_eq!(build.markers(), [100]);
+    assert_eq!(build.changing_levels().markers, [100]);
 }
 
 #[test]
@@ -776,7 +776,7 @@ fn the_level_after_an_entry_stops_is_a_marker_when_nothing_starts_there() {
         "inventory_slots": [{ "inventory_id": "Weapon1", "level_interval": [1, 98] }]
     }));
 
-    assert_eq!(build.markers(), [23, 99]);
+    assert_eq!(build.changing_levels().markers, [23, 99]);
 }
 
 #[test]

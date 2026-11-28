@@ -15,7 +15,7 @@
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 
-use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES};
+use crate::{Build, ChangingLevels, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES};
 
 /// The file of a build and the number of its entries.
 type File = (String, usize);
@@ -232,29 +232,32 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 }
 
 /// Measured on 2026-11-28 in release, natively, each file of 1 MB, each case alone in its
-/// process, in the order of the cases, the markers and whether the build is a snapshot: 3.2 ms,
-/// 32 ms, 30 ms, 31 ms, 0.15 s, 73 ms, 48 ms, 44 ms, 0.25 s and 4.1 ms for the cases of many
-/// entries; 3.1 ms, 28 ms, 28 ms and 17 ms for those of turns at every level. A snapshot is
-/// read twice, its markers then `is_snapshot`. The memory they add to what the process holds,
-/// on Linux: 0.1 MB, 4.9 MB, 0.3 MB, 5.4 MB, 0.3 MB, 0.7 MB, 0.5 MB, 0.4 MB, 2.4 MB and 0.2 MB;
-/// 0.1 MB, 7.3 MB, 2.2 MB and 1.4 MB. While the markers were read from the changes of every
-/// level gathered, the sixth to the ninth cases added 23 MB, 15 MB, 14 MB and 45 MB, their
-/// notes copied at every level, in the same time.
+/// process, in the order of the cases, the markers and whether the build is a snapshot in one
+/// reading: 1.9 ms, 22 ms, 21 ms, 24 ms, 73 ms, 72 ms, 47 ms, 43 ms, 0.24 s and 2.0 ms for the
+/// cases of many entries; 1.7 ms, 18 ms, 18 ms and 11 ms for those of turns at every level;
+/// 0.33 s, 0.16 s, 0.17 s and 0.11 s for those of costly turns. The memory they add to what
+/// the process holds, on Linux: 0.1 MB, 4.2 MB, 0.1 MB, 4.2 MB, 1.4 MB, 1.9 MB, 1.0 MB, 0.6 MB,
+/// 3.7 MB and 0.1 MB; 0.2 MB, 7.3 MB, 1.0 MB and 2.9 MB; 3.6 MB, 90 MB, 96 MB and 11 MB, a list
+/// of entries kept for each support that turns.
 ///
-/// The cases of costly turns: 0.64 s, then 0.26 s, 0.27 s and 0.22 s; 4.1 MB, 90 MB, 96 MB and
-/// 17 MB, a list of entries kept for each support that turns. While the notes of a thing were
-/// sorted each time two levels compared them, the first took 1.01 s and the ninth case of many
-/// entries 0.42 s; kept sorted in each thing held rather than behind its one pointer, they
-/// added 37 MB and 52 MB to the second and the third.
+/// While the markers were read, then whether the build is a snapshot, a snapshot was read
+/// twice and the tables of the turns built twice for any build: 0.64 s for the fifteenth case,
+/// 0.26 s for the sixteenth. While the notes of a thing were sorted each time two levels
+/// compared them, the fifteenth case took 1.01 s and the ninth 0.42 s; kept sorted in each
+/// thing held rather than behind its one pointer, they added 37 MB and 52 MB to the sixteenth
+/// and the seventeenth. While the markers were read from the changes of every level gathered,
+/// the sixth to the ninth cases added 23 MB, 15 MB, 14 MB and 45 MB, their notes copied at
+/// every level, in the same time.
 ///
 /// Before the turns of a build (`turning.rs`), each level where an entry starts or has just
-/// stopped read the whole build and compared it with the level before: 27 ms, 0.36 s, 0.57 s,
-/// 16 ms, 0.16 s, 83 ms, 69 ms, 52 ms, 0.48 s and 21 ms; then 8.3 s, 1.05 s, 12 ms and 0.55 s.
-/// The fourth case and the thirteenth, of many things that turn (11,550 hints at two levels
-/// each, 544 passives at every level), pay the tables of the turns. Tried and left: reading both levels of a turn again took 0.75 s on the
-/// ninth case, so a thing is kept as last read; the entries of every thing kept, 48 ms on the
-/// first case, so only those of the things a level reads; a skill read again beside its support
-/// that turns, 0.53 s on the last case, so it is kept as it was.
+/// stopped read the whole build and compared it with the level before, a snapshot read twice:
+/// 27 ms, 0.36 s, 0.57 s, 16 ms, 0.16 s, 83 ms, 69 ms, 52 ms, 0.48 s and 21 ms; then 8.3 s,
+/// 1.05 s, 12 ms and 0.55 s. The fourth case and the thirteenth, of many things that turn
+/// (11,550 hints at two levels each, 544 passives at every level), pay the tables of the
+/// turns. Tried and left: reading both levels of a turn again took 0.75 s on the ninth case,
+/// so a thing is kept as last read; the entries of every thing kept, 48 ms on the first case,
+/// so only those of the things a level reads; a skill read again beside its support that
+/// turns, 0.53 s on the fourteenth case, so it is kept as it was.
 ///
 /// Before the sorted tables of `held_once`, 10,000 passives (90 KB) took 6.1 s, 20,000 took
 /// 23 s, and a snapshot of 1 MB took 3.8 s while every level was read; with the notes of a
@@ -268,8 +271,10 @@ fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
         let memory_before = memory_held_in_kilobytes();
         // What the bridge reads of the levels of a file it opens.
         let start = Instant::now();
-        let markers = build.markers();
-        let is_snapshot = build.is_snapshot();
+        let ChangingLevels {
+            markers,
+            is_snapshot,
+        } = build.changing_levels();
         let elapsed = start.elapsed();
         let memory_added = memory_in_kilobytes("VmHWM")
             .zip(memory_before)
