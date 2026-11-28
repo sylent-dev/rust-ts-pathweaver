@@ -94,6 +94,12 @@ const AB_REASONS = {
 const abIsUnknown = w => AB_UNKNOWN_PARTS.includes(w.part);
 const abMark = w => (abIsUnknown(w) ? UNKNOWN_MARK : `<span class="app-unknown" title="${AB_REASONS[w.part](w)[1]}">?</span>`);
 const abLevels = levels => `${levels[0]}–${levels[1]}`;
+// An interval as the file writes it, a list cut after its first three numbers (4i2b, the review of 4i2: one interval of
+// a file of 1 MB may hold 524,000 numbers).
+const AB_WRITTEN_NUMBERS = 3;
+const abWritten = written => (Array.isArray(written)
+  ? `[${[...written.slice(0, AB_WRITTEN_NUMBERS), ...(written.length > AB_WRITTEN_NUMBERS ? ["…"] : [])].join(", ")}]`
+  : String(written));
 // What a line writes after its mark: the end of the id and what carries it, or the level of the changes; at its
 // right, its levels, as written when they can't be read, the count of the changes, the length of the id.
 function abWarningWords(w) {
@@ -106,7 +112,7 @@ function abWarningWords(w) {
   // A gem the game data know is named as the game names it (`name`), the end of its id otherwise.
   const name = `<span class="ab-warning-name" title="${escapeHtml(w.id)}">${escapeHtml(w.name ?? abShort(w.id))}</span>`;
   const on = w.where ? `<span class="app-weak">on ${escapeHtml(abShort(w.where))}${w.skillLevels ? ` at ${abLevels(w.skillLevels)}` : ""}</span>` : "";
-  const levels = w.written ?? (w.levels ? abLevels(w.levels) : "");
+  const levels = w.written !== undefined ? abWritten(w.written) : w.levels ? abLevels(w.levels) : "";
   return [name + on, levels];
 }
 // The column of the reasons only when a line has one, so that a build of unknown ids alone shows as before.
@@ -126,11 +132,17 @@ function abIntro(about, reasons) {
     : `Not in the game data of ${BUILDS.treeVersion}: ${cause} ${rest}`;
   return `<p class="ab-intro app-weak">${text}</p>`;
 }
+// Each part draws its first 200 lines at most, then « and N more » in the weak grey, its title and « N warnings »
+// counting them all (4i2b, the review of 4i2: a file of 1 MB writes 30,950 invalid intervals; the window of
+// « N changes » drew 139,797 lines in 8.4 s). `about.more`: how many lines of each part come after those drawn.
+const abMore = (about, part) => about.more?.[part] ?? 0;
+const abWarningCount = about => about.warnings.length + Object.values(about.more ?? {}).reduce((sum, more) => sum + more, 0);
+const abMoreLine = more => (more > 0 ? `<p class="ab-more app-weak">and ${more.toLocaleString("en")} more</p>` : "");
 function abWarnings(about) {
   const reasons = !about.warnings.every(abIsUnknown);
   const parts = Object.keys(AB_PARTS).map(part => [part, about.warnings.filter(w => w.part === part)]).filter(([, list]) => list.length);
-  return `${abTitle(`<span class="ab-warned">${plural(about.warnings.length, "warning")}</span>`)}${abIntro(about, reasons)}
-  ${parts.map(([part, list]) => `<h4 class="ab-part">${AB_PARTS[part]} · ${list.length}</h4><ul class="ab-warnings">${list.map(w => abWarningRow(w, reasons)).join("")}</ul>`).join("")}`;
+  return `${abTitle(`<span class="ab-warned">${plural(abWarningCount(about), "warning")}</span>`)}${abIntro(about, reasons)}
+  ${parts.map(([part, list]) => `<h4 class="ab-part">${AB_PARTS[part]} · ${(list.length + abMore(about, part)).toLocaleString("en")}</h4><ul class="ab-warnings">${list.map(w => abWarningRow(w, reasons)).join("")}</ul>${abMoreLine(abMore(about, part))}`).join("")}`;
 }
 
 // The watermark of the description (2k3b, the owner, 2026-11-21): the mark of a note of the author, filled,

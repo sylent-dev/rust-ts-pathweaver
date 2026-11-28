@@ -9,10 +9,10 @@
 const LONG_ID = "Metadata/Items/Gems/SkillGemAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 const BROKEN_WARNINGS = [
   ...BUILDS.abouts.warnings.warnings.slice(0, 2),
-  { part: "interval", id: "Metadata/Items/Gems/SupportGemBrutality", name: "Brutality", where: "Rolling Slam", written: "[50, 10]" },
+  { part: "interval", id: "Metadata/Items/Gems/SupportGemBrutality", name: "Brutality", where: "Rolling Slam", written: [50, 10] },
   { part: "interval", id: "Metadata/Items/Gems/SupportGemClarity", name: "Clarity", where: "Boneshatter", levels: [60, 80], skillLevels: [1, 40] },
-  { part: "interval", id: "dexterity46", where: "", written: "130" },
-  { part: "interval", id: "Doryani's Fist", where: "Gloves", written: "[]" },
+  { part: "interval", id: "dexterity46", where: "", written: 130 },
+  { part: "interval", id: "Doryani's Fist", where: "Gloves", written: [] },
   { part: "changes", level: 2, count: 139797 },
   { part: "ignored", id: LONG_ID.slice(0, 40), kind: "skill", where: "", supports: 69048, bytes: 512000 },
   { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, 40), kind: "support", where: "Boneshatter", bytes: 2048 },
@@ -22,7 +22,7 @@ BUILDS.abouts.levelsOnly = { ...BUILDS.abouts.warnings, warnings: BROKEN_WARNING
 
 const brokenHeader = () => {
   const about = BUILDS.abouts.broken;
-  return buildHeader(about, about.warnings.length, { name: about.file, size: abSize(about.size) });
+  return buildHeader(about, abWarningCount(about), { name: about.file, size: abSize(about.size) });
 };
 
 addSection(() => ["The warnings that aren't unknown ids: levels that can't be read, a level of more than 1,000 changes, an entry ignored", [
