@@ -157,8 +157,7 @@ impl Build {
 
     /// What each skill of the build sets, in the order of the file.
     pub(crate) fn skill_settings(&self) -> impl Iterator<Item = Setting<'_, &str>> {
-        let skills = self.skills.get().into_iter().flatten();
-        skills.map(|skill| Setting {
+        self.skills_read().map(|skill| Setting {
             what: skill.id(),
             levels: skill.levels(),
             note: note(skill.additional_text()),
@@ -168,10 +167,9 @@ impl Build {
     /// What each support of the build sets on its skill, in the order of the file, at the
     /// levels where both it and its skill apply.
     pub(crate) fn support_settings(&self) -> impl Iterator<Item = Setting<'_, SupportOnSkill<'_>>> {
-        let skills = self.skills.get().into_iter().flatten();
-        skills.flat_map(|skill| {
+        self.skills_read().flat_map(|skill| {
             let skill_levels = skill.levels();
-            skill.supports().iter().map(move |support| Setting {
+            skill.supports_read().map(move |support| Setting {
                 what: SupportOnSkill {
                     id: support.id(),
                     skill: skill.id(),
@@ -186,8 +184,7 @@ impl Build {
 
     /// What each passive of the build sets, in the order of the file.
     pub(crate) fn passive_settings(&self) -> impl Iterator<Item = Setting<'_, PassiveInSet<'_>>> {
-        let passives = self.passives.get().into_iter().flatten();
-        passives.map(|passive| Setting {
+        self.passives_read().map(|passive| Setting {
             what: passive.in_set(),
             levels: passive.levels(),
             note: note(passive.additional_text()),
@@ -196,8 +193,7 @@ impl Build {
 
     /// What each hint of the inventory sets, in the order of the file, its note its whole text.
     pub(crate) fn hint_settings(&self) -> impl Iterator<Item = Setting<'_, HintOnSlot<'_>>> {
-        let hints = self.inventory_slots.get().into_iter().flatten();
-        hints.map(|hint| Setting {
+        self.hints_read().map(|hint| Setting {
             what: hint.on_slot(),
             levels: hint.levels(),
             note: note(hint.additional_text.as_deref()),

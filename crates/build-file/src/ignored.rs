@@ -3,7 +3,7 @@
 //! keeps when it is written back.
 
 use crate::entries::Identified;
-use crate::{Build, Entry, InventorySlot, Skill};
+use crate::{Build, Entry, InventorySlot, Passive, Skill, Support};
 
 /// The longest id an entry may have, in bytes: the longest of the corpus is 65 bytes. Past it,
 /// an id is no id of the game, and a file made to cost would compare it whole for each entry
@@ -52,6 +52,39 @@ impl InventorySlot {
                 slot: &self.inventory_id,
             },
         })
+    }
+}
+
+impl Build {
+    /// The passives Pathweaver reads, in the order of the file: all but those ignored. Every
+    /// reading of the entries goes through these doors, so that an id too long never reaches a
+    /// table that compares it.
+    pub(crate) fn passives_read(&self) -> impl Iterator<Item = &Entry<Passive>> {
+        let passives = self.passives.get().into_iter().flatten();
+        passives.filter(|passive| !passive.is_ignored())
+    }
+
+    /// The skills Pathweaver reads, in the order of the file: all but those ignored, whose
+    /// supports are ignored with them.
+    pub(crate) fn skills_read(&self) -> impl Iterator<Item = &Entry<Skill>> {
+        let skills = self.skills.get().into_iter().flatten();
+        skills.filter(|skill| !skill.is_ignored())
+    }
+
+    /// The hints of the inventory Pathweaver reads, in the order of the file: all but those
+    /// ignored.
+    pub(crate) fn hints_read(&self) -> impl Iterator<Item = &InventorySlot> {
+        let hints = self.inventory_slots.get().into_iter().flatten();
+        hints.filter(|hint| !hint.is_ignored())
+    }
+}
+
+impl Entry<Skill> {
+    /// The supports of the skill Pathweaver reads, in the order of the file: all but those
+    /// ignored.
+    pub(crate) fn supports_read(&self) -> impl Iterator<Item = &Entry<Support>> {
+        let supports = self.supports().iter();
+        supports.filter(|support| !support.is_ignored())
     }
 }
 

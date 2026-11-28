@@ -176,25 +176,15 @@ impl Build {
         invalid.collect()
     }
 
-    /// Every entry of the build with its `level_interval`, in the order of the file: the
-    /// passives, each skill followed by its supports, the hints of the inventory; but the
-    /// entries ignored, and the supports of a skill ignored.
+    /// Every entry of the build Pathweaver reads with its `level_interval`, in the order of the
+    /// file: the passives, each skill followed by its supports, the hints of the inventory.
     fn named_intervals(&self) -> impl Iterator<Item = (EntryName<'_>, Option<&LevelInterval>)> {
-        let passives = self.passives.get().into_iter().flatten();
-        let passives = passives
-            .filter(|passive| !passive.is_ignored())
-            .map(|passive| {
-                let name = EntryName::Passive { id: passive.id() };
-                (name, passive.level_interval())
-            });
-        let skills = self.skills.get().into_iter().flatten();
-        let skills = skills.filter(|skill| !skill.is_ignored());
-        let gems = skills.flat_map(|skill| {
-            let supports = skill
-                .supports()
-                .iter()
-                .filter(|support| !support.is_ignored());
-            let supports = supports.map(move |support| {
+        let passives = self.passives_read().map(|passive| {
+            let name = EntryName::Passive { id: passive.id() };
+            (name, passive.level_interval())
+        });
+        let gems = self.skills_read().flat_map(|skill| {
+            let supports = skill.supports_read().map(move |support| {
                 let name = EntryName::Support(SupportOnSkill {
                     id: support.id(),
                     skill: skill.id(),
@@ -204,8 +194,7 @@ impl Build {
             let name = EntryName::Skill { id: skill.id() };
             std::iter::once((name, skill.level_interval())).chain(supports)
         });
-        let hints = self.inventory_slots.get().into_iter().flatten();
-        let hints = hints.filter(|hint| !hint.is_ignored());
+        let hints = self.hints_read();
         let hints = hints.map(|hint| (EntryName::Hint(hint.on_slot()), hint.level_interval.get()));
         passives.chain(gems).chain(hints)
     }

@@ -44,11 +44,9 @@ impl Build {
     /// The supports whose valid levels never meet the valid levels of their skill, in the order
     /// of the file; neither of them ignored.
     fn supports_outside_their_skill(&self) -> impl Iterator<Item = SupportOutsideItsSkill<'_>> {
-        let skills = self.skills.get().into_iter().flatten();
-        skills.flat_map(|skill| {
+        self.skills_read().flat_map(|skill| {
             let skill_levels = skill.levels();
-            let supports = skill.supports().iter();
-            supports.filter_map(move |support| {
+            skill.supports_read().filter_map(move |support| {
                 let (skill_levels, levels) = skill_levels.zip(support.levels())?;
                 levels
                     .shared_with(skill_levels)
