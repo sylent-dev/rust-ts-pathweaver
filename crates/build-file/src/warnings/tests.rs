@@ -2,12 +2,12 @@ use serde_json::json;
 
 use crate::fixtures::{build, support};
 use crate::{
-    ChangingLevels, EntryName, EntryWarnings, IgnoredEntry, IgnoredWhat, InvalidInterval,
+    ChangingLevels, EntryName, EntryWarnings, IgnoredEntry, IgnoredEntryKind, InvalidInterval,
     LevelChangeCount, LevelInterval, LevelRange, MAX_ID_BYTES, MOST_CHANGES_WITHOUT_WARNING,
     SupportOutsideItsSkill,
 };
 
-fn levels(first: u32, last: u32) -> LevelRange {
+fn level_range(first: u32, last: u32) -> LevelRange {
     LevelRange::between(first, last).unwrap()
 }
 
@@ -25,20 +25,20 @@ fn a_support_whose_levels_never_meet_those_of_its_skill_is_outside_it() {
         }]
     }));
 
-    let outside = SupportOutsideItsSkill {
+    let support_outside = SupportOutsideItsSkill {
         support: support("outside", "s"),
-        levels: levels(60, 80),
-        skill_levels: levels(1, 40),
+        support_levels: level_range(60, 80),
+        skill_levels: level_range(1, 40),
     };
     assert_eq!(
         build.entry_warnings().supports_outside_their_skill,
-        [outside]
+        [support_outside]
     );
 }
 
 #[test]
 fn a_support_or_a_skill_of_levels_invalid_or_ignored_is_no_support_outside_its_skill() {
-    let too_long = "a".repeat(MAX_ID_BYTES + 1);
+    let id_too_long = "a".repeat(MAX_ID_BYTES + 1);
     let build = build(json!({
         "skills": [
             {
@@ -47,7 +47,7 @@ fn a_support_or_a_skill_of_levels_invalid_or_ignored_is_no_support_outside_its_s
                 "support_skills": [{ "id": "u", "level_interval": [60, 80] }]
             },
             {
-                "id": too_long,
+                "id": id_too_long,
                 "level_interval": [1, 40],
                 "support_skills": [{ "id": "u", "level_interval": [60, 80] }]
             },
@@ -56,7 +56,7 @@ fn a_support_or_a_skill_of_levels_invalid_or_ignored_is_no_support_outside_its_s
                 "level_interval": [1, 40],
                 "support_skills": [
                     { "id": "u", "level_interval": [] },
-                    { "id": too_long, "level_interval": [60, 80] }
+                    { "id": id_too_long, "level_interval": [60, 80] }
                 ]
             }
         ]
@@ -67,9 +67,9 @@ fn a_support_or_a_skill_of_levels_invalid_or_ignored_is_no_support_outside_its_s
 
 #[test]
 fn the_warnings_of_the_entries_are_their_invalid_intervals_supports_outside_and_entries_ignored() {
-    let too_long = "a".repeat(MAX_ID_BYTES + 1);
+    let id_too_long = "a".repeat(MAX_ID_BYTES + 1);
     let build = build(json!({
-        "passives": [{ "id": "strength89", "level_interval": [101, 130] }, too_long],
+        "passives": [{ "id": "strength89", "level_interval": [101, 130] }, id_too_long],
         "skills": [{
             "id": "s",
             "level_interval": [1, 40],
@@ -77,23 +77,23 @@ fn the_warnings_of_the_entries_are_their_invalid_intervals_supports_outside_and_
         }]
     }));
 
-    let interval = LevelInterval::Levels(vec![101, 130]);
-    let warnings = EntryWarnings {
+    let interval_written = LevelInterval::Levels(vec![101, 130]);
+    let expected_warnings = EntryWarnings {
         invalid_intervals: vec![InvalidInterval {
             entry: EntryName::Passive { id: "strength89" },
-            interval: &interval,
+            interval: &interval_written,
         }],
         supports_outside_their_skill: vec![SupportOutsideItsSkill {
             support: support("u", "s"),
-            levels: levels(60, 80),
-            skill_levels: levels(1, 40),
+            support_levels: level_range(60, 80),
+            skill_levels: level_range(1, 40),
         }],
-        ignored: vec![IgnoredEntry {
-            id: &too_long,
-            what: IgnoredWhat::Passive,
+        ignored_entries: vec![IgnoredEntry {
+            id: &id_too_long,
+            entry_kind: IgnoredEntryKind::Passive,
         }],
     };
-    assert_eq!(build.entry_warnings(), warnings);
+    assert_eq!(build.entry_warnings(), expected_warnings);
 }
 
 #[test]
@@ -104,29 +104,32 @@ fn a_build_without_a_warning_has_none() {
         "inventory_slots": [{ "inventory_id": "Weapon1" }]
     }));
 
-    let none = EntryWarnings {
+    let no_warnings = EntryWarnings {
         invalid_intervals: vec![],
         supports_outside_their_skill: vec![],
-        ignored: vec![],
+        ignored_entries: vec![],
     };
-    assert_eq!(build.entry_warnings(), none);
+    assert_eq!(build.entry_warnings(), no_warnings);
 }
 
 #[test]
 fn a_level_of_more_changes_than_the_most_without_warning_is_crowded() {
-    let count = |level, changes| LevelChangeCount { level, changes };
-    let changing = ChangingLevels {
+    let level_change_count = |level, changes| LevelChangeCount { level, changes };
+    let changing_levels = ChangingLevels {
         markers: vec![2, 3, 4],
         change_counts: vec![
-            count(2, MOST_CHANGES_WITHOUT_WARNING),
-            count(3, MOST_CHANGES_WITHOUT_WARNING + 1),
-            count(4, 1),
-            count(5, 139_797),
+            level_change_count(2, MOST_CHANGES_WITHOUT_WARNING),
+            level_change_count(3, MOST_CHANGES_WITHOUT_WARNING + 1),
+            level_change_count(4, 1),
+            level_change_count(5, 139_797),
         ],
     };
 
-    let crowded: Vec<LevelChangeCount> = changing.crowded_levels().collect();
-    assert_eq!(crowded, [count(3, 1001), count(5, 139_797)]);
+    let crowded_levels: Vec<LevelChangeCount> = changing_levels.crowded_levels().collect();
+    assert_eq!(
+        crowded_levels,
+        [level_change_count(3, 1001), level_change_count(5, 139_797)]
+    );
 }
 
 #[test]
@@ -139,10 +142,10 @@ fn the_supports_that_come_or_go_at_a_level_count_towards_its_crowding() {
     supports.push(json!({ "id": "v", "level_interval": [3, 100] }));
     let build = build(json!({ "skills": [{ "id": "s", "support_skills": supports }] }));
 
-    let crowded: Vec<LevelChangeCount> = build.changing_levels().crowded_levels().collect();
+    let crowded_levels: Vec<LevelChangeCount> = build.changing_levels().crowded_levels().collect();
     let level_3 = LevelChangeCount {
         level: 3,
         changes: 1001,
     };
-    assert_eq!(crowded, [level_3]);
+    assert_eq!(crowded_levels, [level_3]);
 }

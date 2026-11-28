@@ -25,7 +25,7 @@ pub struct BuildWarnings {
     /// from the lowest to the highest.
     pub crowded_levels: Vec<LevelChangeCount>,
     /// The entries ignored, their id longer than [`pathweaver_build_file::MAX_ID_BYTES`].
-    pub ignored: Vec<IgnoredWarning>,
+    pub ignored_entries: Vec<IgnoredWarning>,
 }
 
 /// An entry whose `level_interval` is invalid, [`InvalidInterval`] as the interface reads it.
@@ -83,7 +83,7 @@ pub enum WrittenInterval {
 pub struct SupportOutsideWarning {
     pub id: String,
     pub skill: String,
-    pub levels: WarnedLevels,
+    pub support_levels: WarnedLevels,
     pub skill_levels: WarnedLevels,
 }
 
@@ -105,21 +105,21 @@ pub struct IgnoredWarning {
     pub id_start: String,
     /// The length of its whole id, in bytes.
     pub id_bytes: usize,
-    pub what: IgnoredWhat,
+    pub entry_kind: IgnoredEntryKind,
 }
 
-/// What an entry ignored is, [`pathweaver_build_file::IgnoredWhat`] as the interface reads it.
+/// What an entry ignored is, [`pathweaver_build_file::IgnoredEntryKind`] as the interface reads it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
-pub enum IgnoredWhat {
+pub enum IgnoredEntryKind {
     Passive,
     /// A skill, ignored with its supports, however many.
     Skill {
-        supports: usize,
+        support_count: usize,
     },
     /// A support, on its skill.
     Support {
@@ -136,14 +136,22 @@ pub enum IgnoredWhat {
 impl BuildWarnings {
     /// The warnings of a build, the crowded levels read from the changes the page reads already.
     pub(crate) fn of(build: &Build, changing: &ChangingLevels) -> Self {
-        let warnings = build.entry_warnings();
+        let entry_warnings = build.entry_warnings();
         Self {
-            invalid_intervals: warnings.invalid_intervals.iter().map(Into::into).collect(),
-            supports_outside_their_skill: (warnings.supports_outside_their_skill.iter())
+            invalid_intervals: entry_warnings
+                .invalid_intervals
+                .iter()
+                .map(Into::into)
+                .collect(),
+            supports_outside_their_skill: (entry_warnings.supports_outside_their_skill.iter())
                 .map(Into::into)
                 .collect(),
             crowded_levels: changing.crowded_levels().map(Into::into).collect(),
-            ignored: warnings.ignored.iter().map(Into::into).collect(),
+            ignored_entries: entry_warnings
+                .ignored_entries
+                .iter()
+                .map(Into::into)
+                .collect(),
         }
     }
 }
@@ -188,7 +196,7 @@ impl From<&SupportOutsideItsSkill<'_>> for SupportOutsideWarning {
         Self {
             id: outside.support.id.to_owned(),
             skill: outside.support.skill.to_owned(),
-            levels: outside.levels.into(),
+            support_levels: outside.support_levels.into(),
             skill_levels: outside.skill_levels.into(),
         }
     }
@@ -208,22 +216,22 @@ impl From<&IgnoredEntry<'_>> for IgnoredWarning {
         Self {
             id_start: ignored.id_start().to_owned(),
             id_bytes: ignored.id.len(),
-            what: ignored.what.into(),
+            entry_kind: ignored.entry_kind.into(),
         }
     }
 }
 
-impl From<pathweaver_build_file::IgnoredWhat<'_>> for IgnoredWhat {
-    fn from(what: pathweaver_build_file::IgnoredWhat<'_>) -> Self {
-        use pathweaver_build_file::IgnoredWhat as Ignored;
-        match what {
-            Ignored::Passive => Self::Passive,
-            Ignored::Skill { supports } => Self::Skill { supports },
-            Ignored::Support { skill } => Self::Support {
+impl From<pathweaver_build_file::IgnoredEntryKind<'_>> for IgnoredEntryKind {
+    fn from(entry_kind: pathweaver_build_file::IgnoredEntryKind<'_>) -> Self {
+        use pathweaver_build_file::IgnoredEntryKind as CoreIgnoredEntryKind;
+        match entry_kind {
+            CoreIgnoredEntryKind::Passive => Self::Passive,
+            CoreIgnoredEntryKind::Skill { support_count } => Self::Skill { support_count },
+            CoreIgnoredEntryKind::Support { skill } => Self::Support {
                 skill: skill.to_owned(),
             },
-            Ignored::Slot => Self::Slot,
-            Ignored::Unique { slot } => Self::Unique {
+            CoreIgnoredEntryKind::Slot => Self::Slot,
+            CoreIgnoredEntryKind::Unique { slot } => Self::Unique {
                 slot: slot.to_owned(),
             },
         }

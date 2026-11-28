@@ -20,14 +20,15 @@ pub struct EntryWarnings<'a> {
     pub invalid_intervals: Vec<InvalidInterval<'a>>,
     /// The supports whose valid levels never meet the valid levels of their skill.
     pub supports_outside_their_skill: Vec<SupportOutsideItsSkill<'a>>,
-    pub ignored: Vec<IgnoredEntry<'a>>,
+    /// The entries whose id is longer than [`crate::MAX_ID_BYTES`].
+    pub ignored_entries: Vec<IgnoredEntry<'a>>,
 }
 
 /// A support whose levels never meet those of its skill: it applies at no level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SupportOutsideItsSkill<'a> {
     pub support: SupportOnSkill<'a>,
-    pub levels: LevelRange,
+    pub support_levels: LevelRange,
     pub skill_levels: LevelRange,
 }
 
@@ -38,7 +39,7 @@ impl Build {
         EntryWarnings {
             invalid_intervals: self.invalid_intervals(),
             supports_outside_their_skill: self.supports_outside_their_skill().collect(),
-            ignored: self.ignored_entries().collect(),
+            ignored_entries: self.ignored_entries().collect(),
         }
     }
 
@@ -49,14 +50,14 @@ impl Build {
             skill.supports_read().filter_map(move |support| {
                 match SupportLevels::of(support, skill) {
                     SupportLevels::Outside {
-                        levels,
+                        support_levels,
                         skill_levels,
                     } => Some(SupportOutsideItsSkill {
                         support: SupportOnSkill {
                             id: support.id(),
                             skill: skill.id(),
                         },
-                        levels,
+                        support_levels,
                         skill_levels,
                     }),
                     SupportLevels::Applying(_) | SupportLevels::Never => None,
@@ -70,8 +71,9 @@ impl ChangingLevels {
     /// The levels of more than [`MOST_CHANGES_WITHOUT_WARNING`] changes, from the lowest to the
     /// highest.
     pub fn crowded_levels(&self) -> impl Iterator<Item = LevelChangeCount> + '_ {
-        let counts = self.change_counts.iter().copied();
-        counts.filter(|count| count.changes > MOST_CHANGES_WITHOUT_WARNING)
+        let change_counts = self.change_counts.iter().copied();
+        change_counts
+            .filter(|level_change_count| level_change_count.changes > MOST_CHANGES_WITHOUT_WARNING)
     }
 }
 

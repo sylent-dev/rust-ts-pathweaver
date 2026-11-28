@@ -174,7 +174,7 @@ impl Build {
                     id: support.id(),
                     skill: skill.id(),
                 },
-                levels: SupportLevels::of(support, skill).applying(),
+                levels: SupportLevels::of(support, skill).applying_levels(),
                 note: note(support.additional_text()),
             })
         })

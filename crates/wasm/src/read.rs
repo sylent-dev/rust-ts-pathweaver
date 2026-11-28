@@ -289,7 +289,7 @@ mod tests {
                         invalid_intervals: vec![],
                         supports_outside_their_skill: vec![],
                         crowded_levels: vec![],
-                        ignored: vec![],
+                        ignored_entries: vec![],
                     },
             })
         );

@@ -45,7 +45,7 @@ export function openedBuild(contentKey: string, markers: number[] = []): ReadBui
 			invalidIntervals: [],
 			supportsOutsideTheirSkill: [],
 			crowdedLevels: [],
-			ignored: []
+			ignoredEntries: []
 		},
 		kept: keptInTests()
 	};

@@ -9,13 +9,13 @@
 const LONG_ID = "Metadata/Items/Gems/SkillGemAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 const BROKEN_WARNINGS = [
   ...BUILDS.abouts.warnings.warnings.slice(0, 2),
-  { part: "interval", id: "Metadata/Items/Gems/SupportGemBrutality", name: "Brutality", where: "Rolling Slam", written: [50, 10] },
+  { part: "interval", id: "Metadata/Items/Gems/SupportGemBrutality", name: "Brutality", where: "Rolling Slam", intervalWritten: [50, 10] },
   { part: "interval", id: "Metadata/Items/Gems/SupportGemClarity", name: "Clarity", where: "Boneshatter", levels: [60, 80], skillLevels: [1, 40] },
-  { part: "interval", id: "dexterity46", where: "", written: 130 },
-  { part: "interval", id: "Doryani's Fist", where: "Gloves", written: [1, 20, 40, 60, 80] },
-  { part: "changes", level: 2, count: 1200 },
-  { part: "ignored", id: LONG_ID.slice(0, 40), kind: "skill", where: "", supports: 600, bytes: 512000 },
-  { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, 40), kind: "support", where: "Boneshatter", bytes: 2048 },
+  { part: "interval", id: "dexterity46", where: "", intervalWritten: 130 },
+  { part: "interval", id: "Doryani's Fist", where: "Gloves", intervalWritten: [1, 20, 40, 60, 80] },
+  { part: "changes", level: 2, changeCount: 1200 },
+  { part: "ignored", id: LONG_ID.slice(0, 40), entryKind: "skill", where: "", supportCount: 600, idBytes: 512000 },
+  { part: "ignored", id: LONG_ID.replace("SkillGem", "SupportGem").slice(0, 40), entryKind: "support", where: "Boneshatter", idBytes: 2048 },
 ];
 BUILDS.abouts.broken = { ...BUILDS.abouts.warnings, warnings: BROKEN_WARNINGS };
 BUILDS.abouts.levelsOnly = { ...BUILDS.abouts.warnings, warnings: BROKEN_WARNINGS.filter(w => w.part === "interval").slice(0, 1) };

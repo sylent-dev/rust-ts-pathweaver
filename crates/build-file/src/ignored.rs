@@ -30,25 +30,25 @@ impl InventorySlot {
     /// [`MAX_ID_BYTES`].
     #[must_use]
     pub fn is_ignored(&self) -> bool {
-        self.ignored().is_some()
+        self.as_ignored_entry().is_some()
     }
 
     /// The hint as an entry ignored, by the id of its slot when it is too long, else by its
     /// unique; none when neither is.
-    fn ignored(&self) -> Option<IgnoredEntry<'_>> {
+    fn as_ignored_entry(&self) -> Option<IgnoredEntry<'_>> {
         if is_too_long(&self.inventory_id) {
             return Some(IgnoredEntry {
                 id: &self.inventory_id,
-                what: IgnoredWhat::Slot,
+                entry_kind: IgnoredEntryKind::Slot,
             });
         }
-        let unique = self
+        let unique_id_too_long = self
             .unique_name
             .get()
-            .filter(|unique| is_too_long(unique))?;
+            .filter(|unique_id| is_too_long(unique_id))?;
         Some(IgnoredEntry {
-            id: unique,
-            what: IgnoredWhat::Unique {
+            id: unique_id_too_long,
+            entry_kind: IgnoredEntryKind::Unique {
                 slot: &self.inventory_id,
             },
         })
@@ -93,16 +93,16 @@ impl Entry<Skill> {
 pub struct IgnoredEntry<'a> {
     /// The id too long: of the entry, or of the slot or the unique of a hint.
     pub id: &'a str,
-    pub what: IgnoredWhat<'a>,
+    pub entry_kind: IgnoredEntryKind<'a>,
 }
 
 /// What an entry ignored is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IgnoredWhat<'a> {
+pub enum IgnoredEntryKind<'a> {
     Passive,
     /// A skill, which takes its supports with it: how many it has, ignored or not.
     Skill {
-        supports: usize,
+        support_count: usize,
     },
     /// A support of a skill that isn't ignored.
     Support {
@@ -122,13 +122,13 @@ impl<'a> IgnoredEntry<'a> {
     /// those bytes whole when nothing follows their last `/`.
     #[must_use]
     pub fn id_start(&self) -> &'a str {
-        let end = self.id.floor_char_boundary(MAX_ID_BYTES);
-        let start = self.id.get(..end).unwrap_or_default();
-        let last_part = start.rsplit('/').next().unwrap_or_default();
-        if last_part.is_empty() {
-            start
+        let end_of_the_first_bytes = self.id.floor_char_boundary(MAX_ID_BYTES);
+        let first_bytes = self.id.get(..end_of_the_first_bytes).unwrap_or_default();
+        let part_past_the_last_slash = first_bytes.rsplit('/').next().unwrap_or_default();
+        if part_past_the_last_slash.is_empty() {
+            first_bytes
         } else {
-            last_part
+            part_past_the_last_slash
         }
     }
 }
@@ -137,37 +137,37 @@ impl Build {
     /// The entries ignored, in the order of the file; the supports of a skill ignored with it.
     pub(crate) fn ignored_entries(&self) -> impl Iterator<Item = IgnoredEntry<'_>> {
         let passives = self.passives.get().into_iter().flatten();
-        let passives = passives.filter(|passive| passive.is_ignored());
-        let passives = passives.map(|passive| IgnoredEntry {
+        let ignored_passives = passives.filter(|passive| passive.is_ignored());
+        let ignored_passives = ignored_passives.map(|passive| IgnoredEntry {
             id: passive.id(),
-            what: IgnoredWhat::Passive,
+            entry_kind: IgnoredEntryKind::Passive,
         });
         let skills = self.skills.get().into_iter().flatten();
-        let gems = skills.flat_map(ignored_gems);
+        let ignored_gems = skills.flat_map(ignored_gems_of_skill);
         let hints = self.inventory_slots.get().into_iter().flatten();
-        let hints = hints.filter_map(InventorySlot::ignored);
-        passives.chain(gems).chain(hints)
+        let ignored_hints = hints.filter_map(InventorySlot::as_ignored_entry);
+        ignored_passives.chain(ignored_gems).chain(ignored_hints)
     }
 }
 
 /// A skill ignored with the count of its supports, or the supports ignored of a skill that
 /// isn't.
-fn ignored_gems(skill: &Entry<Skill>) -> Vec<IgnoredEntry<'_>> {
+fn ignored_gems_of_skill(skill: &Entry<Skill>) -> Vec<IgnoredEntry<'_>> {
     let supports = skill.supports();
     if skill.is_ignored() {
         return vec![IgnoredEntry {
             id: skill.id(),
-            what: IgnoredWhat::Skill {
-                supports: supports.len(),
+            entry_kind: IgnoredEntryKind::Skill {
+                support_count: supports.len(),
             },
         }];
     }
-    let ignored = supports.iter().filter(|support| support.is_ignored());
-    let ignored = ignored.map(|support| IgnoredEntry {
+    let ignored_supports = supports.iter().filter(|support| support.is_ignored());
+    let ignored_supports = ignored_supports.map(|support| IgnoredEntry {
         id: support.id(),
-        what: IgnoredWhat::Support { skill: skill.id() },
+        entry_kind: IgnoredEntryKind::Support { skill: skill.id() },
     });
-    ignored.collect()
+    ignored_supports.collect()
 }
 
 #[cfg(test)]

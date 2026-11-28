@@ -111,7 +111,7 @@ pub(crate) enum SupportLevels {
     Applying(LevelRange),
     /// Its levels never meet those of its skill: it applies at no level, a warning.
     Outside {
-        levels: LevelRange,
+        support_levels: LevelRange,
         skill_levels: LevelRange,
     },
     /// It or its skill applies at no level: an invalid interval, an entry ignored.
@@ -121,22 +121,22 @@ pub(crate) enum SupportLevels {
 impl SupportLevels {
     /// The levels of `support` on `skill`.
     pub(crate) fn of(support: &Entry<Support>, skill: &Entry<Skill>) -> Self {
-        let Some((levels, skill_levels)) = support.levels().zip(skill.levels()) else {
+        let Some((support_levels, skill_levels)) = support.levels().zip(skill.levels()) else {
             return Self::Never;
         };
-        match levels.shared_with(skill_levels) {
-            Some(shared) => Self::Applying(shared),
+        match support_levels.shared_with(skill_levels) {
+            Some(levels_of_both) => Self::Applying(levels_of_both),
             None => Self::Outside {
-                levels,
+                support_levels,
                 skill_levels,
             },
         }
     }
 
     /// The levels it applies at, none for a support that applies at no level.
-    pub(crate) fn applying(self) -> Option<LevelRange> {
+    pub(crate) fn applying_levels(self) -> Option<LevelRange> {
         match self {
-            Self::Applying(levels) => Some(levels),
+            Self::Applying(levels_of_both) => Some(levels_of_both),
             Self::Outside { .. } | Self::Never => None,
         }
     }
