@@ -243,6 +243,28 @@ describe('the level band', () => {
 		]);
 	});
 
+	it('lets a drag cut short by the band leaving the page change no level', async () => {
+		const element = await band(guideOfTheMaps);
+		const track = trackOf(element);
+
+		cursor().dispatchEvent(pointer('pointerdown', track, 1));
+		cursor().dispatchEvent(pointer('pointermove', track, 0.4));
+		flushSync();
+		const isDragged = cursor().classList.contains('is-dragged');
+		// A second finger opens another build, which the page shows instead.
+		openBuilds.open(openedBuild('Other'));
+		if (shown !== undefined) {
+			void unmount(shown);
+			shown = undefined;
+		}
+
+		expect([isDragged, openBuilds.shown?.contentKey, openBuilds.level]).toEqual([
+			true,
+			'Other',
+			100
+		]);
+	});
+
 	it('takes the cursor dragged with the mouse to the level where it is let go, the click of the release not on the track', async () => {
 		const element = await band(guideOfTheMaps);
 		const track = trackOf(element);

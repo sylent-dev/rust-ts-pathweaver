@@ -103,13 +103,21 @@
 				return;
 			}
 			openBuilds.showLevel(drag.level);
-			clearTimeout(tailWait);
-			drag = undefined;
-			tail = undefined;
+			endDrag();
 			isLanding = true;
-			ondrag(undefined);
-		}
+		},
+		// The band left the page under the drag (another build shown): the level shown then is
+		// that of another build, which the drag never touched.
+		abandon: endDrag
 	});
+
+	/** Takes the ghost and the tail away, the cursor at rest. */
+	function endDrag(): void {
+		clearTimeout(tailWait);
+		drag = undefined;
+		tail = undefined;
+		ondrag(undefined);
+	}
 
 	// Where the dragged cursor covers words of the track, measured where they are drawn, the
 	// cursor lifted.
