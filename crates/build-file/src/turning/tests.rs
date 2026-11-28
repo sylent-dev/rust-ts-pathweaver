@@ -33,3 +33,28 @@ fn a_turn_holds_only_the_things_that_turn_and_the_skills_of_their_supports() {
     assert_eq!(turn_at(&build, 4), (nothing(), nothing()));
     assert_eq!(turn_at(&build, 5), (spark_with_pierce(), spark_alone()));
 }
+
+#[test]
+fn the_entries_of_a_thing_past_twenty_keep_the_order_of_the_file() {
+    let notes: Vec<String> = (0..60).map(|number| format!("n{}", 59 - number)).collect();
+    let entries = notes.iter().enumerate().map(|(number, note)| {
+        json!({
+            "id": if number % 2 == 0 { "Spark" } else { "Comet" },
+            "level_interval": [2, 100],
+            "additional_text": note,
+        })
+    });
+    let skills: Vec<serde_json::Value> = entries.collect();
+    let build = build(json!({ "passives": ["strength89"], "skills": skills }));
+    let written_from = |first: usize| -> Vec<&str> {
+        let of_the_skill = notes.iter().skip(first).step_by(2);
+        of_the_skill.map(String::as_str).collect()
+    };
+
+    let (_, held) = turn_at(&build, 2);
+
+    // Two notes are compared as a set: their order is read from the notes themselves.
+    let read = held.skills.iter().map(|skill| skill.notes.iter().collect());
+    let read: Vec<Vec<&str>> = read.collect();
+    assert_eq!(read, [written_from(0), written_from(1)]);
+}

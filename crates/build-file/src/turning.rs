@@ -88,18 +88,19 @@ impl<'a> Lists<'a> {
 /// Things of a list, by a level of the build.
 type ThingsByLevel<T> = BTreeMap<u32, BTreeSet<T>>;
 
-/// An entry of a thing a list reads: the number of its thing, its place among the entries of
-/// the list, the levels it applies at and its note.
+/// An entry of a thing a list reads, with the levels it applies at and its note.
 struct PlacedEntry<'a> {
-    thing: usize,
-    place: usize,
+    /// The place of its thing among the things the list reads, sorted (`ListTurns::things_read`).
+    place_of_thing_among_things_read: usize,
+    /// Its own place among the entries of the list, in the order of the file.
+    place_among_entries: usize,
     levels: LevelRange,
     note: Option<&'a str>,
 }
 
-/// The notes a list holds of a thing at a level, with the place of the first entry that sets
-/// it there: a list holds its things in the order of those places. None when no entry sets it
-/// there.
+/// The notes a list holds of a thing at a level, after the place, among the entries of the
+/// list, of the first entry that sets it there: a list holds its things in the order of those
+/// places. None when no entry sets it there.
 type PlacedNotes<'a> = Option<(usize, Notes<'a>)>;
 
 /// A thing a list reads at some level.
@@ -117,9 +118,9 @@ struct ListTurns<'a, T> {
     turning: ThingsByLevel<T>,
     /// The things read beside those that turn at a level, as they held at the level before.
     beside: ThingsByLevel<T>,
-    /// The things read at a level, sorted: the number of a thing is its place among them.
-    things: Vec<ThingRead<'a, T>>,
-    /// The entries that apply at a level, of the things read at one, by the number of their
+    /// The things read at a level, sorted: an entry knows its thing by its place among them.
+    things_read: Vec<ThingRead<'a, T>>,
+    /// The entries that apply at a level, of the things read at one, by the place of their
     /// thing then in the order of the file. In one list, as the things are: a list of entries
     /// and a place in a sorted table for each thing held 41 MB more for 139,797 supports of
     /// one entry each (`changes/large_files.rs`).
@@ -151,31 +152,36 @@ impl<'a, T: Ord + Copy> ListTurns<'a, T> {
         let mut read_at_a_level: Vec<T> = read_at_a_level.copied().collect();
         read_at_a_level.sort_unstable();
         read_at_a_level.dedup();
-        let things = read_at_a_level.into_iter().map(|what| ThingRead {
+        let things_read = read_at_a_level.into_iter().map(|what| ThingRead {
             what,
             last_read: None,
         });
-        let things: Vec<ThingRead<'a, T>> = things.collect();
+        let things_read: Vec<ThingRead<'a, T>> = things_read.collect();
         let mut entries = Vec::new();
-        for (place, setting) in settings().enumerate() {
+        for (place_among_entries, setting) in settings().enumerate() {
             let Some(levels) = setting.levels else {
                 continue;
             };
-            if let Ok(thing) = things.binary_search_by(|read| read.what.cmp(&setting.what)) {
+            let among_things_read =
+                things_read.binary_search_by(|read| read.what.cmp(&setting.what));
+            if let Ok(place_of_thing_among_things_read) = among_things_read {
                 let note = setting.note;
                 entries.push(PlacedEntry {
-                    thing,
-                    place,
+                    place_of_thing_among_things_read,
+                    place_among_entries,
                     levels,
                     note,
                 });
             }
         }
-        entries.sort_unstable_by_key(|entry| (entry.thing, entry.place));
+        entries.sort_unstable_by_key(|entry| {
+            let of_thing = entry.place_of_thing_among_things_read;
+            (of_thing, entry.place_among_entries)
+        });
         Self {
             turning,
             beside,
-            things,
+            things_read,
             entries,
         }
     }
@@ -186,11 +192,12 @@ impl<'a, T: Ord + Copy> ListTurns<'a, T> {
     fn read(&mut self, before: u32, level: u32) -> (Vec<Held<'a, T>>, Vec<Held<'a, T>>) {
         let (mut held_before, mut held) = (Vec::new(), Vec::new());
         let placed = |what: T, notes: PlacedNotes<'a>| {
-            notes.map(|(place, notes)| (place, Held { what, notes }))
+            notes.map(|(place_of_first_entry, notes)| (place_of_first_entry, Held { what, notes }))
         };
         let turning = self.turning.get(&level);
         for thing in turning.into_iter().flatten() {
-            let Some((read, entries)) = thing_read(&mut self.things, &self.entries, thing) else {
+            let Some((read, entries)) = thing_read(&mut self.things_read, &self.entries, thing)
+            else {
                 continue;
             };
             let now = notes_at(entries, level);
@@ -202,7 +209,8 @@ impl<'a, T: Ord + Copy> ListTurns<'a, T> {
         let turns = |thing: &T| turning.is_some_and(|turning| turning.contains(thing));
         let beside = self.beside.get(&level);
         for thing in beside.into_iter().flatten().filter(|thing| !turns(thing)) {
-            let Some((read, entries)) = thing_read(&mut self.things, &self.entries, thing) else {
+            let Some((read, entries)) = thing_read(&mut self.things_read, &self.entries, thing)
+            else {
                 continue;
             };
             let as_before = read
@@ -219,16 +227,23 @@ impl<'a, T: Ord + Copy> ListTurns<'a, T> {
 }
 
 /// A thing among those a list reads at some level, sorted, with its entries among those of
-/// the list, sorted by the number of their thing.
+/// the list, sorted by the place of their thing among the things read.
 fn thing_read<'l, 'a, T: Ord>(
-    things: &'l mut [ThingRead<'a, T>],
+    things_read: &'l mut [ThingRead<'a, T>],
     entries: &'l [PlacedEntry<'a>],
     thing: &T,
 ) -> Option<(&'l mut ThingRead<'a, T>, &'l [PlacedEntry<'a>])> {
-    let number = things.binary_search_by(|read| read.what.cmp(thing)).ok()?;
-    let first = entries.partition_point(|entry| entry.thing < number);
-    let after_the_last = entries.partition_point(|entry| entry.thing <= number);
-    Some((things.get_mut(number)?, entries.get(first..after_the_last)?))
+    let among_things_read = things_read.binary_search_by(|read| read.what.cmp(thing));
+    let place_among_things_read = among_things_read.ok()?;
+    let place_of_thing = |entry: &PlacedEntry<'a>| entry.place_of_thing_among_things_read;
+    let first = entries.partition_point(|entry| place_of_thing(entry) < place_among_things_read);
+    let after_the_last =
+        entries.partition_point(|entry| place_of_thing(entry) <= place_among_things_read);
+    let entries_of_thing = entries.get(first..after_the_last)?;
+    Some((
+        things_read.get_mut(place_among_things_read)?,
+        entries_of_thing,
+    ))
 }
 
 /// The notes of a thing as its list holds it at a level, from its entries: those of the
@@ -238,14 +253,15 @@ fn notes_at<'a>(entries: &[PlacedEntry<'a>], level: u32) -> PlacedNotes<'a> {
         .iter()
         .filter(|entry| entry.levels.contains(level))
         .peekable();
-    let place = applying.peek()?.place;
+    let place_of_first_entry = applying.peek()?.place_among_entries;
     let notes = applying.filter_map(|entry| entry.note).collect();
-    Some((place, notes))
+    Some((place_of_first_entry, notes))
 }
 
-/// The things held, by the place of the first entry that sets each.
+/// The things held, by the place, among the entries of their list, of the first entry that
+/// sets each.
 fn in_the_order_of_the_file<T>(mut held: Vec<(usize, Held<'_, T>)>) -> Vec<Held<'_, T>> {
-    held.sort_unstable_by_key(|(place, _)| *place);
+    held.sort_unstable_by_key(|(place_of_first_entry, _)| *place_of_first_entry);
     held.into_iter().map(|(_, held)| held).collect()
 }
 

@@ -2,8 +2,11 @@
 //! (`MAX_BYTES`): a file of a stranger may be made to cost, and the core runs on the main thread
 //! of the page. Run it with `cargo test --release -p pathweaver-build-file large_files --
 //! --ignored --nocapture --test-threads=1`, one measure at a time: side by side, each slows the
-//! other. The memory of a case is measured alone in its process, with its number from 1 in
-//! `PATHWEAVER_CASE`: a process keeps the memory an earlier case gave back, and adds none.
+//! other. The memory of a case is measured, and checked, only alone in its process, with its
+//! number from 1 in `PATHWEAVER_CASE`: a process keeps the memory an earlier case gave back,
+//! and adds little or none. From `crates/build-file`: `for case in $(seq 18); do
+//! PATHWEAVER_CASE=$case cargo test --release -p pathweaver-build-file the_levels_of_a_file --
+//! --ignored --nocapture --test-threads=1; done`.
 //!
 //! The measure is native. In the WebAssembly module of the page, the cases take about as long,
 //! their ids short (the review of 4g4c, 2026-11-28, read the ninth in 0.42 s natively and in
@@ -203,11 +206,17 @@ fn cases_of_costly_turns() -> [File; 4] {
     ]
 }
 
-/// The cases to measure, each with its number from 1, those of many entries first: all of
-/// them, or the one whose number `PATHWEAVER_CASE` gives, alone in its process.
-fn cases() -> Vec<(usize, File)> {
+/// The number of the one case to measure, alone in its process, when `PATHWEAVER_CASE` gives
+/// one.
+fn only_case() -> Option<usize> {
     let only = std::env::var("PATHWEAVER_CASE").ok();
-    let only: Option<usize> = only.map(|number| number.parse().unwrap());
+    only.map(|number| number.parse().unwrap())
+}
+
+/// The cases to measure, each with its number from 1, those of many entries first: all of
+/// them, or the one `PATHWEAVER_CASE` gives.
+fn cases() -> Vec<(usize, File)> {
+    let only = only_case();
     let cases = cases_of_many_entries().into_iter();
     let cases = cases.chain(cases_of_turns_at_every_level());
     let numbered = (1..).zip(cases.chain(cases_of_costly_turns()));
@@ -224,13 +233,15 @@ fn memory_in_kilobytes(line: &str) -> Option<u64> {
     line.split_whitespace().nth(1)?.parse().ok()
 }
 
-/// The most memory the levels of a case may add: the most one added when measured, 58 MB,
-/// rounded up, to catch a table of the turns that grows again; not what the page promises.
+/// The most memory the levels of a case may add, alone in its process: the most one added
+/// when measured, 58 MB, rounded up, to catch a table of the turns that grows again; not what
+/// the page promises.
 const MOST_MEMORY_IN_KILOBYTES: u64 = 64 * 1024;
 
 /// The memory the process holds now (`VmRSS`), from which the most it holds (`VmHWM`) is
-/// counted again.
+/// counted again; none after another case, whose memory the process still holds.
 fn memory_held_in_kilobytes() -> Option<u64> {
+    only_case()?;
     std::fs::write("/proc/self/clear_refs", "5").ok()?;
     memory_in_kilobytes("VmRSS")
 }
@@ -290,9 +301,12 @@ fn the_levels_of_a_file_of_the_largest_size_are_read_in_less_than_a_second() {
         let memory_added = memory_in_kilobytes("VmHWM")
             .zip(memory_before)
             .map(|(highest, before)| highest.saturating_sub(before));
+        let memory = memory_added.map_or("memory not measured".to_owned(), |added| {
+            format!("{added} kB more")
+        });
         writeln!(
             times,
-            "{number}: {entries} entries, {} markers, a snapshot {is_snapshot}: {elapsed:?}, {memory_added:?} kB more",
+            "{number}: {entries} entries, {} markers, a snapshot {is_snapshot}: {elapsed:?}, {memory}",
             markers.len()
         )
         .unwrap();
