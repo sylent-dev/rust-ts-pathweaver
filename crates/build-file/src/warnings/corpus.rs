@@ -3,20 +3,15 @@
 //! tells. Run it with `cargo test -p pathweaver-build-file corpus -- --ignored`.
 
 use crate::fixtures::corpus;
-use crate::{Build, EntryWarnings, LevelChangeCount};
+use crate::{Build, Entry, EntryWarnings, LevelChangeCount};
 
 /// Every id the entries of a build write, those Pathweaver ignores included: of its passives,
 /// its skills and their supports, the slots and the uniques of its hints.
 fn ids_of(build: &Build) -> Vec<&str> {
-    let passives = build
-        .passives
-        .get()
-        .into_iter()
-        .flatten()
-        .map(|passive| passive.id());
+    let passives = build.passives.get().into_iter().flatten().map(Entry::id);
     let skills = build.skills.get().into_iter().flatten();
     let gems = skills.flat_map(|skill| {
-        let supports = skill.supports().iter().map(|support| support.id());
+        let supports = skill.supports().iter().map(Entry::id);
         std::iter::once(skill.id()).chain(supports)
     });
     let hints = build.inventory_slots.get().into_iter().flatten();
