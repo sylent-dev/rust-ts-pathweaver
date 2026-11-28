@@ -427,23 +427,28 @@ fn a_level_that_isnt_a_whole_number_refuses_the_file_with_its_place() {
     assert!(Build::read(&read).is_ok());
 }
 
-/// A build of `passive_count` passives beside 1,000 entries of every other kind: a skill of 497
-/// supports, a skill written as its id alone, and 501 slots, one of them of a unique whose id is
-/// too long, which counts as any other entry.
+/// A build of `passive_count` passives beside 1,000 entries of every other kind: a skill of 495
+/// supports, a skill written as its id alone, a skill whose id is too long with its support, and
+/// 501 slots. Its first passive, its skill too long with its support and one unique are entries
+/// ignored, which count as any other.
 fn build_of_passives_beside_1000_other_entries(passive_count: usize) -> String {
-    let unique_id_too_long = "u".repeat(MAX_ID_BYTES + 1);
+    let id_too_long = "u".repeat(MAX_ID_BYTES + 1);
     let mut slots: Vec<_> = (0..500)
         .map(|number| json!({ "inventory_id": format!("i{number}") }))
         .collect();
-    slots.push(json!({ "inventory_id": "Weapon1", "unique_name": unique_id_too_long }));
-    let passive_ids: Vec<_> = (0..passive_count)
-        .map(|number| format!("p{number}"))
+    slots.push(json!({ "inventory_id": "Weapon1", "unique_name": id_too_long }));
+    let passive_ids: Vec<_> = std::iter::once(id_too_long.clone())
+        .chain((1..passive_count).map(|number| format!("p{number}")))
         .collect();
-    let support_ids: Vec<_> = (0..497).map(|number| format!("u{number}")).collect();
+    let support_ids: Vec<_> = (0..495).map(|number| format!("u{number}")).collect();
     json!({
         "name": "Crowded",
         "passives": passive_ids,
-        "skills": [{ "id": "s", "support_skills": support_ids }, "t"],
+        "skills": [
+            { "id": "s", "support_skills": support_ids },
+            "t",
+            { "id": id_too_long, "support_skills": ["v"] }
+        ],
         "inventory_slots": slots
     })
     .to_string()
@@ -488,12 +493,22 @@ fn each_passive_skill_support_and_slot_counts_an_entry() {
 }
 
 #[test]
-fn a_build_of_too_many_entries_and_a_value_of_the_wrong_type_gives_its_value() {
+fn a_build_of_too_many_entries_is_refused_for_them_before_its_types_are_read() {
     let mut passives = vec![json!(3)];
     passives.extend((0..MAX_ENTRIES).map(|number| json!(format!("p{number}"))));
 
     assert_eq!(
         error_of(&json!({ "name": "Bad", "passives": passives }).to_string()),
-        wrong_value("passives[0]")
+        ReadError::TooManyEntries { entry_count: 2001 }
+    );
+}
+
+#[test]
+fn a_list_of_the_wrong_type_counts_no_entry_and_is_refused_for_its_type() {
+    assert_eq!(
+        error_of(
+            r#"{ "name": "Bad", "passives": 3, "skills": [3, { "id": "s", "support_skills": 3 }] }"#
+        ),
+        wrong_value("passives")
     );
 }

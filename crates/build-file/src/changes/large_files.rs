@@ -27,7 +27,7 @@ type File = (String, usize);
 /// The number of the entries of the build of a text, however many: read past the limit of
 /// [`Build::read`], which the cases are cut to.
 fn entry_count_past_the_limit(text: &str) -> usize {
-    serde_json::from_str::<Build>(text).unwrap().entry_count()
+    crate::entry_count_of(&serde_json::from_str(text).unwrap())
 }
 
 /// A file of as many items as fit in it between `opening` and `closing`, and as the reading

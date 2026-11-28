@@ -38,7 +38,7 @@ fn no_build_of_the_corpus_has_a_warning_the_file_alone_tells() {
     };
     let mut longest_id_bytes = 0;
     let mut most_changes_at_a_level = 0;
-    let mut most_entries_of_a_build = 0;
+    let mut largest_entry_count_of_a_build = 0;
     for (file_name, build) in corpus() {
         assert_eq!(build.entry_warnings(), no_warnings, "{file_name}");
         let changing_levels = build.changing_levels();
@@ -55,13 +55,14 @@ fn no_build_of_the_corpus_has_a_warning_the_file_alone_tells() {
             .chain([most_changes_at_a_level])
             .max()
             .unwrap();
-        most_entries_of_a_build = most_entries_of_a_build.max(build.entry_count());
+        let entry_count = crate::entry_count_of(&serde_json::to_value(&build).unwrap());
+        largest_entry_count_of_a_build = largest_entry_count_of_a_build.max(entry_count);
     }
     assert_eq!(
         (
             longest_id_bytes,
             most_changes_at_a_level,
-            most_entries_of_a_build
+            largest_entry_count_of_a_build
         ),
         (65, 27, 485)
     );

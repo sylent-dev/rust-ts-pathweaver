@@ -90,6 +90,22 @@ pub struct Build {
     pub extra: Extra,
 }
 
+/// The entries the JSON of a build writes, as [`MAX_ENTRIES`] counts them, before its types are
+/// read: each passive, skill, support and slot of the inventory, ignored or not; a list of the
+/// wrong type counts none, and is refused as such once the types are read.
+pub(crate) fn entry_count_of(build_json: &Value) -> usize {
+    let length_of_list = |list: Option<&Value>| list.and_then(Value::as_array).map_or(0, Vec::len);
+    let skills =
+        (build_json.get("skills").and_then(Value::as_array)).map_or(&[][..], Vec::as_slice);
+    let support_count = (skills.iter())
+        .map(|skill| length_of_list(skill.get("support_skills")))
+        .fold(0, usize::saturating_add);
+    length_of_list(build_json.get("passives"))
+        .saturating_add(skills.len())
+        .saturating_add(support_count)
+        .saturating_add(length_of_list(build_json.get("inventory_slots")))
+}
+
 /// The size of a text or of the bytes of a file, as the size of a file is given.
 fn file_size_of(length: usize) -> u64 {
     u64::try_from(length).unwrap_or(u64::MAX)
@@ -128,40 +144,25 @@ impl Build {
         Self::read_measured(text)
     }
 
-    /// Reads a text whose size was checked: its byte order mark skipped, its JSON, its build,
-    /// then the count of its entries.
+    /// Reads a text whose size was checked: its byte order mark skipped, its JSON, the count of
+    /// its entries, then its build. The entries are counted on the JSON, before its types: the
+    /// typed build of a file of 260,000 passives took 90 MB more than its JSON, which the memory
+    /// of the page, that only grows, would keep (the second review of 4i2).
     fn read_measured(text: &str) -> Result<Self, ReadError> {
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-        let value: Value =
+        let build_json: Value =
             serde_json::from_str(text).map_err(|error| ReadError::of_json(text, &error))?;
-        if !value
+        if !build_json
             .as_object()
             .is_some_and(|object| object.contains_key("name"))
         {
             return Err(ReadError::NotABuild);
         }
-        let build: Self =
-            serde_path_to_error::deserialize(value).map_err(|error| ReadError::of_value(&error))?;
-        let entry_count = build.entry_count();
+        let entry_count = entry_count_of(&build_json);
         if entry_count > MAX_ENTRIES {
             return Err(ReadError::TooManyEntries { entry_count });
         }
-        Ok(build)
-    }
-
-    /// The entries of the build, as [`MAX_ENTRIES`] counts them: each passive, skill, support
-    /// and slot of the inventory, ignored or not.
-    fn entry_count(&self) -> usize {
-        let skill_and_support_entries = self.skills.get().map_or(0, |skills| {
-            (skills.iter()).fold(0, |entries_counted: usize, skill| {
-                entries_counted
-                    .saturating_add(1)
-                    .saturating_add(skill.supports().len())
-            })
-        });
-        (self.passives.get().map_or(0, Vec::len))
-            .saturating_add(skill_and_support_entries)
-            .saturating_add(self.inventory_slots.get().map_or(0, Vec::len))
+        serde_path_to_error::deserialize(build_json).map_err(|error| ReadError::of_value(&error))
     }
 
     /// The text of the file, indented with four spaces as the files of Grinding Gear Games are.
