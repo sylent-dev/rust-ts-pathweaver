@@ -14,6 +14,7 @@ import { popup } from '#lib/page/popup.svelte.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import ChangeName from './ChangeName.svelte';
 import ChangeSign from './ChangeSign.svelte';
 import LevelBand from './LevelBand.svelte';
@@ -104,16 +105,6 @@ async function largeBandAt(count: number): Promise<void> {
 	openBuilds.showLevel(2);
 	mountForTest(LevelBand, { target: document.body, props: { build } });
 	flushSync();
-}
-
-/** The colour of a token of the style, as the browser computes it. */
-function tokenColour(token: string): string {
-	const probe = document.createElement('div');
-	probe.style.backgroundColor = `var(${token})`;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).backgroundColor;
-	probe.remove();
-	return colour;
 }
 
 /** The window, none while it is closed. */

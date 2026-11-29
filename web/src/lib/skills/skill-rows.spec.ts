@@ -1,29 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { MarkupText, ShownSkill, ShownSupport, GemHeldLevels } from '#lib/core.ts';
 import type { Gem, GemKind } from '#lib/game-data/format.ts';
+import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import type { GameDataState } from '#lib/page/game-data.svelte.ts';
+import { FROM_THE_START, shownSkill, shownSupport } from './shown-skills.test-helper.ts';
 import { skillRows } from './skill-rows.ts';
 
-/** Held from the start to the last level, as most gems of these tests. */
-const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
-
 /** A note of one text without a style, as the core reads it. */
-const NOTE: MarkupText = {
-	pieces: [
-		{
-			kind: 'text',
-			text: 'Main skill',
-			style: {
-				isBold: false,
-				isItalic: false,
-				isUnderlined: false,
-				size: undefined,
-				colour: undefined
-			}
-		}
-	],
-	isCut: false
-};
+const NOTE = plainText('Main skill');
 
 /** A gem of the game data of this kind, named after its id. */
 function gemOf(id: string, kind: GemKind): Gem {
@@ -45,33 +28,15 @@ function gameDataOf(...gems: [id: string, kind: GemKind][]): GameDataState {
 	};
 }
 
-const support = (id: string, isNew = false): ShownSupport => ({
-	id,
-	held: FROM_THE_START,
-	note: undefined,
-	isNew
-});
-const skill = (
-	id: string,
-	supports: ShownSupport[],
-	{ note, isNew = false }: { note?: MarkupText; isNew?: boolean } = {}
-): ShownSkill => ({
-	id,
-	held: FROM_THE_START,
-	note,
-	isNew,
-	supports
-});
-
 describe('the rows of the skills', () => {
 	it("name each gem and give its icon from the game data, its id's end and none when they don't know it", () => {
 		const gameData = gameDataOf(['Metadata/Items/Gems/SkillGemComet', 'skill']);
 		const [row] = skillRows(
 			{
 				skills: [
-					skill(
+					shownSkill(
 						'Metadata/Items/Gems/SkillGemComet',
-						[support('Metadata/Items/Gems/SupportGemUnknown', true)],
+						[shownSupport('Metadata/Items/Gems/SupportGemUnknown', { isNew: true })],
 						{ note: NOTE }
 					)
 				]
@@ -112,12 +77,12 @@ describe('the rows of the skills', () => {
 		const [row] = skillRows(
 			{
 				skills: [
-					skill('CastOnCritical', [
-						support('Comet'),
-						support('Brink'),
-						support('Unknown'),
-						support('Spark'),
-						support('Rising')
+					shownSkill('CastOnCritical', [
+						shownSupport('Comet'),
+						shownSupport('Brink'),
+						shownSupport('Unknown'),
+						shownSupport('Spark'),
+						shownSupport('Rising')
 					])
 				]
 			},
@@ -131,7 +96,7 @@ describe('the rows of the skills', () => {
 	it('name each gem by the end of its id, not looked up and without an icon, while the game data load or when they failed', () => {
 		for (const gameData of [{ kind: 'loading' }, { kind: 'failed' }] as const) {
 			const rows = skillRows(
-				{ skills: [skill('Metadata/Items/Gems/SkillGemComet', [support('A/B')])] },
+				{ skills: [shownSkill('Metadata/Items/Gems/SkillGemComet', [shownSupport('A/B')])] },
 				gameData
 			);
 

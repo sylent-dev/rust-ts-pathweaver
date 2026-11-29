@@ -4,6 +4,7 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
 import type { OpenedBuild } from '#lib/core.ts';
+import { PLAIN_STYLE } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
@@ -51,13 +52,7 @@ describe('the About tab', () => {
 					{
 						kind: 'text',
 						text: 'Guide',
-						style: {
-							isBold: true,
-							isItalic: false,
-							isUnderlined: false,
-							size: undefined,
-							colour: undefined
-						}
+						style: { ...PLAIN_STYLE, isBold: true }
 					},
 					{ kind: 'lineBreak' }
 				],

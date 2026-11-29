@@ -38,7 +38,7 @@ export interface SkillRow {
 }
 
 /** A gem of an entry, named from the game data. */
-function gemOfRow(entry: ShownSupport, gameData: GameDataState): GemOfRow {
+export function gemOfRow(entry: ShownSupport, gameData: GameDataState): GemOfRow {
 	const loaded = loadedGameData(gameData);
 	return {
 		id: entry.id,

@@ -9,6 +9,7 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { keptInTests, openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { shownSkill } from '#lib/skills/shown-skills.test-helper.ts';
 import '#lib/style/tokens.css';
 
 const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
@@ -33,15 +34,7 @@ function buildOfKey(contentKey: string): ReadBuild {
 		more: 0
 	});
 	const skillsAt = (): ShownSkills => ({
-		skills: [
-			{
-				id: BONESHATTER_ID,
-				held: { since: { kind: 'theStart' }, until: undefined },
-				note: undefined,
-				isNew: true,
-				supports: []
-			}
-		]
+		skills: [shownSkill(BONESHATTER_ID, [], { isNew: true })]
 	});
 	return { ...openedBuild(contentKey), kept: keptInTests(changesAt, skillsAt) };
 }

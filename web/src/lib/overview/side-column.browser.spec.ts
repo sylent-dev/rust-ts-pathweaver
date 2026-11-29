@@ -5,13 +5,7 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import type {
-	LevelChange,
-	ShownChanges,
-	ShownSkills,
-	ShownSupport,
-	GemHeldLevels
-} from '#lib/core.ts';
+import type { LevelChange, ShownChanges, ShownSkills } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
@@ -22,6 +16,7 @@ import { keptInTests, openedBuild, resetPageState } from '#lib/page/opened-build
 import '#lib/style/tokens.css';
 import { MORE_SKILLS_LINE_PIXELS } from '#lib/skills/folded-skills.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { shownSkill, shownSupport } from '#lib/skills/shown-skills.test-helper.ts';
 import SideColumn from './SideColumn.svelte';
 
 const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
@@ -29,8 +24,6 @@ const BRUTALITY_ID = 'Metadata/Items/Gems/SupportGemBrutality';
 const CAST_ON_CRITICAL_ID = 'Metadata/Items/Gems/SkillGemCastOnCritical';
 const COMET_ID = 'Metadata/Items/Gems/SkillGemComet';
 const UNKNOWN_SUPPORT_ID = 'Metadata/Items/Gems/SupportGemOfAnotherVersion';
-/** Held from the start to the last level, as most gems of these tests. */
-const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
 
 afterEach(async () => {
 	await commands.setMotion('no-preference');
@@ -40,36 +33,21 @@ afterEach(async () => {
 	document.body.removeAttribute('style');
 });
 
-const support = (id: string): ShownSupport => ({
-	id,
-	held: FROM_THE_START,
-	note: undefined,
-	isNew: false
-});
-
 /**
  * The skills of the build at each level: Boneshatter alone before 59, its note « Main skill »,
  * then Cast on Critical too, both with Brutality, new on Boneshatter at 61.
  */
 function skillsAt(level: number): ShownSkills {
-	const skill = (id: string, supports: ShownSupport[]) => ({
-		id,
-		held: FROM_THE_START,
-		note: undefined,
-		isNew: false,
-		supports
-	});
-	const boneshatter = {
-		...skill(BONESHATTER_ID, [
-			{ ...support(BRUTALITY_ID), isNew: level === 61 },
-			support(UNKNOWN_SUPPORT_ID)
-		]),
-		note: plainText('Main skill')
-	};
-	const castOnCritical = {
-		...skill(CAST_ON_CRITICAL_ID, [support(COMET_ID), support(BRUTALITY_ID)]),
-		isNew: level === 59
-	};
+	const boneshatter = shownSkill(
+		BONESHATTER_ID,
+		[shownSupport(BRUTALITY_ID, { isNew: level === 61 }), shownSupport(UNKNOWN_SUPPORT_ID)],
+		{ note: plainText('Main skill') }
+	);
+	const castOnCritical = shownSkill(
+		CAST_ON_CRITICAL_ID,
+		[shownSupport(COMET_ID), shownSupport(BRUTALITY_ID)],
+		{ isNew: level === 59 }
+	);
 	return { skills: level < 59 ? [boneshatter] : [boneshatter, castOnCritical] };
 }
 
@@ -389,18 +367,11 @@ describe('the right column of the Overview', () => {
 
 	it('folds the last skills it has no room for under « and N more skills », a link to the Skills tab', async () => {
 		await pageGameData.load();
-		const skill = (id: string, supports: ShownSupport[] = []) => ({
-			id,
-			held: FROM_THE_START,
-			note: undefined,
-			isNew: false,
-			supports
-		});
 		// Cast on Critical, its row and that of Comet, then 10 rows of Boneshatter: 12 rows of 22
 		// pixels under « Nothing new at 1 » and « Skills ».
 		const skills = [
-			skill(CAST_ON_CRITICAL_ID, [support(COMET_ID)]),
-			...Array.from({ length: 10 }, () => skill(BONESHATTER_ID))
+			shownSkill(CAST_ON_CRITICAL_ID, [shownSupport(COMET_ID)]),
+			...Array.from({ length: 10 }, () => shownSkill(BONESHATTER_ID))
 		];
 		const kept = keptInTests(undefined, () => ({ skills }));
 		const columnOfHeight = (heightInPixels: number): HTMLElement => {
@@ -448,16 +419,9 @@ describe('the right column of the Overview', () => {
 
 	it('folds a skill with the rows it triggers', async () => {
 		await pageGameData.load();
-		const skill = (id: string, supports: ShownSupport[] = []) => ({
-			id,
-			held: FROM_THE_START,
-			note: undefined,
-			isNew: false,
-			supports
-		});
 		const skills = [
-			...Array.from({ length: 4 }, () => skill(BONESHATTER_ID)),
-			skill(CAST_ON_CRITICAL_ID, [support(COMET_ID)])
+			...Array.from({ length: 4 }, () => shownSkill(BONESHATTER_ID)),
+			shownSkill(CAST_ON_CRITICAL_ID, [shownSupport(COMET_ID)])
 		];
 		const kept = keptInTests(undefined, () => ({ skills }));
 		const target = document.createElement('div');
@@ -498,13 +462,7 @@ describe('the right column of the Overview', () => {
 
 	it('folds the skills again when the room changes its height, the level the same', async () => {
 		await pageGameData.load();
-		const skills = Array.from({ length: 12 }, () => ({
-			id: BONESHATTER_ID,
-			held: FROM_THE_START,
-			note: undefined,
-			isNew: false,
-			supports: []
-		}));
+		const skills = Array.from({ length: 12 }, () => shownSkill(BONESHATTER_ID));
 		const kept = keptInTests(undefined, () => ({ skills }));
 		const target = document.createElement('div');
 		target.style.cssText = 'display: flex; height: 1000px';

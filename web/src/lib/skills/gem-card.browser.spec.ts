@@ -5,24 +5,18 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { loadCore, type MarkupText } from '#lib/core.ts';
+import { PLAIN_STYLE } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import GemCard from './GemCard.svelte';
-import type { GemOfRow } from './skill-rows.ts';
-import { lookUpGem } from './looked-up-gem.ts';
+import { shownSupport } from './shown-skills.test-helper.ts';
+import { gemOfRow, type GemOfRow } from './skill-rows.ts';
 
 const COMET_ID = 'Metadata/Items/Gems/SkillGemComet';
 const BRUTALITY_ID = 'Metadata/Items/Gems/SupportGemBrutality';
 const AMANAMUS_TITHE_ID = 'Metadata/Items/Gem/SupportGemAmanamusTithe';
-const PLAIN = {
-	isBold: false,
-	isItalic: false,
-	isUnderlined: false,
-	size: undefined,
-	colour: undefined
-};
 
 beforeAll(async () => {
 	await loadCore();
@@ -34,20 +28,9 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-/** A gem of the game data of the page, held from the start to the last level. */
+/** A gem of the game data of the page, as its row has it, held from the start to the last level. */
 function gemOf(id: string, changes: Partial<GemOfRow> = {}): GemOfRow {
-	const gem = lookUpGem(id, pageGameData.state);
-	const gameData = pageGameData.state.kind === 'loaded' ? pageGameData.state.gameData : undefined;
-	return {
-		id,
-		name: typeof gem === 'string' ? (id.split('/').at(-1) ?? id) : gem.name,
-		gem,
-		icon: gameData?.gemIcon(id),
-		held: { since: { kind: 'theStart' }, until: undefined },
-		isNew: false,
-		note: undefined,
-		...changes
-	};
+	return { ...gemOfRow(shownSupport(id), pageGameData.state), ...changes };
 }
 
 /** The card of a gem at level 30, alone on the page. */
@@ -160,8 +143,8 @@ describe('the card of a gem', () => {
 	it('gives the note of the author with its markup under « From the author », in the shade of the head', () => {
 		const note: MarkupText = {
 			pieces: [
-				{ kind: 'text', text: 'Swap at ', style: PLAIN },
-				{ kind: 'text', text: '40', style: { ...PLAIN, isBold: true } }
+				{ kind: 'text', text: 'Swap at ', style: PLAIN_STYLE },
+				{ kind: 'text', text: '40', style: { ...PLAIN_STYLE, isBold: true } }
 			],
 			isCut: false
 		};

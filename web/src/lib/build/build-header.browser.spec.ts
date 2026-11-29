@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 import type { OpenedBuild, ReadBuild } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
+import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
@@ -103,22 +104,7 @@ describe('the header of a build', () => {
 		const build: ReadBuild = {
 			...openedBuild('key'),
 			ascendancy: 'Ranger2',
-			description: {
-				pieces: [
-					{
-						kind: 'text',
-						text: longDescription,
-						style: {
-							isBold: false,
-							isItalic: false,
-							isUnderlined: false,
-							size: undefined,
-							colour: undefined
-						}
-					}
-				],
-				isCut: false
-			}
+			description: plainText(longDescription)
 		};
 		const pageWithTheTabs = document.createElement('div');
 		elementsAddedToThePage.push(pageWithTheTabs);

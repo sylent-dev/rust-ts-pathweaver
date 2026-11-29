@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { GemAttributes, GemKind } from '#lib/game-data/format.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/tokens.css';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import GemMark from './GemMark.svelte';
 
 afterEach(() => {
@@ -29,23 +30,13 @@ function fills(mark: HTMLElement): string[] {
 	return [...mark.querySelectorAll('polygon')].map((polygon) => getComputedStyle(polygon).fill);
 }
 
-/** The colour of a token of the style. */
-function token(name: string): string {
-	const probe = document.createElement('span');
-	probe.style.color = `var(${name})`;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).color;
-	probe.remove();
-	return colour;
-}
-
 describe('the mark of a gem', () => {
 	it('is a hexagon in the colour of its attribute, under its lighter facet, 10 pixels wide', () => {
 		const mark = markOf({ kind: 'skill', attributes: ['strength'] });
 
 		const svg = mark.querySelector('svg');
 		expect(svg?.dataset.shape).toBe('hexagon');
-		expect(fills(mark)).toEqual([token('--gem-str'), 'rgb(255, 255, 255)']);
+		expect(fills(mark)).toEqual([tokenColour('--gem-str'), 'rgb(255, 255, 255)']);
 		expect(svg?.getBoundingClientRect().width).toBe(10);
 	});
 
@@ -53,13 +44,17 @@ describe('the mark of a gem', () => {
 		const mark = markOf({ kind: 'lineage', attributes: ['dexterity'] });
 
 		expect(mark.querySelector('svg')?.dataset.shape).toBe('square-on-its-tip');
-		expect(fills(mark)).toEqual([token('--gem-lineage')]);
+		expect(fills(mark)).toEqual([tokenColour('--gem-lineage')]);
 	});
 
 	it('is cut down the middle for a gem shared between two attributes, the facet over both', () => {
 		const mark = markOf({ kind: 'skill', attributes: ['dexterity', 'intelligence'] });
 
-		expect(fills(mark)).toEqual([token('--gem-dex'), token('--gem-int'), 'rgb(255, 255, 255)']);
+		expect(fills(mark)).toEqual([
+			tokenColour('--gem-dex'),
+			tokenColour('--gem-int'),
+			'rgb(255, 255, 255)'
+		]);
 	});
 
 	it("is the sticky note « ? » for a gem the game data don't know", () => {

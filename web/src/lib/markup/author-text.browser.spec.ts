@@ -7,6 +7,7 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import '#lib/style/tokens.css';
 import AuthorText from './AuthorText.svelte';
 import { markupSurface, rgbOf } from './markup-surface.ts';
+import { PLAIN_STYLE } from './plain-text.test-helper.ts';
 import { contrastRatio, READABLE_CONTRAST } from './readable-colour.ts';
 
 /**
@@ -42,19 +43,11 @@ afterEach(() => {
 /** The accent of the style, `--accent`, as the browser computes it. */
 const ACCENT = 'rgb(96, 165, 250)';
 
-const PLAIN: MarkupStyle = {
-	isBold: false,
-	isItalic: false,
-	isUnderlined: false,
-	size: undefined,
-	colour: undefined
-};
-
 /** A text in a style. */
 const text = (words: string, style: Partial<MarkupStyle> = {}): MarkupPiece => ({
 	kind: 'text',
 	text: words,
-	style: { ...PLAIN, ...style }
+	style: { ...PLAIN_STYLE, ...style }
 });
 
 /** The author's text drawn at 20 pixels, so that its sizes read as whole pixels. */
@@ -190,7 +183,7 @@ describe('an author’s text', () => {
 
 	it('draws an address as a chip of its site, opened in a new tab, whole in its tooltip', () => {
 		const address = 'https://mobalytics.gg/poe-2/builds/spark-stormweaver';
-		const target = drawn([text('Guide: '), { kind: 'link', address, style: PLAIN }]);
+		const target = drawn([text('Guide: '), { kind: 'link', address, style: PLAIN_STYLE }]);
 		const link = target.querySelector('a');
 		expect([
 			link?.getAttribute('href'),
@@ -237,7 +230,7 @@ describe('an author’s text', () => {
 			'https://EVIL.io:8443/forum',
 			'https://%D7%90.com/forum'
 		];
-		const target = drawn(traps.map((address) => ({ kind: 'link', address, style: PLAIN })));
+		const target = drawn(traps.map((address) => ({ kind: 'link', address, style: PLAIN_STYLE })));
 		const chips = [...target.querySelectorAll('a')];
 		expect(chips.map((chip) => chip.textContent)).toEqual(chips.map((chip) => chip.host));
 		expect(chips.map((chip) => chip.host)).toEqual([
@@ -250,7 +243,7 @@ describe('an author’s text', () => {
 	});
 
 	it('writes as text an address whose site the browser can’t read', () => {
-		const target = drawn([{ kind: 'link', address: 'https://[', style: PLAIN }]);
+		const target = drawn([{ kind: 'link', address: 'https://[', style: PLAIN_STYLE }]);
 		expect([target.textContent, target.querySelector('a')]).toEqual(['https://[', null]);
 	});
 
@@ -258,7 +251,7 @@ describe('an author’s text', () => {
 		// U+202E, RIGHT-TO-LEFT OVERRIDE, the end of the text before the link.
 		const target = drawn([
 			text('Guide: \u202E'),
-			{ kind: 'link', address: 'https://evil.io/x', style: PLAIN }
+			{ kind: 'link', address: 'https://evil.io/x', style: PLAIN_STYLE }
 		]);
 		const letters = target.querySelector('a')?.firstChild;
 		if (letters === null || letters === undefined) {

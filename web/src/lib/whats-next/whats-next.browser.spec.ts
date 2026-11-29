@@ -167,7 +167,7 @@ describe("What's next", () => {
 		await expect.element(link).toHaveAttribute('aria-expanded', 'false');
 	});
 
-	it('leaves the level of the build shown as it is under the box, wherever the keyboard is', async () => {
+	it('leaves the level of the build shown as it is under the box, with a key sent to the page outside the box', async () => {
 		openBuilds.open(openedBuild('Ember'));
 		const showMarker = vi.spyOn(openBuilds, 'showMarker');
 		await link.click();
@@ -177,7 +177,7 @@ describe("What's next", () => {
 		expect(showMarker).not.toHaveBeenCalled();
 	});
 
-	it('leaves the level of the build shown as it is under the box', async () => {
+	it('leaves the level of the build shown as it is under the box, with a key pressed in the box', async () => {
 		openBuilds.open(openedBuild('Ember'));
 		const showMarker = vi.spyOn(openBuilds, 'showMarker');
 		await link.click();
