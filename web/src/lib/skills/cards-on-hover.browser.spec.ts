@@ -347,6 +347,19 @@ describe('a card on hover', () => {
 		expect(nth(pinnedCard(), '.levels').textContent).toBe('New at level 40');
 	});
 
+	it('closes the card of a note too when the level moves', async () => {
+		openBuilds.open({ ...openedBuild('key'), kept: keptInTests(undefined, skillsAt) });
+		openBuilds.showLevel(40);
+		const column = await rowsInColumn();
+		await userEvent.hover(nth(column, '.note-mark'));
+		await openCardTitle('note');
+
+		openBuilds.showLevel(41);
+		flushSync();
+
+		expect(isOpen('note')).toBe(false);
+	});
+
 	it('leaves the end of the page with what carries it', async () => {
 		const column = await rowsInColumn();
 		await userEvent.hover(nth(column, '.support-gem'));
