@@ -211,3 +211,17 @@ fn a_support_is_new_on_the_skill_it_comes_onto_only() {
         [("Earthquake", "Fist", true), ("Boneshatter", "Fist", false)]
     );
 }
+
+#[test]
+fn nothing_is_new_at_the_lowest_level_of_a_build_that_starts_past_1() {
+    let build = build(json!({
+        "passives": [{ "id": "p", "level_interval": [65, 100] }],
+        "skills": [
+            { "id": "Comet", "level_interval": [65, 100], "support_skills": ["Fist"] },
+            { "id": "Spark", "level_interval": [66, 100] }
+        ]
+    }));
+
+    assert_eq!(new_gems_at(&build, 65), [] as [&str; 0]);
+    assert_eq!(new_gems_at(&build, 66), ["Spark"]);
+}
