@@ -5,11 +5,16 @@ import type { ContentOfCard } from '#lib/cards/card-on-hover.svelte.ts';
 import type { Box } from '#lib/cards/card-placement.ts';
 import type { GemOfRow } from './skill-rows.ts';
 
-/** The card of a gem: the gem, where the file lists it, what lies under the card, its place. */
+/**
+ * The card of a gem: the gem, where the file lists it, the level it was opened at, what lies
+ * under the card, its position.
+ */
 export interface GemOnHover extends ContentOfCard {
 	readonly kind: 'gem';
 	readonly gem: GemOfRow;
 	readonly listedAs: 'skill' | 'support';
+	/** The level shown when it opened, which it says the same while it fades out. */
+	readonly level: number;
 	readonly over: 'rows' | 'tree';
 }
 
