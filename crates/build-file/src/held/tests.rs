@@ -381,3 +381,41 @@ fn two_notes_are_the_same_whatever_their_order() {
     );
     assert_ne!(notes(&[]), notes(&["Main skill"]));
 }
+
+#[test]
+fn a_thing_shows_its_first_hundred_notes_in_the_order_of_the_file_and_counts_the_others() {
+    let numbered: Vec<String> = (0..2000).map(|number| format!("Note {number}")).collect();
+    let notes: Notes = numbered.iter().map(String::as_str).collect();
+
+    let shown = notes.shown();
+    assert_eq!(
+        (
+            shown.notes.first(),
+            shown.notes.last(),
+            shown.notes.len(),
+            shown.more
+        ),
+        (Some(&"Note 0"), Some(&"Note 99"), NOTES_SHOWN, 1900)
+    );
+    let exactly: Notes = numbered
+        .iter()
+        .take(NOTES_SHOWN)
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        (exactly.shown().notes.len(), exactly.shown().more),
+        (100, 0)
+    );
+    let one_more: Notes = numbered.iter().take(101).map(String::as_str).collect();
+    assert_eq!(
+        (one_more.shown().notes.len(), one_more.shown().more),
+        (100, 1)
+    );
+    assert_eq!(
+        Notes::default().shown(),
+        ShownNotes {
+            notes: vec![],
+            more: 0
+        }
+    );
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	aboveSupport,
+	besideChangesWindow,
 	besideColumn,
 	besideGem,
 	besideNoteMark,
@@ -92,5 +93,31 @@ describe('the card of the mark of a note of the Skills tab', () => {
 			top: 306 - 75
 		});
 		expect(besideNoteMark(box(1000, 300, 12, 12), CARD, WINDOW).left).toBe(1000 - 320 - 8);
+	});
+});
+
+describe('the card of the mark of a note of the window of « N changes »', () => {
+	const changesWindow = box(124, 60, 440, 300);
+
+	it('lies 8 pixels right of the window, centred on the mark', () => {
+		expect(besideChangesWindow(changesWindow, box(300, 200, 12, 12), CARD, WINDOW)).toEqual({
+			left: 564 + 8,
+			top: 206 - 75
+		});
+	});
+
+	it('lies 8 pixels left of the window when the window of the browser has no room on its right', () => {
+		const right = box(700, 60, 440, 300);
+		expect(besideChangesWindow(right, box(800, 200, 12, 12), CARD, WINDOW).left).toBe(
+			700 - 320 - 8
+		);
+		const justFits = box(504, 60, 440, 300);
+		expect(besideChangesWindow(justFits, box(600, 200, 12, 12), CARD, WINDOW).left).toBe(944 + 8);
+	});
+
+	it('stays 8 pixels inside the window of the browser, with room on neither side', () => {
+		const narrow = { width: 700, height: 800 };
+		expect(besideChangesWindow(changesWindow, box(300, 200, 12, 12), CARD, narrow).left).toBe(8);
+		expect(besideChangesWindow(changesWindow, box(300, 20, 12, 12), CARD, WINDOW).top).toBe(8);
 	});
 });

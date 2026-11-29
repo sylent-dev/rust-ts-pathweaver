@@ -38,6 +38,7 @@ export {
 	type InvalidIntervalWarning,
 	type LevelChange,
 	type LevelChangeCount,
+	type ShownAuthorNotes,
 	type ShownChanges,
 	type ShownSkill,
 	type ShownSkills,

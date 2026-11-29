@@ -79,7 +79,8 @@
 		cards.note.open({
 			carrierName: gem.name,
 			place,
-			note,
+			notes: [note],
+			moreNotes: 0,
 			over: 'rows',
 			position: (card, window) => besideNoteMark(boxes.carrier, card, window)
 		});

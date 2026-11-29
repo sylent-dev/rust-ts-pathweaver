@@ -210,6 +210,12 @@ cards-from-the-author = From the author
 # Between two tags of a gem in the subtitle of its card, and between what carries a note and
 # its place in the title of its card (« Spark · Efficiency II »).
 cards-separator = {" · "}
+# Under the notes of the author in the card of a gem set with more than a hundred different
+# notes, in the weak grey: those that aren't shown. $count (Number), from 1.
+cards-more-notes = { $count ->
+    [one] and { $count } more note
+   *[other] and { $count } more notes
+}
 # What a screen reader says of the mark of a note of the author, a speech bubble, whose card
 # shows the note on hover.
 cards-note-mark = A note of the author

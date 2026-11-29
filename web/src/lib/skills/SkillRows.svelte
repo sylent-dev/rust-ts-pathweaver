@@ -12,7 +12,8 @@
      the mark or the name of a skill, its card lies left of the column, over the tree, see-through;
      on hover of the mark of a support, just above its row, opaque, so that the pointer goes from
      one support to the next (GemCard.svelte). The mark of the note of a skill after its name, its
-     card left of the column, centred on the mark (NoteCard.svelte). -->
+     card left of the column, centred on the mark (NoteCard.svelte). The cards are those of the
+     column, shared with « New at N », which the column draws. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { aboveSupport, besideColumn } from '#lib/cards/card-placement.ts';
@@ -24,9 +25,8 @@
 	import NoteMark from '#lib/notes/NoteMark.svelte';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount } from './folded-skills.ts';
-	import { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
+	import type { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
-	import PinnedGemAndNoteCards from './PinnedGemAndNoteCards.svelte';
 	import { carrierAndRowBoxes } from './gem-on-hover.ts';
 	import { type GemOfRow, skillRows } from './skill-rows.ts';
 
@@ -38,9 +38,14 @@
 		litGem: GemOfLine | undefined;
 		/** The right column, whose left edge the card of a skill lies beside. */
 		column: HTMLElement | undefined;
+		/**
+		 * The cards of the column, which its parent draws (PinnedGemAndNoteCards.svelte): one card of
+		 * a note for « New at N » and the rows, so that two never show at once.
+		 */
+		cards: GemAndNoteCards;
 	}
 
-	let { build, level, litGem, column }: Props = $props();
+	let { build, level, litGem, column, cards }: Props = $props();
 
 	pageGameData.load().catch(() => undefined);
 
@@ -54,8 +59,8 @@
 		return litGem?.id === gemId && litGem.skillId === skillId;
 	}
 
-	const cards = new GemAndNoteCards();
-	cards.closeWhenChanged(() => rows);
+	// The cards of the column, the same for its whole life: read once.
+	untrack(() => cards).closeWhenChanged(() => rows);
 
 	/** Opens the card of a skill, or of the skill a spirit gem triggers, left of the column. */
 	function openSkillCard(event: PointerEvent, gem: GemOfRow, listedAs: 'skill' | 'support'): void {
@@ -79,7 +84,8 @@
 		cards.note.open({
 			carrierName: gem.name,
 			place: undefined,
-			note,
+			notes: [note],
+			moreNotes: 0,
 			over: 'tree',
 			position: (card, window) => besideColumn(columnBox, boxes.carrier, card, window)
 		});
@@ -239,8 +245,6 @@
 		</p>
 	{/if}
 </div>
-
-<PinnedGemAndNoteCards {cards} />
 
 <style>
 	.room {

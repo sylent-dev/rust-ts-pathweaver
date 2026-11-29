@@ -86,7 +86,7 @@
 	{over}
 	art={gem.gem === 'unknown' || gem.icon !== undefined ? icon : undefined}
 	{body}
-	note={gem.note}
+	notes={gem.note === undefined ? [] : [gem.note]}
 />
 
 <style>

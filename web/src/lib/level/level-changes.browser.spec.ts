@@ -3,21 +3,25 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { commands, page } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import type { LevelChange, ReadBuild } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
+import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
+import ChangeName from './ChangeName.svelte';
+import ChangeSign from './ChangeSign.svelte';
 import LevelBand from './LevelBand.svelte';
 
 let shown: ReturnType<typeof mount> | undefined;
 
 afterEach(async () => {
 	await commands.setMotion('no-preference');
+	await userEvent.unhover(document.body);
 	if (shown !== undefined) {
 		void unmount(shown);
 		shown = undefined;
@@ -30,10 +34,18 @@ afterEach(async () => {
 	document.removeEventListener('click', hearClick);
 });
 
-/** What changes at 30 and at 60, the markers of the build; nothing at 45, between them. */
+/**
+ * What changes at 30 and at 60, the markers of the build; nothing at 45, between them. Spark
+ * comes with two notes of its author; at 60, Pierce I on Spark is set again with another.
+ */
 const CHANGES: Record<number, LevelChange[]> = {
 	30: [
-		{ kind: 'skillAdded', id: 'Metadata/Items/Gems/SkillGemSpark', supports: 2 },
+		{
+			kind: 'skillAdded',
+			id: 'Metadata/Items/Gems/SkillGemSpark',
+			supports: 2,
+			authorNotes: { notes: [plainText('Main skill'), plainText('Swap at 40')], more: 0 }
+		},
 		{ kind: 'passivesTaken', weaponSet: 'first', passives: 12 },
 		{
 			kind: 'hintReplaced',
@@ -41,7 +53,14 @@ const CHANGES: Record<number, LevelChange[]> = {
 			before: { kind: 'named', name: 'Wyrmscale Coat' }
 		}
 	],
-	60: [{ kind: 'skillNoteChanged', id: 'Metadata/Items/Gems/SkillGemSpark' }]
+	60: [
+		{
+			kind: 'supportNoteChanged',
+			id: 'Metadata/Items/Gems/SupportGemPierce',
+			skill: 'Metadata/Items/Gems/SkillGemSpark',
+			authorNotes: { notes: [plainText('Cast it on bosses')], more: 0 }
+		}
+	]
 };
 
 /** A build that changes at 30 and at 60, kept in a core that gives the changes above. */
@@ -95,6 +114,16 @@ async function largeBandAt(count: number): Promise<void> {
 	flushSync();
 }
 
+/** The colour of a token of the style, as the browser computes it. */
+function tokenColour(token: string): string {
+	const probe = document.createElement('div');
+	probe.style.backgroundColor = `var(${token})`;
+	document.body.append(probe);
+	const colour = getComputedStyle(probe).backgroundColor;
+	probe.remove();
+	return colour;
+}
+
 /** The window, none while it is closed. */
 function changesWindow(): HTMLElement | null {
 	return document.querySelector<HTMLElement>('[role="dialog"]');
@@ -137,7 +166,7 @@ describe('the window of « N changes »', () => {
 		await page.getByRole('button', { name: '3 changes' }).click();
 
 		await page.getByRole('button', { name: 'Next marker, level 60' }).click();
-		expect(windowWords()).toEqual(['1 change at 60', 'Note Spark new note']);
+		expect(windowWords()).toEqual(['1 change at 60', 'Note Pierce I on Spark · new note']);
 		expect(changesWindow()?.querySelector('.sign svg')).not.toBeNull();
 
 		openBuilds.showLevel(45);
@@ -237,7 +266,7 @@ describe('the window of « N changes »', () => {
 
 		await page.getByRole('button', { name: '140k changes' }).click();
 
-		expect(windowWords()).toEqual(['139,797 changes at 2', 'Note Spark new note']);
+		expect(windowWords()).toEqual(['139,797 changes at 2', 'Note Pierce I on Spark · new note']);
 		await expect.element(page.getByText('and 139,796 more changes', { exact: true })).toBeVisible();
 	});
 
@@ -264,5 +293,105 @@ describe('the window of « N changes »', () => {
 			['10k changes', '10,000 changes', 'true'],
 			['140k changes', '139,797 changes', 'true']
 		]);
+	});
+});
+
+describe('the notes of the author on the lines of the window', () => {
+	/** The card of the notes, once open: its title, then its notes. */
+	async function openNoteCard(): Promise<string[]> {
+		const card = document.querySelector<HTMLElement>('.pinned-card');
+		await expect.poll(() => card?.classList.contains('is-open')).toBe(true);
+		const parts = card?.querySelectorAll('.title-words, .note-text') ?? [];
+		return [...parts].map((part) => part.textContent);
+	}
+
+	it('marks the notes of a gem after its name, their card just right of the window, centred on the mark, opaque', async () => {
+		await bandAt(30);
+		await page.getByRole('button', { name: '3 changes' }).click();
+		const marks = [...(changesWindow()?.querySelectorAll('.lines li') ?? [])].map(
+			(line) => line.querySelectorAll('.name .note-mark').length
+		);
+		const mark = changesWindow()?.querySelector<HTMLElement>('.name .note-mark');
+		if (mark === null || mark === undefined) throw new Error('no mark');
+
+		await userEvent.hover(mark);
+
+		expect(marks).toEqual([1, 0, 0]);
+		expect(await openNoteCard()).toEqual(['Spark', 'Main skill', 'Swap at 40']);
+		const card = document.querySelector('.pinned-card')?.getBoundingClientRect();
+		const window = changesWindow()?.getBoundingClientRect();
+		const box = mark.getBoundingClientRect();
+		expect(card?.left).toBeCloseTo((window?.right ?? 0) + 8, 0);
+		expect(((card?.top ?? 0) + (card?.bottom ?? 0)) / 2).toBeCloseTo((box.top + box.bottom) / 2, 0);
+		const head = document.querySelector('.pinned-card .head');
+		expect(head && getComputedStyle(head).backgroundColor).toBe(tokenColour('--card-body'));
+	});
+
+	it('keeps the mark after a name too long for its line, the name cut', () => {
+		const line = document.createElement('div');
+		line.style.cssText = 'display: flex; width: 160px';
+		document.body.append(line);
+		shown = mount(ChangeName, {
+			target: line,
+			props: {
+				line: {
+					sign: 'added',
+					category: 'skill',
+					name: 'Metadata/Items/Gems/SkillGemOfAnotherVersionWithAVeryLongId',
+					detail: '',
+					authorNotes: { place: undefined, notes: [plainText('Main skill')], more: 0 },
+					tab: 'skills'
+				},
+				noteMarkHover: { onpointerenter: () => undefined, onpointerleave: () => undefined }
+			}
+		});
+		flushSync();
+
+		const mark = line.querySelector('.note-mark')?.getBoundingClientRect();
+		const words = line.querySelector('.words');
+		expect([mark?.width, (mark?.right ?? Infinity) <= line.getBoundingClientRect().right]).toEqual([
+			12,
+			true
+		]);
+		expect(words && words.scrollWidth > words.clientWidth).toBe(true);
+	});
+
+	it('draws the sign of a note taken off a gem as the mark of a note that opens nothing', () => {
+		const opened: string[] = [];
+		shown = mount(ChangeSign, {
+			target: document.body,
+			props: {
+				line: { sign: 'note' },
+				noteMarkHover: {
+					onpointerenter: () => opened.push('card'),
+					onpointerleave: () => undefined
+				}
+			}
+		});
+		flushSync();
+		const sign = document.querySelector('.sign');
+
+		sign?.querySelector('svg')?.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+
+		expect([
+			sign?.querySelector('svg') !== null,
+			sign?.querySelector('.note-mark'),
+			opened
+		]).toEqual([true, null, []]);
+	});
+
+	it('opens the card of a note set again from its sign, the skill of a support as its place, and closes it when the level moves', async () => {
+		await bandAt(60);
+		await page.getByRole('button', { name: '1 change' }).click();
+		const sign = changesWindow()?.querySelector<HTMLElement>('.sign .note-mark');
+		if (sign === null || sign === undefined) throw new Error('no mark');
+
+		await userEvent.hover(sign);
+
+		expect(await openNoteCard()).toEqual(['Spark · Pierce I', 'Cast it on bosses']);
+		expect(changesWindow()?.querySelectorAll('.name .note-mark')).toHaveLength(0);
+		openBuilds.showLevel(30);
+		flushSync();
+		expect(document.querySelector('.pinned-card')?.classList.contains('is-open')).toBe(false);
 	});
 });

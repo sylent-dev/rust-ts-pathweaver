@@ -5,6 +5,7 @@
 // once, so that a pointer that keeps moving off it doesn't hold it open; leaving the card, it
 // closes the same way.
 
+import { untrack } from 'svelte';
 import type { CardPosition, Size } from './card-placement.ts';
 
 /** How long the pointer has to reach a card, or to come back to what carries it (the mock-up). */
@@ -58,5 +59,17 @@ export class CardOnHover<Content extends ContentOfCard> {
 	close(): void {
 		this.stay();
 		this.#isOpen = false;
+	}
+
+	/**
+	 * Closes it whenever `carriers` gives others: what carried it may now be another thing, or
+	 * gone, as when the level moves or the game data come. To call while a component is set up,
+	 * which the effect lives as long as.
+	 */
+	closeWhenChanged(carriers: () => unknown): void {
+		$effect(() => {
+			carriers();
+			untrack(() => this.close());
+		});
 	}
 }

@@ -28,7 +28,9 @@ afterEach(() => {
 /** A build where Boneshatter comes at every level, so that every level has something new. */
 function buildOfKey(contentKey: string): ReadBuild {
 	const changesAt = (): ShownChanges => ({
-		changes: [{ kind: 'skillAdded', id: BONESHATTER_ID, supports: 0 }],
+		changes: [
+			{ kind: 'skillAdded', id: BONESHATTER_ID, supports: 0, authorNotes: { notes: [], more: 0 } }
+		],
 		more: 0
 	});
 	const skillsAt = (): ShownSkills => ({

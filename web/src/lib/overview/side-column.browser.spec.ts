@@ -17,6 +17,7 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
+import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/tokens.css';
 import { MORE_SKILLS_LINE_PIXELS } from '#lib/skills/folded-skills.ts';
@@ -42,6 +43,7 @@ afterEach(async () => {
 		mountedColumn = undefined;
 	}
 	document.body.replaceChildren();
+	document.body.removeAttribute('style');
 	shownTab.show('overview');
 	popup.close();
 });
@@ -54,8 +56,8 @@ const support = (id: string): ShownSupport => ({
 });
 
 /**
- * The skills of the build at each level: Boneshatter alone before 59, then Cast on Critical too,
- * both with Brutality, new on Boneshatter at 61.
+ * The skills of the build at each level: Boneshatter alone before 59, its note « Main skill »,
+ * then Cast on Critical too, both with Brutality, new on Boneshatter at 61.
  */
 function skillsAt(level: number): ShownSkills {
 	const skill = (id: string, supports: ShownSupport[]) => ({
@@ -65,10 +67,13 @@ function skillsAt(level: number): ShownSkills {
 		isNew: false,
 		supports
 	});
-	const boneshatter = skill(BONESHATTER_ID, [
-		{ ...support(BRUTALITY_ID), isNew: level === 61 },
-		support(UNKNOWN_SUPPORT_ID)
-	]);
+	const boneshatter = {
+		...skill(BONESHATTER_ID, [
+			{ ...support(BRUTALITY_ID), isNew: level === 61 },
+			support(UNKNOWN_SUPPORT_ID)
+		]),
+		note: plainText('Main skill')
+	};
 	const castOnCritical = {
 		...skill(CAST_ON_CRITICAL_ID, [support(COMET_ID), support(BRUTALITY_ID)]),
 		isNew: level === 59
@@ -77,7 +82,8 @@ function skillsAt(level: number): ShownSkills {
 }
 
 /**
- * What changes at each level: Cast on Critical comes at 59 with its two supports; Brutality comes
+ * What changes at each level: Cast on Critical comes at 59 with its two supports and a note of its
+ * author, « Big hits »; Brutality comes
  * onto Boneshatter at 30 beside 7 passives taken, and at 61, where Cast on Critical has a
  * Brutality of its own; nothing else.
  */
@@ -89,16 +95,38 @@ function changesAt(level: number): ShownChanges {
 	});
 	switch (level) {
 		case 59:
-			return { changes: [{ kind: 'skillAdded', id: CAST_ON_CRITICAL_ID, supports: 2 }], more: 0 };
+			return {
+				changes: [
+					{
+						kind: 'skillAdded',
+						id: CAST_ON_CRITICAL_ID,
+						supports: 2,
+						authorNotes: { notes: [plainText('Big hits')], more: 0 }
+					}
+				],
+				more: 0
+			};
 		case 61:
 			return {
-				changes: [{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID }],
+				changes: [
+					{
+						kind: 'supportAdded',
+						id: BRUTALITY_ID,
+						skill: BONESHATTER_ID,
+						authorNotes: { notes: [], more: 0 }
+					}
+				],
 				more: 0
 			};
 		case 30:
 			return {
 				changes: [
-					{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID },
+					{
+						kind: 'supportAdded',
+						id: BRUTALITY_ID,
+						skill: BONESHATTER_ID,
+						authorNotes: { notes: [], more: 0 }
+					},
 					...[1, 2, 3, 4, 5].map(passives),
 					passives(6)
 				],
@@ -205,6 +233,51 @@ describe('the right column of the Overview', () => {
 			[...(line?.children ?? [])].map((part) => part.textContent.replace(/\s+/g, ' ').trim())
 		).toEqual(['+', 'Cast on Critical', 'with 2 supports']);
 		expect(line?.querySelector('svg')?.dataset.shape).toBe('hexagon');
+	});
+
+	it('marks the notes of a gem after the name of its line, their card beside the column, centred on the mark, see-through', async () => {
+		// Low enough in the window for a card centred on the mark.
+		await page.viewport(1280, 800);
+		document.body.style.paddingTop = '300px';
+		const column = await columnAt(59);
+		const mark = column.querySelector<HTMLElement>('.lines .name .note-mark');
+		if (mark === null) throw new Error('no mark');
+		mark.dispatchEvent(new PointerEvent('pointerenter'));
+		flushSync();
+
+		// The cards of the column: its gem, then its note.
+		const card = document.querySelectorAll<HTMLElement>('.pinned-card')[1];
+		await expect.poll(() => card?.classList.contains('is-open')).toBe(true);
+		const parts = card?.querySelectorAll('.title-words, .note-text') ?? [];
+		expect([...parts].map((part) => part.textContent)).toEqual(['Cast on Critical', 'Big hits']);
+		// The column of the test lies at the left of the window: the card, without room on its
+		// left, lies just right of it.
+		const cardBox = card?.getBoundingClientRect();
+		const box = mark.getBoundingClientRect();
+		const side = column.querySelector('aside')?.getBoundingClientRect();
+		expect(cardBox?.left).toBeCloseTo((side?.right ?? 0) + 8, 0);
+		expect(((cardBox?.top ?? 0) + (cardBox?.bottom ?? 0)) / 2).toBeCloseTo(
+			(box.top + box.bottom) / 2,
+			0
+		);
+		const head = card?.querySelector('.head');
+		expect(head && getComputedStyle(head).backgroundColor).toMatch(/ 0\.9\)$/);
+	});
+
+	it('shows one card of a note at a time, from a line of « New at N » to a row of the skills', async () => {
+		const column = await columnAt(59);
+		const lineMark = column.querySelector('.lines .note-mark');
+		const rowMark = column.querySelector('.skills .note-mark');
+
+		lineMark?.dispatchEvent(new PointerEvent('pointerenter'));
+		lineMark?.dispatchEvent(new PointerEvent('pointerleave'));
+		rowMark?.dispatchEvent(new PointerEvent('pointerenter'));
+		flushSync();
+
+		const open = [...document.querySelectorAll('.pinned-card.is-open')];
+		expect(open.map((card) => card.querySelector('.title-words')?.textContent)).toEqual([
+			'Boneshatter'
+		]);
 	});
 
 	it('says « Nothing new at N » at a level where nothing changes', async () => {

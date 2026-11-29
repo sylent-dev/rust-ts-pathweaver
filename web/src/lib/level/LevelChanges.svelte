@@ -2,19 +2,26 @@
      pixels under the level band from the left edge of the column of the arrows, 440 pixels wide,
      in the darker shade of the bands: « N changes at N » in small capitals, then a line a change,
      its sign in the colour of the change, its category in small capitals, its name cut to fit
-     after the mark of its gem for a skill or a support (ChangeSign, ChangeName),
+     after the mark of its gem for a skill or a support (ChangeSign, ChangeName), the mark of the
+     notes of its gem after it, whose card lies just right of the window, opaque (NoteCard.svelte),
      what it hangs on at the right, where it leads in its place on hover: a line shows the tab of
      its change, and closes the window, which would hide it. It pops open once, then its lines are replaced at once as the
      level moves under it; at a level where nothing changes it stays open, unseen, until the next
      one that does. It scrolls past 460 pixels. It draws the first 200 lines of a level, the core
      counting the others, « and N more changes » under them. -->
 <script lang="ts">
+	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
+	import { besideChangesWindow } from '#lib/cards/card-placement.ts';
+	import PinnedCard from '#lib/cards/PinnedCard.svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { type BuildTab, shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import NoteCard from '#lib/notes/NoteCard.svelte';
+	import type { NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { popup } from '#lib/page/popup.svelte.ts';
 	import { changeLines, gemNameIn } from './change-lines.ts';
+	import { lineNoteMarkHover, type LineNotesCardPlacing } from './line-notes-card.ts';
 	import ChangeName from './ChangeName.svelte';
 	import ChangeSign from './ChangeSign.svelte';
 
@@ -34,6 +41,19 @@
 	const shown = $derived(build.kept.changesAt(level));
 	const lines = $derived(changeLines(shown.changes, gemName));
 
+	let changesWindow = $state<HTMLElement>();
+	const noteCard = new CardOnHover<NoteOnHover>();
+	noteCard.closeWhenChanged(() => lines);
+
+	/** The card of the notes of a line: just right of the window, opaque, centred on their mark. */
+	const besideTheWindow: LineNotesCardPlacing = {
+		over: 'rows',
+		positionBeside: (mark) => {
+			const windowBox = changesWindow?.getBoundingClientRect();
+			return windowBox && ((card, window) => besideChangesWindow(windowBox, mark, card, window));
+		}
+	};
+
 	/**
 	 * Shows the tab of a change and closes the window; the tree stays on the Overview, which shows
 	 * it already.
@@ -50,17 +70,19 @@
 	class={['window', lines.length === 0 && 'is-empty']}
 	role="dialog"
 	aria-labelledby="level-changes-title"
+	bind:this={changesWindow}
 >
 	<p id="level-changes-title" class="title caption">
 		{t('changes-title', { count: lines.length + shown.more, level })}
 	</p>
 	<ul class="lines">
 		{#each lines as line, index (index)}
+			{@const noteMarkHover = lineNoteMarkHover(noteCard, line, besideTheWindow)}
 			<li>
 				<button type="button" class={['line', `is-${line.sign}`]} onclick={() => show(line.tab)}>
-					<ChangeSign sign={line.sign} />
+					<ChangeSign {line} {noteMarkHover} />
 					<span class="category">{t(`changes-${line.category}`)}</span>
-					<ChangeName {line} />
+					<ChangeName {line} {noteMarkHover} />
 					<!-- Where it leads first, never empty, gives the cell its baseline, which the empty
 					     detail of passives taken doesn't. -->
 					<span class="right">
@@ -75,6 +97,11 @@
 		<p class="more">{t('changes-more', { count: shown.more })}</p>
 	{/if}
 </div>
+<PinnedCard card={noteCard}>
+	{#snippet children(note)}
+		<NoteCard card={note} />
+	{/snippet}
+</PinnedCard>
 
 <style>
 	/* Its corners a little round, a light shadow under it, over what is under the band. */
