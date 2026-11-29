@@ -13,13 +13,20 @@
        (T3 of three), its title swept by a light.
      As high as the Overview, it scrolls inside when its skills don't fit, on the graph paper of the
      blocks to its end; from a window of 1,600 pixels, four columns, 1,280 pixels at most, in the
-     middle (2k4). The cards on hover and the marks of the notes come with 4j4. -->
+     middle (2k4). On hover of the badge, the mark or the name of a gem, its card lies just right
+     of it, opaque (GemCard.svelte); the marks of the notes come with 4j5. -->
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
+	import { besideGem } from '#lib/cards/card-placement.ts';
+	import PinnedCard from '#lib/cards/PinnedCard.svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import GemCard from './GemCard.svelte';
 	import GemMark from './GemMark.svelte';
-	import { skillRows } from './skill-rows.ts';
+	import { boxesUnderPointer, type GemOnHover } from './gem-on-hover.ts';
+	import { type GemOfRow, skillRows } from './skill-rows.ts';
 
 	interface Props {
 		build: Pick<ReadBuild, 'kept'>;
@@ -35,6 +42,30 @@
 	// core again.
 	const shown = $derived(build.kept.skillsAt(level));
 	const rows = $derived(skillRows(shown, pageGameData.state));
+
+	const gemCard = new CardOnHover<GemOnHover>();
+	// What carries the card may now be another gem, or gone: the card closes with the rows.
+	$effect(() => {
+		void rows;
+		untrack(() => gemCard.close());
+	});
+
+	/** What opens the card of a gem just right of its badge, its mark or its name, to spread on it. */
+	function cardCarrier(gem: GemOfRow, listedAs: 'skill' | 'support') {
+		return {
+			onpointerenter: (event: PointerEvent) => {
+				const boxes = boxesUnderPointer(event, '.line');
+				if (boxes === undefined) return;
+				gemCard.open({
+					gem,
+					listedAs,
+					over: 'rows',
+					place: (card, window) => besideGem(boxes.carrier, card, window)
+				});
+			},
+			onpointerleave: () => gemCard.closeSoon()
+		};
+	}
 </script>
 
 <div class="skills-tab">
@@ -46,11 +77,15 @@
 					<span class="new-tag">{t('skills-new')}</span>
 				{/if}
 				<div class="head">
-					<h2 class="name skill-name">{skill.name}</h2>
+					<h2 class="name skill-name">
+						<span {...cardCarrier(skill, 'skill')}>{skill.name}</span>
+					</h2>
 					{#if skill.icon === undefined}
-						<span class="badge-mark"><GemMark gem={skill.gem} /></span>
+						<span class="badge-mark" {...cardCarrier(skill, 'skill')}>
+							<GemMark gem={skill.gem} />
+						</span>
 					{:else}
-						<img class="badge" src={skill.icon} alt="" />
+						<img class="badge" src={skill.icon} alt="" {...cardCarrier(skill, 'skill')} />
 					{/if}
 				</div>
 				{#if row.supports.length > 0 || row.triggered.length > 0}
@@ -59,8 +94,10 @@
 							<ul class="supports">
 								{#each row.supports as support, supportIndex (supportIndex)}
 									<li class="line">
-										<GemMark gem={support.gem} />
-										<span class="name">{support.name}</span>
+										<span class="mark" {...cardCarrier(support, 'support')}>
+											<GemMark gem={support.gem} />
+										</span>
+										<span class="name" {...cardCarrier(support, 'support')}>{support.name}</span>
 										{#if support.isNew}
 											<span class="new">{t('skills-new')}</span>
 										{/if}
@@ -71,8 +108,12 @@
 						{#each row.triggered as triggered, triggeredIndex (triggeredIndex)}
 							<div class="line triggered">
 								<span class="hook" aria-hidden="true">↳</span>
-								<GemMark gem={triggered.gem} />
-								<span class="name skill-name">{triggered.name}</span>
+								<span class="mark" {...cardCarrier(triggered, 'support')}>
+									<GemMark gem={triggered.gem} />
+								</span>
+								<span class="name skill-name" {...cardCarrier(triggered, 'support')}
+									>{triggered.name}</span
+								>
 								{#if triggered.isNew}
 									<span class="new">{t('skills-new')}</span>
 								{/if}
@@ -84,6 +125,12 @@
 		{/each}
 	</div>
 </div>
+
+<PinnedCard card={gemCard}>
+	{#snippet children({ gem, listedAs, over })}
+		<GemCard {gem} {listedAs} {level} {over} />
+	{/snippet}
+</PinnedCard>
 
 <style>
 	.skills-tab {
@@ -170,6 +217,13 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		cursor: default;
+	}
+
+	/* The mark of a gem, which carries its card on hover. */
+	.mark {
+		display: inline-flex;
+		flex: none;
 	}
 
 	.skill-name {

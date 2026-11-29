@@ -27,12 +27,12 @@
 .app-hover { --hc-alpha: 90%; --hc-art: 48px; --hc-head: var(--shade-deep); --hc-body: var(--card-body); --hc-note: var(--hc-head);
   position: absolute; z-index: 4; width: 320px; overflow: hidden; border-radius: var(--popover-radius); pointer-events: none;
   color: var(--on-band); box-shadow: var(--popover-shadow); font-size: 12px; line-height: 1.4;
-  opacity: 0; visibility: hidden; transition: opacity 120ms ease-out, visibility 0s 120ms; }
+  opacity: 0; visibility: hidden; transition: opacity var(--card-fade), visibility 0s var(--card-fade); }
 .app-hover.is-over-rows { --hc-alpha: 100%; }
 /* Shown, it fades in; hidden, it fades out, then leaves (visibility, once the fade is over). From one
    passive straight to the next, it stays. Shown, a card takes the pointer, so that it stays open while the
    pointer is on it (js/hover-card.js, cardCloser; the owner, 2026-11-21: every card). */
-.app-hover.is-shown { opacity: 1; visibility: visible; transition: opacity 120ms ease-out, visibility 0s; pointer-events: auto; }
+.app-hover.is-shown { opacity: 1; visibility: visible; transition: opacity var(--card-fade), visibility 0s; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .app-hover, .app-hover.is-shown { transition: none; } }
 
 /* The head: the art on the right, the title and its subtitle in the middle of the height, starting where
