@@ -13,12 +13,13 @@
      mark, opaque, the skill as the place of the note of a support (NoteCard.svelte). -->
 <script lang="ts">
 	import { besideGem, besideNoteMark } from '#lib/cards/card-placement.ts';
-	import type { MarkupText } from '#lib/core.ts';
+	import { carrierBox } from '#lib/cards/carrier-box.ts';
 	import { t } from '#lib/i18n.ts';
 	import NoteMark from '#lib/notes/NoteMark.svelte';
+	import { type NoteCardPlacing, noteMarkHover } from '#lib/notes/note-on-hover.ts';
 	import type { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
-	import { carrierAndRowBoxes } from './gem-on-hover.ts';
+	import { notesOfGem } from './gem-on-hover.ts';
 	import type { GemOfRow, SkillRow } from './skill-rows.ts';
 
 	interface Props {
@@ -41,47 +42,30 @@
 	function gemCardHandlers(gem: GemOfRow, listedAs: 'skill' | 'support') {
 		return {
 			onpointerenter: (event: PointerEvent) => {
-				const boxes = carrierAndRowBoxes(event, '.line');
-				if (boxes === undefined) return;
+				const carrier = carrierBox(event);
+				if (carrier === undefined) return;
 				cards.gem.open({
 					gem,
 					level,
 					listedAs,
 					over: 'rows',
-					position: (card, window) => besideGem(boxes.carrier, card, window)
+					position: (card, window) => besideGem(carrier, card, window)
 				});
 			},
 			onpointerleave: () => cards.gem.closeSoon()
 		};
 	}
 
-	/** Opens the card of the note of a gem just right of its mark; `place`, the skill of a support. */
-	function openNoteCard(
-		event: PointerEvent,
-		gem: GemOfRow,
-		note: MarkupText,
-		place: string | undefined
-	): void {
-		const boxes = carrierAndRowBoxes(event, '.line');
-		if (boxes === undefined) return;
-		cards.note.open({
-			carrierName: gem.name,
-			place,
-			notes: [note],
-			moreNotes: 0,
-			over: 'rows',
-			position: (card, window) => besideNoteMark(boxes.carrier, card, window)
-		});
-	}
+	/** The card of the note of a gem: just right of its mark, opaque. */
+	const besideTheMark: NoteCardPlacing = {
+		over: 'rows',
+		positionBeside: (mark) => (card, window) => besideNoteMark(mark, card, window)
+	};
 </script>
 
 {#snippet noteMarkOf(gem: GemOfRow, place?: string)}
 	{#if gem.note !== undefined}
-		{@const note = gem.note}
-		<NoteMark
-			onpointerenter={(event) => openNoteCard(event, gem, note, place)}
-			onpointerleave={() => cards.note.closeSoon()}
-		/>
+		<NoteMark {...noteMarkHover(cards.note, notesOfGem(gem, place), besideTheMark)} />
 	{/if}
 {/snippet}
 

@@ -18,10 +18,10 @@
 	import { type BuildTab, shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import NoteCard from '#lib/notes/NoteCard.svelte';
-	import type { NoteOnHover } from '#lib/notes/note-on-hover.ts';
+	import type { NoteCardPlacing, NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { popup } from '#lib/page/popup.svelte.ts';
 	import { changeLines, gemNameIn } from './change-lines.ts';
-	import { lineNoteMarkHover, type LineNotesCardPlacing } from './line-notes-card.ts';
+	import { lineNoteMarkHover } from './line-notes-card.ts';
 	import ChangeName from './ChangeName.svelte';
 	import ChangeSign from './ChangeSign.svelte';
 
@@ -46,7 +46,7 @@
 	noteCard.closeWhenChanged(() => lines);
 
 	/** The card of the notes of a line: just right of the window, opaque, centred on their mark. */
-	const besideTheWindow: LineNotesCardPlacing = {
+	const besideTheWindow: NoteCardPlacing = {
 		over: 'rows',
 		positionBeside: (mark) => {
 			const windowBox = changesWindow?.getBoundingClientRect();

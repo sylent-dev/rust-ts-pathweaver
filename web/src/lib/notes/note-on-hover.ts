@@ -1,7 +1,10 @@
-// What the card of a note of the author shows on hover (NoteCard.svelte), wherever its mark is:
-// the rows of the skills, the lines of « New at N » and of the window of « N changes ».
+// What the card of a note of the author shows on hover (NoteCard.svelte), and what the mark of the
+// note does, wherever it is: the rows of the skills, the cards of the Skills tab, the lines of
+// « New at N » and of the window of « N changes », each placing the card its own way.
 
-import type { ContentOfCard } from '#lib/cards/card-on-hover.svelte.ts';
+import type { CardOnHover, ContentOfCard } from '#lib/cards/card-on-hover.svelte.ts';
+import { besideColumn, type Box, type CardPosition, type Size } from '#lib/cards/card-placement.ts';
+import { carrierBox } from '#lib/cards/carrier-box.ts';
 import type { MarkupText } from '#lib/core.ts';
 
 /**
@@ -26,4 +29,52 @@ export interface NoteMarkHover {
 	onpointerenter: (event: PointerEvent) => void;
 	/** Closes it once the pointer had its moment to reach it. */
 	onpointerleave: () => void;
+}
+
+/** What the card of a note says, without where it lies. */
+export type NotesOfCarrier = Pick<NoteOnHover, 'carrierName' | 'place' | 'notes' | 'moreNotes'>;
+
+/** Where the card of a note lies, and over what. */
+export interface NoteCardPlacing {
+	/** What lies under the card: rows, which it hides, or the tree, which shows through it. */
+	readonly over: NoteOnHover['over'];
+	/**
+	 * Its position, from the box of the mark, its size and that of the window; none while what it
+	 * lies beside (the window of « N changes », the column) isn't drawn.
+	 */
+	readonly positionBeside: (mark: Box) => ((card: Size, window: Size) => CardPosition) | undefined;
+}
+
+/**
+ * The hover of the mark of `notes`: it opens `card` on them, where `placing` says, nothing without
+ * notes; leaving it, the pointer has its moment to reach the card.
+ */
+export function noteMarkHover(
+	card: CardOnHover<NoteOnHover>,
+	notes: NotesOfCarrier | undefined,
+	placing: NoteCardPlacing
+): NoteMarkHover {
+	return {
+		onpointerenter: (event) => {
+			const mark = carrierBox(event);
+			const position = mark && placing.positionBeside(mark);
+			if (notes === undefined || position === undefined) return;
+			card.open({ ...notes, over: placing.over, position });
+		},
+		onpointerleave: () => card.closeSoon()
+	};
+}
+
+/**
+ * The card of a note of the right column of the Overview: just left of the column, over the tree,
+ * see-through, centred on its mark; none while the column isn't drawn.
+ */
+export function noteCardBesideColumn(column: () => Element | undefined): NoteCardPlacing {
+	return {
+		over: 'tree',
+		positionBeside: (mark) => {
+			const columnBox = column()?.getBoundingClientRect();
+			return columnBox && ((card, window) => besideColumn(columnBox, mark, card, window));
+		}
+	};
 }
