@@ -16,7 +16,6 @@ fn skill_row(
 ) -> SkillRow<'static> {
     SkillRow {
         id,
-        levels,
         note: None,
         is_new: false,
         held: HeldLevels::of(levels, false),
@@ -28,7 +27,6 @@ fn skill_row(
 fn support_row(id: &'static str, levels: LevelRange) -> SupportRow<'static> {
     SupportRow {
         id,
-        levels,
         note: None,
         is_new: false,
         held: HeldLevels::of(levels, false),

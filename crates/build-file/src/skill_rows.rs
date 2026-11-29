@@ -13,8 +13,6 @@ use crate::{Build, Change, HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange, SupportOnSki
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkillRow<'a> {
     pub id: &'a str,
-    /// The levels the entry applies at.
-    pub levels: LevelRange,
     /// The note of its author, without the spaces around it; none when it is only spaces.
     pub note: Option<&'a str>,
     /// Whether the skill comes at the level, as its changes say: a skill set again by another
@@ -30,16 +28,15 @@ pub struct SkillRow<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SupportRow<'a> {
     pub id: &'a str,
-    /// The levels both it and its skill apply at: a support set from level 1 under a skill that
-    /// comes at 59 applies from 59.
-    pub levels: LevelRange,
     /// The note of its author, without the spaces around it; none when it is only spaces.
     pub note: Option<&'a str>,
     /// Whether the support comes onto a skill already there at the level, as its changes say:
     /// one that comes with its skill isn't, the skill is.
     pub is_new: bool,
     /// The levels the support is held at on its skill around the level, its entries merged, as
-    /// its card says: one that comes with its skill comes at the level.
+    /// its card says: where both it and its skill apply (a support set from level 1 under a
+    /// skill that comes at 59 is held from 59), and one that comes with its skill comes at the
+    /// level.
     pub held: HeldLevels,
 }
 
@@ -179,7 +176,7 @@ fn merged(mut entries: Vec<LevelRange>) -> Vec<LevelRange> {
 
 /// The hold of a gem that holds `level`, among its holds; the levels of its entry when none
 /// does, which never happens for an entry that applies there.
-fn hold_at(level: u32, entry: LevelRange, holds: Option<&Vec<LevelRange>>) -> LevelRange {
+fn hold_at(level: u32, entry: LevelRange, holds: Option<&[LevelRange]>) -> LevelRange {
     let hold = holds.and_then(|holds| holds.iter().find(|hold| hold.contains(level)));
     hold.copied().unwrap_or(entry)
 }
@@ -205,19 +202,25 @@ impl Build {
                     skill: skill.id(),
                 };
                 let is_new = added.supports.contains(&support_on_skill);
-                let held = hold_at(level, levels, holds.supports.get(&support_on_skill));
+                let held = hold_at(
+                    level,
+                    levels,
+                    holds.supports.get(&support_on_skill).map(Vec::as_slice),
+                );
                 Some(SupportRow {
                     id: support.id(),
-                    levels,
                     note: note(support.additional_text()),
                     is_new,
                     held: HeldLevels::of(held, is_new || is_skill_new),
                 })
             });
-            let held = hold_at(level, levels, holds.skills.get(skill.id()));
+            let held = hold_at(
+                level,
+                levels,
+                holds.skills.get(skill.id()).map(Vec::as_slice),
+            );
             Some(SkillRow {
                 id: skill.id(),
-                levels,
                 note: note(skill.additional_text()),
                 is_new: is_skill_new,
                 held: HeldLevels::of(held, is_skill_new),
