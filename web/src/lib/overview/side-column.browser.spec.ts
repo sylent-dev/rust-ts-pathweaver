@@ -89,16 +89,19 @@ function changesAt(level: number): ShownChanges {
 	});
 	switch (level) {
 		case 59:
-			return { changes: [{ kind: 'skillAdded', id: CAST_ON_CRITICAL_ID, supports: 2 }], more: 0 };
+			return {
+				changes: [{ kind: 'skillAdded', id: CAST_ON_CRITICAL_ID, supports: 2, notes: [] }],
+				more: 0
+			};
 		case 61:
 			return {
-				changes: [{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID }],
+				changes: [{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID, notes: [] }],
 				more: 0
 			};
 		case 30:
 			return {
 				changes: [
-					{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID },
+					{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID, notes: [] },
 					...[1, 2, 3, 4, 5].map(passives),
 					passives(6)
 				],

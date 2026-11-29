@@ -14,16 +14,16 @@ function lineOf(change: LevelChange): object {
 
 describe('a line of the window of « N changes »', () => {
 	it('says a skill that comes with its supports, a skill that goes, by its name or its id', () => {
-		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 5 })).toMatchObject({
+		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 5, notes: [] })).toMatchObject({
 			sign: 'added',
 			category: 'skill',
 			name: 'Spark',
 			detail: 'with 5 supports'
 		});
-		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 1 })).toMatchObject({
+		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 1, notes: [] })).toMatchObject({
 			detail: 'with 1 support'
 		});
-		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 0 })).toMatchObject({
+		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 0, notes: [] })).toMatchObject({
 			detail: ''
 		});
 		expect(lineOf({ kind: 'skillRemoved', id: 'Unknown/Gem' })).toMatchObject({
@@ -34,12 +34,14 @@ describe('a line of the window of « N changes »', () => {
 	});
 
 	it('says the skill a support comes onto or leaves', () => {
-		expect(lineOf({ kind: 'supportAdded', id: 'pierce', skill: 'spark' })).toMatchObject({
-			sign: 'added',
-			category: 'support',
-			name: 'Pierce',
-			detail: 'on Spark'
-		});
+		expect(lineOf({ kind: 'supportAdded', id: 'pierce', skill: 'spark', notes: [] })).toMatchObject(
+			{
+				sign: 'added',
+				category: 'support',
+				name: 'Pierce',
+				detail: 'on Spark'
+			}
+		);
 		expect(lineOf({ kind: 'supportRemoved', id: 'pierce', skill: 'spark' })).toMatchObject({
 			sign: 'gone',
 			detail: 'off Spark'
@@ -49,12 +51,12 @@ describe('a line of the window of « N changes »', () => {
 	it('names the gem of a skill or a support by its ids, a support with the skill of its row', () => {
 		const gems = changeLines(
 			[
-				{ kind: 'skillAdded', id: 'spark', supports: 0 },
+				{ kind: 'skillAdded', id: 'spark', supports: 0, notes: [] },
 				{ kind: 'skillRemoved', id: 'comet' },
-				{ kind: 'supportAdded', id: 'pierce', skill: 'spark' },
+				{ kind: 'supportAdded', id: 'pierce', skill: 'spark', notes: [] },
 				{ kind: 'supportRemoved', id: 'fork', skill: 'comet' },
-				{ kind: 'skillNoteChanged', id: 'spark' },
-				{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark' }
+				{ kind: 'skillNoteChanged', id: 'spark', notes: [] },
+				{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark', notes: [] }
 			],
 			gemName
 		).map((line) => line.gem);
@@ -121,13 +123,15 @@ describe('a line of the window of « N changes »', () => {
 	});
 
 	it('says a note set again on a skill, on a support of a skill and on a hint', () => {
-		expect(lineOf({ kind: 'skillNoteChanged', id: 'spark' })).toMatchObject({
+		expect(lineOf({ kind: 'skillNoteChanged', id: 'spark', notes: [] })).toMatchObject({
 			sign: 'note',
 			category: 'note',
 			name: 'Spark',
 			detail: 'new note'
 		});
-		expect(lineOf({ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark' })).toMatchObject({
+		expect(
+			lineOf({ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark', notes: [] })
+		).toMatchObject({
 			name: 'Pierce',
 			detail: 'on Spark · new note'
 		});
@@ -145,9 +149,9 @@ describe('a line of the window of « N changes »', () => {
 	it('leads a gem and its note to Skills, a hint and its text to Inventory, passives to the tree', () => {
 		const hint = { slot: 'Belt1', item: { kind: 'unnamed' } } as const;
 		const changes: LevelChange[] = [
-			{ kind: 'skillAdded', id: 'spark', supports: 0 },
+			{ kind: 'skillAdded', id: 'spark', supports: 0, notes: [] },
 			{ kind: 'supportRemoved', id: 'pierce', skill: 'spark' },
-			{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark' },
+			{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark', notes: [] },
 			{ kind: 'passivesGivenBack', passives: 2 },
 			{ kind: 'hintAdded', hint },
 			{ kind: 'hintTextChanged', hint }

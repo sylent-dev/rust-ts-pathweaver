@@ -4,8 +4,8 @@
 //! time, nor every level at once.
 
 use pathweaver_build_file::{
-    Build, Change, HeldLevels, HeldSince, HintItem, HintOnSlot, Markup, SkillRow, SupportRow,
-    WeaponSet,
+    Build, Change, HeldLevels, HeldSince, HintItem, HintOnSlot, Markup, Notes, SkillRow,
+    SupportRow, WeaponSet,
 };
 use serde::Serialize;
 use tsify::{Ts, Tsify};
@@ -176,6 +176,12 @@ fn note_markup(note: &str) -> MarkupText {
     Markup::of(note).into()
 }
 
+/// The notes of the author on the entries that set a gem at a level, each read with the markup
+/// of the game, in the order of the file: none without a note.
+fn notes_markup(notes: &Notes<'_>) -> Vec<MarkupText> {
+    notes.iter().map(note_markup).collect()
+}
+
 impl From<&SkillRow<'_>> for ShownSkill {
     fn from(skill: &SkillRow<'_>) -> Self {
         Self {
@@ -214,7 +220,9 @@ pub struct ShownChanges {
 /// One change of a build at a level, [`Change`] as the interface reads it: a gem, a hint or a
 /// note counts as one change, each group of passives as one. Its gems and passives by their
 /// ids, which the interface names from the game data; the things it brings by their number,
-/// which the window says (« with 3 supports », « 12 passives »).
+/// which the window says (« with 3 supports », « 12 passives »); the notes of a gem that comes
+/// or is set again, which the card of its mark shows, each with its markup, in the order of the
+/// file, several when entries set it with different notes, none without a note.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(
     tag = "kind",
@@ -223,11 +231,19 @@ pub struct ShownChanges {
 )]
 pub enum LevelChange {
     /// A skill comes, with its supports.
-    SkillAdded { id: String, supports: usize },
+    SkillAdded {
+        id: String,
+        supports: usize,
+        notes: Vec<MarkupText>,
+    },
     /// A skill goes, and its supports with it.
     SkillRemoved { id: String },
     /// A support comes onto a skill already there.
-    SupportAdded { id: String, skill: String },
+    SupportAdded {
+        id: String,
+        skill: String,
+        notes: Vec<MarkupText>,
+    },
     /// A support leaves a skill that stays.
     SupportRemoved { id: String, skill: String },
     /// Passives taken in a weapon set.
@@ -243,10 +259,14 @@ pub enum LevelChange {
     HintReplaced { hint: SlotHint, before: HintedItem },
     /// A hint goes.
     HintRemoved { hint: SlotHint },
-    /// A skill that stays is set again with other notes of its author.
-    SkillNoteChanged { id: String },
-    /// A support that stays on its skill is set again with other notes.
-    SupportNoteChanged { id: String, skill: String },
+    /// A skill that stays is set again with other notes of its author: the new ones.
+    SkillNoteChanged { id: String, notes: Vec<MarkupText> },
+    /// A support that stays on its skill is set again with other notes: the new ones.
+    SupportNoteChanged {
+        id: String,
+        skill: String,
+        notes: Vec<MarkupText>,
+    },
     /// A hint that stays is set again with another text.
     HintTextChanged { hint: SlotHint },
 }
@@ -294,6 +314,7 @@ impl From<&Change<'_>> for LevelChange {
             Change::SkillAdded { skill, supports } => Self::SkillAdded {
                 id: skill.what.to_owned(),
                 supports: supports.len(),
+                notes: notes_markup(&skill.notes),
             },
             Change::SkillRemoved { id } => Self::SkillRemoved {
                 id: (*id).to_owned(),
@@ -301,6 +322,7 @@ impl From<&Change<'_>> for LevelChange {
             Change::SupportAdded(support) => Self::SupportAdded {
                 id: support.what.id.to_owned(),
                 skill: support.what.skill.to_owned(),
+                notes: notes_markup(&support.notes),
             },
             Change::SupportRemoved(support) => Self::SupportRemoved {
                 id: support.id.to_owned(),
@@ -328,10 +350,12 @@ impl From<&Change<'_>> for LevelChange {
             },
             Change::SkillNoteChanged(skill) => Self::SkillNoteChanged {
                 id: skill.what.to_owned(),
+                notes: notes_markup(&skill.notes),
             },
             Change::SupportNoteChanged(support) => Self::SupportNoteChanged {
                 id: support.what.id.to_owned(),
                 skill: support.what.skill.to_owned(),
+                notes: notes_markup(&support.notes),
             },
             Change::HintTextChanged(hint) => Self::HintTextChanged {
                 hint: hint.what.into(),

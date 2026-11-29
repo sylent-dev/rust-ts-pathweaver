@@ -33,7 +33,7 @@ afterEach(async () => {
 /** What changes at 30 and at 60, the markers of the build; nothing at 45, between them. */
 const CHANGES: Record<number, LevelChange[]> = {
 	30: [
-		{ kind: 'skillAdded', id: 'Metadata/Items/Gems/SkillGemSpark', supports: 2 },
+		{ kind: 'skillAdded', id: 'Metadata/Items/Gems/SkillGemSpark', supports: 2, notes: [] },
 		{ kind: 'passivesTaken', weaponSet: 'first', passives: 12 },
 		{
 			kind: 'hintReplaced',
@@ -41,7 +41,7 @@ const CHANGES: Record<number, LevelChange[]> = {
 			before: { kind: 'named', name: 'Wyrmscale Coat' }
 		}
 	],
-	60: [{ kind: 'skillNoteChanged', id: 'Metadata/Items/Gems/SkillGemSpark' }]
+	60: [{ kind: 'skillNoteChanged', id: 'Metadata/Items/Gems/SkillGemSpark', notes: [] }]
 };
 
 /** A build that changes at 30 and at 60, kept in a core that gives the changes above. */
