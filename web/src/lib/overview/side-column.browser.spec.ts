@@ -4,11 +4,13 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
+import { commands } from 'vitest/browser';
 import type { LevelChange, ShownChanges, ShownSkills, ShownSupport } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
-import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
+import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/tokens.css';
 import SideColumn from './SideColumn.svelte';
 
@@ -21,7 +23,11 @@ const EVERY_LEVEL = { first: 1, last: 100 };
 
 let mountedColumn: ReturnType<typeof mount> | undefined;
 
-afterEach(() => {
+afterEach(async () => {
+	await commands.setMotion('no-preference');
+	for (const build of openBuilds.all) {
+		openBuilds.close(build.contentKey);
+	}
 	if (mountedColumn !== undefined) {
 		void unmount(mountedColumn);
 		mountedColumn = undefined;
@@ -48,7 +54,10 @@ function skillsAt(level: number): ShownSkills {
 		supports
 	});
 	const boneshatter = skill(BONESHATTER_ID, [support(BRUTALITY_ID), support(UNKNOWN_SUPPORT_ID)]);
-	const castOnCritical = skill(CAST_ON_CRITICAL_ID, [support(COMET_ID), support(BRUTALITY_ID)]);
+	const castOnCritical = {
+		...skill(CAST_ON_CRITICAL_ID, [support(COMET_ID), support(BRUTALITY_ID)]),
+		isNew: level === 59
+	};
 	return { skills: level < 59 ? [boneshatter] : [boneshatter, castOnCritical] };
 }
 
@@ -79,15 +88,51 @@ function changesAt(level: number): ShownChanges {
 	}
 }
 
-/** The column of the build at this level, the game data of the page loaded. */
-async function columnAt(level: number): Promise<HTMLElement> {
+/**
+ * The column of the build at this level, the game data of the page loaded; a build open, its
+ * level following that of the open builds, when one is given.
+ */
+async function columnAt(
+	level: number,
+	openBuild?: Parameters<typeof openBuilds.open>[0] & { kept: ReturnType<typeof keptInTests> }
+): Promise<HTMLElement> {
 	await pageGameData.load();
 	const target = document.createElement('div');
 	document.body.append(target);
-	const kept = keptInTests(changesAt, skillsAt);
-	mountedColumn = mount(SideColumn, { target, props: { build: { kept }, level } });
+	const build = openBuild ?? { kept: keptInTests(changesAt, skillsAt) };
+	mountedColumn = mount(SideColumn, {
+		target,
+		props: {
+			build,
+			get level() {
+				return openBuilds.level ?? level;
+			}
+		}
+	});
 	flushSync();
 	return target;
+}
+
+/**
+ * The column of the build open and shown at this level, which the level of the open builds moves,
+ * the game data of the page loaded.
+ */
+async function columnOfTheBuildShownAt(level: number): Promise<HTMLElement> {
+	const build = { ...openedBuild('key'), kept: keptInTests(changesAt, skillsAt) };
+	openBuilds.open(build);
+	openBuilds.showLevel(level);
+	return columnAt(level, build);
+}
+
+/** The elements of the column that move, by their classes. */
+function moving(column: HTMLElement): string[] {
+	return column
+		.getAnimations({ subtree: true })
+		.map((animation) =>
+			animation.effect instanceof KeyframeEffect && animation.effect.target instanceof Element
+				? animation.effect.target.className.replace(/\s*svelte-\S+/g, '')
+				: ''
+		);
 }
 
 /** Each row: its words, and the names of the supports it marks at the right. */
@@ -156,5 +201,50 @@ describe('the right column of the Overview', () => {
 		expect(more?.textContent.trim()).toBe('and 2 more changes');
 		more?.click();
 		expect(popup.isOpen('level-changes')).toBe(true);
+	});
+
+	it('lights the gem of a line that comes in its row while the pointer is on the line', async () => {
+		const column = await columnAt(59);
+		const line = column.querySelector('.lines li');
+		const castOnCritical = (): Element | null | undefined =>
+			column.querySelectorAll('.skills li')[1]?.querySelector('.skill-gem');
+
+		line?.dispatchEvent(new PointerEvent('pointerenter'));
+		flushSync();
+		const lit = castOnCritical()?.classList.contains('is-lit');
+		line?.dispatchEvent(new PointerEvent('pointerleave'));
+		flushSync();
+
+		expect([lit, castOnCritical()?.classList.contains('is-lit')]).toEqual([true, false]);
+		expect(column.querySelectorAll('.is-lit')).toHaveLength(0);
+	});
+
+	it('lights up the title of « New at N » and the gems that come once the level changes, not at first', async () => {
+		const column = await columnOfTheBuildShownAt(58);
+		const atFirst = moving(column);
+
+		openBuilds.showLevel(59);
+		flushSync();
+
+		expect([atFirst, moving(column).sort()]).toEqual([[], ['skill-gem is-new', 'title']]);
+	});
+
+	it('lights up nothing when the level changes to one where nothing is new', async () => {
+		const column = await columnOfTheBuildShownAt(59);
+
+		openBuilds.showLevel(60);
+		flushSync();
+
+		expect(moving(column)).toEqual([]);
+	});
+
+	it('lights up nothing when the system asks for less motion', async () => {
+		await commands.setMotion('reduce');
+		const column = await columnOfTheBuildShownAt(58);
+
+		openBuilds.showLevel(59);
+		flushSync();
+
+		expect(moving(column)).toEqual([]);
 	});
 });

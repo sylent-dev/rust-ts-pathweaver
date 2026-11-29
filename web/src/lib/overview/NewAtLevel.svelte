@@ -4,23 +4,29 @@
      « N changes », each its sign, its name and what it hangs on, without its category, which the
      mark of a gem, « passives » and the slot at the right already say; not links, the Overview
      showing already what they say; then « and N more changes » in the accent, which opens the
-     window. -->
+     window. When the level changes to one where something is new, its title lights up to white
+     and back to the accent in 400 ms (flash.ts); the pointer on the line of a gem that comes
+     lights that gem in its row. -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
-	import { changeLines, gemNameIn } from '#lib/level/change-lines.ts';
+	import { changeLines, type GemOfLine, gemNameIn } from '#lib/level/change-lines.ts';
 	import ChangeName from '#lib/level/ChangeName.svelte';
 	import ChangeSign from '#lib/level/ChangeSign.svelte';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
+	import { flash, LevelChanges, tokenAt } from './flash.ts';
 
 	interface Props {
 		build: Pick<ReadBuild, 'kept'>;
 		/** The level shown. */
 		level: number;
+		/** Lights the gem of a line in its row, or none. */
+		light: (gem: GemOfLine | undefined) => void;
 	}
 
-	let { build, level }: Props = $props();
+	let { build, level, light }: Props = $props();
 
 	/** The lines it draws at most, the others in the window (the owner, 2026-11-20). */
 	const LINES_SHOWN = 6;
@@ -33,15 +39,33 @@
 	const shown = $derived(build.kept.changesAt(level));
 	const lines = $derived(changeLines(shown.changes.slice(0, LINES_SHOWN), gemName));
 	const changeCount = $derived(shown.changes.length + shown.more);
+
+	let title = $state<HTMLElement>();
+	const levelChanges = new LevelChanges();
+	// The title lit up once the level has changed to one where something is new.
+	$effect(() => {
+		const isChanged = levelChanges.isChangedTo(level);
+		untrack(() => {
+			if (isChanged && changeCount > 0 && title !== undefined) {
+				const glow = `color-mix(in srgb, ${tokenAt(title, '--accent')} 80%, transparent)`;
+				flash(title, { color: tokenAt(title, '--highlight'), textShadow: `0 0 10px ${glow}` });
+			}
+		});
+	});
 </script>
 
 {#if changeCount === 0}
 	<h2 class="title is-empty">{t('new-at-nothing', { level })}</h2>
 {:else}
-	<h2 class="title">{t('new-at-title', { level })}</h2>
+	<h2 class="title" bind:this={title}>{t('new-at-title', { level })}</h2>
 	<ul class="lines">
 		{#each lines as line, index (index)}
-			<li class="line">
+			{@const litGem = line.sign === 'added' ? line.gem : undefined}
+			<li
+				class="line"
+				onpointerenter={litGem && (() => light(litGem))}
+				onpointerleave={litGem && (() => light(undefined))}
+			>
 				<ChangeSign sign={line.sign} />
 				<ChangeName {line} />
 				<span class="detail"><bdi>{line.detail}</bdi></span>

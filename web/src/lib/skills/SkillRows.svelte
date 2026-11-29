@@ -2,10 +2,16 @@
      the mock-up, 2j2): the title Skills, which leads to the Skills tab, then a row per skill that
      applies at the level, in the order of the file: the mark of its gem, its name, and the marks
      of its supports at the right, in the order of the file; the skill a spirit gem triggers in a
-     row of its own under it, after « ↳ ». -->
+     row of its own under it, after « ↳ ». Nothing in a row marks what is new, which « New at N »
+     says just above: when the level changes, the gems that come light up to white, grow and come
+     back in 400 ms (flash.ts); the gem of the line of « New at N » under the pointer grows and
+     lights up in its row. -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
+	import type { GemOfLine } from '#lib/level/change-lines.ts';
+	import { flash, LevelChanges, tokenAt } from '#lib/overview/flash.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import GemMark from './GemMark.svelte';
@@ -15,9 +21,11 @@
 		build: Pick<ReadBuild, 'kept'>;
 		/** The level shown. */
 		level: number;
+		/** The gem lit from its line of « New at N », none without one. */
+		litGem: GemOfLine | undefined;
 	}
 
-	let { build, level }: Props = $props();
+	let { build, level, litGem }: Props = $props();
 
 	pageGameData.load().catch(() => undefined);
 
@@ -25,6 +33,25 @@
 	// core again.
 	const shown = $derived(build.kept.skillsAt(level));
 	const rows = $derived(skillRows(shown, pageGameData.state));
+
+	/** Whether a gem of the row of a skill is the gem lit. */
+	function isLit(gemId: string, skillId: string): boolean {
+		return litGem?.id === gemId && litGem.skillId === skillId;
+	}
+
+	let list = $state<HTMLElement>();
+	const levelChanges = new LevelChanges();
+	// The gems that come lit up once the level has changed.
+	$effect(() => {
+		const isChanged = levelChanges.isChangedTo(level);
+		untrack(() => {
+			if (!isChanged || list === undefined) return;
+			for (const gem of list.querySelectorAll('.is-new')) {
+				const glow = `drop-shadow(0 0 3px ${tokenAt(gem, '--accent')})`;
+				flash(gem, { transform: 'scale(1.6)', filter: `brightness(0) invert(1) ${glow}` });
+			}
+		});
+	});
 </script>
 
 <h2 class="title">
@@ -32,14 +59,25 @@
 		<span class="link-words">{t('tab-skills')}</span>
 	</button>
 </h2>
-<ul class="skills">
+<ul class="skills" bind:this={list}>
 	{#each rows as row, index (index)}
+		{@const skillId = row.skill.id}
 		<li class="skill">
-			<span class="skill-gem"><GemMark gem={row.skill.gem} /></span>
+			<span class={['skill-gem', row.skill.isNew && 'is-new', isLit(skillId, skillId) && 'is-lit']}>
+				<GemMark gem={row.skill.gem} />
+			</span>
 			<span class="name">{row.skill.name}</span>
 			<span class="supports">
 				{#each row.supports as support, supportIndex (supportIndex)}
-					<span class="support-gem" role="img" aria-label={support.name}>
+					<span
+						class={[
+							'support-gem',
+							support.isNew && 'is-new',
+							isLit(support.id, skillId) && 'is-lit'
+						]}
+						role="img"
+						aria-label={support.name}
+					>
 						<GemMark gem={support.gem} />
 					</span>
 				{/each}
@@ -48,7 +86,15 @@
 		{#each row.triggered as triggered, triggeredIndex (triggeredIndex)}
 			<li class="skill is-triggered">
 				<span class="hook" aria-hidden="true">↳</span>
-				<span class="skill-gem"><GemMark gem={triggered.gem} /></span>
+				<span
+					class={[
+						'skill-gem',
+						triggered.isNew && 'is-new',
+						isLit(triggered.id, skillId) && 'is-lit'
+					]}
+				>
+					<GemMark gem={triggered.gem} />
+				</span>
 				<span class="name">{triggered.name}</span>
 			</li>
 		{/each}
@@ -149,6 +195,24 @@
 		gap: 4px;
 		margin-left: auto;
 		padding-left: 8px;
+	}
+
+	/* The gem of the line of « New at N » under the pointer, grown and lit in its row. */
+	:is(.skill-gem, .support-gem) {
+		transition:
+			transform 120ms ease-out,
+			filter 120ms ease-out;
+	}
+
+	.is-lit {
+		transform: scale(1.5);
+		filter: drop-shadow(0 0 3px var(--accent)) brightness(1.3);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:is(.skill-gem, .support-gem) {
+			transition: none;
+		}
 	}
 
 	/* The sticky note of a support the game data don't know: 10 pixels, 2 up against the marks

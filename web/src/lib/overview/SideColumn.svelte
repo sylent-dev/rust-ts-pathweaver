@@ -3,6 +3,7 @@
      the level, then the skills at the level; the inventory under them to come (6). -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
+	import type { GemOfLine } from '#lib/level/change-lines.ts';
 	import SkillRows from '#lib/skills/SkillRows.svelte';
 	import NewAtLevel from './NewAtLevel.svelte';
 
@@ -13,11 +14,16 @@
 	}
 
 	let { build, level }: Props = $props();
+
+	/** The gem lit from its line of « New at N », at the level of that line. */
+	let lit = $state<{ gem: GemOfLine; level: number }>();
+	/** The gem lit, none once the level has moved from under its line. */
+	const litGem = $derived(lit?.level === level ? lit.gem : undefined);
 </script>
 
 <aside class="side graph-paper">
-	<NewAtLevel {build} {level} />
-	<SkillRows {build} {level} />
+	<NewAtLevel {build} {level} light={(gem) => (lit = gem && { gem, level })} />
+	<SkillRows {build} {level} {litGem} />
 </aside>
 
 <style>
