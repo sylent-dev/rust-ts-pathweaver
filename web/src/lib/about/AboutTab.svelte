@@ -5,6 +5,11 @@
      the description, when the build has any or the game data couldn't load, in a column of
      460 pixels of their own between the colophon and the description in a wide window. The file
      to download and where the game reads the builds (7) come with their step. -->
+<script lang="ts" module>
+	/** The id of the box of the About tab that scrolls, which « N warnings » of the header scrolls. */
+	export const ABOUT_TAB_ID = 'about-tab';
+</script>
+
 <script lang="ts">
 	import type { OpenedBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -23,7 +28,7 @@
 	const warningsPanelContent = $derived(pageWarningsPanelContent(build));
 </script>
 
-<div class="about-tab">
+<div id={ABOUT_TAB_ID} class="about-tab">
 	<div class="about graph-paper">
 		<Colophon {build} />
 		<div class="warnings-and-description">

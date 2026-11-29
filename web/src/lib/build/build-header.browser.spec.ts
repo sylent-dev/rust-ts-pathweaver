@@ -1,7 +1,7 @@
 // The header of a build in a real browser, with the game data of the page.
 
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 import type { OpenedBuild } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
@@ -86,7 +86,7 @@ describe('the header of a build', () => {
 
 	it('draws no « N warnings » for a build without a warning', async () => {
 		const headerElement = await header({});
-		expect(headerElement.querySelector('.warnings')).toBeNull();
+		expect(headerElement.querySelector('.warning-count')).toBeNull();
 	});
 
 	it('counts the warnings of the core and the ids the game data know not', async () => {
@@ -94,12 +94,13 @@ describe('the header of a build', () => {
 			ascendancy: 'Ranger2',
 			warnings: { ...openedBuild('key').warnings, crowdedLevels: [{ level: 2, changes: 1001 }] }
 		});
-		expect(headerElement.querySelector('.warnings')?.textContent?.trim()).toBe('2 warnings');
+		expect(headerElement.querySelector('.warning-count')?.textContent?.trim()).toBe('2 warnings');
 	});
 
 	/**
 	 * The header and the panel of the tabs of a build of an unknown ascendancy whose long
-	 * description makes its About tab scroll, in a page whose tabs are 300 pixels high.
+	 * description makes its About tab scroll, in a page whose tabs are 300 pixels high and that
+	 * is higher than the window, as the page is in a low window.
 	 */
 	async function headerOverTabsOfAWarnedBuild(): Promise<HTMLElement> {
 		await pageGameData.load();
@@ -132,6 +133,9 @@ describe('the header of a build', () => {
 		mountedComponents.push(
 			mount(BuildTabPanel, { target: pageWithTheTabs, props: { id: 'panel', build } })
 		);
+		const restOfAHighPage = document.createElement('div');
+		restOfAHighPage.style.height = '3000px';
+		pageWithTheTabs.append(restOfAHighPage);
 		flushSync();
 		return pageWithTheTabs;
 	}
@@ -140,21 +144,23 @@ describe('the header of a build', () => {
 		await commands.setMotion('reduce');
 		const pageWithTheTabs = await headerOverTabsOfAWarnedBuild();
 
-		pageWithTheTabs.querySelector<HTMLButtonElement>('header .warnings')?.click();
+		pageWithTheTabs.querySelector<HTMLButtonElement>('header .warning-count')?.click();
 
-		// The panel 24 pixels under the top of the tab, scrolled to 16 pixels over it.
+		// The panel 24 pixels under the top of the tab, scrolled to 16 pixels over it; the tab
+		// alone, the page left where it was.
 		expect([
 			shownTab.current,
 			pageWithTheTabs.querySelector('.about-tab')?.scrollTop,
+			document.scrollingElement?.scrollTop,
 			document.activeElement?.id
-		]).toEqual(['about', 8, 'warnings']);
+		]).toEqual(['about', 8, 0, 'warnings']);
 		// The same count as the title of the panel: both read the same lines.
-		expect(pageWithTheTabs.querySelector('header .warnings')?.textContent?.trim()).toBe(
+		expect(pageWithTheTabs.querySelector('header .warning-count')?.textContent?.trim()).toBe(
 			pageWithTheTabs.querySelector('.about-tab h3')?.textContent?.trim()
 		);
 	});
 
-	it('scrolls the About tab mountedComponents back up to its warnings', async () => {
+	it('scrolls the About tab already shown back up to its warnings', async () => {
 		await commands.setMotion('reduce');
 		const pageWithTheTabs = await headerOverTabsOfAWarnedBuild();
 		shownTab.show('about');
@@ -162,9 +168,23 @@ describe('the header of a build', () => {
 		const aboutTab = pageWithTheTabs.querySelector('.about-tab');
 		aboutTab?.scrollTo({ top: 2000, behavior: 'instant' });
 
-		pageWithTheTabs.querySelector<HTMLButtonElement>('header .warnings')?.click();
+		pageWithTheTabs.querySelector<HTMLButtonElement>('header .warning-count')?.click();
 
 		expect(aboutTab?.scrollTop).toBe(8);
+	});
+
+	it('scrolls to the warnings smoothly when the system asks for no less motion', async () => {
+		await commands.setMotion('no-preference');
+		const pageWithTheTabs = await headerOverTabsOfAWarnedBuild();
+
+		pageWithTheTabs.querySelector<HTMLButtonElement>('header .warning-count')?.click();
+
+		const aboutTab = pageWithTheTabs.querySelector('.about-tab');
+		expect(aboutTab?.scrollTop).toBe(0);
+		await vi.waitFor(() => {
+			expect(aboutTab?.scrollTop).toBe(8);
+		});
+		expect(document.scrollingElement?.scrollTop).toBe(0);
 	});
 
 	it('writes the ascendancy alone without an author', async () => {

@@ -4,46 +4,40 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import AboutTab from '#lib/about/AboutTab.svelte';
-import type { BuildWarnings, GemEntry, OpenedBuild } from '#lib/core.ts';
+import type { GemEntry, OpenedBuild } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
-import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import {
 	BONESHATTER_ID,
 	BRINK_OF_ANOTHER_FOLDER_ID,
+	buildWithWarnings,
 	skillGemEntry,
 	supportGemEntry
 } from './warned-build.test-helper.ts';
 
 let mountedAboutTab: ReturnType<typeof mount> | undefined;
-let windowOfTheTab: HTMLElement | undefined;
+/** The window a test adds to the page, removed after it. */
+let windowToRemove: HTMLElement | undefined;
 
 afterEach(() => {
 	if (mountedAboutTab !== undefined) {
 		void unmount(mountedAboutTab);
 		mountedAboutTab = undefined;
 	}
-	windowOfTheTab?.remove();
-	windowOfTheTab = undefined;
+	windowToRemove?.remove();
+	windowToRemove = undefined;
 });
 
 /**
- * The window of the page holding the About tab of a build of these gem entries and warnings of
- * the core, of this width (the container `window` of the page, whose width the layout reads), the game data of the
- * page loaded.
+ * The window of the page holding the About tab of this build, of this width (the container
+ * `window` of the page, whose width the layout reads), the game data of the page loaded.
  */
 async function windowWithAboutTabOf(
-	gemEntries: GemEntry[],
-	warningsOfTheCore: Partial<BuildWarnings>,
+	build: OpenedBuild,
 	windowWidthInPixels = 1280
 ): Promise<HTMLElement> {
 	await pageGameData.load();
-	const build: OpenedBuild = {
-		...openedBuild('key'),
-		description: undefined,
-		gemEntries,
-		warnings: { ...openedBuild('key').warnings, ...warningsOfTheCore }
-	};
-	windowOfTheTab = document.createElement('div');
+	const windowOfTheTab = document.createElement('div');
+	windowToRemove = windowOfTheTab;
 	windowOfTheTab.style.cssText = `container: window / inline-size; width: ${windowWidthInPixels}px`;
 	document.body.append(windowOfTheTab);
 	mountedAboutTab = mount(AboutTab, { target: windowOfTheTab, props: { build } });
@@ -63,7 +57,9 @@ const UNKNOWN_BRINK_ON_BONESHATTER: GemEntry = supportGemEntry(
 
 describe('the warnings panel', () => {
 	it('is not drawn for a build without a warning', async () => {
-		const windowOfTheTab = await windowWithAboutTabOf([skillGemEntry(BONESHATTER_ID)], {});
+		const windowOfTheTab = await windowWithAboutTabOf(
+			buildWithWarnings([skillGemEntry(BONESHATTER_ID)])
+		);
 		expect([
 			windowOfTheTab.querySelector('.warnings-frame'),
 			windowOfTheTab.querySelector('.description-pane')
@@ -71,15 +67,24 @@ describe('the warnings panel', () => {
 	});
 
 	it('lists its warnings by part, each line with its mark, its name, what carries it or what it is, its levels or a count, and its reason', async () => {
-		const windowOfTheTab = await windowWithAboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {
-			crowdedLevels: [{ level: 2, changes: 1200 }],
-			ignoredEntries: [
-				{
-					idStart: 'SkillGemAAAA',
-					idLengthInBytes: 512_000,
-					entryKind: { kind: 'skill', supportCount: 600 }
-				}
-			]
+		const windowOfTheTab = await windowWithAboutTabOf({
+			...buildWithWarnings([UNKNOWN_BRINK_ON_BONESHATTER], {
+				invalidIntervals: [
+					{
+						entry: { kind: 'passive', id: 'dexterity46' },
+						interval: { kind: 'level', level: 130 }
+					}
+				],
+				crowdedLevels: [{ level: 2, changes: 1200 }],
+				ignoredEntries: [
+					{
+						idStart: 'SkillGemAAAA',
+						idLengthInBytes: 512_000,
+						entryKind: { kind: 'skill', supportCount: 600 }
+					}
+				]
+			}),
+			ascendancy: 'Ranger2'
 		});
 		const panel = windowOfTheTab.querySelector('.warnings-frame');
 
@@ -91,18 +96,21 @@ describe('the warnings panel', () => {
 				[...line.children].map((piece) => foldedText(piece))
 			)
 		]).toEqual([
-			'3 warnings',
+			'5 warnings',
 			"The ids without a reason aren't in the game data of 0.5.5: a file made for another version of the game is the usual cause. The rest of the build shows as usual.",
-			['Gems · 1', 'Changes · 1', 'Ignored · 1'],
+			// Every part, each title of the translation file drawn once.
+			['Ascendancy · 1', 'Gems · 1', 'Levels · 1', 'Changes · 1', 'Ignored · 1'],
 			[
 				// The column of the reasons is drawn on every line, empty for an unknown id.
+				['?', 'Ranger2', ''],
 				['?', 'SupportGemBrink', 'on Boneshatter', '1–100', ''],
+				['?', 'dexterity46', '130', 'unreadable'],
 				['?', 'Level 2', '1,200 changes', 'over 1,000'],
 				// The start of an id ignored, never its whole id.
 				['?', 'SkillGemAAAA…', 'a skill, 600 supports', '500 KB', 'id too long']
 			]
 		]);
-		const [unknownLine, crowdedLine] = panel?.querySelectorAll('.line') ?? [];
+		const [, unknownLine, , crowdedLine] = panel?.querySelectorAll('.line') ?? [];
 		expect([
 			unknownLine?.querySelector('.name')?.getAttribute('title'),
 			unknownLine?.querySelector('.warning-mark')?.getAttribute('title'),
@@ -117,22 +125,26 @@ describe('the warnings panel', () => {
 	});
 
 	it('draws no column of reasons when every line is an unknown id', async () => {
-		const windowOfTheTab = await windowWithAboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {});
+		const windowOfTheTab = await windowWithAboutTabOf(
+			buildWithWarnings([UNKNOWN_BRINK_ON_BONESHATTER])
+		);
 		expect(windowOfTheTab.querySelector('.warnings-frame .reason')).toBeNull();
 	});
 
 	it('isolates each name written by a stranger from its direction, the words around it kept outside', async () => {
 		const turningSkillId = 'Gem/\u{202e}SkillGemTurned';
-		const windowOfTheTab = await windowWithAboutTabOf([], {
-			supportsOutsideTheirSkill: [
-				{
-					id: 'Gem/\u{202e}SupportGemTurned',
-					skill: turningSkillId,
-					supportLevels: { first: 60, last: 80 },
-					skillLevels: { first: 1, last: 40 }
-				}
-			]
-		});
+		const windowOfTheTab = await windowWithAboutTabOf(
+			buildWithWarnings([], {
+				supportsOutsideTheirSkill: [
+					{
+						id: 'Gem/\u{202e}SupportGemTurned',
+						skill: turningSkillId,
+						supportLevels: { first: 60, last: 80 },
+						skillLevels: { first: 1, last: 40 }
+					}
+				]
+			})
+		);
 		const line = windowOfTheTab.querySelector('.warnings-frame .line');
 
 		expect([
@@ -146,7 +158,10 @@ describe('the warnings panel', () => {
 	});
 
 	it('stands over the description at the width of a page of text', async () => {
-		const windowOfTheTab = await windowWithAboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {}, 1280);
+		const windowOfTheTab = await windowWithAboutTabOf(
+			buildWithWarnings([UNKNOWN_BRINK_ON_BONESHATTER]),
+			1280
+		);
 		const warningsBox = windowOfTheTab.querySelector('.warnings-frame')?.getBoundingClientRect();
 		const descriptionBox = windowOfTheTab
 			.querySelector('.description-pane')
@@ -158,7 +173,10 @@ describe('the warnings panel', () => {
 	});
 
 	it('stands in a column of 460 pixels of its own between the colophon and the description in a wide window', async () => {
-		const windowOfTheTab = await windowWithAboutTabOf([UNKNOWN_BRINK_ON_BONESHATTER], {}, 1700);
+		const windowOfTheTab = await windowWithAboutTabOf(
+			buildWithWarnings([UNKNOWN_BRINK_ON_BONESHATTER]),
+			1700
+		);
 		const colophonBox = windowOfTheTab.querySelector('.colophon')?.getBoundingClientRect();
 		const warningsBox = windowOfTheTab.querySelector('.warnings-frame')?.getBoundingClientRect();
 		const descriptionBox = windowOfTheTab

@@ -1,6 +1,6 @@
 // The builds and gem entries the tests of the warnings share.
 
-import type { BuildWarnings, FirstAndLastLevels, GemEntry } from '#lib/core.ts';
+import type { BuildWarnings, FirstAndLastLevels, GemEntry, OpenedBuild } from '#lib/core.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import type { WarnedBuild } from './warning-lines.ts';
 
@@ -39,14 +39,22 @@ export function supportGemEntry(
 	return { id, supportedSkillId, ownLevels: ownLevelsOf(ownLevels) };
 }
 
+/**
+ * A build without an ascendancy, of these gem entries and these warnings of the core, the others
+ * none.
+ */
+export function buildWithWarnings(
+	gemEntries: GemEntry[],
+	warningsOfTheCore: Partial<BuildWarnings> = {}
+): OpenedBuild {
+	const build = openedBuild('key');
+	return { ...build, gemEntries, warnings: { ...build.warnings, ...warningsOfTheCore } };
+}
+
 /** A build of a known ascendancy, of these gem entries and these warnings of the core. */
 export function warnedBuild(
 	gemEntries: GemEntry[],
 	warningsOfTheCore: Partial<BuildWarnings> = {}
 ): WarnedBuild {
-	return {
-		ascendancy: 'Witch3b',
-		gemEntries,
-		warnings: { ...openedBuild('key').warnings, ...warningsOfTheCore }
-	};
+	return { ...buildWithWarnings(gemEntries, warningsOfTheCore), ascendancy: 'Witch3b' };
 }

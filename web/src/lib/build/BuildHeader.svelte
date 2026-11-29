@@ -7,6 +7,7 @@
      tab scrolled to them; the file to download (7) comes after it. -->
 <script lang="ts">
 	import { flushSync } from 'svelte';
+	import { ABOUT_TAB_ID } from '#lib/about/AboutTab.svelte';
 	import type { OpenedBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
@@ -34,17 +35,29 @@
 	/**
 	 * Shows the About tab, scrolled to its warnings, at once when the system asks for less motion,
 	 * and gives them the focus, so that the keyboard and a screen reader go on from there. The
-	 * panel is drawn first (`flushSync`): from another tab, it isn't in the page yet.
+	 * panel is drawn first (`flushSync`): from another tab, it isn't in the page yet. The tab
+	 * scrolls alone: `scrollIntoView` would scroll the page too, the bands and this header out of
+	 * the window when it is lower than the page.
 	 */
 	function showWarnings(): void {
 		shownTab.show('about');
 		flushSync();
+		const aboutTab = document.getElementById(ABOUT_TAB_ID);
 		const warningsPanel = document.getElementById(WARNINGS_PANEL_ID);
-		warningsPanel?.scrollIntoView({
-			block: 'start',
+		if (aboutTab === null || warningsPanel === null) {
+			return;
+		}
+		const panelTopInTheTab =
+			warningsPanel.getBoundingClientRect().top -
+			aboutTab.getBoundingClientRect().top +
+			aboutTab.scrollTop;
+		// The gap over the panel, written once, in its style.
+		const gapOverThePanel = Number.parseFloat(getComputedStyle(warningsPanel).scrollMarginTop);
+		aboutTab.scrollTo({
+			top: panelTopInTheTab - gapOverThePanel,
 			behavior: asksForLessMotion.current ? 'instant' : 'smooth'
 		});
-		warningsPanel?.focus({ preventScroll: true });
+		warningsPanel.focus({ preventScroll: true });
 	}
 </script>
 
@@ -59,7 +72,7 @@
 		<p class="by"><BuildByline author={build.author} {ascendancy} /></p>
 	</div>
 	{#if warningCount > 0}
-		<button type="button" class="warnings" onclick={showWarnings}>
+		<button type="button" class="warning-count" onclick={showWarnings}>
 			{t('warnings-title', { count: warningCount })}
 		</button>
 	{/if}
@@ -107,7 +120,7 @@
 	/* « 18 warnings » in words in the yellow of the sticky note, on that yellow at 12 % (20 % on
 	   hover), the full height of the header, 20 pixels on each side of its words, without an icon
 	   (2k4, 2k5, the owner, 2026-11-21). */
-	.warnings {
+	.warning-count {
 		flex: none;
 		align-self: stretch;
 		padding: 0 20px;
@@ -122,7 +135,7 @@
 		transition: background-color var(--hover-fade);
 	}
 
-	.warnings:hover {
+	.warning-count:hover {
 		background: color-mix(in srgb, var(--unknown-note) 20%, transparent);
 	}
 
