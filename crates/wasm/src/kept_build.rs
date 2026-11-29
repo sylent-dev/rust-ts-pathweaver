@@ -37,10 +37,11 @@ impl KeptBuild {
     /// What changes at a level of the build, in plain Rust for `cargo test`.
     #[must_use]
     pub fn shown_changes(&self, level: u32) -> ShownChanges {
-        let shown = self.build.shown_changes_at(level);
+        let pathweaver_build_file::ShownChanges { changes, more } =
+            self.build.shown_changes_at(level);
         ShownChanges {
-            changes: shown.changes.iter().map(LevelChange::from).collect(),
-            more: shown.more,
+            changes: changes.iter().map(LevelChange::from).collect(),
+            more,
         }
     }
 

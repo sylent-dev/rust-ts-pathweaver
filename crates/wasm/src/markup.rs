@@ -2,7 +2,9 @@
 //! core read, flat, each text with its style, and whether it goes on past them; the notes of an
 //! author on a gem; and the guide of a build.
 
-use pathweaver_build_file::{Colour, Guide, Markup, NamedColour, Notes, Piece, Size, Style};
+use pathweaver_build_file::{
+    Colour, Guide, Markup, NamedColour, Notes, Piece, ShownNotes, Size, Style,
+};
 use serde::Serialize;
 use tsify::Tsify;
 
@@ -129,12 +131,19 @@ impl From<Piece> for MarkupPiece {
 
 impl From<Style> for MarkupStyle {
     fn from(style: Style) -> Self {
+        let Style {
+            is_bold,
+            is_italic,
+            is_underlined,
+            size,
+            colour,
+        } = style;
         Self {
-            is_bold: style.is_bold,
-            is_italic: style.is_italic,
-            is_underlined: style.is_underlined,
-            size: style.size.map(MarkupSize::from),
-            colour: style.colour.map(MarkupColour::from),
+            is_bold,
+            is_italic,
+            is_underlined,
+            size: size.map(MarkupSize::from),
+            colour: colour.map(MarkupColour::from),
         }
     }
 }
@@ -215,10 +224,10 @@ pub struct ShownAuthorNotes {
 
 impl From<&Notes<'_>> for ShownAuthorNotes {
     fn from(notes: &Notes<'_>) -> Self {
-        let shown = notes.shown();
+        let ShownNotes { notes, more } = notes.shown();
         Self {
-            notes: shown.notes.into_iter().map(note_markup).collect(),
-            more: shown.more,
+            notes: notes.into_iter().map(note_markup).collect(),
+            more,
         }
     }
 }

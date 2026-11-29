@@ -3,8 +3,8 @@
 //! data, and writes them all by part.
 
 use pathweaver_build_file::{
-    Build, ChangingLevels, EntryName, IgnoredEntry, InvalidInterval, ShownInterval,
-    SupportOutsideItsSkill,
+    Build, ChangingLevels, EntryName, EntryWarnings, IgnoredEntry, InvalidInterval, ShownInterval,
+    SupportOnSkill, SupportOutsideItsSkill,
 };
 use serde::Serialize;
 use tsify::Tsify;
@@ -123,31 +123,28 @@ pub enum IgnoredEntryKind {
 impl BuildWarnings {
     /// The warnings of a build, the crowded levels read from the changes the page reads already.
     pub(crate) fn of(build: &Build, changing_levels: &ChangingLevels) -> Self {
-        let entry_warnings = build.entry_warnings();
+        let EntryWarnings {
+            invalid_intervals,
+            supports_outside_their_skill,
+            ignored_entries,
+        } = build.entry_warnings();
         Self {
-            invalid_intervals: entry_warnings
-                .invalid_intervals
-                .iter()
-                .map(Into::into)
-                .collect(),
-            supports_outside_their_skill: (entry_warnings.supports_outside_their_skill.iter())
+            invalid_intervals: invalid_intervals.iter().map(Into::into).collect(),
+            supports_outside_their_skill: (supports_outside_their_skill.iter())
                 .map(Into::into)
                 .collect(),
             crowded_levels: changing_levels.crowded_levels().map(Into::into).collect(),
-            ignored_entries: entry_warnings
-                .ignored_entries
-                .iter()
-                .map(Into::into)
-                .collect(),
+            ignored_entries: ignored_entries.iter().map(Into::into).collect(),
         }
     }
 }
 
 impl From<&InvalidInterval<'_>> for InvalidIntervalWarning {
     fn from(invalid_interval: &InvalidInterval<'_>) -> Self {
+        let &InvalidInterval { entry, interval } = invalid_interval;
         Self {
-            entry: invalid_interval.entry.into(),
-            interval: invalid_interval.interval.shown().into(),
+            entry: entry.into(),
+            interval: interval.shown().into(),
         }
     }
 }
@@ -157,9 +154,9 @@ impl From<EntryName<'_>> for WarnedEntry {
         match entry {
             EntryName::Passive { id } => Self::Passive { id: id.to_owned() },
             EntryName::Skill { id } => Self::Skill { id: id.to_owned() },
-            EntryName::Support(support) => Self::Support {
-                id: support.id.to_owned(),
-                skill: support.skill.to_owned(),
+            EntryName::Support(SupportOnSkill { id, skill }) => Self::Support {
+                id: id.to_owned(),
+                skill: skill.to_owned(),
             },
             EntryName::Hint(hint) => Self::Hint { hint: hint.into() },
         }
@@ -183,21 +180,27 @@ impl From<ShownInterval<'_>> for WrittenInterval {
 
 impl From<&SupportOutsideItsSkill<'_>> for SupportOutsideItsSkillWarning {
     fn from(support_outside: &SupportOutsideItsSkill<'_>) -> Self {
+        let &SupportOutsideItsSkill {
+            support: SupportOnSkill { id, skill },
+            support_levels,
+            skill_levels,
+        } = support_outside;
         Self {
-            id: support_outside.support.id.to_owned(),
-            skill: support_outside.support.skill.to_owned(),
-            support_levels: support_outside.support_levels.into(),
-            skill_levels: support_outside.skill_levels.into(),
+            id: id.to_owned(),
+            skill: skill.to_owned(),
+            support_levels: support_levels.into(),
+            skill_levels: skill_levels.into(),
         }
     }
 }
 
 impl From<&IgnoredEntry<'_>> for IgnoredEntryWarning {
     fn from(ignored_entry: &IgnoredEntry<'_>) -> Self {
+        let &IgnoredEntry { id, entry_kind } = ignored_entry;
         Self {
             id_start: ignored_entry.id_start().to_owned(),
-            id_length_in_bytes: ignored_entry.id.len(),
-            entry_kind: ignored_entry.entry_kind.into(),
+            id_length_in_bytes: id.len(),
+            entry_kind: entry_kind.into(),
         }
     }
 }

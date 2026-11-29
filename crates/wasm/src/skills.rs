@@ -72,37 +72,48 @@ pub enum GemHeldSince {
 
 impl From<HeldLevels> for GemHeldLevels {
     fn from(held: HeldLevels) -> Self {
-        let since = match held.since {
+        let HeldLevels { since, until } = held;
+        let since = match since {
             HeldSince::ComesAtLevel => GemHeldSince::ComesAtLevel,
             HeldSince::Level(level) => GemHeldSince::Level { level },
             HeldSince::TheStart => GemHeldSince::TheStart,
         };
-        Self {
-            since,
-            until: held.until,
-        }
+        Self { since, until }
     }
 }
 
 impl From<&SkillRow<'_>> for ShownSkill {
     fn from(skill: &SkillRow<'_>) -> Self {
+        let &SkillRow {
+            id,
+            note,
+            is_new,
+            held,
+            ref supports,
+        } = skill;
         Self {
-            id: skill.id.to_owned(),
-            held: skill.held.into(),
-            note: skill.note.map(note_markup),
-            is_new: skill.is_new,
-            supports: skill.supports.iter().map(ShownSupport::from).collect(),
+            id: id.to_owned(),
+            held: held.into(),
+            note: note.map(note_markup),
+            is_new,
+            supports: supports.iter().map(ShownSupport::from).collect(),
         }
     }
 }
 
 impl From<&SupportRow<'_>> for ShownSupport {
     fn from(support: &SupportRow<'_>) -> Self {
+        let &SupportRow {
+            id,
+            note,
+            is_new,
+            held,
+        } = support;
         Self {
-            id: support.id.to_owned(),
-            held: support.held.into(),
-            note: support.note.map(note_markup),
-            is_new: support.is_new,
+            id: id.to_owned(),
+            held: held.into(),
+            note: note.map(note_markup),
+            is_new,
         }
     }
 }

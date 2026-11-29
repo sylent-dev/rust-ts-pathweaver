@@ -68,16 +68,17 @@ impl BuildLevels {
     /// The levels of a build, from where it changes over them.
     pub(crate) fn of(build: &Build, changing_levels: ChangingLevels) -> Self {
         let levels = build.covered_levels();
+        let is_snapshot = changing_levels.is_snapshot();
+        let ChangingLevels {
+            markers,
+            change_counts,
+        } = changing_levels;
         Self {
             lowest: levels.first(),
             highest: levels.last(),
-            is_snapshot: changing_levels.is_snapshot(),
-            markers: changing_levels.markers,
-            change_counts: changing_levels
-                .change_counts
-                .into_iter()
-                .map(Into::into)
-                .collect(),
+            is_snapshot,
+            markers,
+            change_counts: change_counts.into_iter().map(Into::into).collect(),
         }
     }
 }

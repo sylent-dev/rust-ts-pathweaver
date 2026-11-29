@@ -32,9 +32,10 @@ pub enum HintedItem {
 
 impl From<HintOnSlot<'_>> for SlotHint {
     fn from(hint: HintOnSlot<'_>) -> Self {
+        let HintOnSlot { slot, item } = hint;
         Self {
-            slot: hint.slot.to_owned(),
-            item: hint.item.into(),
+            slot: slot.to_owned(),
+            item: item.into(),
         }
     }
 }
