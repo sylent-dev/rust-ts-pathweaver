@@ -3,13 +3,14 @@
 
 use std::borrow::Cow;
 
-use pathweaver_build_file::{Build, ChangingLevels, Guide, HeldTotals, LevelRange, ReadError};
+use pathweaver_build_file::{Build, Guide, HeldTotals, ReadError};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
 
 use crate::gem_entries::GemEntry;
 use crate::kept_build::KeptBuild;
+use crate::levels::BuildLevels;
 use crate::markup::{BuildGuide, MarkupText};
 use crate::warnings::BuildWarnings;
 
@@ -41,83 +42,6 @@ pub struct OpenedBuild {
     pub gem_entries: Vec<GemEntry>,
     /// What the file alone says is wrong in it; the page adds the ids the game data don't know.
     pub warnings: BuildWarnings,
-}
-
-/// The levels of a build, as far as the page moves among them (`specs.md`, The level).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct BuildLevels {
-    /// The lowest level its entries cover.
-    pub lowest: u32,
-    /// The highest level its entries cover, included.
-    pub highest: u32,
-    /// The markers: the levels where the build changes, but those where it only takes
-    /// passives, each once, from the lowest to the highest.
-    pub markers: Vec<u32>,
-    /// How many changes each level where something changes has, the passives taken included,
-    /// from the lowest to the highest: « N changes » in the level band.
-    pub change_counts: Vec<LevelChangeCount>,
-    /// Whether it is a snapshot, the same at every level it covers, the passives included.
-    pub is_snapshot: bool,
-}
-
-/// How many changes a level has, [`pathweaver_build_file::LevelChangeCount`] as the interface
-/// reads it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct LevelChangeCount {
-    pub level: u32,
-    /// At least one.
-    pub changes: usize,
-}
-
-/// Levels that follow one another, [`LevelRange`] as the interface reads it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct FirstAndLastLevels {
-    pub first: u32,
-    /// Included.
-    pub last: u32,
-}
-
-impl From<LevelRange> for FirstAndLastLevels {
-    fn from(levels: LevelRange) -> Self {
-        Self {
-            first: levels.first(),
-            last: levels.last(),
-        }
-    }
-}
-
-impl From<pathweaver_build_file::LevelChangeCount> for LevelChangeCount {
-    fn from(count: pathweaver_build_file::LevelChangeCount) -> Self {
-        let pathweaver_build_file::LevelChangeCount {
-            level,
-            change_count,
-        } = count;
-        Self {
-            level,
-            changes: change_count,
-        }
-    }
-}
-
-impl BuildLevels {
-    /// The levels of a build, from where it changes over them.
-    fn of(build: &Build, changing_levels: ChangingLevels) -> Self {
-        let levels = build.covered_levels();
-        Self {
-            lowest: levels.first(),
-            highest: levels.last(),
-            is_snapshot: changing_levels.is_snapshot(),
-            markers: changing_levels.markers,
-            change_counts: changing_levels
-                .change_counts
-                .into_iter()
-                .map(Into::into)
-                .collect(),
-        }
-    }
 }
 
 /// How many things a build holds over its levels, each once, [`HeldTotals`] as the interface

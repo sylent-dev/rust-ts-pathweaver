@@ -9,8 +9,8 @@ use pathweaver_build_file::{
 use serde::Serialize;
 use tsify::Tsify;
 
-use crate::kept_build::SlotHint;
-use crate::read::{FirstAndLastLevels, LevelChangeCount};
+use crate::hints::SlotHint;
+use crate::levels::{FirstAndLastLevels, LevelChangeCount};
 
 /// The warnings of a build the file alone tells, each list in the order of the file: the
 /// passives, each skill followed by its supports, the hints of the inventory.

@@ -5,7 +5,7 @@ use pathweaver_build_file::Build;
 use serde::Serialize;
 use tsify::Tsify;
 
-use crate::read::FirstAndLastLevels;
+use crate::levels::FirstAndLastLevels;
 
 /// An entry of a skill or of a support Pathweaver reads, by its ids.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]

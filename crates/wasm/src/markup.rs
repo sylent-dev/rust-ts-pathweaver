@@ -1,8 +1,8 @@
 //! An author's text as the interface draws it (`specs.md`, The author's texts): the pieces the
-//! core read, flat, each text with its style, and whether it goes on past them; and the guide
-//! of a build.
+//! core read, flat, each text with its style, and whether it goes on past them; the notes of an
+//! author on a gem; and the guide of a build.
 
-use pathweaver_build_file::{Colour, Guide, Markup, NamedColour, Piece, Size, Style};
+use pathweaver_build_file::{Colour, Guide, Markup, NamedColour, Notes, Piece, Size, Style};
 use serde::Serialize;
 use tsify::Tsify;
 
@@ -191,6 +191,34 @@ impl From<Guide<'_>> for BuildGuide {
             Guide::FromDescription(address) => Self::FromDescription {
                 address: address.to_owned(),
             },
+        }
+    }
+}
+
+/// The note of an author on a gem, read with the markup of the game, as the cards on hover show
+/// it.
+pub(crate) fn note_markup(note: &str) -> MarkupText {
+    Markup::of(note).into()
+}
+
+/// The notes of the author on the entries that set a gem at a level as its card shows them: the
+/// first [`pathweaver_build_file::NOTES_SHOWN`], in the order of the file, each read with the
+/// markup of the game, the others counted.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownAuthorNotes {
+    /// None without a note.
+    pub notes: Vec<MarkupText>,
+    /// How many notes come after them, not sent.
+    pub more: usize,
+}
+
+impl From<&Notes<'_>> for ShownAuthorNotes {
+    fn from(notes: &Notes<'_>) -> Self {
+        let shown = notes.shown();
+        Self {
+            notes: shown.notes.into_iter().map(note_markup).collect(),
+            more: shown.more,
         }
     }
 }

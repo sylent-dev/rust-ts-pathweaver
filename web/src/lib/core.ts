@@ -20,9 +20,9 @@ export async function loadCore(): Promise<void> {
  * The build of the bytes of a file, kept in the core, or why it is refused, and why a file is
  * refused from its size alone (see crates/wasm/src/read.rs), to call once `loadCore` has resolved.
  * A file that isn't a build is a result, never an exception. A build kept is asked for a whole
- * view of a level at a time, such as its changes (see crates/wasm/src/kept_build.rs). An author's
- * text crosses as its pieces, each with its style, and whether the core cut it (see
- * crates/wasm/src/markup.rs).
+ * view of a level at a time, such as its changes or its skills (see crates/wasm/src/kept_build.rs,
+ * changes.rs and skills.rs). An author's text crosses as its pieces, each with its style, and
+ * whether the core cut it (see crates/wasm/src/markup.rs).
  */
 export {
 	KeptBuild,
