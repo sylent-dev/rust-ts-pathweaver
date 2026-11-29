@@ -16,7 +16,7 @@
 	import ChangeSign from '#lib/level/ChangeSign.svelte';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
-	import { flash, LevelChanges, tokenAt } from './flash.ts';
+	import { flash, LevelWatch, tokenAt } from './flash.ts';
 
 	interface Props {
 		build: Pick<ReadBuild, 'kept'>;
@@ -41,12 +41,12 @@
 	const changeCount = $derived(shown.changes.length + shown.more);
 
 	let title = $state<HTMLElement>();
-	const levelChanges = new LevelChanges();
+	const levelWatch = new LevelWatch();
 	// The title lit up once the level has changed to one where something is new.
 	$effect(() => {
-		const isChanged = levelChanges.isChangedTo(level);
+		const hasMoved = levelWatch.hasMovedTo(level);
 		untrack(() => {
-			if (isChanged && changeCount > 0 && title !== undefined) {
+			if (hasMoved && changeCount > 0 && title !== undefined) {
 				const glow = `color-mix(in srgb, ${tokenAt(title, '--accent')} 80%, transparent)`;
 				flash(title, { color: tokenAt(title, '--highlight'), textShadow: `0 0 10px ${glow}` });
 			}

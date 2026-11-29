@@ -25,16 +25,16 @@ export function tokenAt(element: Element, name: string): string {
 }
 
 /**
- * What tells whether the level has changed since it was last read: the first reading, the
- * drawing of the column, isn't a change.
+ * A watch on the level a part of the column is drawn at, which tells whether it has moved since
+ * it was last read: the first reading, the drawing of the column, isn't a move.
  */
-export class LevelChanges {
+export class LevelWatch {
 	#levelBefore: number | undefined;
 
-	/** Whether `level` differs from the level read before, none read before being no change. */
-	isChangedTo(level: number): boolean {
-		const isChanged = this.#levelBefore !== undefined && this.#levelBefore !== level;
+	/** Whether `level` differs from the level read before, none read before being no move. */
+	hasMovedTo(level: number): boolean {
+		const hasMoved = this.#levelBefore !== undefined && this.#levelBefore !== level;
 		this.#levelBefore = level;
-		return isChanged;
+		return hasMoved;
 	}
 }

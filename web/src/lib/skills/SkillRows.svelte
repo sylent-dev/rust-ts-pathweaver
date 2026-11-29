@@ -14,7 +14,7 @@
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { GemOfLine } from '#lib/level/change-lines.ts';
-	import { flash, LevelChanges, tokenAt } from '#lib/overview/flash.ts';
+	import { flash, LevelWatch, tokenAt } from '#lib/overview/flash.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount } from './folded-skills.ts';
@@ -79,12 +79,12 @@
 		return () => observer.disconnect();
 	});
 
-	const levelChanges = new LevelChanges();
+	const levelWatch = new LevelWatch();
 	// The gems that come lit up once the level has changed.
 	$effect(() => {
-		const isChanged = levelChanges.isChangedTo(level);
+		const hasMoved = levelWatch.hasMovedTo(level);
 		untrack(() => {
-			if (!isChanged || list === undefined) return;
+			if (!hasMoved || list === undefined) return;
 			for (const gem of list.querySelectorAll('.is-new')) {
 				const glow = `drop-shadow(0 0 3px ${tokenAt(gem, '--accent')})`;
 				flash(gem, { transform: 'scale(1.6)', filter: `brightness(0) invert(1) ${glow}` });
