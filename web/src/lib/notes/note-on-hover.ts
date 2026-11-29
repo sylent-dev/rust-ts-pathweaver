@@ -56,9 +56,10 @@ export function noteMarkHover(
 ): NoteMarkHover {
 	return {
 		onpointerenter: (event) => {
+			if (notes === undefined) return;
 			const mark = carrierBox(event);
 			const position = mark && placing.positionBeside(mark);
-			if (notes === undefined || position === undefined) return;
+			if (position === undefined) return;
 			card.open({ ...notes, over: placing.over, position });
 		},
 		onpointerleave: () => card.closeSoon()
