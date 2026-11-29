@@ -130,7 +130,8 @@ impl BuildWarnings {
         } = build.entry_warnings();
         Self {
             invalid_intervals: invalid_intervals.iter().map(Into::into).collect(),
-            supports_outside_their_skill: (supports_outside_their_skill.iter())
+            supports_outside_their_skill: supports_outside_their_skill
+                .iter()
                 .map(Into::into)
                 .collect(),
             crowded_levels: changing_levels.crowded_levels().map(Into::into).collect(),

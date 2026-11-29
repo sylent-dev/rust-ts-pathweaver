@@ -105,12 +105,12 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 			};
 		case 'passivesTaken':
 			return {
-				...passives('added', change.passives),
+				...passives('added', change.passiveCount),
 				...nameEndOf(change.weaponSet),
 				detail: ''
 			};
 		case 'passivesGivenBack':
-			return { ...passives('gone', change.passives), detail: t('changes-given-back') };
+			return { ...passives('gone', change.passiveCount), detail: t('changes-given-back') };
 		case 'hintAdded':
 			return { ...hint('added', change.hint), detail: slotName(change.hint.slot) };
 		case 'hintReplaced':

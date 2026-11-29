@@ -87,6 +87,7 @@ pub const INTERVAL_NUMBERS_SHOWN: usize = 3;
 /// core cutting what mustn't cross whole, as [`crate::IgnoredEntry::id_start`] does for an id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShownInterval<'a> {
+    /// One level, shown whole.
     Level(u32),
     Levels {
         /// Its first numbers, [`INTERVAL_NUMBERS_SHOWN`] at most.

@@ -103,8 +103,8 @@ describe('a line of the window of « N changes »', () => {
 	});
 
 	it('counts the passives taken, with their weapon set, and those given back', () => {
-		const taken = (weaponSet: 'shared' | 'first' | 'second', passives: number): object =>
-			lineOf({ kind: 'passivesTaken', weaponSet, passives });
+		const taken = (weaponSet: 'shared' | 'first' | 'second', passiveCount: number): object =>
+			lineOf({ kind: 'passivesTaken', weaponSet, passiveCount });
 		expect(taken('shared', 12)).toEqual({
 			sign: 'added',
 			category: 'passive',
@@ -114,7 +114,7 @@ describe('a line of the window of « N changes »', () => {
 		});
 		expect(taken('first', 1)).toMatchObject({ name: '1 passive', nameEnd: 'of set I' });
 		expect(taken('second', 3)).toMatchObject({ nameEnd: 'of set II' });
-		expect(lineOf({ kind: 'passivesGivenBack', passives: 34 })).toMatchObject({
+		expect(lineOf({ kind: 'passivesGivenBack', passiveCount: 34 })).toMatchObject({
 			sign: 'gone',
 			name: '34 passives',
 			detail: 'given back'
@@ -242,7 +242,7 @@ describe('a line of the window of « N changes »', () => {
 				skill: 'spark',
 				authorNotes: { notes: [], more: 0 }
 			},
-			{ kind: 'passivesGivenBack', passives: 2 },
+			{ kind: 'passivesGivenBack', passiveCount: 2 },
 			{ kind: 'hintAdded', hint },
 			{ kind: 'hintTextChanged', hint }
 		];

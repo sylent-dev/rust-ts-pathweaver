@@ -52,10 +52,10 @@ pub enum LevelChange {
     /// Passives taken in a weapon set.
     PassivesTaken {
         weapon_set: PassivesWeaponSet,
-        passives: usize,
+        passive_count: usize,
     },
     /// Passives given back, of every weapon set: a respec.
-    PassivesGivenBack { passives: usize },
+    PassivesGivenBack { passive_count: usize },
     /// A hint comes on a slot.
     HintAdded { hint: SlotHint },
     /// A hint comes on a slot where the hint of another item goes.
@@ -114,10 +114,10 @@ impl From<&Change<'_>> for LevelChange {
                 passives,
             } => Self::PassivesTaken {
                 weapon_set: (*weapon_set).into(),
-                passives: passives.len(),
+                passive_count: passives.len(),
             },
             Change::PassivesGivenBack(passives) => Self::PassivesGivenBack {
-                passives: passives.len(),
+                passive_count: passives.len(),
             },
             Change::HintAdded(hint) => Self::HintAdded {
                 hint: hint.what.into(),

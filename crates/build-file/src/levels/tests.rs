@@ -328,4 +328,12 @@ fn an_interval_is_shown_as_its_level_or_its_list_cut_after_three_numbers() {
             }
         );
     }
+    // The first numbers as the file writes them, not the smallest.
+    assert_eq!(
+        LevelInterval::Levels(vec![90, 10, 50, 1]).shown(),
+        ShownInterval::Levels {
+            first_numbers: &[90, 10, 50],
+            is_cut: true
+        }
+    );
 }
