@@ -181,6 +181,22 @@ level-marker = Level { $level }: { $count ->
 # Over the track of a build that is the same at every level.
 level-snapshot = A snapshot: the same at every level
 
+## « New at N », at the top of the right column of the Overview: the lines of the window of
+## « N changes » without their category, six at most, then « and N more changes » (changes-more),
+## which opens the window.
+
+# Its title, in the accent. $level (Number).
+new-at-title = New at { $level }
+# Its title at a level where nothing changes, in the weak grey. $level (Number).
+new-at-nothing = Nothing new at { $level }
+
+# Under the last skill the right column has room for, a link to the Skills tab, which lists
+# them all. $count (Number): the skills folded, from 1.
+side-more-skills = { $count ->
+    [one] and { $count } more skill
+   *[other] and { $count } more skills
+}
+
 ## The window of « N changes »: what changes at the level shown, a line a change.
 
 # Its title, in small capitals. $count (Number), $level (Number).

@@ -51,6 +51,11 @@ export class Popup {
 		this.#openName = this.#openName === name ? undefined : name;
 	}
 
+	/** Opens one in place of the one open, and leaves it open when it is. */
+	open(name: PopupName): void {
+		this.#openName = name;
+	}
+
 	/** Closes the one open. */
 	close(): void {
 		this.#openName = undefined;

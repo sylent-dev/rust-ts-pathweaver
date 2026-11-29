@@ -80,6 +80,21 @@ describe('opening a build', () => {
 });
 
 describe('showing an open build', () => {
+	it('gives the level of a build, the one it was left at, its highest when it is not open', () => {
+		const openBuilds = new OpenBuilds();
+		const [guide, other] = [mapsGuide(90), build('other')];
+		openBuilds.open(guide);
+		openBuilds.showLevel(70);
+		openBuilds.open(other);
+		openBuilds.showLevel(20);
+
+		expect([
+			openBuilds.levelOf(guide),
+			openBuilds.levelOf(other),
+			openBuilds.levelOf(build('closed'))
+		]).toEqual([70, 20, 100]);
+	});
+
 	it('keeps the level of each build', () => {
 		const openBuilds = opened(build('a'), build('b'));
 		openBuilds.showLevel(30);

@@ -1,0 +1,462 @@
+// The right column of the Overview in a real browser: the rows of the skills at the level, named
+// from the game data, the skill a spirit gem triggers under it, and the title that leads to the
+// Skills tab.
+
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, describe, expect, it } from 'vitest';
+import { commands, page, userEvent } from 'vitest/browser';
+import type { LevelChange, ShownChanges, ShownSkills, ShownSupport } from '#lib/core.ts';
+import { shownTab } from '#lib/page/build-tab.svelte.ts';
+import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import { popup } from '#lib/page/popup.svelte.ts';
+import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { hearClick, hearKey } from '#lib/page/page-events.ts';
+import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import '#lib/style/tokens.css';
+import { MORE_SKILLS_LINE_PIXELS } from '#lib/skills/folded-skills.ts';
+import SideColumn from './SideColumn.svelte';
+
+const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
+const BRUTALITY_ID = 'Metadata/Items/Gems/SupportGemBrutality';
+const CAST_ON_CRITICAL_ID = 'Metadata/Items/Gems/SkillGemCastOnCritical';
+const COMET_ID = 'Metadata/Items/Gems/SkillGemComet';
+const UNKNOWN_SUPPORT_ID = 'Metadata/Items/Gems/SupportGemOfAnotherVersion';
+const EVERY_LEVEL = { first: 1, last: 100 };
+
+let mountedColumn: ReturnType<typeof mount> | undefined;
+
+afterEach(async () => {
+	await commands.setMotion('no-preference');
+	for (const build of openBuilds.all) {
+		openBuilds.close(build.contentKey);
+	}
+	if (mountedColumn !== undefined) {
+		void unmount(mountedColumn);
+		mountedColumn = undefined;
+	}
+	document.body.replaceChildren();
+	shownTab.show('overview');
+	popup.close();
+});
+
+const support = (id: string): ShownSupport => ({
+	id,
+	levels: EVERY_LEVEL,
+	note: undefined,
+	isNew: false
+});
+
+/**
+ * The skills of the build at each level: Boneshatter alone before 59, then Cast on Critical too,
+ * both with Brutality, new on Boneshatter at 61.
+ */
+function skillsAt(level: number): ShownSkills {
+	const skill = (id: string, supports: ShownSupport[]) => ({
+		id,
+		levels: EVERY_LEVEL,
+		note: undefined,
+		isNew: false,
+		supports
+	});
+	const boneshatter = skill(BONESHATTER_ID, [
+		{ ...support(BRUTALITY_ID), isNew: level === 61 },
+		support(UNKNOWN_SUPPORT_ID)
+	]);
+	const castOnCritical = {
+		...skill(CAST_ON_CRITICAL_ID, [support(COMET_ID), support(BRUTALITY_ID)]),
+		isNew: level === 59
+	};
+	return { skills: level < 59 ? [boneshatter] : [boneshatter, castOnCritical] };
+}
+
+/**
+ * What changes at each level: Cast on Critical comes at 59 with its two supports; Brutality comes
+ * onto Boneshatter at 30 beside 7 passives taken, and at 61, where Cast on Critical has a
+ * Brutality of its own; nothing else.
+ */
+function changesAt(level: number): ShownChanges {
+	const passives = (count: number): LevelChange => ({
+		kind: 'passivesTaken',
+		weaponSet: 'shared',
+		passives: count
+	});
+	switch (level) {
+		case 59:
+			return { changes: [{ kind: 'skillAdded', id: CAST_ON_CRITICAL_ID, supports: 2 }], more: 0 };
+		case 61:
+			return {
+				changes: [{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID }],
+				more: 0
+			};
+		case 30:
+			return {
+				changes: [
+					{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID },
+					...[1, 2, 3, 4, 5].map(passives),
+					passives(6)
+				],
+				more: 1
+			};
+		default:
+			return { changes: [], more: 0 };
+	}
+}
+
+/**
+ * The column of the build at this level, the game data of the page loaded; a build open, its
+ * level following that of the open builds, when one is given.
+ */
+async function columnAt(
+	level: number,
+	openBuild?: Parameters<typeof openBuilds.open>[0] & { kept: ReturnType<typeof keptInTests> }
+): Promise<HTMLElement> {
+	await pageGameData.load();
+	const target = document.createElement('div');
+	document.body.append(target);
+	const build = openBuild ?? { ...openedBuild('key'), kept: keptInTests(changesAt, skillsAt) };
+	mountedColumn = mount(SideColumn, {
+		target,
+		props: {
+			build,
+			get level() {
+				return openBuilds.level ?? level;
+			}
+		}
+	});
+	flushSync();
+	return target;
+}
+
+/**
+ * The column of the build open and shown at this level, which the level of the open builds moves,
+ * the game data of the page loaded.
+ */
+async function columnOfTheBuildShownAt(level: number): Promise<HTMLElement> {
+	const build = { ...openedBuild('key'), kept: keptInTests(changesAt, skillsAt) };
+	openBuilds.open(build);
+	openBuilds.showLevel(level);
+	return columnAt(level, build);
+}
+
+/** The elements of the column that move, by their classes. */
+function moving(column: HTMLElement): string[] {
+	return column
+		.getAnimations({ subtree: true })
+		.map((animation) =>
+			animation.effect instanceof KeyframeEffect && animation.effect.target instanceof Element
+				? animation.effect.target.className.replace(/\s*svelte-\S+/g, '')
+				: ''
+		);
+}
+
+/** Each row: its words, and the names of the supports it marks at the right. */
+function rowsOf(column: HTMLElement): [string, string[]][] {
+	return [...column.querySelectorAll('.skills li')].map((row) => [
+		row.querySelector('.name')?.textContent ?? '',
+		[...row.querySelectorAll('.support-gem')].map((mark) => mark.getAttribute('aria-label') ?? '')
+	]);
+}
+
+describe('the right column of the Overview', () => {
+	it('has a row per skill at the level, named from the game data, its supports marked at the right', async () => {
+		const column = await columnAt(58);
+
+		expect(rowsOf(column)).toEqual([
+			['Boneshatter', ['Brutality I', 'SupportGemOfAnotherVersion']]
+		]);
+		expect(column.querySelectorAll('.support-gem svg')).toHaveLength(1);
+		expect(column.querySelector('.support-gem .unknown-mark')?.textContent).toBe('?');
+	});
+
+	it('puts the skill a spirit gem triggers in a row of its own under it, after « ↳ »', async () => {
+		const column = await columnAt(59);
+
+		expect(rowsOf(column)).toEqual([
+			['Boneshatter', ['Brutality I', 'SupportGemOfAnotherVersion']],
+			['Cast on Critical', ['Brutality I']],
+			['Comet', []]
+		]);
+		const cometRow = column.querySelectorAll('.skills li')[2];
+		expect(cometRow?.classList).toContain('is-triggered');
+		expect(cometRow?.querySelector('.hook')?.textContent).toBe('↳');
+	});
+
+	it('leads to the Skills tab by its title', async () => {
+		const column = await columnAt(59);
+
+		column.querySelector<HTMLButtonElement>('.title button')?.click();
+
+		expect(shownTab.current).toBe('skills');
+	});
+
+	it('says what is new at the level, each line its sign, the mark of its gem, its name and what it hangs on', async () => {
+		const column = await columnAt(59);
+
+		expect(column.querySelector('h2')?.textContent).toBe('New at 59');
+		const line = column.querySelector('.lines li');
+		expect(
+			[...(line?.children ?? [])].map((part) => part.textContent.replace(/\s+/g, ' ').trim())
+		).toEqual(['+', 'Cast on Critical', 'with 2 supports']);
+		expect(line?.querySelector('svg')?.dataset.shape).toBe('hexagon');
+	});
+
+	it('says « Nothing new at N » at a level where nothing changes', async () => {
+		const column = await columnAt(60);
+
+		expect(column.querySelector('h2')?.textContent).toBe('Nothing new at 60');
+		expect(column.querySelector('.lines')).toBeNull();
+	});
+
+	it('draws six lines, then « and N more changes », which opens the window of « N changes »', async () => {
+		const column = await columnAt(30);
+
+		expect(column.querySelectorAll('.lines li')).toHaveLength(6);
+		const more = column.querySelector<HTMLButtonElement>('.more');
+		expect(more?.textContent.trim()).toBe('and 2 more changes');
+	});
+
+	it('opens the window by « and N more changes », in the order the browser sends the events', async () => {
+		document.addEventListener('click', hearClick);
+		document.addEventListener('keydown', hearKey);
+		try {
+			const column = await columnAt(30);
+			const more = page.elementLocator(column).getByRole('button', { name: 'and 2 more changes' });
+			const title = page.elementLocator(column).getByRole('heading', { name: 'New at 30' });
+
+			await more.click();
+			const openedByItsLink = popup.openName;
+			await title.click();
+			const closedByAClickOutside = popup.openName;
+			await more.click();
+			await userEvent.keyboard('{Escape}');
+			const closedByEscape = popup.openName;
+			popup.toggle('builds-menu');
+			await more.click();
+
+			expect([openedByItsLink, closedByAClickOutside, closedByEscape, popup.openName]).toEqual([
+				'level-changes',
+				undefined,
+				undefined,
+				'level-changes'
+			]);
+		} finally {
+			document.removeEventListener('click', hearClick);
+			document.removeEventListener('keydown', hearKey);
+		}
+	});
+
+	it('lights the gem of a line that comes in its row while the pointer is on the line', async () => {
+		const column = await columnAt(59);
+		const line = column.querySelector('.lines li');
+		const castOnCritical = (): Element | null | undefined =>
+			column.querySelectorAll('.skills li')[1]?.querySelector('.skill-gem');
+
+		line?.dispatchEvent(new PointerEvent('pointerenter'));
+		flushSync();
+		const lit = castOnCritical()?.classList.contains('is-lit');
+		line?.dispatchEvent(new PointerEvent('pointerleave'));
+		flushSync();
+
+		expect([lit, castOnCritical()?.classList.contains('is-lit')]).toEqual([true, false]);
+		expect(column.querySelectorAll('.is-lit')).toHaveLength(0);
+	});
+
+	it('lights up the title of « New at N » and the gems that come once the level changes, not at first', async () => {
+		const column = await columnOfTheBuildShownAt(58);
+		const atFirst = moving(column);
+
+		openBuilds.showLevel(59);
+		flushSync();
+
+		expect([atFirst, moving(column).sort()]).toEqual([[], ['skill-gem is-new', 'title']]);
+	});
+
+	it('lights the support of a line on the skill it comes onto only, the same support on another skill dark', async () => {
+		const column = await columnAt(61);
+		const line = column.querySelector('.lines li');
+
+		line?.dispatchEvent(new PointerEvent('pointerenter'));
+		flushSync();
+
+		const litRows = [...column.querySelectorAll('.skills li')].map(
+			(row) => row.querySelectorAll('.is-lit').length
+		);
+		expect(litRows).toEqual([1, 0, 0]);
+		expect(column.querySelector('.skills li .support-gem.is-lit')?.getAttribute('aria-label')).toBe(
+			'Brutality I'
+		);
+	});
+
+	it('lights up a support that comes once the level changes', async () => {
+		const column = await columnOfTheBuildShownAt(60);
+
+		openBuilds.showLevel(61);
+		flushSync();
+
+		expect(moving(column).sort()).toEqual(['support-gem is-new', 'title']);
+	});
+
+	it('lights up nothing when the level changes to one where nothing is new', async () => {
+		const column = await columnOfTheBuildShownAt(59);
+
+		openBuilds.showLevel(60);
+		flushSync();
+
+		expect(moving(column)).toEqual([]);
+	});
+
+	it('lights up nothing when the system asks for less motion', async () => {
+		await commands.setMotion('reduce');
+		const column = await columnOfTheBuildShownAt(58);
+
+		openBuilds.showLevel(59);
+		flushSync();
+
+		expect(moving(column)).toEqual([]);
+	});
+
+	it('folds the last skills it has no room for under « and N more skills », a link to the Skills tab', async () => {
+		await pageGameData.load();
+		const skill = (id: string, supports: ShownSupport[] = []) => ({
+			id,
+			levels: EVERY_LEVEL,
+			note: undefined,
+			isNew: false,
+			supports
+		});
+		// Cast on Critical, its row and that of Comet, then 10 rows of Boneshatter: 12 rows of 22
+		// pixels under « Nothing new at 1 » and « Skills ».
+		const skills = [
+			skill(CAST_ON_CRITICAL_ID, [support(COMET_ID)]),
+			...Array.from({ length: 10 }, () => skill(BONESHATTER_ID))
+		];
+		const kept = keptInTests(undefined, () => ({ skills }));
+		const columnOfHeight = (heightInPixels: number): HTMLElement => {
+			const target = document.createElement('div');
+			target.style.cssText = `display: flex; height: ${heightInPixels}px`;
+			document.body.append(target);
+			mountedColumn = mount(SideColumn, {
+				target,
+				props: { build: { ...openedBuild('key'), kept }, level: 1 }
+			});
+			flushSync();
+			return target;
+		};
+		const shownRows = (column: HTMLElement): number =>
+			[...column.querySelectorAll('.skills li')].filter(
+				(row) => getComputedStyle(row).visibility === 'visible'
+			).length;
+
+		const roomy = columnOfHeight(1000);
+		expect([shownRows(roomy), roomy.querySelector('.more')]).toEqual([12, null]);
+		if (mountedColumn !== undefined) {
+			void unmount(mountedColumn);
+		}
+		roomy.remove();
+
+		const low = columnOfHeight(250);
+		const more = low.querySelector<HTMLButtonElement>('.more');
+		const shown = shownRows(low);
+		// 11 skills, the rows shown holding that of Comet besides theirs.
+		const shownSkills = shown - 1;
+		expect(more?.textContent.trim()).toBe(`and ${11 - shownSkills} more skills`);
+		const lastShownRow = [...low.querySelectorAll('.skills li')][shown - 1];
+		expect(more?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			lastShownRow?.getBoundingClientRect().bottom ?? Infinity
+		);
+		// The room of the rows, under « New at N » and above the padding of the column.
+		const roomBottom = low.querySelector('.room')?.getBoundingClientRect().bottom ?? 0;
+		expect(more?.getBoundingClientRect().bottom).toBeLessThanOrEqual(roomBottom);
+		// As many as the room holds: the first row folded wouldn't have fit above the link.
+		const firstFoldedRow = [...low.querySelectorAll('.skills li')][shown];
+		expect(
+			(firstFoldedRow?.getBoundingClientRect().bottom ?? 0) + MORE_SKILLS_LINE_PIXELS
+		).toBeGreaterThan(roomBottom);
+		more?.click();
+		expect(shownTab.current).toBe('skills');
+	});
+
+	it('folds a skill with the rows it triggers', async () => {
+		await pageGameData.load();
+		const skill = (id: string, supports: ShownSupport[] = []) => ({
+			id,
+			levels: EVERY_LEVEL,
+			note: undefined,
+			isNew: false,
+			supports
+		});
+		const skills = [
+			...Array.from({ length: 4 }, () => skill(BONESHATTER_ID)),
+			skill(CAST_ON_CRITICAL_ID, [support(COMET_ID)])
+		];
+		const kept = keptInTests(undefined, () => ({ skills }));
+		const target = document.createElement('div');
+		// Room for « Nothing new at 1 », « Skills » and 5 rows: not for the 6 rows, so the last skill
+		// folds with the row of Comet.
+		target.style.cssText = 'display: flex; height: 210px';
+		document.body.append(target);
+		mountedColumn = mount(SideColumn, {
+			target,
+			props: { build: { ...openedBuild('key'), kept }, level: 1 }
+		});
+		flushSync();
+
+		const visibilities = [...target.querySelectorAll('.skills li')].map(
+			(row) => getComputedStyle(row).visibility
+		);
+		expect(visibilities.slice(-2)).toEqual(['hidden', 'hidden']);
+		expect(target.querySelector('.more')?.textContent.trim()).toBe('and 1 more skill');
+	});
+
+	it('has no « New at N » for a snapshot, its skills from its top', async () => {
+		await pageGameData.load();
+		const target = document.createElement('div');
+		document.body.append(target);
+		const snapshot = openedBuild('key');
+		const build = {
+			...snapshot,
+			levels: { ...snapshot.levels, isSnapshot: true },
+			kept: keptInTests(changesAt, skillsAt)
+		};
+		mountedColumn = mount(SideColumn, { target, props: { build, level: 59 } });
+		flushSync();
+
+		expect([...target.querySelectorAll('h2')].map((title) => title.textContent.trim())).toEqual([
+			'Skills'
+		]);
+	});
+
+	it('folds the skills again when the room changes its height, the level the same', async () => {
+		await pageGameData.load();
+		const skills = Array.from({ length: 12 }, () => ({
+			id: BONESHATTER_ID,
+			levels: EVERY_LEVEL,
+			note: undefined,
+			isNew: false,
+			supports: []
+		}));
+		const kept = keptInTests(undefined, () => ({ skills }));
+		const target = document.createElement('div');
+		target.style.cssText = 'display: flex; height: 1000px';
+		document.body.append(target);
+		mountedColumn = mount(SideColumn, {
+			target,
+			props: { build: { ...openedBuild('key'), kept }, level: 1 }
+		});
+		flushSync();
+		/** Whether « and N more skills » is there, once the column has been measured again. */
+		const hasMoreSkills = async (): Promise<boolean> => {
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			flushSync();
+			return target.querySelector('.more') !== null;
+		};
+
+		const atFirst = await hasMoreSkills();
+		target.style.height = '250px';
+		const lower = await hasMoreSkills();
+		target.style.height = '1000px';
+		const higherAgain = await hasMoreSkills();
+
+		expect([atFirst, lower, higherAgain]).toEqual([false, true, false]);
+	});
+});

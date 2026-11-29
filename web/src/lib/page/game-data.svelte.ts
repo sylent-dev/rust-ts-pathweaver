@@ -9,6 +9,11 @@ import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
 export type GameDataState =
 	{ kind: 'loading' } | { kind: 'loaded'; gameData: GameData } | { kind: 'failed' };
 
+/** The game data once loaded, none while they load or when they couldn't. */
+export function loadedGameData(state: GameDataState): GameData | undefined {
+	return state.kind === 'loaded' ? state.gameData : undefined;
+}
+
 /** The game data of the page and where their load stands. */
 export class PageGameData {
 	/** Replaced whole, never changed in place: the game data are handed as they are, no proxy. */

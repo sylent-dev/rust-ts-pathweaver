@@ -5,6 +5,8 @@
 import type { HintedItem, LevelChange, LevelWeaponSet, SlotHint } from '#lib/core.ts';
 import { t } from '#lib/i18n.ts';
 import type { BuildTab } from '#lib/page/build-tab.svelte.ts';
+import { gemName } from '#lib/game-data/names-of-ids.ts';
+import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
 
 /** What a change does, its sign: comes (+), replaces another (⇄), goes (−), or a note set again. */
 export type ChangeSign = 'added' | 'replaced' | 'gone' | 'note';
@@ -24,12 +26,27 @@ export interface ChangeLine {
 	isUnique?: boolean;
 	/** What it hangs on, at its right, in grey; empty for nothing. */
 	detail: string;
+	/** The gem it names, whose mark is before its name: a skill or a support that comes or goes. */
+	gem?: GemOfLine;
 	/** The tab that shows its change. */
 	tab: BuildTab;
 }
 
-/** The name of a gem of an id, from the game data; its id while they aren't there or don't know it. */
+/** The gem of a line, by its ids. */
+export interface GemOfLine {
+	id: string;
+	/** The skill it is in the row of: the skill it supports, its own id for a skill. */
+	skillId: string;
+}
+
+/** The name of a gem of an id, from the game data; the end of its id while they aren't there or don't know it. */
 export type GemName = (id: string) => string;
+
+/** The names of the gems as the load of the game data stands. */
+export function gemNameIn(gameData: GameDataState): GemName {
+	const loaded = loadedGameData(gameData);
+	return (id) => gemName(id, loaded);
+}
 
 /** The lines of the changes of a level, in the order of the core. */
 export function changeLines(changes: readonly LevelChange[], gemName: GemName): ChangeLine[] {
@@ -41,18 +58,25 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 		case 'skillAdded':
 			return {
 				...gem('added', 'skill', gemName(change.id)),
+				gem: { id: change.id, skillId: change.id },
 				detail: change.supports === 0 ? '' : t('changes-with-supports', { count: change.supports })
 			};
 		case 'skillRemoved':
-			return { ...gem('gone', 'skill', gemName(change.id)), detail: '' };
+			return {
+				...gem('gone', 'skill', gemName(change.id)),
+				gem: { id: change.id, skillId: change.id },
+				detail: ''
+			};
 		case 'supportAdded':
 			return {
 				...gem('added', 'support', gemName(change.id)),
+				gem: { id: change.id, skillId: change.skill },
 				detail: t('changes-on-skill', { skill: gemName(change.skill) })
 			};
 		case 'supportRemoved':
 			return {
 				...gem('gone', 'support', gemName(change.id)),
+				gem: { id: change.id, skillId: change.skill },
 				detail: t('changes-off-skill', { skill: gemName(change.skill) })
 			};
 		case 'passivesTaken':

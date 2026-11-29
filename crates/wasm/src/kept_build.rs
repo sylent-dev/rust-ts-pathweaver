@@ -3,12 +3,12 @@
 //! time, such as the lines of the window of « N changes »; never one passive or one gem at a
 //! time, nor every level at once.
 
-use pathweaver_build_file::{Build, Change, HintItem, HintOnSlot, WeaponSet};
+use pathweaver_build_file::{Build, Change, HintItem, HintOnSlot, SkillRow, SupportRow, WeaponSet};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
-use crate::read::OpenedBuild;
+use crate::read::{FirstAndLastLevels, OpenedBuild};
 
 /// A build open in the page, kept in the module of the core: a handle in JavaScript, whose
 /// `free()` lets the build go once its tab closes (wasm-bindgen frees it too, later, when the
@@ -42,6 +42,15 @@ impl KeptBuild {
             more: shown.more,
         }
     }
+
+    /// The skills of the build at a level, in plain Rust for `cargo test`.
+    #[must_use]
+    pub fn shown_skills(&self, level: u32) -> ShownSkills {
+        let rows = self.build.skill_rows_at(level);
+        ShownSkills {
+            skills: rows.iter().map(ShownSkill::from).collect(),
+        }
+    }
 }
 
 #[wasm_bindgen]
@@ -66,6 +75,78 @@ impl KeptBuild {
     #[wasm_bindgen(js_name = changesAt)]
     pub fn changes_at(&self, level: u32) -> Result<Ts<ShownChanges>, JsError> {
         Ok(Ts::from_rust(&self.shown_changes(level))?)
+    }
+
+    /// The entries of the skills that apply at a level, in the order of the file, each with
+    /// those of its supports that apply there too; none at a level the build doesn't cover.
+    ///
+    /// # Errors
+    ///
+    /// When the result can't be made a JavaScript object, which it never is.
+    #[wasm_bindgen(js_name = skillsAt)]
+    pub fn skills_at(&self, level: u32) -> Result<Ts<ShownSkills>, JsError> {
+        Ok(Ts::from_rust(&self.shown_skills(level))?)
+    }
+}
+
+/// The skills of a build at a level, as its rows show them (`specs.md`, Skills).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSkills {
+    /// In the order of the file.
+    pub skills: Vec<ShownSkill>,
+}
+
+/// An entry of a skill that applies at a level, [`SkillRow`] as the interface reads it: its gem
+/// by its id, which the interface names from the game data.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSkill {
+    pub id: String,
+    /// The levels the entry applies at.
+    pub levels: FirstAndLastLevels,
+    /// The note of its author, none without one.
+    pub note: Option<String>,
+    /// Whether the skill comes at the level.
+    pub is_new: bool,
+    /// Those of its supports that apply at the level too, in the order of the file.
+    pub supports: Vec<ShownSupport>,
+}
+
+/// An entry of a support that applies at a level with its skill, [`SupportRow`] as the
+/// interface reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSupport {
+    pub id: String,
+    /// The levels both it and its skill apply at.
+    pub levels: FirstAndLastLevels,
+    /// The note of its author, none without one.
+    pub note: Option<String>,
+    /// Whether the support comes at the level onto a skill already there.
+    pub is_new: bool,
+}
+
+impl From<&SkillRow<'_>> for ShownSkill {
+    fn from(skill: &SkillRow<'_>) -> Self {
+        Self {
+            id: skill.id.to_owned(),
+            levels: skill.levels.into(),
+            note: skill.note.map(str::to_owned),
+            is_new: skill.is_new,
+            supports: skill.supports.iter().map(ShownSupport::from).collect(),
+        }
+    }
+}
+
+impl From<&SupportRow<'_>> for ShownSupport {
+    fn from(support: &SupportRow<'_>) -> Self {
+        Self {
+            id: support.id.to_owned(),
+            levels: support.levels.into(),
+            note: support.note.map(str::to_owned),
+            is_new: support.is_new,
+        }
     }
 }
 

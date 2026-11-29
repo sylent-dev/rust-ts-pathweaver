@@ -1,0 +1,51 @@
+<!-- The right column of the Overview (specs.md, Window layout; css/overview.css of the mock-up,
+     2j): 330 pixels, a shade darker than the tree, on the graph paper of the page; what is new at
+     the level, then the skills at the level; the inventory under them to come (6). A snapshot, the
+     same at every level, has no « New at N »: its skills start at the top (2k5). -->
+<script lang="ts">
+	import type { ReadBuild } from '#lib/core.ts';
+	import type { GemOfLine } from '#lib/level/change-lines.ts';
+	import SkillRows from '#lib/skills/SkillRows.svelte';
+	import NewAtLevel from './NewAtLevel.svelte';
+
+	interface Props {
+		build: Pick<ReadBuild, 'kept' | 'levels'>;
+		/** The level shown. */
+		level: number;
+	}
+
+	let { build, level }: Props = $props();
+
+	/** The gem lit from its line of « New at N », at the level of that line. */
+	let lit = $state<{ gem: GemOfLine; level: number }>();
+	/** The gem lit, none once the level has moved from under its line. */
+	const litGem = $derived(lit?.level === level ? lit.gem : undefined);
+</script>
+
+<aside class="side graph-paper">
+	{#if !build.levels.isSnapshot}
+		<NewAtLevel {build} {level} light={(gem) => (lit = gem && { gem, level })} />
+	{/if}
+	<div class="skills-room">
+		<SkillRows {build} {level} {litGem} />
+	</div>
+</aside>
+
+<style>
+	.side {
+		flex: none;
+		width: 330px;
+		box-sizing: border-box;
+		padding: 12px 12px 12px 14px;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		background: var(--side-column);
+	}
+
+	/* The room « New at N » leaves the skills: the rest of the height of the column. */
+	.skills-room {
+		flex: 1;
+		min-height: 0;
+	}
+</style>

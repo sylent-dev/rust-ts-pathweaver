@@ -4,7 +4,7 @@
 
 import type { GameData } from '#lib/game-data/game-data.ts';
 import type { PortraitSide } from '#lib/game-data/format.ts';
-import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 
 /** An ascendancy the game data know, or the id of one they don't, shown as the file writes it. */
 export type NamedAscendancy =
@@ -44,7 +44,5 @@ export function pageAscendancy(
 	side: PortraitSide
 ): NamedAscendancy | undefined {
 	const { state } = pageGameData;
-	return state.kind === 'loading'
-		? undefined
-		: namedAscendancy(id, state.kind === 'loaded' ? state.gameData : undefined, side);
+	return state.kind === 'loading' ? undefined : namedAscendancy(id, loadedGameData(state), side);
 }

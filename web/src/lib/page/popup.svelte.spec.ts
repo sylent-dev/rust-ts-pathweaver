@@ -25,6 +25,15 @@ describe('the window or the menu open over the page', () => {
 		expect(popup.openName).toBe('builds-menu');
 	});
 
+	it('is opened in place of the one open, and left open when it is, by a link to it', () => {
+		const popup = new Popup();
+		popup.toggle('builds-menu');
+		popup.open('level-changes');
+		expect(popup.openName).toBe('level-changes');
+		popup.open('level-changes');
+		expect(popup.openName).toBe('level-changes');
+	});
+
 	it('is closed by Esc, which changes nothing when none is open', () => {
 		const popup = new Popup();
 		popup.toggle('level-changes');

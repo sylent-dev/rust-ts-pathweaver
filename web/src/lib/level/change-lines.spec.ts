@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelChange } from '#lib/core.ts';
-import { changeLines } from './change-lines.ts';
+import { changeLines, gemNameIn } from './change-lines.ts';
 
 /** The names of the gems the game data know, the others by their id. */
 const NAMES: Record<string, string> = { spark: 'Spark', pierce: 'Pierce' };
@@ -44,6 +44,28 @@ describe('a line of the window of « N changes »', () => {
 			sign: 'gone',
 			detail: 'off Spark'
 		});
+	});
+
+	it('names the gem of a skill or a support by its ids, a support with the skill of its row', () => {
+		const gems = changeLines(
+			[
+				{ kind: 'skillAdded', id: 'spark', supports: 0 },
+				{ kind: 'skillRemoved', id: 'comet' },
+				{ kind: 'supportAdded', id: 'pierce', skill: 'spark' },
+				{ kind: 'supportRemoved', id: 'fork', skill: 'comet' },
+				{ kind: 'skillNoteChanged', id: 'spark' },
+				{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark' }
+			],
+			gemName
+		).map((line) => line.gem);
+		expect(gems).toEqual([
+			{ id: 'spark', skillId: 'spark' },
+			{ id: 'comet', skillId: 'comet' },
+			{ id: 'pierce', skillId: 'spark' },
+			{ id: 'fork', skillId: 'comet' },
+			undefined,
+			undefined
+		]);
 	});
 
 	it('counts the passives taken, with their weapon set, and those given back', () => {
@@ -138,5 +160,27 @@ describe('a line of the window of « N changes »', () => {
 			'inventory',
 			'inventory'
 		]);
+	});
+});
+
+describe('the names of the gems of the lines', () => {
+	it("are those of the game data, the end of the id of a gem they don't know or while they load", () => {
+		const loaded = gemNameIn({
+			kind: 'loaded',
+			gameData: {
+				version: '0.5.5',
+				gem: (id) =>
+					id === 'Metadata/Items/Gems/SkillGemSpark'
+						? { name: 'Spark', kind: 'skill', attributes: [], tags: [] }
+						: undefined,
+				ascendancy: () => undefined,
+				portrait: () => undefined
+			}
+		});
+		expect([
+			loaded('Metadata/Items/Gems/SkillGemSpark'),
+			loaded('Metadata/Items/Gems/SupportGemUnknown'),
+			gemNameIn({ kind: 'loading' })('Metadata/Items/Gems/SkillGemSpark')
+		]).toEqual(['Spark', 'SupportGemUnknown', 'SkillGemSpark']);
 	});
 });
