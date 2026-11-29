@@ -1,6 +1,7 @@
 <!-- The right column of the Overview (specs.md, Window layout; css/overview.css of the mock-up,
      2j): 330 pixels, a shade darker than the tree, on the graph paper of the page; what is new at
-     the level, then the skills at the level; the inventory under them to come (6). -->
+     the level, then the skills at the level; the inventory under them to come (6). A snapshot, the
+     same at every level, has no « New at N »: its skills start at the top (2k5). -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
 	import type { GemOfLine } from '#lib/level/change-lines.ts';
@@ -8,7 +9,7 @@
 	import NewAtLevel from './NewAtLevel.svelte';
 
 	interface Props {
-		build: Pick<ReadBuild, 'kept'>;
+		build: Pick<ReadBuild, 'kept' | 'levels'>;
 		/** The level shown. */
 		level: number;
 	}
@@ -22,7 +23,9 @@
 </script>
 
 <aside class="side graph-paper">
-	<NewAtLevel {build} {level} light={(gem) => (lit = gem && { gem, level })} />
+	{#if !build.levels.isSnapshot}
+		<NewAtLevel {build} {level} light={(gem) => (lit = gem && { gem, level })} />
+	{/if}
 	<div class="skills-room">
 		<SkillRows {build} {level} {litGem} />
 	</div>

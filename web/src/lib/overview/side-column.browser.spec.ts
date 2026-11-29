@@ -99,7 +99,7 @@ async function columnAt(
 	await pageGameData.load();
 	const target = document.createElement('div');
 	document.body.append(target);
-	const build = openBuild ?? { kept: keptInTests(changesAt, skillsAt) };
+	const build = openBuild ?? { ...openedBuild('key'), kept: keptInTests(changesAt, skillsAt) };
 	mountedColumn = mount(SideColumn, {
 		target,
 		props: {
@@ -268,7 +268,10 @@ describe('the right column of the Overview', () => {
 			const target = document.createElement('div');
 			target.style.cssText = `display: flex; height: ${heightInPixels}px`;
 			document.body.append(target);
-			mountedColumn = mount(SideColumn, { target, props: { build: { kept }, level: 1 } });
+			mountedColumn = mount(SideColumn, {
+				target,
+				props: { build: { ...openedBuild('key'), kept }, level: 1 }
+			});
 			flushSync();
 			return target;
 		};
@@ -320,7 +323,10 @@ describe('the right column of the Overview', () => {
 		// folds with the row of Comet.
 		target.style.cssText = 'display: flex; height: 210px';
 		document.body.append(target);
-		mountedColumn = mount(SideColumn, { target, props: { build: { kept }, level: 1 } });
+		mountedColumn = mount(SideColumn, {
+			target,
+			props: { build: { ...openedBuild('key'), kept }, level: 1 }
+		});
 		flushSync();
 
 		const visibilities = [...target.querySelectorAll('.skills li')].map(
@@ -328,5 +334,23 @@ describe('the right column of the Overview', () => {
 		);
 		expect(visibilities.slice(-2)).toEqual(['hidden', 'hidden']);
 		expect(target.querySelector('.more')?.textContent.trim()).toBe('and 1 more skill');
+	});
+
+	it('has no « New at N » for a snapshot, its skills from its top', async () => {
+		await pageGameData.load();
+		const target = document.createElement('div');
+		document.body.append(target);
+		const snapshot = openedBuild('key');
+		const build = {
+			...snapshot,
+			levels: { ...snapshot.levels, isSnapshot: true },
+			kept: keptInTests(changesAt, skillsAt)
+		};
+		mountedColumn = mount(SideColumn, { target, props: { build, level: 59 } });
+		flushSync();
+
+		expect([...target.querySelectorAll('h2')].map((title) => title.textContent.trim())).toEqual([
+			'Skills'
+		]);
 	});
 });
