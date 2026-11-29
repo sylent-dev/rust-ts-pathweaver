@@ -46,6 +46,28 @@ describe('a line of the window of « N changes »', () => {
 		});
 	});
 
+	it('names the gem of a skill or a support by its ids, a support with the skill of its row', () => {
+		const gems = changeLines(
+			[
+				{ kind: 'skillAdded', id: 'spark', supports: 0 },
+				{ kind: 'skillRemoved', id: 'comet' },
+				{ kind: 'supportAdded', id: 'pierce', skill: 'spark' },
+				{ kind: 'supportRemoved', id: 'fork', skill: 'comet' },
+				{ kind: 'skillNoteChanged', id: 'spark' },
+				{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark' }
+			],
+			gemName
+		).map((line) => line.gem);
+		expect(gems).toEqual([
+			{ id: 'spark', skillId: 'spark' },
+			{ id: 'comet', skillId: 'comet' },
+			{ id: 'pierce', skillId: 'spark' },
+			{ id: 'fork', skillId: 'comet' },
+			undefined,
+			undefined
+		]);
+	});
+
 	it('counts the passives taken, with their weapon set, and those given back', () => {
 		const taken = (weaponSet: 'shared' | 'first' | 'second', passives: number): object =>
 			lineOf({ kind: 'passivesTaken', weaponSet, passives });

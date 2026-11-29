@@ -4,9 +4,10 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ShownSkills, ShownSupport } from '#lib/core.ts';
+import type { LevelChange, ShownChanges, ShownSkills, ShownSupport } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import { popup } from '#lib/page/popup.svelte.ts';
 import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/tokens.css';
 import SideColumn from './SideColumn.svelte';
@@ -27,6 +28,7 @@ afterEach(() => {
 	}
 	document.body.replaceChildren();
 	shownTab.show('overview');
+	popup.close();
 });
 
 const support = (id: string): ShownSupport => ({
@@ -50,12 +52,39 @@ function skillsAt(level: number): ShownSkills {
 	return { skills: level < 59 ? [boneshatter] : [boneshatter, castOnCritical] };
 }
 
+/**
+ * What changes at each level: Cast on Critical comes at 59 with its two supports, Brutality comes
+ * onto Boneshatter at 30 beside 7 passives taken, nothing else.
+ */
+function changesAt(level: number): ShownChanges {
+	const passives = (count: number): LevelChange => ({
+		kind: 'passivesTaken',
+		weaponSet: 'shared',
+		passives: count
+	});
+	switch (level) {
+		case 59:
+			return { changes: [{ kind: 'skillAdded', id: CAST_ON_CRITICAL_ID, supports: 2 }], more: 0 };
+		case 30:
+			return {
+				changes: [
+					{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID },
+					...[1, 2, 3, 4, 5].map(passives),
+					passives(6)
+				],
+				more: 1
+			};
+		default:
+			return { changes: [], more: 0 };
+	}
+}
+
 /** The column of the build at this level, the game data of the page loaded. */
 async function columnAt(level: number): Promise<HTMLElement> {
 	await pageGameData.load();
 	const target = document.createElement('div');
 	document.body.append(target);
-	const kept = keptInTests(undefined, skillsAt);
+	const kept = keptInTests(changesAt, skillsAt);
 	mountedColumn = mount(SideColumn, { target, props: { build: { kept }, level } });
 	flushSync();
 	return target;
@@ -63,7 +92,7 @@ async function columnAt(level: number): Promise<HTMLElement> {
 
 /** Each row: its words, and the names of the supports it marks at the right. */
 function rowsOf(column: HTMLElement): [string, string[]][] {
-	return [...column.querySelectorAll('li')].map((row) => [
+	return [...column.querySelectorAll('.skills li')].map((row) => [
 		row.querySelector('.name')?.textContent ?? '',
 		[...row.querySelectorAll('.support-gem')].map((mark) => mark.getAttribute('aria-label') ?? '')
 	]);
@@ -88,7 +117,7 @@ describe('the right column of the Overview', () => {
 			['Cast on Critical', ['Brutality I']],
 			['Comet', []]
 		]);
-		const cometRow = column.querySelectorAll('li')[2];
+		const cometRow = column.querySelectorAll('.skills li')[2];
 		expect(cometRow?.classList).toContain('is-triggered');
 		expect(cometRow?.querySelector('.hook')?.textContent).toBe('↳');
 	});
@@ -99,5 +128,33 @@ describe('the right column of the Overview', () => {
 		column.querySelector<HTMLButtonElement>('.title button')?.click();
 
 		expect(shownTab.current).toBe('skills');
+	});
+
+	it('says what is new at the level, each line its sign, the mark of its gem, its name and what it hangs on', async () => {
+		const column = await columnAt(59);
+
+		expect(column.querySelector('h2')?.textContent).toBe('New at 59');
+		const line = column.querySelector('.lines li');
+		expect(
+			[...(line?.children ?? [])].map((part) => part.textContent.replace(/\s+/g, ' ').trim())
+		).toEqual(['+', 'Cast on Critical', 'with 2 supports']);
+		expect(line?.querySelector('svg')?.dataset.shape).toBe('hexagon');
+	});
+
+	it('says « Nothing new at N » at a level where nothing changes', async () => {
+		const column = await columnAt(60);
+
+		expect(column.querySelector('h2')?.textContent).toBe('Nothing new at 60');
+		expect(column.querySelector('.lines')).toBeNull();
+	});
+
+	it('draws six lines, then « and N more changes », which opens the window of « N changes »', async () => {
+		const column = await columnAt(30);
+
+		expect(column.querySelectorAll('.lines li')).toHaveLength(6);
+		const more = column.querySelector<HTMLButtonElement>('.more');
+		expect(more?.textContent.trim()).toBe('and 2 more changes');
+		more?.click();
+		expect(popup.isOpen('level-changes')).toBe(true);
 	});
 });

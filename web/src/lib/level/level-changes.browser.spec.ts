@@ -111,7 +111,7 @@ function windowWords(): string[] {
 }
 
 describe('the window of « N changes »', () => {
-	it('opens under « N changes », its title and a line a change, the names from the game data', async () => {
+	it('opens under « N changes », its title and a line a change, the names and the marks of the gems from the game data', async () => {
 		await bandAt(30);
 
 		await page.getByRole('button', { name: '3 changes' }).click();
@@ -126,6 +126,10 @@ describe('the window of « N changes »', () => {
 			'+ Passive 12 passives of set I',
 			'⇄ Gear Sacramental Robe Body · for Wyrmscale Coat'
 		]);
+		const marks = [...(changesWindow()?.querySelectorAll('.lines li') ?? [])].map(
+			(line) => line.querySelector('.name svg')?.getAttribute('data-shape') ?? 'none'
+		);
+		expect(marks).toEqual(['hexagon', 'none', 'none']);
 	});
 
 	it('stays open as the level moves, its lines replaced, unseen where nothing changes', async () => {

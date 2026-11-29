@@ -1,10 +1,10 @@
 <!-- The right column of the Overview (specs.md, Window layout; css/overview.css of the mock-up,
-     2j): 330 pixels, a shade darker than the tree, on the graph paper of the page; the skills at
-     the level for now, what is new at the level above them (4j2) and the inventory under them (6)
-     to come. -->
+     2j): 330 pixels, a shade darker than the tree, on the graph paper of the page; what is new at
+     the level, then the skills at the level; the inventory under them to come (6). -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
 	import SkillRows from '#lib/skills/SkillRows.svelte';
+	import NewAtLevel from './NewAtLevel.svelte';
 
 	interface Props {
 		build: Pick<ReadBuild, 'kept'>;
@@ -16,6 +16,7 @@
 </script>
 
 <aside class="side graph-paper">
+	<NewAtLevel {build} {level} />
 	<SkillRows {build} {level} />
 </aside>
 
