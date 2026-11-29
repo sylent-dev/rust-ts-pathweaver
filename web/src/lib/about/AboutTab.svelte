@@ -121,7 +121,7 @@
 
 	/* A wide window (2k4, from 1,600 pixels): the warnings in a column of their own between the
 	   colophon and the description, the description a little wider. */
-	@container window (min-width: 1600px) {
+	@container window (width >= 1600px) {
 		.warnings-and-description {
 			flex-direction: row;
 		}

@@ -77,8 +77,9 @@
 </section>
 
 <style>
-	/* Scrolled to from « N warnings » of the header, a little under the top of the tab, and given
-	   the focus, without a ring: the keyboard goes on from its lines. */
+	/* Scrolled to from « N warnings » of the header, a little under the top of the tab (its
+	   `scroll-margin-top`, which `showWarnings` of BuildHeader.svelte reads), and given the focus,
+	   without a ring: the keyboard goes on from its lines. */
 	.warnings {
 		scroll-margin-top: 16px;
 		outline: none;

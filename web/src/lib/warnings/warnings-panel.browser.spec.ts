@@ -45,6 +45,12 @@ async function windowWithAboutTabOf(
 	return windowOfTheTab;
 }
 
+/** The space over the description of the About tab in this window. */
+function descriptionPaddingTop(windowOfTheTab: HTMLElement): string | undefined {
+	const descriptionPane = windowOfTheTab.querySelector('.description-pane');
+	return descriptionPane === null ? undefined : getComputedStyle(descriptionPane).paddingTop;
+}
+
 /** The text of an element, its spaces folded. */
 function foldedText(element: Element | null | undefined): string | undefined {
 	return element?.textContent?.replaceAll(/\s+/g, ' ').trim();
@@ -167,9 +173,10 @@ describe('the warnings panel', () => {
 			.querySelector('.description-pane')
 			?.getBoundingClientRect();
 
-		// 600 pixels of text, between its margins of 32.
+		// 600 pixels of text, between its margins of 32; the description 26 pixels under it.
 		expect([warningsBox?.left, warningsBox?.width]).toEqual([descriptionBox?.left, 664]);
 		expect(warningsBox?.bottom).toBeLessThanOrEqual(descriptionBox?.top ?? 0);
+		expect(descriptionPaddingTop(windowOfTheTab)).toBe('26px');
 	});
 
 	it('stands in a column of 460 pixels of its own between the colophon and the description in a wide window', async () => {
@@ -189,5 +196,7 @@ describe('the warnings panel', () => {
 			descriptionBox?.left,
 			descriptionBox?.top
 		]).toEqual([colophonBox?.right, 460, warningsBox?.right, warningsBox?.top]);
+		// At the top of the tab, as the warnings beside it.
+		expect(descriptionPaddingTop(windowOfTheTab)).toBe('24px');
 	});
 });
