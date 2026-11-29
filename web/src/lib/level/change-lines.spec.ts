@@ -174,7 +174,8 @@ describe('the names of the gems of the lines', () => {
 						? { name: 'Spark', kind: 'skill', attributes: [], tags: [] }
 						: undefined,
 				ascendancy: () => undefined,
-				portrait: () => undefined
+				portrait: () => undefined,
+				gemIcon: () => undefined
 			}
 		});
 		expect([

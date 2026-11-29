@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import ascendancies from './0.5.5/en/ascendancies.json';
 import gems from './0.5.5/en/gems.json';
@@ -46,6 +48,23 @@ describe('loadGameData', () => {
 			undefined,
 			undefined
 		]);
+	});
+
+	it('gives the address of the icon of a gem in the static files, none for a gem without one', async () => {
+		const data = await loadGameData();
+		expect(data.gemIcon('Metadata/Items/Gems/SkillGemSpark')).toBe(
+			'/game-data/0.5.5/gem-icons/4k-sorceressspark.webp'
+		);
+		expect([data.gemIcon('Metadata/Items/Gem/SkillGemSpark'), data.gemIcon('constructor')]).toEqual(
+			[undefined, undefined]
+		);
+	});
+
+	it('finds the file of each icon the gems name in the static files', () => {
+		const folder = path.resolve(import.meta.dirname, '../../../static/game-data/0.5.5/gem-icons');
+		const icons = new Set(Object.values(gems).flatMap((gem) => ('icon' in gem ? [gem.icon] : [])));
+		expect(icons.size).toBeGreaterThan(800);
+		expect([...icons].filter((icon) => !existsSync(path.join(folder, icon)))).toEqual([]);
 	});
 
 	it('says which file is missing for a version it does not have', async () => {

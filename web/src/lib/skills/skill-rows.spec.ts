@@ -20,7 +20,8 @@ function gameDataOf(...gems: [id: string, kind: GemKind][]): GameDataState {
 			version: '0.5.5',
 			gem: (id) => known.get(id),
 			ascendancy: () => undefined,
-			portrait: () => undefined
+			portrait: () => undefined,
+			gemIcon: () => undefined
 		}
 	};
 }

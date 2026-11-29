@@ -31,9 +31,9 @@ export function treeFile(name: string): SourceFile {
 	return { url: `${TREE_URL}/${name}`, name: `tree-${TREE_COMMIT}-${name.replaceAll('/', '-')}` };
 }
 
-/** A file of RePoE, such as `skill_gems.min.json`. */
+/** A file of RePoE, such as `skill_gems.min.json` or `Art/2DArt/SkillIcons/4k/SorceressSpark.webp`. */
 export function repoeFile(name: string): SourceFile {
-	return { url: `${REPOE_URL}/${name}`, name: `repoe-${name}` };
+	return { url: `${REPOE_URL}/${encodeURI(name)}`, name: `repoe-${name.replaceAll('/', '-')}` };
 }
 
 /**
@@ -56,9 +56,24 @@ export class Downloads {
 
 	/** The path of a file in the cache, downloaded first if it isn't there yet. */
 	async path(file: SourceFile): Promise<string> {
+		const target = await this.optionalPath(file);
+		if (target === undefined) {
+			throw new Error(`${file.url}: 404 Not Found`);
+		}
+		return target;
+	}
+
+	/**
+	 * The path of a file in the cache, downloaded first if it isn't there yet, or `undefined` when
+	 * the source doesn't serve it (404); any other failure stops the script.
+	 */
+	async optionalPath(file: SourceFile): Promise<string | undefined> {
 		const target = path.join(this.folder, file.name);
 		if (!existsSync(target)) {
 			const answer = await fetch(file.url);
+			if (answer.status === 404) {
+				return undefined;
+			}
 			if (!answer.ok) {
 				throw new Error(`${file.url}: ${answer.status} ${answer.statusText}`);
 			}

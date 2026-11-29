@@ -27,6 +27,15 @@ export function portraitFile(ascendancyId: string, side: PortraitSide): string {
 	return `${ascendancyId.toLowerCase()}-${side}.webp`;
 }
 
+/**
+ * The folder of the icons of the gems of a version, under `static/` (841 files at 0.5.5): served
+ * at the same path, their addresses never in the code of the page, where they would weigh 16 KB
+ * compressed for the fifteen icons a build shows (docs/game-data.md).
+ */
+export function gemIconFolder(version: string): string {
+	return `game-data/${version}/gem-icons`;
+}
+
 /** An attribute of the game, which colours a gem. */
 export type Attribute = 'strength' | 'dexterity' | 'intelligence';
 
@@ -49,6 +58,8 @@ export interface Gem {
 	tags: string[];
 	/** The text of a support, or the description of the skill a gem grants; absent when the game data have none. */
 	description?: string;
+	/** The name of the file of its icon in the folder of {@link gemIconFolder}; absent when it has none. */
+	icon?: string;
 }
 
 /** The gems by their id, such as `Metadata/Items/Gem/SkillGemSpark`, in `<version>/<language>/gems.json`. */

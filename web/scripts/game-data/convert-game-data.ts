@@ -1,5 +1,6 @@
 // Converts the game data of one version of the game into the files of the website (see
-// docs/game-data.md and the `update-game-data` skill), in `src/lib/game-data/<version>/`:
+// docs/game-data.md and the `update-game-data` skill), in `src/lib/game-data/<version>/`, and the
+// icons of the gems in `static/game-data/<version>/gem-icons/`:
 //
 //     node scripts/game-data/convert-game-data.ts [--cache <folder>]
 //
@@ -11,8 +12,9 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { GAME_LANGUAGE, GAME_VERSION, type Sources } from '#lib/game-data/format.ts';
+import { GAME_LANGUAGE, GAME_VERSION, gemIconFolder, type Sources } from '#lib/game-data/format.ts';
 import { convertAscendancies } from './ascendancies.ts';
+import { withoutMissingIcons, writeGemIcons } from './gem-icons.ts';
 import { convertGems } from './gems.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
 import { tableJson } from './table-json.ts';
@@ -41,7 +43,7 @@ async function main(): Promise<void> {
 		repoe: (await downloads.text(repoeFile('version.txt'))).trim()
 	};
 	checkRepoeVersion(sources.repoe, GAME_VERSION);
-	const gems = convertGems(
+	const converted = convertGems(
 		await downloads.json(repoeFile('skill_gems.min.json')),
 		await downloads.json(repoeFile('skills.min.json')),
 		await downloads.json(repoeFile('gem_tags.min.json'))
@@ -50,12 +52,20 @@ async function main(): Promise<void> {
 		await downloads.json(treeFile('data.json'))
 	);
 	const cuts = await portraitCuts(downloads, portraits);
+	const iconFolder = path.join(webDirectory, 'static', gemIconFolder(GAME_VERSION));
+	const missingIcons = await writeGemIcons(downloads, converted.icons, iconFolder);
+	const gems = withoutMissingIcons(converted.gems, missingIcons);
 
 	await write('sources.json', `${JSON.stringify(sources, null, '\t')}\n`);
 	await write(path.join(GAME_LANGUAGE, 'gems.json'), tableJson(gems));
 	await write(path.join(GAME_LANGUAGE, 'ascendancies.json'), tableJson(ascendancies));
 	await writePortraits(cuts, path.join(versionDirectory, 'portraits'));
 	console.log(`wrote ${portraits.length} portraits`);
+	const iconCount = converted.icons.entries().length - missingIcons.size;
+	console.log(`wrote ${iconCount} icons of gems in ${path.relative(webDirectory, iconFolder)}`);
+	for (const file of [...missingIcons].sort()) {
+		console.log(`no icon served for ${file}: its gems have none`);
+	}
 	const withoutDescription = Object.values(gems).filter(
 		(gem) => gem.description === undefined
 	).length;

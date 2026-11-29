@@ -10,7 +10,8 @@ const LOADED: GameDataState = {
 		version: '0.5.5',
 		gem: (id) => (id === 'Comet' ? COMET : undefined),
 		ascendancy: () => undefined,
-		portrait: () => undefined
+		portrait: () => undefined,
+		gemIcon: () => undefined
 	}
 };
 
