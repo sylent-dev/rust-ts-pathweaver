@@ -16,7 +16,8 @@ import {
 } from '#lib/core.ts';
 import { CARD_GRACE_MS } from '#lib/cards/card-on-hover.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
-import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
+import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import SkillRows from './SkillRows.svelte';
@@ -49,6 +50,9 @@ function unmountAll(): void {
 
 afterEach(async () => {
 	await commands.setMotion('no-preference');
+	for (const build of openBuilds.all) {
+		openBuilds.close(build.contentKey);
+	}
 	await userEvent.unhover(document.body);
 	unmountAll();
 });
@@ -79,10 +83,11 @@ const support = (id: string, note?: string): ShownSupport => ({
 });
 
 /**
- * Boneshatter, its note « Main skill », with Brutality, its note « Swap at 40 », and a support of
- * another version; then Cast on Critical with Comet, its note « Big hits », and Brutality.
+ * Boneshatter, its note « Main skill », with Brutality, its note « Swap at 40 », new at 40, and a
+ * support of another version; then Cast on Critical with Comet, its note « Big hits », and
+ * Brutality.
  */
-function skillsAt(): ShownSkills {
+function skillsAt(level: number): ShownSkills {
 	const skill = (id: string, supports: ShownSupport[], note?: string) => ({
 		id,
 		held: FROM_THE_START,
@@ -94,7 +99,14 @@ function skillsAt(): ShownSkills {
 		skills: [
 			skill(
 				BONESHATTER_ID,
-				[support(BRUTALITY_ID, 'Swap at 40'), support(UNKNOWN_SUPPORT_ID)],
+				[
+					{
+						...support(BRUTALITY_ID, 'Swap at 40'),
+						held:
+							level === 40 ? { since: { kind: 'comesAtLevel' }, until: undefined } : FROM_THE_START
+					},
+					support(UNKNOWN_SUPPORT_ID)
+				],
 				'Main skill'
 			),
 			skill(CAST_ON_CRITICAL_ID, [support(COMET_ID, 'Big hits'), support(BRUTALITY_ID)])
@@ -104,7 +116,7 @@ function skillsAt(): ShownSkills {
 
 /**
  * A column of 330 pixels at the right of the window, 300 pixels from its top, so that a card has
- * room above its first row, its rows of the skills at level 40.
+ * room above its first row, its rows of the skills at the level of the open builds, or at 40.
  */
 async function rowsInColumn(): Promise<HTMLElement> {
 	await page.viewport(WINDOW.width, WINDOW.height);
@@ -123,7 +135,9 @@ async function rowsInColumn(): Promise<HTMLElement> {
 		target: column,
 		props: {
 			build: { kept: keptInTests(undefined, skillsAt) },
-			level: 40,
+			get level() {
+				return openBuilds.level ?? 40;
+			},
 			litGem: undefined,
 			column
 		}
@@ -316,6 +330,33 @@ describe('a card on hover', () => {
 		const left = performance.now();
 		await expect.poll(() => isOpen()).toBe(false);
 		expect(performance.now() - left).toBeGreaterThanOrEqual(CARD_GRACE_MS - 20);
+	});
+
+	it('closes when the level moves, saying what it said while it fades out', async () => {
+		openBuilds.open({ ...openedBuild('key'), kept: keptInTests(undefined, skillsAt) });
+		openBuilds.showLevel(40);
+		const column = await rowsInColumn();
+		await userEvent.hover(nth(column, '.support-gem'));
+		await openCardTitle();
+		expect(nth(pinnedCard(), '.levels').textContent).toBe('New at level 40');
+
+		openBuilds.showLevel(41);
+		flushSync();
+
+		expect(isOpen()).toBe(false);
+		expect(nth(pinnedCard(), '.levels').textContent).toBe('New at level 40');
+	});
+
+	it('leaves the end of the page with what carries it', async () => {
+		const column = await rowsInColumn();
+		await userEvent.hover(nth(column, '.support-gem'));
+		await openCardTitle();
+		expect(document.querySelectorAll('.pinned-card')).toHaveLength(2);
+
+		if (mounted !== undefined) void unmount(mounted);
+		mounted = undefined;
+
+		expect(document.querySelectorAll('.pinned-card')).toHaveLength(0);
 	});
 
 	it('closes at once on a scroll of the page', async () => {
