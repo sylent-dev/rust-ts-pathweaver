@@ -1,10 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import type { ShownSkill, ShownSupport } from '#lib/core.ts';
+import type { MarkupText, ShownSkill, ShownSupport, GemHeldLevels } from '#lib/core.ts';
 import type { Gem, GemKind } from '#lib/game-data/format.ts';
 import type { GameDataState } from '#lib/page/game-data.svelte.ts';
 import { skillRows } from './skill-rows.ts';
 
-const EVERY_LEVEL = { first: 1, last: 100 };
+/** Held from the start to the last level, as most gems of these tests. */
+const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
+
+/** A note of one text without a style, as the core reads it. */
+const NOTE: MarkupText = {
+	pieces: [
+		{
+			kind: 'text',
+			text: 'Main skill',
+			style: {
+				isBold: false,
+				isItalic: false,
+				isUnderlined: false,
+				size: undefined,
+				colour: undefined
+			}
+		}
+	],
+	isCut: false
+};
 
 /** A gem of the game data of this kind, named after its id. */
 function gemOf(id: string, kind: GemKind): Gem {
@@ -28,15 +47,19 @@ function gameDataOf(...gems: [id: string, kind: GemKind][]): GameDataState {
 
 const support = (id: string, isNew = false): ShownSupport => ({
 	id,
-	levels: EVERY_LEVEL,
+	held: FROM_THE_START,
 	note: undefined,
 	isNew
 });
-const skill = (id: string, supports: ShownSupport[], note?: string): ShownSkill => ({
+const skill = (
+	id: string,
+	supports: ShownSupport[],
+	{ note, isNew = false }: { note?: MarkupText; isNew?: boolean } = {}
+): ShownSkill => ({
 	id,
-	levels: EVERY_LEVEL,
+	held: FROM_THE_START,
 	note,
-	isNew: false,
+	isNew,
 	supports
 });
 
@@ -49,7 +72,7 @@ describe('the rows of the skills', () => {
 					skill(
 						'Metadata/Items/Gems/SkillGemComet',
 						[support('Metadata/Items/Gems/SupportGemUnknown', true)],
-						'Main skill'
+						{ note: NOTE }
 					)
 				]
 			},
@@ -61,8 +84,9 @@ describe('the rows of the skills', () => {
 			name: 'Name of Metadata/Items/Gems/SkillGemComet',
 			gem: gemOf('Metadata/Items/Gems/SkillGemComet', 'skill'),
 			icon: '/icons/Metadata/Items/Gems/SkillGemComet.webp',
+			held: FROM_THE_START,
 			isNew: false,
-			note: 'Main skill'
+			note: NOTE
 		});
 		expect(row?.supports).toEqual([
 			{
@@ -70,6 +94,7 @@ describe('the rows of the skills', () => {
 				name: 'SupportGemUnknown',
 				gem: 'unknown',
 				icon: undefined,
+				held: FROM_THE_START,
 				isNew: true,
 				note: undefined
 			}

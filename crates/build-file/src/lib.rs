@@ -60,7 +60,7 @@ pub use levels::{EntryName, HIGHEST_LEVEL, InvalidInterval, LOWEST_LEVEL, LevelR
 pub use markup::{Colour, Markup, NamedColour, Piece, Size, Style};
 pub use nullable::Nullable;
 pub use read_error::{MAX_BYTES, MAX_ENTRIES, ReadError};
-pub use skill_rows::{SkillRow, SupportRow};
+pub use skill_rows::{HeldLevels, HeldSince, SkillRow, SupportRow};
 pub use warnings::{EntryWarnings, MOST_CHANGES_WITHOUT_WARNING, SupportOutsideItsSkill};
 
 /// The fields of a JSON object that the format doesn't name, kept in their order.

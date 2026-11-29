@@ -453,9 +453,9 @@ fn the_changes_of_one_level_of_a_file_of_the_most_entries_are_read_in_less_than_
 /// The time the rows of the skills of one level take (`skill_rows.rs`), the changes of the level
 /// included, which say what is new.
 ///
-/// Measured on 2026-11-29 in release, natively, each file of 2,000 entries: 0.9 ms at most (the
+/// Measured on 2026-11-29 in release, natively, each file of 2,000 entries: 1.2 ms at most (the
 /// seventeenth case, a skill that comes at 2 with its 1,998 supports beside the same skill held
-/// at every level), as long as its changes.
+/// at every level), the holds of the gems merged once a call (0.9 ms before them).
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_skill_rows_of_one_level_of_a_file_of_the_most_entries_are_read_in_less_than_a_fifth_of_a_second()

@@ -124,6 +124,7 @@
   --ease-overshoot: cubic-bezier(.34, 1.56, .64, 1);
   --ease-out-soft: cubic-bezier(.2, .7, .2, 1);
   --hover-fade: .3s;
+  --card-fade: 120ms ease-out;   /* the cards on hover, in and out (2i3, the owner, 2026-11-20) */
 
   /* The graph paper behind the blocks (css/textures.css): its lines in pale blue (set aside: the grey
      of the text, the accent), a tile of 24 px (the owner, 2026-11-19), at 3 % everywhere, the home

@@ -35,7 +35,7 @@ function buildOfKey(contentKey: string): ReadBuild {
 		skills: [
 			{
 				id: BONESHATTER_ID,
-				levels: { first: 1, last: 100 },
+				held: { since: { kind: 'theStart' }, until: undefined },
 				note: undefined,
 				isNew: true,
 				supports: []

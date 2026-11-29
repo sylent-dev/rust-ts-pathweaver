@@ -8,18 +8,27 @@
      lights up in its row. The rows take the room the column leaves them, its height; past it, the
      last skills fold, a skill with the rows it triggers, under « and N more skills » in the accent,
      a link to the Skills tab (2j4): the rows folded keep their place unseen, so that the room is
-     measured on rows that never move, and the link lies under the last one shown. -->
+     measured on rows that never move, and the link lies under the last one shown. On hover of
+     the mark or the name of a skill, its card lies left of the column, over the tree, see-through;
+     on hover of the mark of a support, just above its row, opaque, so that the pointer goes from
+     one support to the next (GemCard.svelte). The mark of the note of a skill after its name, its
+     card left of the column, centred on the mark (NoteCard.svelte). -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type { ReadBuild } from '#lib/core.ts';
+	import { aboveSupport, besideColumn } from '#lib/cards/card-placement.ts';
+	import type { MarkupText, ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { GemOfLine } from '#lib/level/change-lines.ts';
 	import { flash, LevelWatch, tokenAt } from '#lib/overview/flash.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
+	import NoteMark from '#lib/notes/NoteMark.svelte';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount } from './folded-skills.ts';
+	import { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
-	import { skillRows } from './skill-rows.ts';
+	import PinnedGemAndNoteCards from './PinnedGemAndNoteCards.svelte';
+	import { carrierAndRowBoxes } from './gem-on-hover.ts';
+	import { type GemOfRow, skillRows } from './skill-rows.ts';
 
 	interface Props {
 		build: Pick<ReadBuild, 'kept'>;
@@ -27,9 +36,11 @@
 		level: number;
 		/** The gem lit from its line of « New at N », none without one. */
 		litGem: GemOfLine | undefined;
+		/** The right column, whose left edge the card of a skill lies beside. */
+		column: HTMLElement | undefined;
 	}
 
-	let { build, level, litGem }: Props = $props();
+	let { build, level, litGem, column }: Props = $props();
 
 	pageGameData.load().catch(() => undefined);
 
@@ -41,6 +52,50 @@
 	/** Whether a gem of the row of a skill is the gem lit. */
 	function isLit(gemId: string, skillId: string): boolean {
 		return litGem?.id === gemId && litGem.skillId === skillId;
+	}
+
+	const cards = new GemAndNoteCards();
+	cards.closeWhenChanged(() => rows);
+
+	/** Opens the card of a skill, or of the skill a spirit gem triggers, left of the column. */
+	function openSkillCard(event: PointerEvent, gem: GemOfRow, listedAs: 'skill' | 'support'): void {
+		const boxes = carrierAndRowBoxes(event, '.skill');
+		const columnBox = (column ?? room)?.getBoundingClientRect();
+		if (boxes === undefined || columnBox === undefined) return;
+		cards.gem.open({
+			gem,
+			level,
+			listedAs,
+			over: 'tree',
+			position: (card, window) => besideColumn(columnBox, boxes.row, card, window)
+		});
+	}
+
+	/** Opens the card of the note of a gem just left of the column, centred on its mark. */
+	function openNoteCard(event: PointerEvent, gem: GemOfRow, note: MarkupText): void {
+		const boxes = carrierAndRowBoxes(event, '.skill');
+		const columnBox = (column ?? room)?.getBoundingClientRect();
+		if (boxes === undefined || columnBox === undefined) return;
+		cards.note.open({
+			carrierName: gem.name,
+			place: undefined,
+			note,
+			over: 'tree',
+			position: (card, window) => besideColumn(columnBox, boxes.carrier, card, window)
+		});
+	}
+
+	/** Opens the card of a support just above its row, its right edge on its mark. */
+	function openSupportCard(event: PointerEvent, gem: GemOfRow): void {
+		const boxes = carrierAndRowBoxes(event, '.skill');
+		if (boxes === undefined) return;
+		cards.gem.open({
+			gem,
+			level,
+			listedAs: 'support',
+			over: 'rows',
+			position: (card, window) => aboveSupport(boxes.carrier, boxes.row, card, window)
+		});
 	}
 
 	let room = $state<HTMLElement>();
@@ -96,6 +151,16 @@
 	});
 </script>
 
+{#snippet noteMarkOf(gem: GemOfRow)}
+	{#if gem.note !== undefined}
+		{@const note = gem.note}
+		<NoteMark
+			onpointerenter={(event) => openNoteCard(event, gem, note)}
+			onpointerleave={() => cards.note.closeSoon()}
+		/>
+	{/if}
+{/snippet}
+
 <div class="room" bind:this={room} style:--row-height="{MORE_SKILLS_LINE_PIXELS}px">
 	<h2 class="title">
 		<button type="button" class="link" onclick={() => shownTab.show('skills')}>
@@ -109,10 +174,19 @@
 			<li class={['skill', isFolded && 'is-folded']}>
 				<span
 					class={['skill-gem', row.skill.isNew && 'is-new', isLit(skillId, skillId) && 'is-lit']}
+					role="presentation"
+					onpointerenter={(event) => openSkillCard(event, row.skill, 'skill')}
+					onpointerleave={() => cards.gem.closeSoon()}
 				>
 					<GemMark gem={row.skill.gem} />
 				</span>
-				<span class="name">{row.skill.name}</span>
+				<span
+					class="name"
+					role="presentation"
+					onpointerenter={(event) => openSkillCard(event, row.skill, 'skill')}
+					onpointerleave={() => cards.gem.closeSoon()}>{row.skill.name}</span
+				>
+				{@render noteMarkOf(row.skill)}
 				<span class="supports">
 					{#each row.supports as support, supportIndex (supportIndex)}
 						<span
@@ -123,6 +197,8 @@
 							]}
 							role="img"
 							aria-label={support.name}
+							onpointerenter={(event) => openSupportCard(event, support)}
+							onpointerleave={() => cards.gem.closeSoon()}
 						>
 							<GemMark gem={support.gem} />
 						</span>
@@ -138,10 +214,19 @@
 							triggered.isNew && 'is-new',
 							isLit(triggered.id, skillId) && 'is-lit'
 						]}
+						role="presentation"
+						onpointerenter={(event) => openSkillCard(event, triggered, 'support')}
+						onpointerleave={() => cards.gem.closeSoon()}
 					>
 						<GemMark gem={triggered.gem} />
 					</span>
-					<span class="name">{triggered.name}</span>
+					<span
+						class="name"
+						role="presentation"
+						onpointerenter={(event) => openSkillCard(event, triggered, 'support')}
+						onpointerleave={() => cards.gem.closeSoon()}>{triggered.name}</span
+					>
+					{@render noteMarkOf(triggered)}
 				</li>
 			{/each}
 		{/each}
@@ -154,6 +239,8 @@
 		</p>
 	{/if}
 </div>
+
+<PinnedGemAndNoteCards {cards} />
 
 <style>
 	.room {

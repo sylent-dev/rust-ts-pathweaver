@@ -2,7 +2,7 @@
 // skills the core gives, each gem named from the game data, the skills a spirit gem triggers
 // apart from its supports.
 
-import type { ShownSkills, ShownSupport } from '#lib/core.ts';
+import type { GemHeldLevels, MarkupText, ShownSkills, ShownSupport } from '#lib/core.ts';
 import { gemName } from '#lib/game-data/names-of-ids.ts';
 import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
 import { knownGem, type LookedUpGem, lookUpGem } from './looked-up-gem.ts';
@@ -17,9 +17,12 @@ export interface GemOfRow {
 	readonly gem: LookedUpGem;
 	/** The address of its icon, none without game data or when they give none. */
 	readonly icon: string | undefined;
+	/** Since when and until when it is held around the level: the words of its card. */
+	readonly held: GemHeldLevels;
+	/** Whether it comes alone at the level: a support that comes with its skill isn't, its skill is. */
 	readonly isNew: boolean;
-	/** The note of its author, none without one. */
-	readonly note: string | undefined;
+	/** The note of its author with its markup, none without one. */
+	readonly note: MarkupText | undefined;
 }
 
 /** The row of a skill at a level. */
@@ -35,16 +38,14 @@ export interface SkillRow {
 }
 
 /** A gem of an entry, named from the game data. */
-function gemOfRow(
-	entry: Pick<ShownSupport, 'id' | 'isNew' | 'note'>,
-	gameData: GameDataState
-): GemOfRow {
+function gemOfRow(entry: ShownSupport, gameData: GameDataState): GemOfRow {
 	const loaded = loadedGameData(gameData);
 	return {
 		id: entry.id,
 		name: gemName(entry.id, loaded),
 		gem: lookUpGem(entry.id, gameData),
 		icon: loaded?.gemIcon(entry.id),
+		held: entry.held,
 		isNew: entry.isNew,
 		note: entry.note
 	};

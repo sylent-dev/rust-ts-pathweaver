@@ -31,6 +31,7 @@ export {
 	type BuildGuide,
 	type BuildWarnings,
 	type FirstAndLastLevels,
+	type GemHeldLevels,
 	type GemEntry,
 	type HintedItem,
 	type IgnoredWarning,

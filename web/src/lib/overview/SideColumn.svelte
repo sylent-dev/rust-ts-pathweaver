@@ -20,14 +20,16 @@
 	let lit = $state<{ gem: GemOfLine; level: number }>();
 	/** The gem lit, none once the level has moved from under its line. */
 	const litGem = $derived(lit?.level === level ? lit.gem : undefined);
+
+	let column = $state<HTMLElement>();
 </script>
 
-<aside class="side graph-paper">
+<aside class="side graph-paper" bind:this={column}>
 	{#if !build.levels.isSnapshot}
 		<NewAtLevel {build} {level} light={(gem) => (lit = gem && { gem, level })} />
 	{/if}
 	<div class="skills-room">
-		<SkillRows {build} {level} {litGem} />
+		<SkillRows {build} {level} {litGem} {column} />
 	</div>
 </aside>
 

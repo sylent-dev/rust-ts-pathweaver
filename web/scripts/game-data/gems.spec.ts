@@ -25,7 +25,8 @@ const TAGS = {
 	intelligence: null,
 	spell: '[Spell]',
 	area: '[AoESkill|AoE]',
-	support: '[SupportGem|Support]'
+	support: '[SupportGem|Support]',
+	lineage: '[Lineage]'
 };
 const SKILLS = {
 	SparkPlayer: { active_skill: { description: 'Launch a [Lightning] Projectile.\r\n' } }
@@ -101,7 +102,7 @@ describe('gemAttributes', () => {
 });
 
 describe('convertGems', () => {
-	it('keeps the name, kind, attributes, shown tags, description and icon of each gem', () => {
+	it('keeps the name, kind, attributes, shown tags, description and icon of each gem, its kind not as a tag', () => {
 		const support = skillGem({
 			base_item: { display_name: 'Arcane Tempo' },
 			color: 'w',
@@ -109,7 +110,7 @@ describe('convertGems', () => {
 			is_lineage: false,
 			requirement_weights: weights(0, 50, 50),
 			support_text: 'Supports [Spell|Spells] you cast.',
-			tags: ['support', 'spell'],
+			tags: ['support', 'lineage', 'spell'],
 			icon_dds_file: 'Art/2DArt/SkillIcons/Support/4k/ArcaneTempoSupport.dds'
 		});
 		const { gems, icons } = convertGems(
@@ -133,7 +134,7 @@ describe('convertGems', () => {
 				name: 'Arcane Tempo',
 				kind: 'support',
 				attributes: ['dexterity', 'intelligence'],
-				tags: ['Support', 'Spell'],
+				tags: ['Spell'],
 				description: 'Supports Spells you cast.',
 				icon: 'support-4k-arcanetemposupport.webp'
 			}

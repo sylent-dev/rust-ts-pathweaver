@@ -85,8 +85,16 @@ function weightsAt(value: unknown, place: string): Record<Attribute, number> {
 }
 
 /**
- * The tags of a gem as the game names them; a tag the game hides (`strength`) has no name, and a
- * tag missing from `gem_tags.json` stops the script rather than vanish from the page.
+ * The tags of a gem that say its kind, which its `kind` says already: the cards leave the kind
+ * out for now (specs.md, Skills; the owner, 2026-11-20, will see how to bring it back). By their
+ * ids, the same in every language.
+ */
+const KIND_TAG_IDS: ReadonlySet<string> = new Set(['support', 'lineage']);
+
+/**
+ * The tags of a gem as the game names them, without those of its kind (`KIND_TAG_IDS`); a tag
+ * the game hides (`strength`) has no name, and a tag missing from `gem_tags.json` stops the
+ * script rather than vanish from the page.
  */
 function tagNames(
 	tags: unknown,
@@ -99,7 +107,7 @@ function tagNames(
 			throw new ShapeError('gem_tags', `a tag « ${tag} », which ${place} names`);
 		}
 		const name = optionalStringAt(names[tag], `gem_tags.${tag}`);
-		return name === undefined ? [] : [gameWords(name)];
+		return name === undefined || KIND_TAG_IDS.has(tag) ? [] : [gameWords(name)];
 	});
 }
 

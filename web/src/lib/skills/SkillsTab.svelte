@@ -13,13 +13,20 @@
        (T3 of three), its title swept by a light.
      As high as the Overview, it scrolls inside when its skills don't fit, on the graph paper of the
      blocks to its end; from a window of 1,600 pixels, four columns, 1,280 pixels at most, in the
-     middle (2k4). The cards on hover and the marks of the notes come with 4j4. -->
+     middle (2k4). On hover of the badge, the mark or the name of a gem, its card lies just right
+     of it, opaque (GemCard.svelte); the mark of the note of a gem after its name, its card just
+     right of the mark, opaque, the skill as the place of the note of a support (NoteCard.svelte). -->
 <script lang="ts">
-	import type { ReadBuild } from '#lib/core.ts';
+	import { besideGem, besideNoteMark } from '#lib/cards/card-placement.ts';
+	import type { MarkupText, ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
+	import NoteMark from '#lib/notes/NoteMark.svelte';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
-	import { skillRows } from './skill-rows.ts';
+	import PinnedGemAndNoteCards from './PinnedGemAndNoteCards.svelte';
+	import { carrierAndRowBoxes } from './gem-on-hover.ts';
+	import { type GemOfRow, skillRows } from './skill-rows.ts';
 
 	interface Props {
 		build: Pick<ReadBuild, 'kept'>;
@@ -35,7 +42,59 @@
 	// core again.
 	const shown = $derived(build.kept.skillsAt(level));
 	const rows = $derived(skillRows(shown, pageGameData.state));
+
+	const cards = new GemAndNoteCards();
+	cards.closeWhenChanged(() => rows);
+
+	/**
+	 * The handlers that open the card of a gem just right of its badge, its mark or its name, and
+	 * close it, to spread on them.
+	 */
+	function gemCardHandlers(gem: GemOfRow, listedAs: 'skill' | 'support') {
+		return {
+			onpointerenter: (event: PointerEvent) => {
+				const boxes = carrierAndRowBoxes(event, '.line');
+				if (boxes === undefined) return;
+				cards.gem.open({
+					gem,
+					level,
+					listedAs,
+					over: 'rows',
+					position: (card, window) => besideGem(boxes.carrier, card, window)
+				});
+			},
+			onpointerleave: () => cards.gem.closeSoon()
+		};
+	}
+
+	/** Opens the card of the note of a gem just right of its mark; `place`, the skill of a support. */
+	function openNoteCard(
+		event: PointerEvent,
+		gem: GemOfRow,
+		note: MarkupText,
+		place: string | undefined
+	): void {
+		const boxes = carrierAndRowBoxes(event, '.line');
+		if (boxes === undefined) return;
+		cards.note.open({
+			carrierName: gem.name,
+			place,
+			note,
+			over: 'rows',
+			position: (card, window) => besideNoteMark(boxes.carrier, card, window)
+		});
+	}
 </script>
+
+{#snippet noteMarkOf(gem: GemOfRow, place?: string)}
+	{#if gem.note !== undefined}
+		{@const note = gem.note}
+		<NoteMark
+			onpointerenter={(event) => openNoteCard(event, gem, note, place)}
+			onpointerleave={() => cards.note.closeSoon()}
+		/>
+	{/if}
+{/snippet}
 
 <div class="skills-tab">
 	<div class="cards graph-paper">
@@ -46,11 +105,16 @@
 					<span class="new-tag">{t('skills-new')}</span>
 				{/if}
 				<div class="head">
-					<h2 class="name skill-name">{skill.name}</h2>
+					<h2 class="name skill-name">
+						<span {...gemCardHandlers(skill, 'skill')}>{skill.name}</span>
+					</h2>
+					{@render noteMarkOf(skill)}
 					{#if skill.icon === undefined}
-						<span class="badge-mark"><GemMark gem={skill.gem} /></span>
+						<span class="badge-mark" {...gemCardHandlers(skill, 'skill')}>
+							<GemMark gem={skill.gem} />
+						</span>
 					{:else}
-						<img class="badge" src={skill.icon} alt="" />
+						<img class="badge" src={skill.icon} alt="" {...gemCardHandlers(skill, 'skill')} />
 					{/if}
 				</div>
 				{#if row.supports.length > 0 || row.triggered.length > 0}
@@ -59,8 +123,12 @@
 							<ul class="supports">
 								{#each row.supports as support, supportIndex (supportIndex)}
 									<li class="line">
-										<GemMark gem={support.gem} />
-										<span class="name">{support.name}</span>
+										<span class="mark" {...gemCardHandlers(support, 'support')}>
+											<GemMark gem={support.gem} />
+										</span>
+										<span class="name" {...gemCardHandlers(support, 'support')}>{support.name}</span
+										>
+										{@render noteMarkOf(support, skill.name)}
 										{#if support.isNew}
 											<span class="new">{t('skills-new')}</span>
 										{/if}
@@ -71,8 +139,13 @@
 						{#each row.triggered as triggered, triggeredIndex (triggeredIndex)}
 							<div class="line triggered">
 								<span class="hook" aria-hidden="true">↳</span>
-								<GemMark gem={triggered.gem} />
-								<span class="name skill-name">{triggered.name}</span>
+								<span class="mark" {...gemCardHandlers(triggered, 'support')}>
+									<GemMark gem={triggered.gem} />
+								</span>
+								<span class="name skill-name" {...gemCardHandlers(triggered, 'support')}
+									>{triggered.name}</span
+								>
+								{@render noteMarkOf(triggered)}
 								{#if triggered.isNew}
 									<span class="new">{t('skills-new')}</span>
 								{/if}
@@ -84,6 +157,8 @@
 		{/each}
 	</div>
 </div>
+
+<PinnedGemAndNoteCards {cards} />
 
 <style>
 	.skills-tab {
@@ -170,6 +245,13 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		cursor: default;
+	}
+
+	/* The mark of a gem, which carries its card on hover. */
+	.mark {
+		display: inline-flex;
+		flex: none;
 	}
 
 	.skill-name {

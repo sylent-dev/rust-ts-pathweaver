@@ -80,6 +80,8 @@ Set aside at the wireframes (2026-11-16, see `docs/wireframes/archive.excalidraw
 
 - **The tooltips of the warnings reached by the keyboard** (accessibility, noted on 2026-11-29 at the review of 4i3; depends on: the cards on hover of 4j, which may give the pattern): the whole id of a name and what follows from a reason are `title`s, which only a mouse shows; the same holds across the application.
 
+- **The card of a support over the mark of its note, in the Skills tab** (polish, noted on 2026-11-29 at the second review of 4j4; depends on: the mock-up first, then a try by hand): the card of a support opened by its name lies just right of the name, as the mock-up's `showGemBeside`, so it covers all but about 6 pixels of the mark of the note beside it (computed from the styles, not measured); the pointer that goes from the name to the mark reaches the card first, which stays open. Two leads: place the card from the end of the line, or after the mark when the gem has a note.
+
 ## Styles
 
 - **Frost and Ember after version 1** (set aside by the owner on 2026-11-21 at step 2m2: one style is enough for a first version; depends on: the tokens of 2n, every colour of the application through a token). Both were in the mock-up until 2n, whole at commit `8a58558` (`docs/mockups/pathweaver/css/tokens.css`, the blocks `frost` and `ember`), the place to start from; they derive from Frost Night, the reference. What each needed, measured on 2026-11-21 on every section of the mock-up:
