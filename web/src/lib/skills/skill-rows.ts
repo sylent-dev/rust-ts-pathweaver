@@ -15,6 +15,8 @@ export interface GemOfRow {
 	readonly name: string;
 	/** What the game data say of it. */
 	readonly gem: LookedUpGem;
+	/** The address of its icon, none without game data or when they give none. */
+	readonly icon: string | undefined;
 	readonly isNew: boolean;
 	/** The note of its author, none without one. */
 	readonly note: string | undefined;
@@ -37,11 +39,12 @@ function gemOfRow(
 	entry: Pick<ShownSupport, 'id' | 'isNew' | 'note'>,
 	gameData: GameDataState
 ): GemOfRow {
-	const gem = lookUpGem(entry.id, gameData);
+	const loaded = loadedGameData(gameData);
 	return {
 		id: entry.id,
-		name: gemName(entry.id, loadedGameData(gameData)),
-		gem,
+		name: gemName(entry.id, loaded),
+		gem: lookUpGem(entry.id, gameData),
+		icon: loaded?.gemIcon(entry.id),
 		isNew: entry.isNew,
 		note: entry.note
 	};

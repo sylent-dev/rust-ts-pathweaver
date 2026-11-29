@@ -197,6 +197,12 @@ side-more-skills = { $count ->
    *[other] and { $count } more skills
 }
 
+## The Skills tab: a card per skill at the level, its supports written out.
+
+# On the top edge of the card of a skill new at the level, and at the right of the line of a
+# support or of a triggered skill new at the level; written in capitals.
+skills-new = New
+
 ## The window of « N changes »: what changes at the level shown, a line a change.
 
 # Its title, in small capitals. $count (Number), $level (Number).
