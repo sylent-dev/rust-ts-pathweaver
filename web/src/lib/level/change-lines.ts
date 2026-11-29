@@ -5,7 +5,8 @@
 import type { HintedItem, LevelChange, LevelWeaponSet, SlotHint } from '#lib/core.ts';
 import { t } from '#lib/i18n.ts';
 import type { BuildTab } from '#lib/page/build-tab.svelte.ts';
-import type { GameDataState } from '#lib/page/game-data.svelte.ts';
+import { gemName } from '#lib/game-data/names-of-ids.ts';
+import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
 
 /** What a change does, its sign: comes (+), replaces another (⇄), goes (−), or a note set again. */
 export type ChangeSign = 'added' | 'replaced' | 'gone' | 'note';
@@ -38,12 +39,13 @@ export interface GemOfLine {
 	skillId: string;
 }
 
-/** The name of a gem of an id, from the game data; its id while they aren't there or don't know it. */
+/** The name of a gem of an id, from the game data; the end of its id while they aren't there or don't know it. */
 export type GemName = (id: string) => string;
 
 /** The names of the gems as the load of the game data stands. */
 export function gemNameIn(gameData: GameDataState): GemName {
-	return (id) => (gameData.kind === 'loaded' ? (gameData.gameData.gem(id)?.name ?? id) : id);
+	const loaded = loadedGameData(gameData);
+	return (id) => gemName(id, loaded);
 }
 
 /** The lines of the changes of a level, in the order of the core. */

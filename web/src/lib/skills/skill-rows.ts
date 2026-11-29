@@ -3,8 +3,8 @@
 // apart from its supports.
 
 import type { ShownSkills, ShownSupport } from '#lib/core.ts';
-import type { GameDataState } from '#lib/page/game-data.svelte.ts';
-import { idEnd } from '#lib/warnings/warning-lines.ts';
+import { gemName } from '#lib/game-data/names-of-ids.ts';
+import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
 import { knownGem, type LookedUpGem, lookUpGem } from './looked-up-gem.ts';
 
 /** A gem of a row: its entry, and what the game data say of it. */
@@ -40,7 +40,7 @@ function gemOfRow(
 	const gem = lookUpGem(entry.id, gameData);
 	return {
 		id: entry.id,
-		name: knownGem(gem)?.name ?? idEnd(entry.id),
+		name: gemName(entry.id, loadedGameData(gameData)),
 		gem,
 		isNew: entry.isNew,
 		note: entry.note

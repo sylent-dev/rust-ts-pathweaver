@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelChange } from '#lib/core.ts';
-import { changeLines } from './change-lines.ts';
+import { changeLines, gemNameIn } from './change-lines.ts';
 
 /** The names of the gems the game data know, the others by their id. */
 const NAMES: Record<string, string> = { spark: 'Spark', pierce: 'Pierce' };
@@ -160,5 +160,27 @@ describe('a line of the window of « N changes »', () => {
 			'inventory',
 			'inventory'
 		]);
+	});
+});
+
+describe('the names of the gems of the lines', () => {
+	it("are those of the game data, the end of the id of a gem they don't know or while they load", () => {
+		const loaded = gemNameIn({
+			kind: 'loaded',
+			gameData: {
+				version: '0.5.5',
+				gem: (id) =>
+					id === 'Metadata/Items/Gems/SkillGemSpark'
+						? { name: 'Spark', kind: 'skill', attributes: [], tags: [] }
+						: undefined,
+				ascendancy: () => undefined,
+				portrait: () => undefined
+			}
+		});
+		expect([
+			loaded('Metadata/Items/Gems/SkillGemSpark'),
+			loaded('Metadata/Items/Gems/SupportGemUnknown'),
+			gemNameIn({ kind: 'loading' })('Metadata/Items/Gems/SkillGemSpark')
+		]).toEqual(['Spark', 'SupportGemUnknown', 'SkillGemSpark']);
 	});
 });

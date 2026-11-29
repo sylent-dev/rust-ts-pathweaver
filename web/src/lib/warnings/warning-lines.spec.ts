@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '#lib/game-data/game-data.ts';
-import { idEnd, type WarnedBuild, warningsPanelContent } from './warning-lines.ts';
+import { type WarnedBuild, warningsPanelContent } from './warning-lines.ts';
 import {
 	BONESHATTER_ID,
 	BRINK_OF_ANOTHER_FOLDER_ID,
@@ -351,19 +351,6 @@ describe('warningsPanelContent', () => {
 			true,
 			0,
 			"The game data couldn't load: the ids they don't know aren't listed."
-		]);
-	});
-});
-
-describe('idEnd', () => {
-	// The same rule as `id_start` in the core, these cases tested there too
-	// (`crates/build-file/src/ignored/tests.rs`).
-	it('gives what follows the last « / » of an id, or the whole id when nothing does', () => {
-		expect([idEnd(BONESHATTER_ID), idEnd('dexterity46'), idEnd('Metadata/'), idEnd('')]).toEqual([
-			'SkillGemBoneshatter',
-			'dexterity46',
-			'Metadata/',
-			''
 		]);
 	});
 });

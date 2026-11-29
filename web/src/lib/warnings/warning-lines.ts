@@ -14,6 +14,7 @@ import type {
 	WrittenInterval
 } from '#lib/core.ts';
 import type { GameData } from '#lib/game-data/game-data.ts';
+import { gemName, idEnd } from '#lib/game-data/names-of-ids.ts';
 import { t, tAround } from '#lib/i18n.ts';
 import { type GameDataState, pageGameData } from '#lib/page/game-data.svelte.ts';
 import { unknownIdsOf } from './unknown-ids.ts';
@@ -222,23 +223,6 @@ function introOf(
 	return someLineHasAReason
 		? t('warnings-intro-unknown-ids-and-reasons', { version })
 		: t('warnings-intro-unknown-ids', { version });
-}
-
-/**
- * The end of an id, past its last « / », as the panel names what the game data don't know
- * (`Metadata/Items/Gems/SkillGemBoneshatter` is `SkillGemBoneshatter`); the whole id when
- * nothing follows its last « / ». The same rule as `IgnoredEntry::id_start` of the core
- * (`crates/build-file/src/ignored.rs`), which gives the start of an id ignored, its cases tested
- * in the core too: the page names an id the core lets cross whole, the core cuts one that
- * mustn't.
- */
-export function idEnd(id: string): string {
-	return id.slice(id.lastIndexOf('/') + 1) || id;
-}
-
-/** The name of a gem: the game's when the game data know it, else the end of its id. */
-function gemName(id: string, gameData: GameDataIfLoaded): string {
-	return gameData?.gem(id)?.name ?? idEnd(id);
 }
 
 /** The words of a message around a name from the build or the game. */
