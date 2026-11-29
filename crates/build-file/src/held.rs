@@ -248,7 +248,7 @@ impl InventorySlot {
 
 /// A text of the author as two levels compare it: without the spaces around it, none when
 /// nothing is left.
-fn note(text: Option<&str>) -> Option<&str> {
+pub(crate) fn note(text: Option<&str>) -> Option<&str> {
     text.map(str::trim).filter(|text| !text.is_empty())
 }
 
