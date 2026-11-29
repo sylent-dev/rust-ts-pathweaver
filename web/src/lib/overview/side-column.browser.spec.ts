@@ -12,6 +12,7 @@ import { popup } from '#lib/page/popup.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/tokens.css';
+import { MORE_SKILLS_LINE_PIXELS } from '#lib/skills/folded-skills.ts';
 import SideColumn from './SideColumn.svelte';
 
 const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
@@ -297,9 +298,14 @@ describe('the right column of the Overview', () => {
 		expect(more?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 			lastShownRow?.getBoundingClientRect().bottom ?? Infinity
 		);
-		expect(more?.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-			low.getBoundingClientRect().bottom
-		);
+		// The room of the rows, under « New at N » and above the padding of the column.
+		const roomBottom = low.querySelector('.room')?.getBoundingClientRect().bottom ?? 0;
+		expect(more?.getBoundingClientRect().bottom).toBeLessThanOrEqual(roomBottom);
+		// As many as the room holds: the first row folded wouldn't have fit above the link.
+		const firstFoldedRow = [...low.querySelectorAll('.skills li')][shown];
+		expect(
+			(firstFoldedRow?.getBoundingClientRect().bottom ?? 0) + MORE_SKILLS_LINE_PIXELS
+		).toBeGreaterThan(roomBottom);
 		more?.click();
 		expect(shownTab.current).toBe('skills');
 	});
@@ -352,5 +358,39 @@ describe('the right column of the Overview', () => {
 		expect([...target.querySelectorAll('h2')].map((title) => title.textContent.trim())).toEqual([
 			'Skills'
 		]);
+	});
+
+	it('folds the skills again when the room changes its height, the level the same', async () => {
+		await pageGameData.load();
+		const skills = Array.from({ length: 12 }, () => ({
+			id: BONESHATTER_ID,
+			levels: EVERY_LEVEL,
+			note: undefined,
+			isNew: false,
+			supports: []
+		}));
+		const kept = keptInTests(undefined, () => ({ skills }));
+		const target = document.createElement('div');
+		target.style.cssText = 'display: flex; height: 1000px';
+		document.body.append(target);
+		mountedColumn = mount(SideColumn, {
+			target,
+			props: { build: { ...openedBuild('key'), kept }, level: 1 }
+		});
+		flushSync();
+		/** Whether « and N more skills » is there, once the column has been measured again. */
+		const hasMoreSkills = async (): Promise<boolean> => {
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			flushSync();
+			return target.querySelector('.more') !== null;
+		};
+
+		const atFirst = await hasMoreSkills();
+		target.style.height = '250px';
+		const lower = await hasMoreSkills();
+		target.style.height = '1000px';
+		const higherAgain = await hasMoreSkills();
+
+		expect([atFirst, lower, higherAgain]).toEqual([false, true, false]);
 	});
 });

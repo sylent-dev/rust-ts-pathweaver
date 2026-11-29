@@ -63,8 +63,11 @@
 				skillBottoms[skillBottoms.length - 1] = bottom;
 			}
 		}
-		shownCount = shownSkillCount(skillBottoms, roomElement.clientHeight);
-		moreTop = skillBottoms[shownCount - 1] ?? 0;
+		// Read from a constant, not from the state just written, which the effect that calls it
+		// would then depend on.
+		const count = shownSkillCount(skillBottoms, roomElement.clientHeight);
+		shownCount = count;
+		moreTop = skillBottoms[count - 1] ?? 0;
 	}
 
 	// Measured again when the rows change, and when the room does: « New at N » above it changes
