@@ -7,6 +7,14 @@ fn shown(bytes: &[u8]) -> Result<OpenedBuild, RefusedFile> {
     read_file(bytes).map(|build| build.shown_build().clone())
 }
 
+/// What the page shows of the build of a text that is one.
+fn opened(text: &str) -> OpenedBuild {
+    let Ok(build) = shown(text.as_bytes()) else {
+        panic!("the text is a build");
+    };
+    build
+}
+
 /// The gem entry of a skill of these levels, the last included.
 fn skill_gem_entry(id: &str, (first, last): (u32, u32)) -> GemEntry {
     GemEntry {
@@ -35,58 +43,59 @@ fn whole(pieces: Vec<MarkupPiece>) -> MarkupText {
 #[test]
 fn a_build_gives_its_key_and_what_the_page_shows_of_it() {
     let text = include_str!("../../../build-file/tests/builds/every-field.build");
+    let description = "A build written for the tests: every field of version 1 of the format, in both of its forms.";
 
     assert_eq!(
         shown(text.as_bytes()),
         Ok(OpenedBuild {
-                content_key: Build::read(text).unwrap().content_key(),
-                name: Some("Every Field".to_owned()),
-                author: Some("Pathweaver".to_owned()),
-                ascendancy: Some("Warrior1".to_owned()),
-                description: Some(whole(vec![MarkupPiece::Text {
-                    text: "A build written for the tests: every field of version 1 of the format, in both of its forms.".to_owned(),
-                    style: MarkupStyle::default(),
-                }])),
-                guide: Some(BuildGuide::Link {
-                    address: "https://example.com/guides/every-field".to_owned(),
-                }),
-                levels: BuildLevels {
-                    lowest: 1,
-                    highest: 100,
-                    markers: vec![30, 51, 60],
-                    // A support comes at 30, passives are taken at 40, given back at
-                    // 51, and a ring comes at 60.
-                    change_counts: [30, 40, 51, 60]
-                        .map(|level| LevelChangeCount { level, changes: 1 })
-                        .to_vec(),
-                    is_snapshot: false,
-                },
-                totals: BuildTotals {
-                    passives: 3,
-                    skills: 2,
-                    supports: 2,
-                    hints: 2,
-                },
-                gem_entries: vec![
-                    skill_gem_entry("Metadata/Items/Gems/SkillGemBoneshatter", (1, 100)),
-                    skill_gem_entry("Metadata/Items/Gems/SkillGemEarthquake", (1, 100)),
-                    support_gem_entry(
-                        "Metadata/Items/Gems/SupportGemFastForward",
-                        "Metadata/Items/Gems/SkillGemEarthquake",
-                        (1, 100),
-                    ),
-                    support_gem_entry(
-                        "Metadata/Items/Gems/SupportGemAftershock",
-                        "Metadata/Items/Gems/SkillGemEarthquake",
-                        (30, 100),
-                    ),
-                ],
-                warnings: BuildWarnings {
-                    invalid_intervals: vec![],
-                    supports_outside_their_skill: vec![],
-                    crowded_levels: vec![],
-                    ignored_entries: vec![],
-                },
+            content_key: Build::read(text).unwrap().content_key(),
+            name: Some("Every Field".to_owned()),
+            author: Some("Pathweaver".to_owned()),
+            ascendancy: Some("Warrior1".to_owned()),
+            description: Some(whole(vec![MarkupPiece::Text {
+                text: description.to_owned(),
+                style: MarkupStyle::default(),
+            }])),
+            guide: Some(BuildGuide::Link {
+                address: "https://example.com/guides/every-field".to_owned(),
+            }),
+            levels: BuildLevels {
+                lowest: 1,
+                highest: 100,
+                markers: vec![30, 51, 60],
+                // A support comes at 30, passives are taken at 40, given back at
+                // 51, and a ring comes at 60.
+                change_counts: [30, 40, 51, 60]
+                    .map(|level| LevelChangeCount { level, changes: 1 })
+                    .to_vec(),
+                is_snapshot: false,
+            },
+            totals: BuildTotals {
+                passives: 3,
+                skills: 2,
+                supports: 2,
+                hints: 2,
+            },
+            gem_entries: vec![
+                skill_gem_entry("Metadata/Items/Gems/SkillGemBoneshatter", (1, 100)),
+                skill_gem_entry("Metadata/Items/Gems/SkillGemEarthquake", (1, 100)),
+                support_gem_entry(
+                    "Metadata/Items/Gems/SupportGemFastForward",
+                    "Metadata/Items/Gems/SkillGemEarthquake",
+                    (1, 100),
+                ),
+                support_gem_entry(
+                    "Metadata/Items/Gems/SupportGemAftershock",
+                    "Metadata/Items/Gems/SkillGemEarthquake",
+                    (30, 100),
+                ),
+            ],
+            warnings: BuildWarnings {
+                invalid_intervals: vec![],
+                supports_outside_their_skill: vec![],
+                crowded_levels: vec![],
+                ignored_entries: vec![],
+            },
         })
     );
 }
@@ -96,9 +105,7 @@ fn a_description_crosses_with_its_styles_and_its_links_and_gives_the_guide() {
     let text = r#"{ "name": "Amazon", "link": "",
         "description": "<b>{<rgb(134, 189, 163)>{Guide}}:\r\nhttps://maxroll.gg/a." }"#;
 
-    let Ok(build) = shown(text.as_bytes()) else {
-        panic!("the text is a build");
-    };
+    let build = opened(text);
     let green = MarkupStyle {
         is_bold: true,
         colour: Some(MarkupColour::Rgb {
@@ -146,9 +153,7 @@ fn a_description_cut_by_the_core_crosses_cut() {
         "x\\n".repeat(501)
     );
 
-    let Ok(build) = shown(text.as_bytes()) else {
-        panic!("the text is a build");
-    };
+    let build = opened(&text);
     let step = [
         MarkupPiece::Text {
             text: "x".to_owned(),
@@ -171,9 +176,7 @@ fn each_style_and_colour_crosses_as_the_core_read_it() {
     let text = r#"{ "name": "Styles", "description":
         "<i>{<u>{<s>{a}<m>{b}<l>{c}}}<gold>{d}<gray>{e}<unique>{f}" }"#;
 
-    let Ok(build) = shown(text.as_bytes()) else {
-        panic!("the text is a build");
-    };
+    let build = opened(text);
     let italic_underlined = |size| MarkupStyle {
         is_italic: true,
         is_underlined: true,
@@ -214,9 +217,7 @@ fn each_named_colour_crosses_under_the_name_of_its_tag() {
         .chain([("gray", "grey")])
     {
         let text = format!(r#"{{ "name": "Colours", "description": "<{written}>{{x}}" }}"#);
-        let Ok(build) = shown(text.as_bytes()) else {
-            panic!("the text is a build");
-        };
+        let build = opened(&text);
         let Some([MarkupPiece::Text { style, .. }]) = build
             .description
             .as_ref()
@@ -237,9 +238,7 @@ fn each_guide_crosses_as_the_core_read_it() {
     let guide_of = |link: &str, description: &str| {
         let text =
             format!(r#"{{ "name": "Guide", "link": "{link}", "description": "{description}" }}"#);
-        let Ok(build) = shown(text.as_bytes()) else {
-            panic!("the text is a build");
-        };
+        let build = opened(&text);
         serde_json::to_value(build.guide).unwrap()
     };
     assert_eq!(
@@ -262,9 +261,7 @@ fn the_name_the_author_and_a_link_of_text_cross_without_what_moves_the_text_arou
     let text = r#"{ "name": "\u202bIce Shot\u2069", "author": "\u202e ",
         "link": "my \u2066guide" }"#;
 
-    let Ok(build) = shown(text.as_bytes()) else {
-        panic!("the text is a build");
-    };
+    let build = opened(text);
     assert_eq!(
         (build.name.as_deref(), build.author, build.guide),
         (
@@ -284,9 +281,7 @@ fn a_build_gives_the_levels_it_covers_its_markers_and_the_count_of_their_changes
         { "id": "Comet", "level_interval": [90, 100] }
     ], "passives": [{ "id": "melee17", "level_interval": [70, 100] }] }"#;
 
-    let Ok(build) = shown(guide_of_the_maps.as_bytes()) else {
-        panic!("the text is a build");
-    };
+    let build = opened(guide_of_the_maps);
     assert_eq!(
         build.levels,
         BuildLevels {
@@ -312,9 +307,7 @@ fn a_build_gives_the_levels_it_covers_its_markers_and_the_count_of_their_changes
 fn a_snapshot_crosses_the_bridge_as_a_snapshot() {
     let snapshot = r#"{ "name": "Ninja", "skills": [{ "id": "Spark" }] }"#;
 
-    let Ok(build) = shown(snapshot.as_bytes()) else {
-        panic!("the text is a build");
-    };
+    let build = opened(snapshot);
     assert_eq!(
         build.levels,
         BuildLevels {

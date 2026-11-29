@@ -1,31 +1,21 @@
 use serde_json::json;
 
-use crate::kept_build::KeptBuild;
-use crate::read::read_file;
-
-/// The build of a text, kept as the page keeps it.
-fn kept(text: &str) -> KeptBuild {
-    read_file(text.as_bytes()).unwrap()
-}
+use crate::fixtures::{kept_json, style_json};
 
 #[test]
 fn the_skills_of_a_level_cross_with_their_supports_their_holds_their_notes_read_and_what_is_new() {
-    let plain = json!({ "isBold": false, "isItalic": false, "isUnderlined": false, "size": null, "colour": null });
-    let gold = json!({ "isBold": false, "isItalic": false, "isUnderlined": false, "size": null,
-        "colour": { "kind": "named", "name": "gold" } });
-    let build = kept(
-        &json!({
-            "name": "Comet at 59",
-            "skills": [
-                { "id": "Earthquake", "level_interval": [1, 58] },
-                { "id": "Comet", "level_interval": [59, 80], "additional_text": " <gold>{Main} skill ", "support_skills": [
-                    { "id": "FromTheStart", "level_interval": [1, 100], "additional_text": "Keep it" },
-                    { "id": "Late", "level_interval": [70, 100] }
-                ] }
-            ]
-        })
-        .to_string(),
-    );
+    let plain = style_json(&json!(null));
+    let gold = style_json(&json!({ "kind": "named", "name": "gold" }));
+    let build = kept_json(&json!({
+        "name": "Comet at 59",
+        "skills": [
+            { "id": "Earthquake", "level_interval": [1, 58] },
+            { "id": "Comet", "level_interval": [59, 80], "additional_text": " <gold>{Main} skill ", "support_skills": [
+                { "id": "FromTheStart", "level_interval": [1, 100], "additional_text": "Keep it" },
+                { "id": "Late", "level_interval": [70, 100] }
+            ] }
+        ]
+    }));
 
     assert_eq!(
         serde_json::to_value(build.shown_skills(59)).unwrap(),

@@ -1,20 +1,8 @@
 use serde_json::json;
 
 use super::*;
-use crate::kept_build::KeptBuild;
+use crate::fixtures::{kept, kept_json, plain_note, style_json};
 use crate::markup::note_markup;
-use crate::read::read_file;
-
-/// The build of a text, kept as the page keeps it.
-fn kept(text: &str) -> KeptBuild {
-    read_file(text.as_bytes()).unwrap()
-}
-
-/// A note without markup, as it crosses the bridge.
-fn plain_note(text: &str) -> serde_json::Value {
-    let plain = json!({ "isBold": false, "isItalic": false, "isUnderlined": false, "size": null, "colour": null });
-    json!({ "pieces": [{ "kind": "text", "text": text, "style": plain }], "isCut": false })
-}
 
 #[test]
 fn the_changes_of_a_level_cross_with_their_ids_and_their_counts() {
@@ -68,37 +56,34 @@ fn nothing_crosses_at_a_level_without_a_change_nor_at_one_the_build_doesnt_cover
 
 #[test]
 fn each_kind_of_change_crosses_under_its_name_in_javascript() {
-    let build = kept(
-        &json!({
-            "name": "Every change at 10",
-            "passives": [
-                { "id": "p1", "level_interval": [10, 100], "weapon_set": 2 },
-                { "id": "p2", "level_interval": [1, 9] },
-                { "id": "p3", "level_interval": [10, 100], "weapon_set": 1 }
-            ],
-            "skills": [
-                { "id": "A", "level_interval": [1, 9] },
-                { "id": "B", "level_interval": [10, 100], "support_skills": ["S1", "S2"] },
-                { "id": "C", "support_skills": [
-                    { "id": "T", "level_interval": [10, 100] },
-                    { "id": "U", "level_interval": [1, 9] },
-                    { "id": "V", "level_interval": [1, 9], "additional_text": "a" },
-                    { "id": "V", "level_interval": [10, 100], "additional_text": "b" }
-                ] },
-                { "id": "D", "level_interval": [1, 9], "additional_text": "x" },
-                { "id": "D", "level_interval": [10, 100], "additional_text": "y" }
-            ],
-            "inventory_slots": [
-                { "inventory_id": "Belt1", "level_interval": [10, 100], "unique_name": "Headhunter" },
-                { "inventory_id": "Gloves1", "level_interval": [1, 9], "additional_text": "Old gloves" },
-                { "inventory_id": "Gloves1", "level_interval": [10, 100], "additional_text": "New gloves" },
-                { "inventory_id": "Ring1", "level_interval": [1, 9] },
-                { "inventory_id": "Amulet1", "level_interval": [1, 9], "unique_name": "X", "additional_text": "a" },
-                { "inventory_id": "Amulet1", "level_interval": [10, 100], "unique_name": "X", "additional_text": "b" }
-            ]
-        })
-        .to_string(),
-    );
+    let build = kept_json(&json!({
+        "name": "Every change at 10",
+        "passives": [
+            { "id": "p1", "level_interval": [10, 100], "weapon_set": 2 },
+            { "id": "p2", "level_interval": [1, 9] },
+            { "id": "p3", "level_interval": [10, 100], "weapon_set": 1 }
+        ],
+        "skills": [
+            { "id": "A", "level_interval": [1, 9] },
+            { "id": "B", "level_interval": [10, 100], "support_skills": ["S1", "S2"] },
+            { "id": "C", "support_skills": [
+                { "id": "T", "level_interval": [10, 100] },
+                { "id": "U", "level_interval": [1, 9] },
+                { "id": "V", "level_interval": [1, 9], "additional_text": "a" },
+                { "id": "V", "level_interval": [10, 100], "additional_text": "b" }
+            ] },
+            { "id": "D", "level_interval": [1, 9], "additional_text": "x" },
+            { "id": "D", "level_interval": [10, 100], "additional_text": "y" }
+        ],
+        "inventory_slots": [
+            { "inventory_id": "Belt1", "level_interval": [10, 100], "unique_name": "Headhunter" },
+            { "inventory_id": "Gloves1", "level_interval": [1, 9], "additional_text": "Old gloves" },
+            { "inventory_id": "Gloves1", "level_interval": [10, 100], "additional_text": "New gloves" },
+            { "inventory_id": "Ring1", "level_interval": [1, 9] },
+            { "inventory_id": "Amulet1", "level_interval": [1, 9], "unique_name": "X", "additional_text": "a" },
+            { "inventory_id": "Amulet1", "level_interval": [10, 100], "unique_name": "X", "additional_text": "b" }
+        ]
+    }));
     let named = |name: &str| json!({ "kind": "named", "name": name });
     let notes = |text: &str| json!({ "notes": [plain_note(text)], "more": 0 });
     let none = json!({ "notes": [], "more": 0 });
@@ -125,23 +110,19 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
 
 #[test]
 fn the_notes_of_a_gem_that_comes_cross_read_in_the_order_of_the_file_each_once() {
-    let gold = json!({ "isBold": false, "isItalic": false, "isUnderlined": false, "size": null,
-        "colour": { "kind": "named", "name": "gold" } });
-    let build = kept(
-        &json!({
-            "name": "Notes at 10",
-            "skills": [
-                { "id": "Old", "level_interval": [1, 100], "support_skills": [
-                    { "id": "S", "level_interval": [10, 100], "additional_text": " <gold>{Main} " }
-                ] },
-                { "id": "B", "level_interval": [10, 100], "additional_text": "second" },
-                { "id": "B", "level_interval": [10, 50], "additional_text": "first" },
-                { "id": "B", "level_interval": [10, 100], "additional_text": "second" },
-                { "id": "B", "level_interval": [10, 100], "additional_text": "  " }
-            ]
-        })
-        .to_string(),
-    );
+    let gold = style_json(&json!({ "kind": "named", "name": "gold" }));
+    let build = kept_json(&json!({
+        "name": "Notes at 10",
+        "skills": [
+            { "id": "Old", "level_interval": [1, 100], "support_skills": [
+                { "id": "S", "level_interval": [10, 100], "additional_text": " <gold>{Main} " }
+            ] },
+            { "id": "B", "level_interval": [10, 100], "additional_text": "second" },
+            { "id": "B", "level_interval": [10, 50], "additional_text": "first" },
+            { "id": "B", "level_interval": [10, 100], "additional_text": "second" },
+            { "id": "B", "level_interval": [10, 100], "additional_text": "  " }
+        ]
+    }));
 
     assert_eq!(
         serde_json::to_value(build.shown_changes(10)).unwrap()["changes"],
@@ -156,16 +137,13 @@ fn the_notes_of_a_gem_that_comes_cross_read_in_the_order_of_the_file_each_once()
 
 #[test]
 fn a_gem_whose_note_is_taken_off_crosses_as_set_again_without_a_note() {
-    let build = kept(
-        &json!({
-            "name": "Note taken off at 10",
-            "skills": [
-                { "id": "D", "level_interval": [1, 9], "additional_text": "x" },
-                { "id": "D", "level_interval": [10, 100] }
-            ]
-        })
-        .to_string(),
-    );
+    let build = kept_json(&json!({
+        "name": "Note taken off at 10",
+        "skills": [
+            { "id": "D", "level_interval": [1, 9], "additional_text": "x" },
+            { "id": "D", "level_interval": [10, 100] }
+        ]
+    }));
 
     assert_eq!(
         build.shown_changes(10).changes,
@@ -186,7 +164,7 @@ fn a_gem_set_by_every_entry_of_a_file_with_another_note_crosses_its_first_hundre
     let skills: Vec<serde_json::Value> = (0..gem_entries)
         .map(|number| json!({ "id": "B", "level_interval": [2, 100], "additional_text": format!("Note {number}") }))
         .collect();
-    let build = kept(&json!({ "name": "A", "passives": ["p"], "skills": skills }).to_string());
+    let build = kept_json(&json!({ "name": "A", "passives": ["p"], "skills": skills }));
 
     let changes = build.shown_changes(2).changes;
     let [LevelChange::SkillAdded { author_notes, .. }] = changes.as_slice() else {
@@ -239,13 +217,10 @@ fn the_item_a_hint_names_by_its_text_crosses_without_its_markup_and_one_that_sho
 #[test]
 fn a_level_of_many_changes_crosses_its_first_lines_and_the_count_of_the_others() {
     let supports: Vec<String> = (0..1900).map(|number| format!("S{number}")).collect();
-    let build = kept(
-        &json!({
-            "name": "A",
-            "skills": [{ "id": "B", "support_skills": ["Late"] }, { "id": "B", "level_interval": [2, 100], "support_skills": supports }]
-        })
-        .to_string(),
-    );
+    let build = kept_json(&json!({
+        "name": "A",
+        "skills": [{ "id": "B", "support_skills": ["Late"] }, { "id": "B", "level_interval": [2, 100], "support_skills": supports }]
+    }));
 
     let changes = build.shown_changes(2);
     assert_eq!(
@@ -272,14 +247,11 @@ fn a_level_of_many_changes_crosses_its_first_lines_and_the_count_of_the_others()
 #[test]
 fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids() {
     let supports: Vec<String> = (0..1900).map(|number| format!("S{number}")).collect();
-    let build = kept(
-        &json!({
-            "name": "A",
-            "passives": ["p"],
-            "skills": [{ "id": "B", "level_interval": [2, 100], "support_skills": supports }]
-        })
-        .to_string(),
-    );
+    let build = kept_json(&json!({
+        "name": "A",
+        "passives": ["p"],
+        "skills": [{ "id": "B", "level_interval": [2, 100], "support_skills": supports }]
+    }));
 
     assert_eq!(
         build.shown_changes(2).changes,

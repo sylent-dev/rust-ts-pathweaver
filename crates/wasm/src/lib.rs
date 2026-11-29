@@ -20,6 +20,8 @@
 )]
 
 mod changes;
+#[cfg(test)]
+mod fixtures;
 mod gem_entries;
 mod hints;
 mod kept_build;

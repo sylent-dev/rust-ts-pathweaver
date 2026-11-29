@@ -1,11 +1,11 @@
 use pathweaver_build_file::MAX_ID_BYTES;
 use serde_json::json;
 
-use crate::read::read_file;
+use crate::fixtures::kept_json;
 
 /// The warnings of the build of a text, as the page reads them.
 fn warnings_of(build: &serde_json::Value) -> serde_json::Value {
-    let kept_build = read_file(build.to_string().as_bytes()).unwrap();
+    let kept_build = kept_json(build);
     serde_json::to_value(&kept_build.shown_build().warnings).unwrap()
 }
 
@@ -162,7 +162,7 @@ fn no_id_ignored_crosses_whole_in_what_the_page_shows_of_a_build() {
         ]
     });
 
-    let kept_build = read_file(build.to_string().as_bytes()).unwrap();
+    let kept_build = kept_json(&build);
     let shown_build_json = serde_json::to_string(kept_build.shown_build()).unwrap();
     // An absence, on the whole view: no field of it, today's or tomorrow's, carries the id whole.
     assert!(!shown_build_json.contains(&id_too_long));
