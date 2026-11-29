@@ -2,7 +2,7 @@
 // skills the core gives, each gem named from the game data, the skills a spirit gem triggers
 // apart from its supports.
 
-import type { ShownSkills, ShownSupport } from '#lib/core.ts';
+import type { FirstAndLastLevels, MarkupText, ShownSkills, ShownSupport } from '#lib/core.ts';
 import { gemName } from '#lib/game-data/names-of-ids.ts';
 import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
 import { knownGem, type LookedUpGem, lookUpGem } from './looked-up-gem.ts';
@@ -17,9 +17,14 @@ export interface GemOfRow {
 	readonly gem: LookedUpGem;
 	/** The address of its icon, none without game data or when they give none. */
 	readonly icon: string | undefined;
+	/** The levels it applies at: a support or a triggered skill, those of its skill too. */
+	readonly levels: FirstAndLastLevels;
+	/** Whether it comes alone at the level: a support that comes with its skill isn't, its skill is. */
 	readonly isNew: boolean;
-	/** The note of its author, none without one. */
-	readonly note: string | undefined;
+	/** Whether it comes at the level, alone or with its skill: the words of its card. */
+	readonly comesAtLevel: boolean;
+	/** The note of its author with its markup, none without one. */
+	readonly note: MarkupText | undefined;
 }
 
 /** The row of a skill at a level. */
@@ -35,17 +40,16 @@ export interface SkillRow {
 }
 
 /** A gem of an entry, named from the game data. */
-function gemOfRow(
-	entry: Pick<ShownSupport, 'id' | 'isNew' | 'note'>,
-	gameData: GameDataState
-): GemOfRow {
+function gemOfRow(entry: ShownSupport, gameData: GameDataState, comesWithSkill: boolean): GemOfRow {
 	const loaded = loadedGameData(gameData);
 	return {
 		id: entry.id,
 		name: gemName(entry.id, loaded),
 		gem: lookUpGem(entry.id, gameData),
 		icon: loaded?.gemIcon(entry.id),
+		levels: entry.levels,
 		isNew: entry.isNew,
+		comesAtLevel: entry.isNew || comesWithSkill,
 		note: entry.note
 	};
 }
@@ -66,9 +70,9 @@ function isTriggeredSkill(listedGem: GemOfRow): boolean {
 /** The rows of the skills of a level, in the order of the file. */
 export function skillRows(shown: ShownSkills, gameData: GameDataState): SkillRow[] {
 	return shown.skills.map((skill) => {
-		const gems = skill.supports.map((support) => gemOfRow(support, gameData));
+		const gems = skill.supports.map((support) => gemOfRow(support, gameData, skill.isNew));
 		return {
-			skill: gemOfRow(skill, gameData),
+			skill: gemOfRow(skill, gameData, false),
 			supports: gems.filter((gem) => !isTriggeredSkill(gem)),
 			triggered: gems.filter(isTriggeredSkill)
 		};

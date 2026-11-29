@@ -188,13 +188,16 @@ fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids(
 }
 
 #[test]
-fn the_skills_of_a_level_cross_with_their_supports_their_levels_their_notes_and_what_is_new() {
+fn the_skills_of_a_level_cross_with_their_supports_their_levels_their_notes_read_and_what_is_new() {
+    let plain = json!({ "isBold": false, "isItalic": false, "isUnderlined": false, "size": null, "colour": null });
+    let gold = json!({ "isBold": false, "isItalic": false, "isUnderlined": false, "size": null,
+        "colour": { "kind": "named", "name": "gold" } });
     let build = kept(
         &json!({
             "name": "Comet at 59",
             "skills": [
                 { "id": "Earthquake", "level_interval": [1, 58] },
-                { "id": "Comet", "level_interval": [59, 80], "additional_text": " Main skill ", "support_skills": [
+                { "id": "Comet", "level_interval": [59, 80], "additional_text": " <gold>{Main} skill ", "support_skills": [
                     { "id": "FromTheStart", "level_interval": [1, 100], "additional_text": "Keep it" },
                     { "id": "Late", "level_interval": [70, 100] }
                 ] }
@@ -208,12 +211,15 @@ fn the_skills_of_a_level_cross_with_their_supports_their_levels_their_notes_and_
         json!({ "skills": [{
             "id": "Comet",
             "levels": { "first": 59, "last": 80 },
-            "note": "Main skill",
+            "note": { "pieces": [
+                { "kind": "text", "text": "Main", "style": gold },
+                { "kind": "text", "text": " skill", "style": plain }
+            ], "isCut": false },
             "isNew": true,
             "supports": [{
                 "id": "FromTheStart",
                 "levels": { "first": 59, "last": 80 },
-                "note": "Keep it",
+                "note": { "pieces": [{ "kind": "text", "text": "Keep it", "style": plain }], "isCut": false },
                 "isNew": false
             }]
         }] })

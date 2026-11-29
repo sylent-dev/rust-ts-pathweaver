@@ -25,6 +25,7 @@ export async function loadCore(): Promise<void> {
  * crates/wasm/src/markup.rs).
  */
 export {
+	characterLevels,
 	KeptBuild,
 	readBuildFile,
 	refusedBySize,

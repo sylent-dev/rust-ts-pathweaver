@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import type { ShownSkill, ShownSupport } from '#lib/core.ts';
+import type { MarkupText, ShownSkill, ShownSupport } from '#lib/core.ts';
 import type { Gem, GemKind } from '#lib/game-data/format.ts';
 import type { GameDataState } from '#lib/page/game-data.svelte.ts';
 import { skillRows } from './skill-rows.ts';
 
 const EVERY_LEVEL = { first: 1, last: 100 };
+
+/** A note of one text without a style, as the core reads it. */
+const NOTE: MarkupText = {
+	pieces: [
+		{
+			kind: 'text',
+			text: 'Main skill',
+			style: {
+				isBold: false,
+				isItalic: false,
+				isUnderlined: false,
+				size: undefined,
+				colour: undefined
+			}
+		}
+	],
+	isCut: false
+};
 
 /** A gem of the game data of this kind, named after its id. */
 function gemOf(id: string, kind: GemKind): Gem {
@@ -32,11 +50,15 @@ const support = (id: string, isNew = false): ShownSupport => ({
 	note: undefined,
 	isNew
 });
-const skill = (id: string, supports: ShownSupport[], note?: string): ShownSkill => ({
+const skill = (
+	id: string,
+	supports: ShownSupport[],
+	{ note, isNew = false }: { note?: MarkupText; isNew?: boolean } = {}
+): ShownSkill => ({
 	id,
 	levels: EVERY_LEVEL,
 	note,
-	isNew: false,
+	isNew,
 	supports
 });
 
@@ -49,7 +71,7 @@ describe('the rows of the skills', () => {
 					skill(
 						'Metadata/Items/Gems/SkillGemComet',
 						[support('Metadata/Items/Gems/SupportGemUnknown', true)],
-						'Main skill'
+						{ note: NOTE }
 					)
 				]
 			},
@@ -61,8 +83,10 @@ describe('the rows of the skills', () => {
 			name: 'Name of Metadata/Items/Gems/SkillGemComet',
 			gem: gemOf('Metadata/Items/Gems/SkillGemComet', 'skill'),
 			icon: '/icons/Metadata/Items/Gems/SkillGemComet.webp',
+			levels: EVERY_LEVEL,
 			isNew: false,
-			note: 'Main skill'
+			comesAtLevel: false,
+			note: NOTE
 		});
 		expect(row?.supports).toEqual([
 			{
@@ -70,9 +94,40 @@ describe('the rows of the skills', () => {
 				name: 'SupportGemUnknown',
 				gem: 'unknown',
 				icon: undefined,
+				levels: EVERY_LEVEL,
 				isNew: true,
+				comesAtLevel: true,
 				note: undefined
 			}
+		]);
+	});
+
+	it('say that the gems listed under a skill come with it at its level, never new on their own', () => {
+		const gameData = gameDataOf(
+			['CastOnCritical', 'spirit'],
+			['Comet', 'skill'],
+			['Brink', 'support']
+		);
+		const listed = [support('Comet'), support('Brink')];
+		const [comes] = skillRows(
+			{ skills: [skill('CastOnCritical', listed, { isNew: true })] },
+			gameData
+		);
+		const [stays] = skillRows({ skills: [skill('CastOnCritical', listed)] }, gameData);
+
+		const coming = (row: typeof comes) =>
+			[...(row?.supports ?? []), ...(row?.triggered ?? [])].map((gem) => [
+				gem.id,
+				gem.isNew,
+				gem.comesAtLevel
+			]);
+		expect(coming(comes)).toEqual([
+			['Brink', false, true],
+			['Comet', false, true]
+		]);
+		expect(coming(stays)).toEqual([
+			['Brink', false, false],
+			['Comet', false, false]
 		]);
 	});
 

@@ -3,11 +3,14 @@
 //! time, such as the lines of the window of « N changes »; never one passive or one gem at a
 //! time, nor every level at once.
 
-use pathweaver_build_file::{Build, Change, HintItem, HintOnSlot, SkillRow, SupportRow, WeaponSet};
+use pathweaver_build_file::{
+    Build, Change, HintItem, HintOnSlot, Markup, SkillRow, SupportRow, WeaponSet,
+};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
+use crate::markup::MarkupText;
 use crate::read::{FirstAndLastLevels, OpenedBuild};
 
 /// A build open in the page, kept in the module of the core: a handle in JavaScript, whose
@@ -105,8 +108,8 @@ pub struct ShownSkill {
     pub id: String,
     /// The levels the entry applies at.
     pub levels: FirstAndLastLevels,
-    /// The note of its author, none without one.
-    pub note: Option<String>,
+    /// The note of its author with its markup, none without one.
+    pub note: Option<MarkupText>,
     /// Whether the skill comes at the level.
     pub is_new: bool,
     /// Those of its supports that apply at the level too, in the order of the file.
@@ -121,10 +124,16 @@ pub struct ShownSupport {
     pub id: String,
     /// The levels both it and its skill apply at.
     pub levels: FirstAndLastLevels,
-    /// The note of its author, none without one.
-    pub note: Option<String>,
+    /// The note of its author with its markup, none without one.
+    pub note: Option<MarkupText>,
     /// Whether the support comes at the level onto a skill already there.
     pub is_new: bool,
+}
+
+/// The note of an author on a gem, read with the markup of the game, as the cards on hover show
+/// it.
+fn note_markup(note: &str) -> MarkupText {
+    Markup::of(note).into()
 }
 
 impl From<&SkillRow<'_>> for ShownSkill {
@@ -132,7 +141,7 @@ impl From<&SkillRow<'_>> for ShownSkill {
         Self {
             id: skill.id.to_owned(),
             levels: skill.levels.into(),
-            note: skill.note.map(str::to_owned),
+            note: skill.note.map(note_markup),
             is_new: skill.is_new,
             supports: skill.supports.iter().map(ShownSupport::from).collect(),
         }
@@ -144,7 +153,7 @@ impl From<&SupportRow<'_>> for ShownSupport {
         Self {
             id: support.id.to_owned(),
             levels: support.levels.into(),
-            note: support.note.map(str::to_owned),
+            note: support.note.map(note_markup),
             is_new: support.is_new,
         }
     }

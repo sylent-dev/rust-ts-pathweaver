@@ -203,6 +203,25 @@ side-more-skills = { $count ->
 # support or of a triggered skill new at the level; written in capitals.
 skills-new = New
 
+## The cards on hover: of a gem, of a note of the author (and later of a passive, of a slot).
+
+# The title of the note of the author in a card, after the mark of a note, in the weak grey.
+cards-from-the-author = From the author
+# Between two tags of a gem, in the subtitle of its card.
+cards-tag-separator = {" · "}
+# The subtitle of the card of a gem the game data don't know, the kind its place in the file
+# gives it.
+cards-skill-gem = Skill gem
+cards-support-gem = Support gem
+# The levels of a gem in its card, the word « level » written out. $level (Number): the level
+# shown, where it comes; $first (Number), $last (Number): its first and last levels.
+cards-new-at-level = New at level { $level }
+cards-new-at-level-until = New at level { $level }, until { $last }
+cards-from-level = From level { $first }
+cards-from-level-to = From level { $first } to { $last }
+cards-from-the-start = From the start
+cards-from-the-start-until = From the start, until { $last }
+
 ## The window of « N changes »: what changes at the level shown, a line a change.
 
 # Its title, in small capitals. $count (Number), $level (Number).
@@ -321,7 +340,8 @@ warnings-intro-unknown-ids-and-reasons = The ids without a reason aren't in the 
 warnings-intro-reasons-only = The rest of the build shows as usual.
 # In place of the others when the game data couldn't load.
 warnings-intro-game-data-failed = The game data couldn't load: the ids they don't know aren't listed.
-# The tooltip of the sticky note « ? » of an unknown id. $version (String).
+# The tooltip of the sticky note « ? » of an unknown id, and the body of its card on hover.
+# $version (String).
 warnings-not-in-game-data = Not in the game data of { $version }
 # The title of each part, in small capitals. $count (Number): its warnings.
 warnings-part-ascendancy = Ascendancy · { $count }
