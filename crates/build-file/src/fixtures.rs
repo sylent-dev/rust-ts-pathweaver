@@ -6,7 +6,9 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use crate::{Build, Held, HintItem, HintOnSlot, PassiveInSet, SupportOnSkill, WeaponSet};
+use crate::{
+    Build, Held, HintItem, HintOnSlot, LevelRange, PassiveInSet, SupportOnSkill, WeaponSet,
+};
 
 /// A build of the given fields, written as in a file, under a name of its own.
 pub fn build(fields: Value) -> Build {
@@ -35,6 +37,11 @@ pub fn corpus() -> BTreeMap<String, Build> {
             (name, build)
         })
         .collect()
+}
+
+/// The levels from `first` to `last`, both included.
+pub fn levels(first: u32, last: u32) -> LevelRange {
+    LevelRange::between(first, last).unwrap()
 }
 
 /// A thing held without a note.

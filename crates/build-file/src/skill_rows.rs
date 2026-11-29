@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::held::note;
+use crate::held::{Setting, text_without_spaces_around};
 use crate::levels::SupportLevels;
 use crate::{Build, Change, HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange, SupportOnSkill};
 
@@ -63,19 +63,31 @@ pub struct HeldLevels {
 }
 
 impl HeldLevels {
-    /// The hold of a gem over `levels`, which comes at the level or not.
-    fn of(levels: LevelRange, comes_at_level: bool) -> Self {
-        let since = if comes_at_level {
-            HeldSince::ComesAtLevel
-        } else if levels.first() > LOWEST_LEVEL {
+    /// The hold over `levels` of a gem that doesn't come at the level, as its changes say:
+    /// held before it, or at the lowest level the build covers.
+    fn over(levels: LevelRange) -> Self {
+        let since = if levels.first() > LOWEST_LEVEL {
             HeldSince::Level(levels.first())
         } else {
             HeldSince::TheStart
         };
         Self {
             since,
-            until: (levels.last() < HIGHEST_LEVEL).then_some(levels.last()),
+            until: Self::until_of(levels),
         }
+    }
+
+    /// The hold over `levels` of a gem that comes at the level.
+    fn coming_at_level(levels: LevelRange) -> Self {
+        Self {
+            since: HeldSince::ComesAtLevel,
+            until: Self::until_of(levels),
+        }
+    }
+
+    /// The last level of `levels`, none when it is the highest level of a character.
+    fn until_of(levels: LevelRange) -> Option<u32> {
+        (levels.last() < HIGHEST_LEVEL).then_some(levels.last())
     }
 }
 
@@ -126,33 +138,28 @@ struct HoldsOfGems<'a> {
 impl<'a> HoldsOfGems<'a> {
     /// The holds of the gems of a build, the entries that apply at no level left out.
     fn of(build: &'a Build) -> Self {
-        let mut holds = Self {
-            skills: BTreeMap::new(),
-            supports: BTreeMap::new(),
-        };
-        for skill in build.skills_read() {
-            if let Some(levels) = skill.levels() {
-                holds.skills.entry(skill.id()).or_default().push(levels);
-            }
-            for support in skill.supports_read() {
-                if let Some(levels) = SupportLevels::of(support, skill).applying_levels() {
-                    let support_on_skill = SupportOnSkill {
-                        id: support.id(),
-                        skill: skill.id(),
-                    };
-                    holds
-                        .supports
-                        .entry(support_on_skill)
-                        .or_default()
-                        .push(levels);
-                }
-            }
+        Self {
+            skills: holds_of(build.skill_settings()),
+            supports: holds_of(build.support_settings()),
         }
-        for levels in holds.skills.values_mut().chain(holds.supports.values_mut()) {
-            *levels = merged(std::mem::take(levels));
-        }
-        holds
     }
+}
+
+/// The holds of the things a list of a build sets, by thing: the levels of their entries that
+/// follow one another or overlap, merged, sorted; the entries that apply at no level left out.
+fn holds_of<'a, T: Ord>(
+    settings: impl Iterator<Item = Setting<'a, T>>,
+) -> BTreeMap<T, Vec<LevelRange>> {
+    let mut holds: BTreeMap<T, Vec<LevelRange>> = BTreeMap::new();
+    for setting in settings {
+        if let Some(levels) = setting.levels {
+            holds.entry(setting.what).or_default().push(levels);
+        }
+    }
+    for levels in holds.values_mut() {
+        *levels = merged(std::mem::take(levels));
+    }
+    holds
 }
 
 /// The levels of entries, those that follow one another or overlap merged, sorted.
@@ -162,11 +169,7 @@ fn merged(mut entries: Vec<LevelRange>) -> Vec<LevelRange> {
     for levels in entries {
         match holds.last_mut() {
             Some(hold) if levels.first() <= hold.last().saturating_add(1) => {
-                if let Some(longer) =
-                    LevelRange::between(hold.first(), hold.last().max(levels.last()))
-                {
-                    *hold = longer;
-                }
+                *hold = hold.stretched_to(levels);
             }
             _ => holds.push(levels),
         }
@@ -197,33 +200,40 @@ impl Build {
                 let levels = SupportLevels::of(support, skill)
                     .applying_levels()
                     .filter(|levels| levels.contains(level))?;
-                let support_on_skill = SupportOnSkill {
-                    id: support.id(),
-                    skill: skill.id(),
-                };
+                let support_on_skill = SupportOnSkill::of(support, skill);
                 let is_new = added.supports.contains(&support_on_skill);
-                let held = hold_at(
+                let hold_at_level = hold_at(
                     level,
                     levels,
                     holds.supports.get(&support_on_skill).map(Vec::as_slice),
                 );
+                let held = if is_new || is_skill_new {
+                    HeldLevels::coming_at_level(hold_at_level)
+                } else {
+                    HeldLevels::over(hold_at_level)
+                };
                 Some(SupportRow {
                     id: support.id(),
-                    note: note(support.additional_text()),
+                    note: text_without_spaces_around(support.additional_text()),
                     is_new,
-                    held: HeldLevels::of(held, is_new || is_skill_new),
+                    held,
                 })
             });
-            let held = hold_at(
+            let hold_at_level = hold_at(
                 level,
                 levels,
                 holds.skills.get(skill.id()).map(Vec::as_slice),
             );
+            let held = if is_skill_new {
+                HeldLevels::coming_at_level(hold_at_level)
+            } else {
+                HeldLevels::over(hold_at_level)
+            };
             Some(SkillRow {
                 id: skill.id(),
-                note: note(skill.additional_text()),
+                note: text_without_spaces_around(skill.additional_text()),
                 is_new: is_skill_new,
-                held: HeldLevels::of(held, is_skill_new),
+                held,
                 supports: supports.collect(),
             })
         });

@@ -31,8 +31,8 @@ mod fixtures;
 mod guide;
 mod held;
 mod held_totals;
+mod hidden_characters;
 mod ignored;
-mod level_interval;
 mod levels;
 mod markup;
 mod nullable;
@@ -56,8 +56,9 @@ pub use held::{
 };
 pub use held_totals::HeldTotals;
 pub use ignored::{IgnoredEntry, IgnoredEntryKind, MAX_ID_BYTES};
-pub use level_interval::LevelInterval;
-pub use levels::{EntryName, HIGHEST_LEVEL, InvalidInterval, LOWEST_LEVEL, LevelRange};
+pub use levels::{
+    EntryName, HIGHEST_LEVEL, InvalidInterval, LOWEST_LEVEL, LevelInterval, LevelRange,
+};
 pub use markup::{Colour, Markup, NamedColour, Piece, Size, Style};
 pub use nullable::Nullable;
 pub use read_error::{MAX_BYTES, MAX_ENTRIES, ReadError};

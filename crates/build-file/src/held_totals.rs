@@ -25,7 +25,8 @@ impl Build {
     /// and at however many levels: the same passive listed twice, or a gem listed again from
     /// level to level, is one thing. Counted from the levels of each entry, never by reading
     /// [`Build::at_level`] at each level: on a file of 1 MB of 115,965 passives, 6 ms against
-    /// 1.2 s (`changes/large_files.rs`, measured on 2026-11-24).
+    /// 1.2 s (`changes/large_files.rs`, measured on 2026-11-24, before the limit of the entries
+    /// of 4i2b).
     #[must_use]
     pub fn held_totals(&self) -> HeldTotals {
         HeldTotals {
@@ -46,5 +47,7 @@ fn distinct<'a, T: Ord>(settings: impl Iterator<Item = Setting<'a, T>>) -> usize
 
 #[cfg(test)]
 mod corpus;
+#[cfg(test)]
+mod fixtures;
 #[cfg(test)]
 mod tests;

@@ -33,15 +33,6 @@ impl<T> Nullable<T> {
         }
     }
 
-    /// The value, taken out of the field.
-    #[must_use]
-    pub fn into_option(self) -> Option<T> {
-        match self {
-            Self::Value(value) => Some(value),
-            Self::Absent | Self::Null => None,
-        }
-    }
-
     /// Whether the file doesn't write the field, which is then written back without it.
     #[must_use]
     pub fn is_absent(&self) -> bool {

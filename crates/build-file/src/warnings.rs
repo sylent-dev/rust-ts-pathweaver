@@ -53,10 +53,7 @@ impl Build {
                         support_levels,
                         skill_levels,
                     } => Some(SupportOutsideItsSkill {
-                        support: SupportOnSkill {
-                            id: support.id(),
-                            skill: skill.id(),
-                        },
+                        support: SupportOnSkill::of(support, skill),
                         support_levels,
                         skill_levels,
                     }),
@@ -72,8 +69,9 @@ impl ChangingLevels {
     /// highest.
     pub fn crowded_levels(&self) -> impl Iterator<Item = LevelChangeCount> + '_ {
         let change_counts = self.change_counts.iter().copied();
-        change_counts
-            .filter(|level_change_count| level_change_count.changes > MOST_CHANGES_WITHOUT_WARNING)
+        change_counts.filter(|level_change_count| {
+            level_change_count.change_count > MOST_CHANGES_WITHOUT_WARNING
+        })
     }
 }
 

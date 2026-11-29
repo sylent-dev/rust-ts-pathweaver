@@ -6,8 +6,9 @@ use serde_json::Value;
 
 use crate::Build;
 
-/// The offset basis and the prime of FNV-1a on 64 bits.
+/// The offset basis of FNV-1a on 64 bits.
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+/// The prime of FNV-1a on 64 bits.
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 
 impl Build {
@@ -56,6 +57,7 @@ fn write_sorted(value: &Value, text: &mut String) {
     }
 }
 
+/// The hash FNV-1a on 64 bits of `bytes`.
 fn fnv1a(bytes: &[u8]) -> u64 {
     bytes.iter().fold(FNV_OFFSET, |hash, &byte| {
         (hash ^ u64::from(byte)).wrapping_mul(FNV_PRIME)

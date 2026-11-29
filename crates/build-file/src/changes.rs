@@ -108,7 +108,7 @@ pub struct ChangingLevels {
 pub struct LevelChangeCount {
     pub level: u32,
     /// At least one.
-    pub changes: usize,
+    pub change_count: usize,
 }
 
 impl ChangingLevels {
@@ -123,7 +123,9 @@ impl ChangingLevels {
 impl Build {
     /// What changes at each level of the build where something does, from the lowest to the
     /// highest. Nothing changes at the lowest level it covers, which nothing comes before to
-    /// compare with.
+    /// compare with. The reference of the tests and of the measures, which check the changes of
+    /// each level alone against it; the page reads one level at a time
+    /// ([`Build::shown_changes_at`], [`Build::changing_levels`]).
     #[must_use]
     pub fn changes_by_level(&self) -> Vec<LevelChanges<'_>> {
         self.levels_with_changes().collect()
@@ -161,7 +163,7 @@ impl Build {
     /// The markers of the build and how many changes each level has, from one reading of its
     /// levels. The changes of a level are let go before those of the next are read: gathered,
     /// those of a support whose note changes at every level beside 27,719 others held 45 MB
-    /// (`changes/large_files.rs`).
+    /// (`changes/large_files.rs`, before the limit of the entries of 4i2b).
     #[must_use]
     pub fn changing_levels(&self) -> ChangingLevels {
         let mut markers = Vec::new();
@@ -172,7 +174,7 @@ impl Build {
             }
             change_counts.push(LevelChangeCount {
                 level: level.level,
-                changes: level.changes.len(),
+                change_count: level.changes.len(),
             });
         }
         ChangingLevels {
@@ -370,6 +372,8 @@ fn only_on_their_slot<'a>(
 
 #[cfg(test)]
 mod corpus;
+#[cfg(test)]
+mod fixtures;
 #[cfg(test)]
 mod large_files;
 #[cfg(test)]

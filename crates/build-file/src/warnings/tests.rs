@@ -1,15 +1,11 @@
 use serde_json::json;
 
-use crate::fixtures::{build, support};
+use crate::fixtures::{build, levels, support};
 use crate::{
     ChangingLevels, EntryName, EntryWarnings, IgnoredEntry, IgnoredEntryKind, InvalidInterval,
-    LevelChangeCount, LevelInterval, LevelRange, MAX_ID_BYTES, MOST_CHANGES_WITHOUT_WARNING,
+    LevelChangeCount, LevelInterval, MAX_ID_BYTES, MOST_CHANGES_WITHOUT_WARNING,
     SupportOutsideItsSkill,
 };
-
-fn level_range(first: u32, last: u32) -> LevelRange {
-    LevelRange::between(first, last).unwrap()
-}
 
 #[test]
 fn a_support_whose_levels_never_meet_those_of_its_skill_is_outside_it() {
@@ -27,8 +23,8 @@ fn a_support_whose_levels_never_meet_those_of_its_skill_is_outside_it() {
 
     let support_outside = SupportOutsideItsSkill {
         support: support("outside", "s"),
-        support_levels: level_range(60, 80),
-        skill_levels: level_range(1, 40),
+        support_levels: levels(60, 80),
+        skill_levels: levels(1, 40),
     };
     assert_eq!(
         build.entry_warnings().supports_outside_their_skill,
@@ -85,8 +81,8 @@ fn the_warnings_of_the_entries_are_their_invalid_intervals_supports_outside_and_
         }],
         supports_outside_their_skill: vec![SupportOutsideItsSkill {
             support: support("u", "s"),
-            support_levels: level_range(60, 80),
-            skill_levels: level_range(1, 40),
+            support_levels: levels(60, 80),
+            skill_levels: levels(1, 40),
         }],
         ignored_entries: vec![IgnoredEntry {
             id: &id_too_long,
@@ -114,7 +110,10 @@ fn a_build_without_a_warning_has_none() {
 
 #[test]
 fn a_level_of_more_changes_than_the_most_without_warning_is_crowded() {
-    let level_change_count = |level, changes| LevelChangeCount { level, changes };
+    let level_change_count = |level, change_count| LevelChangeCount {
+        level,
+        change_count,
+    };
     let changing_levels = ChangingLevels {
         markers: vec![2, 3, 4],
         change_counts: vec![
@@ -145,7 +144,7 @@ fn the_supports_that_come_or_go_at_a_level_count_towards_its_crowding() {
     let crowded_levels: Vec<LevelChangeCount> = build.changing_levels().crowded_levels().collect();
     let level_3_of_1001_changes = LevelChangeCount {
         level: 3,
-        changes: 1001,
+        change_count: 1001,
     };
     assert_eq!(crowded_levels, [level_3_of_1001_changes]);
 }

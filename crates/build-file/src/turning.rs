@@ -2,7 +2,8 @@
 //! stopped setting, with what the build holds of them and held at the level before. Any other
 //! thing is held at both levels alike and changes nothing, so that the changes of a level are
 //! read from what turns at it, never from the whole build: a snapshot of 115,606 passives
-//! beside a skill written again at each level took 8.3 s (`changes/large_files.rs`).
+//! beside a skill written again at each level took 8.3 s (`changes/large_files.rs`, before the
+//! limit of the entries of 4i2b, which now refuses such a file).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -144,14 +145,14 @@ struct ListTurns<'a, T> {
     /// The entries that apply at a level, of the things read at one, by the place of their
     /// thing then in the order of the file. In one list, as the things are: a list of entries
     /// and a place in a sorted table for each thing held 41 MB more for 139,797 supports of
-    /// one entry each (`changes/large_files.rs`).
+    /// one entry each (`changes/large_files.rs`, before the limit of the entries of 4i2b).
     entries: Vec<PlacedEntry<'a>>,
 }
 
 impl<'a, T: Ord + Copy> ListTurns<'a, T> {
     /// A list of a build as the turns at `turning_levels` read it, from its entries, read
     /// twice, with the things to read `beside` those that turn. The entries of a thing no level
-    /// reads are left out: a build of 115,965 passives held at every level keeps none.
+    /// reads are left out: a build whose passives are all held at every level keeps none.
     fn new<S: Iterator<Item = Setting<'a, T>>>(
         settings: impl Fn() -> S,
         turning_levels: LevelRange,

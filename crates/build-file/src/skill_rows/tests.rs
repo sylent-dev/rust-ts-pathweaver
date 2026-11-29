@@ -1,12 +1,7 @@
 use serde_json::json;
 
 use super::*;
-use crate::fixtures::build;
-
-/// The levels from `first` to `last`, both included.
-fn levels(first: u32, last: u32) -> LevelRange {
-    LevelRange::between(first, last).unwrap()
-}
+use crate::fixtures::{build, levels};
 
 /// A row of a skill without a note, not new, held over the levels of its entry alone.
 fn skill_row(
@@ -18,7 +13,7 @@ fn skill_row(
         id,
         note: None,
         is_new: false,
-        held: HeldLevels::of(levels, false),
+        held: HeldLevels::over(levels),
         supports,
     }
 }
@@ -29,7 +24,7 @@ fn support_row(id: &'static str, levels: LevelRange) -> SupportRow<'static> {
         id,
         note: None,
         is_new: false,
-        held: HeldLevels::of(levels, false),
+        held: HeldLevels::over(levels),
     }
 }
 
@@ -271,6 +266,26 @@ fn a_gem_is_held_over_the_entries_that_follow_one_another_merged() {
             ("EscapeShot", held(HeldSince::Level(8), Some(14))),
         ],
         "Escape Shot given back from 6 to 7, a hold of its own from 8"
+    );
+}
+
+#[test]
+fn a_gem_is_held_over_its_entries_whatever_their_notes() {
+    let build = build(json!({
+        "skills": [
+            { "id": "LightningArrow", "level_interval": [1, 5], "additional_text": "Early",
+              "support_skills": [{ "id": "Fork", "additional_text": "First" }] },
+            { "id": "LightningArrow", "level_interval": [6, 14],
+              "support_skills": [{ "id": "Fork", "additional_text": "  " }] }
+        ]
+    }));
+
+    assert_eq!(
+        holds_at(&build, 10),
+        [
+            ("LightningArrow", held(HeldSince::TheStart, Some(14))),
+            ("Fork", held(HeldSince::TheStart, Some(14))),
+        ]
     );
 }
 

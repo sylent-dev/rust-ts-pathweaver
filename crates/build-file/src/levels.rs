@@ -1,9 +1,9 @@
 //! The levels of the character an entry applies at (`specs.md`, The level).
 
+use serde::{Deserialize, Serialize};
+
 use crate::entries::Identified;
-use crate::{
-    Build, Entry, HintOnSlot, InventorySlot, LevelInterval, Skill, Support, SupportOnSkill,
-};
+use crate::{Build, Entry, HintOnSlot, InventorySlot, Skill, Support, SupportOnSkill};
 
 /// The lowest level of a character.
 pub const LOWEST_LEVEL: u32 = 1;
@@ -58,12 +58,24 @@ impl LevelRange {
     }
 
     /// The levels from the lowest of both to the highest of both.
-    fn stretched_to(self, other: Self) -> Self {
+    pub(crate) fn stretched_to(self, other: Self) -> Self {
         Self {
             first: self.first.min(other.first),
             last: self.last.max(other.last),
         }
     }
+}
+
+/// The `level_interval` of an entry, written by the format either as one level or as a list of
+/// levels. Kept in the form it was read in, so that a file is written back as it was; what the
+/// levels mean (from one level on, or between two) is read by [`LevelInterval::range`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum LevelInterval {
+    /// One level: `"level_interval": 40`.
+    Level(u32),
+    /// A list of levels, usually the first and the last: `"level_interval": [1, 14]`.
+    Levels(Vec<u32>),
 }
 
 impl LevelInterval {
@@ -226,10 +238,7 @@ impl Build {
         });
         let gems = self.skills_read().flat_map(|skill| {
             let supports = skill.supports_read().map(move |support| {
-                let name = EntryName::Support(SupportOnSkill {
-                    id: support.id(),
-                    skill: skill.id(),
-                });
+                let name = EntryName::Support(SupportOnSkill::of(support, skill));
                 (name, support.level_interval())
             });
             let name = EntryName::Skill { id: skill.id() };

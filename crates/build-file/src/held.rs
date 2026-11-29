@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use crate::levels::SupportLevels;
-use crate::{Build, Entry, InventorySlot, LevelRange, Passive};
+use crate::{Build, Entry, InventorySlot, LevelRange, Passive, Skill, Support};
 
 /// A thing a build holds at a level (a gem, a passive, the item of a hint), once, with the
 /// notes of its author on the entries that set it there.
@@ -19,7 +19,8 @@ pub struct Held<'a, T> {
 /// set it with different notes. Each note once; two levels compare them as a set, so that
 /// neither a note listed again nor the order of the entries is a change of note. Behind one
 /// pointer, none without a note: most things have none, and a build of 139,797 supports that
-/// turn holds each several times (`changes/large_files.rs`).
+/// turn holds each several times (`changes/large_files.rs`, before the limit of the entries of
+/// 4i2b).
 #[derive(Clone, Default)]
 pub struct Notes<'a>(Option<Box<NoteLists<'a>>>);
 
@@ -109,6 +110,16 @@ pub struct SupportOnSkill<'a> {
     pub skill: &'a str,
 }
 
+impl<'a> SupportOnSkill<'a> {
+    /// A support of a build on its skill.
+    pub(crate) fn of(support: &'a Entry<Support>, skill: &'a Entry<Skill>) -> Self {
+        Self {
+            id: support.id(),
+            skill: skill.id(),
+        }
+    }
+}
+
 /// The weapon set a passive is taken in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum WeaponSet {
@@ -171,7 +182,9 @@ pub(crate) struct Setting<'a, T> {
 
 impl Build {
     /// What the build holds at a level: the things of its entries that apply there. A support
-    /// applies only where its skill does. Nothing at a level a character doesn't have.
+    /// applies only where its skill does. Nothing at a level a character doesn't have. The
+    /// reference of the tests and of the measures, which check the turns against it; the page
+    /// reads the turns (`turning.rs`).
     #[must_use]
     pub fn at_level(&self, level: u32) -> BuildAtLevel<'_> {
         BuildAtLevel {
@@ -187,7 +200,7 @@ impl Build {
         self.skills_read().map(|skill| Setting {
             what: skill.id(),
             levels: skill.levels(),
-            note: note(skill.additional_text()),
+            note: text_without_spaces_around(skill.additional_text()),
         })
     }
 
@@ -196,12 +209,9 @@ impl Build {
     pub(crate) fn support_settings(&self) -> impl Iterator<Item = Setting<'_, SupportOnSkill<'_>>> {
         self.skills_read().flat_map(|skill| {
             skill.supports_read().map(move |support| Setting {
-                what: SupportOnSkill {
-                    id: support.id(),
-                    skill: skill.id(),
-                },
+                what: SupportOnSkill::of(support, skill),
                 levels: SupportLevels::of(support, skill).applying_levels(),
-                note: note(support.additional_text()),
+                note: text_without_spaces_around(support.additional_text()),
             })
         })
     }
@@ -211,7 +221,7 @@ impl Build {
         self.passives_read().map(|passive| Setting {
             what: passive.in_set(),
             levels: passive.levels(),
-            note: note(passive.additional_text()),
+            note: text_without_spaces_around(passive.additional_text()),
         })
     }
 
@@ -220,7 +230,7 @@ impl Build {
         self.hints_read().map(|hint| Setting {
             what: hint.on_slot(),
             levels: hint.levels(),
-            note: note(hint.additional_text.as_deref()),
+            note: text_without_spaces_around(hint.additional_text.as_deref()),
         })
     }
 }
@@ -263,18 +273,18 @@ impl InventorySlot {
     /// The item the hint names: its unique, or the first line of its text once the spaces
     /// around the text are taken off.
     fn item(&self) -> HintItem<'_> {
-        if let Some(unique) = note(self.unique_name.as_deref()) {
+        if let Some(unique) = text_without_spaces_around(self.unique_name.as_deref()) {
             return HintItem::Unique(unique);
         }
-        let text = note(self.additional_text.as_deref());
+        let text = text_without_spaces_around(self.additional_text.as_deref());
         let first_line = text.and_then(|text| text.lines().next());
         first_line.map_or(HintItem::Unnamed, |line| HintItem::Named(line.trim_end()))
     }
 }
 
-/// A text of the author as two levels compare it: without the spaces around it, none when
-/// nothing is left.
-pub(crate) fn note(text: Option<&str>) -> Option<&str> {
+/// A text of the file without the spaces around it, none when nothing is left: the note of an
+/// entry, as two levels compare it and its row shows it, and the name of a unique.
+pub(crate) fn text_without_spaces_around(text: Option<&str>) -> Option<&str> {
     text.map(str::trim).filter(|text| !text.is_empty())
 }
 
@@ -292,7 +302,8 @@ fn held_at<'a, T: Ord + Copy>(
 
 /// Each thing once, in the order it first comes in, with the notes of all its entries. The place
 /// of each thing is kept in a sorted table: searching a list for every entry took 6 seconds for
-/// a file of 10,000 passives (`changes/large_files.rs`).
+/// a file of 10,000 passives (`changes/large_files.rs`, before the limit of the entries of
+/// 4i2b).
 fn held_once<'a, T: Ord + Copy>(
     entries: impl Iterator<Item = (T, Option<&'a str>)>,
 ) -> Vec<Held<'a, T>> {

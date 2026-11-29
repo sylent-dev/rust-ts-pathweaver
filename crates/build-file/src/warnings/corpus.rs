@@ -53,7 +53,7 @@ fn no_build_of_the_corpus_has_a_warning_the_file_alone_tells() {
             .unwrap();
         let change_counts = changing_levels.change_counts.iter();
         let changes_at_each_level =
-            change_counts.map(|level_change_count| level_change_count.changes);
+            change_counts.map(|level_change_count| level_change_count.change_count);
         most_changes_at_a_level = changes_at_each_level
             .chain([most_changes_at_a_level])
             .max()
