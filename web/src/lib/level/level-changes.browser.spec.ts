@@ -13,6 +13,7 @@ import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts'
 import { popup } from '#lib/page/popup.svelte.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
+import ChangeSign from './ChangeSign.svelte';
 import LevelBand from './LevelBand.svelte';
 
 let shown: ReturnType<typeof mount> | undefined;
@@ -312,6 +313,28 @@ describe('the notes of the author on the lines of the window', () => {
 		expect(((card?.top ?? 0) + (card?.bottom ?? 0)) / 2).toBeCloseTo((box.top + box.bottom) / 2, 0);
 		const head = document.querySelector('.pinned-card .head');
 		expect(head && getComputedStyle(head).backgroundColor).not.toMatch(/ 0\.9\)$/);
+	});
+
+	it('draws the sign of a note taken off a gem as the mark of a note that opens nothing', () => {
+		const opened: string[] = [];
+		shown = mount(ChangeSign, {
+			target: document.body,
+			props: {
+				line: { sign: 'note' },
+				onnoteenter: () => opened.push('card'),
+				onnoteleave: () => undefined
+			}
+		});
+		flushSync();
+		const sign = document.querySelector('.sign');
+
+		sign?.querySelector('svg')?.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+
+		expect([
+			sign?.querySelector('svg') !== null,
+			sign?.querySelector('.note-mark'),
+			opened
+		]).toEqual([true, null, []]);
 	});
 
 	it('opens the card of a note set again from its sign, and closes it when the level moves', async () => {

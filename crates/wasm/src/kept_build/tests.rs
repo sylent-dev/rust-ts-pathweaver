@@ -151,6 +151,31 @@ fn the_notes_of_a_gem_that_comes_cross_read_in_the_order_of_the_file_each_once()
 }
 
 #[test]
+fn a_gem_whose_note_is_taken_off_crosses_as_set_again_without_a_note() {
+    let build = kept(
+        &json!({
+            "name": "Note taken off at 10",
+            "skills": [
+                { "id": "D", "level_interval": [1, 9], "additional_text": "x" },
+                { "id": "D", "level_interval": [10, 100] }
+            ]
+        })
+        .to_string(),
+    );
+
+    assert_eq!(
+        build.shown_changes(10).changes,
+        [LevelChange::SkillNoteChanged {
+            id: "D".to_owned(),
+            author_notes: ShownAuthorNotes {
+                notes: vec![],
+                more: 0
+            },
+        }]
+    );
+}
+
+#[test]
 fn a_gem_set_by_every_entry_of_a_file_with_another_note_crosses_its_first_hundred_notes() {
     // A passive from level 1, so that the gem comes at 2: the entries of the file all used.
     let gem_entries = pathweaver_build_file::MAX_ENTRIES - 1;

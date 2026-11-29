@@ -169,6 +169,17 @@ describe('a line of the window of « N changes »', () => {
 		]);
 	});
 
+	it('says a note taken off a gem as a note set again, without notes for the card of its mark', () => {
+		const none = { notes: [], more: 0 };
+		expect(lineOf({ kind: 'skillNoteChanged', id: 'spark', authorNotes: none })).toEqual({
+			sign: 'note',
+			category: 'note',
+			name: 'Spark',
+			detail: 'new note',
+			tab: undefined
+		});
+	});
+
 	it('says a note set again on a skill, on a support of a skill and on a hint', () => {
 		expect(
 			lineOf({ kind: 'skillNoteChanged', id: 'spark', authorNotes: { notes: [], more: 0 } })
