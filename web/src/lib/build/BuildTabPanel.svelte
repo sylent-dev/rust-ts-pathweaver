@@ -23,7 +23,11 @@
 
 <section {id} class="panel" aria-label={t(`tab-${shownTab.current}`)}>
 	{#if shownTab.current === 'overview'}
-		<OverviewTab {build} {level} />
+		<!-- Drawn again for each build shown, so that the flash of what is new at a level never
+		     lights up when another build is shown at another level. -->
+		{#key build.contentKey}
+			<OverviewTab {build} {level} />
+		{/key}
 	{:else if shownTab.current === 'about'}
 		<AboutTab {build} />
 	{/if}
