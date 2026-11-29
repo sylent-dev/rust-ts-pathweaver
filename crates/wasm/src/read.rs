@@ -91,8 +91,14 @@ impl From<LevelRange> for FirstAndLastLevels {
 
 impl From<pathweaver_build_file::LevelChangeCount> for LevelChangeCount {
     fn from(count: pathweaver_build_file::LevelChangeCount) -> Self {
-        let pathweaver_build_file::LevelChangeCount { level, changes } = count;
-        Self { level, changes }
+        let pathweaver_build_file::LevelChangeCount {
+            level,
+            change_count,
+        } = count;
+        Self {
+            level,
+            changes: change_count,
+        }
     }
 }
 

@@ -101,13 +101,13 @@ impl ReadError {
     /// The error of a text `serde_json` couldn't read, at the line of the error
     /// ([`place_of`]); a text of spaces only isn't a build.
     pub(crate) fn of_json(text: &str, error: &serde_json::Error) -> Self {
-        let Some((line, column, text_of_line)) = place_of(text, error) else {
+        let Some(place) = place_of(text, error) else {
             return Self::NotABuild;
         };
         Self::NotJson {
-            line,
-            column,
-            excerpt: excerpt(text_of_line, column),
+            line: place.line,
+            column: place.column,
+            excerpt: excerpt(place.text_of_line, place.column),
         }
     }
 
@@ -148,8 +148,16 @@ pub(crate) fn entry_count_of(build_json: &Value) -> usize {
         .saturating_add(length_of_list(build_json.get("inventory_slots")))
 }
 
-/// The line of a JSON error, from 1, its byte from 1 and its text; none for a text of spaces
-/// only. `serde_json` places an error after the character it stopped on, which for two errors
+/// Where a JSON error is in its text.
+struct ErrorPlace<'text> {
+    /// From 1.
+    line: usize,
+    /// The byte in its line, from 1, as `serde_json` counts.
+    column: usize,
+    text_of_line: &'text str,
+}
+
+/// The place of a JSON error; none for a text of spaces only. `serde_json` places an error after the character it stopped on, which for two errors
 /// is where no one can look: for a text that ends too soon, the line after its last line break,
 /// where the last line with a character other than a space is meant; for an error on the line
 /// break that ends its line (a string without its closing quote, a number or a `true` cut by
@@ -158,10 +166,7 @@ pub(crate) fn entry_count_of(build_json: &Value) -> usize {
 /// CRLF, the spaces of a string left open): it is placed right after that character. An
 /// escape `\u` cut by a line break, whose four characters `serde_json` reads at once, is still
 /// placed on the next line: a case too rare for a rule of its own.
-fn place_of<'text>(
-    text: &'text str,
-    error: &serde_json::Error,
-) -> Option<(usize, usize, &'text str)> {
+fn place_of<'text>(text: &'text str, error: &serde_json::Error) -> Option<ErrorPlace<'text>> {
     let line_of = |line: usize| {
         line.checked_sub(1)
             .and_then(|index| text.lines().nth(index))
@@ -169,7 +174,11 @@ fn place_of<'text>(
     };
     let at_its_end = |line: usize, text_of_line: &'text str| {
         let text_of_line = text_of_line.trim_end();
-        (line, text_of_line.len().saturating_add(1), text_of_line)
+        ErrorPlace {
+            line,
+            column: text_of_line.len().saturating_add(1),
+            text_of_line,
+        }
     };
     if error.classify() == serde_json::error::Category::Eof {
         let (index, last) = text
@@ -189,7 +198,11 @@ fn place_of<'text>(
             if column > text_of_line.trim_end().len() {
                 at_its_end(line, text_of_line)
             } else {
-                (line, column, text_of_line)
+                ErrorPlace {
+                    line,
+                    column,
+                    text_of_line,
+                }
             }
         }
     })

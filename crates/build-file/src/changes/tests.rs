@@ -528,11 +528,11 @@ fn each_level_with_a_change_counts_its_changes_the_passives_taken_included() {
         [
             LevelChangeCount {
                 level: 10,
-                changes: 2
+                change_count: 2
             },
             LevelChangeCount {
                 level: 40,
-                changes: 3
+                change_count: 3
             }
         ]
     );

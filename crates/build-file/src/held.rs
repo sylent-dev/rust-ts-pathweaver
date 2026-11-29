@@ -200,7 +200,7 @@ impl Build {
         self.skills_read().map(|skill| Setting {
             what: skill.id(),
             levels: skill.levels(),
-            note: note(skill.additional_text()),
+            note: text_without_spaces_around(skill.additional_text()),
         })
     }
 
@@ -211,7 +211,7 @@ impl Build {
             skill.supports_read().map(move |support| Setting {
                 what: SupportOnSkill::of(support, skill),
                 levels: SupportLevels::of(support, skill).applying_levels(),
-                note: note(support.additional_text()),
+                note: text_without_spaces_around(support.additional_text()),
             })
         })
     }
@@ -221,7 +221,7 @@ impl Build {
         self.passives_read().map(|passive| Setting {
             what: passive.in_set(),
             levels: passive.levels(),
-            note: note(passive.additional_text()),
+            note: text_without_spaces_around(passive.additional_text()),
         })
     }
 
@@ -230,7 +230,7 @@ impl Build {
         self.hints_read().map(|hint| Setting {
             what: hint.on_slot(),
             levels: hint.levels(),
-            note: note(hint.additional_text.as_deref()),
+            note: text_without_spaces_around(hint.additional_text.as_deref()),
         })
     }
 }
@@ -273,10 +273,10 @@ impl InventorySlot {
     /// The item the hint names: its unique, or the first line of its text once the spaces
     /// around the text are taken off.
     fn item(&self) -> HintItem<'_> {
-        if let Some(unique) = note(self.unique_name.as_deref()) {
+        if let Some(unique) = text_without_spaces_around(self.unique_name.as_deref()) {
             return HintItem::Unique(unique);
         }
-        let text = note(self.additional_text.as_deref());
+        let text = text_without_spaces_around(self.additional_text.as_deref());
         let first_line = text.and_then(|text| text.lines().next());
         first_line.map_or(HintItem::Unnamed, |line| HintItem::Named(line.trim_end()))
     }
@@ -284,7 +284,7 @@ impl InventorySlot {
 
 /// A text of the author as two levels compare it: without the spaces around it, none when
 /// nothing is left.
-pub(crate) fn note(text: Option<&str>) -> Option<&str> {
+pub(crate) fn text_without_spaces_around(text: Option<&str>) -> Option<&str> {
     text.map(str::trim).filter(|text| !text.is_empty())
 }
 

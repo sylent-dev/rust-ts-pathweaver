@@ -108,7 +108,7 @@ pub struct ChangingLevels {
 pub struct LevelChangeCount {
     pub level: u32,
     /// At least one.
-    pub changes: usize,
+    pub change_count: usize,
 }
 
 impl ChangingLevels {
@@ -174,7 +174,7 @@ impl Build {
             }
             change_counts.push(LevelChangeCount {
                 level: level.level,
-                changes: level.changes.len(),
+                change_count: level.changes.len(),
             });
         }
         ChangingLevels {

@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::held::{Setting, note};
+use crate::held::{Setting, text_without_spaces_around};
 use crate::levels::SupportLevels;
 use crate::{Build, Change, HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange, SupportOnSkill};
 
@@ -208,7 +208,7 @@ impl Build {
                 };
                 Some(SupportRow {
                     id: support.id(),
-                    note: note(support.additional_text()),
+                    note: text_without_spaces_around(support.additional_text()),
                     is_new,
                     held,
                 })
@@ -225,7 +225,7 @@ impl Build {
             };
             Some(SkillRow {
                 id: skill.id(),
-                note: note(skill.additional_text()),
+                note: text_without_spaces_around(skill.additional_text()),
                 is_new: is_skill_new,
                 held,
                 supports: supports.collect(),

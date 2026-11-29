@@ -110,7 +110,10 @@ fn a_build_without_a_warning_has_none() {
 
 #[test]
 fn a_level_of_more_changes_than_the_most_without_warning_is_crowded() {
-    let level_change_count = |level, changes| LevelChangeCount { level, changes };
+    let level_change_count = |level, change_count| LevelChangeCount {
+        level,
+        change_count,
+    };
     let changing_levels = ChangingLevels {
         markers: vec![2, 3, 4],
         change_counts: vec![
@@ -141,7 +144,7 @@ fn the_supports_that_come_or_go_at_a_level_count_towards_its_crowding() {
     let crowded_levels: Vec<LevelChangeCount> = build.changing_levels().crowded_levels().collect();
     let level_3_of_1001_changes = LevelChangeCount {
         level: 3,
-        changes: 1001,
+        change_count: 1001,
     };
     assert_eq!(crowded_levels, [level_3_of_1001_changes]);
 }
