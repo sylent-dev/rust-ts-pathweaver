@@ -23,7 +23,8 @@ const PLAIN = {
 	colour: undefined
 };
 
-let mountedCard: ReturnType<typeof mount> | undefined;
+/** The cards a test mounted, all taken off the page after it. */
+let mountedCards: ReturnType<typeof mount>[] = [];
 
 beforeAll(async () => {
 	await loadCore();
@@ -31,10 +32,10 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
-	if (mountedCard !== undefined) {
-		void unmount(mountedCard);
-		mountedCard = undefined;
+	for (const card of mountedCards) {
+		void unmount(card);
 	}
+	mountedCards = [];
 	document.body.replaceChildren();
 });
 
@@ -64,7 +65,7 @@ function cardOf(
 ): HTMLElement {
 	const target = document.createElement('div');
 	document.body.append(target);
-	mountedCard = mount(GemCard, { target, props: { gem, listedAs, level: 30, over } });
+	mountedCards.push(mount(GemCard, { target, props: { gem, listedAs, level: 30, over } }));
 	flushSync();
 	const card = target.querySelector<HTMLElement>('.hover-card');
 	if (card === null) throw new Error('no card');
