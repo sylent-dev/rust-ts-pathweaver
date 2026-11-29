@@ -2,7 +2,7 @@
 // from the game data, the skill a spirit gem triggers under it, and the title that leads to the
 // Skills tab.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import type {
@@ -18,9 +18,10 @@ import { popup } from '#lib/page/popup.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
-import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { keptInTests, openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/tokens.css';
 import { MORE_SKILLS_LINE_PIXELS } from '#lib/skills/folded-skills.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import SideColumn from './SideColumn.svelte';
 
 const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
@@ -31,21 +32,12 @@ const UNKNOWN_SUPPORT_ID = 'Metadata/Items/Gems/SupportGemOfAnotherVersion';
 /** Held from the start to the last level, as most gems of these tests. */
 const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
 
-let mountedColumn: ReturnType<typeof mount> | undefined;
-
 afterEach(async () => {
 	await commands.setMotion('no-preference');
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
-	if (mountedColumn !== undefined) {
-		void unmount(mountedColumn);
-		mountedColumn = undefined;
-	}
+	resetPageState();
+	unmountEveryComponent();
 	document.body.replaceChildren();
 	document.body.removeAttribute('style');
-	shownTab.show('overview');
-	popup.close();
 });
 
 const support = (id: string): ShownSupport => ({
@@ -149,7 +141,7 @@ async function columnAt(
 	const target = document.createElement('div');
 	document.body.append(target);
 	const build = openBuild ?? { ...openedBuild('key'), kept: keptInTests(changesAt, skillsAt) };
-	mountedColumn = mount(SideColumn, {
+	mountForTest(SideColumn, {
 		target,
 		props: {
 			build,
@@ -415,7 +407,7 @@ describe('the right column of the Overview', () => {
 			const target = document.createElement('div');
 			target.style.cssText = `display: flex; height: ${heightInPixels}px`;
 			document.body.append(target);
-			mountedColumn = mount(SideColumn, {
+			mountForTest(SideColumn, {
 				target,
 				props: { build: { ...openedBuild('key'), kept }, level: 1 }
 			});
@@ -429,9 +421,7 @@ describe('the right column of the Overview', () => {
 
 		const roomy = columnOfHeight(1000);
 		expect([shownRows(roomy), roomy.querySelector('.more')]).toEqual([12, null]);
-		if (mountedColumn !== undefined) {
-			void unmount(mountedColumn);
-		}
+		unmountEveryComponent();
 		roomy.remove();
 
 		const low = columnOfHeight(250);
@@ -475,7 +465,7 @@ describe('the right column of the Overview', () => {
 		// folds with the row of Comet.
 		target.style.cssText = 'display: flex; height: 210px';
 		document.body.append(target);
-		mountedColumn = mount(SideColumn, {
+		mountForTest(SideColumn, {
 			target,
 			props: { build: { ...openedBuild('key'), kept }, level: 1 }
 		});
@@ -498,7 +488,7 @@ describe('the right column of the Overview', () => {
 			levels: { ...snapshot.levels, isSnapshot: true },
 			kept: keptInTests(changesAt, skillsAt)
 		};
-		mountedColumn = mount(SideColumn, { target, props: { build, level: 59 } });
+		mountForTest(SideColumn, { target, props: { build, level: 59 } });
 		flushSync();
 
 		expect([...target.querySelectorAll('h2')].map((title) => title.textContent.trim())).toEqual([
@@ -519,7 +509,7 @@ describe('the right column of the Overview', () => {
 		const target = document.createElement('div');
 		target.style.cssText = 'display: flex; height: 1000px';
 		document.body.append(target);
-		mountedColumn = mount(SideColumn, {
+		mountForTest(SideColumn, {
 			target,
 			props: { build: { ...openedBuild('key'), kept }, level: 1 }
 		});

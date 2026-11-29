@@ -2,41 +2,33 @@
 // given back once every build is closed, the two bands of the page of a build and the notice of the
 // files refused between them.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
+import { filesTransfer, NOT_TEXT_IMAGE, pasteEvent } from '#lib/page/dropped-files.test-helper.ts';
+import { resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import Page from './+page.svelte';
-
-let shown: ReturnType<typeof mount> | undefined;
 
 beforeEach(async () => {
 	await page.viewport(1280, 900);
-	shown = mount(Page, { target: document.body });
+	mountForTest(Page, { target: document.body });
 	flushSync();
 });
 
 afterEach(async () => {
 	// A build opened, then closed, so that the zone of the next test refuses nothing.
 	await opening.open([new File(['{ "name": "Next" }'], 'next.build')]);
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+	unmountEveryComponent();
+	resetPageState();
 });
 
 /** Files dropped on the page, as the system drops them, opened as the layout opens them. */
 function drop(files: File[]): void {
-	const dataTransfer = new DataTransfer();
-	for (const file of files) {
-		dataTransfer.items.add(file);
-	}
-	const event = new DragEvent('drop', { dataTransfer, cancelable: true });
+	const event = new DragEvent('drop', { dataTransfer: filesTransfer(files), cancelable: true });
 	window.dispatchEvent(event);
 	fileDrop.drop(event);
 }
@@ -65,7 +57,7 @@ describe('Paste JSON', () => {
 	it('gives the zone back to files dropped, which says why none of them opens', async () => {
 		await page.getByRole('button', { name: 'Paste JSON' }).click();
 
-		drop([new File([new Uint8Array([0x89, 0x50])], 'passive-tree.png')]);
+		drop([NOT_TEXT_IMAGE]);
 		await opening.open([]);
 
 		await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
@@ -75,17 +67,10 @@ describe('Paste JSON', () => {
 	});
 
 	it('shows a build pasted without the files refused before it', async () => {
-		await opening.open([new File([new Uint8Array([0x89, 0x50])], 'passive-tree.png')]);
+		await opening.open([NOT_TEXT_IMAGE]);
 		await page.getByRole('button', { name: 'Paste JSON' }).click();
-		const clipboardData = new DataTransfer();
-		clipboardData.setData('text/plain', '{ "name": "Pasted" }');
 
-		page
-			.getByRole('textbox')
-			.element()
-			.dispatchEvent(
-				new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
-			);
+		page.getByRole('textbox').element().dispatchEvent(pasteEvent('{ "name": "Pasted" }'));
 		await opening.open([]);
 
 		await expect.element(page.getByRole('heading', { name: 'Pasted' })).toBeVisible();
@@ -94,14 +79,7 @@ describe('Paste JSON', () => {
 
 	it('gives the zone back, not the field, once the build pasted is closed', async () => {
 		await page.getByRole('button', { name: 'Paste JSON' }).click();
-		const clipboardData = new DataTransfer();
-		clipboardData.setData('text/plain', '{ "name": "Pasted" }');
-		page
-			.getByRole('textbox')
-			.element()
-			.dispatchEvent(
-				new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
-			);
+		page.getByRole('textbox').element().dispatchEvent(pasteEvent('{ "name": "Pasted" }'));
 		await opening.open([]);
 
 		await page.getByRole('button', { name: 'Close Pasted' }).click();
@@ -169,10 +147,8 @@ describe('the bands of the page of a build', () => {
 });
 
 describe('the notice of the files refused', () => {
-	const image = new File([new Uint8Array([0x89, 0x50])], 'passive-tree.png');
-
 	it('names the files refused with a build opened, between the two bands', async () => {
-		drop([image, new File(['{ "name": "Ember" }'], 'ember.build')]);
+		drop([NOT_TEXT_IMAGE, new File(['{ "name": "Ember" }'], 'ember.build')]);
 		await opening.open([]);
 
 		await expect.element(page.getByRole('heading', { name: 'Ember' })).toBeVisible();
@@ -189,7 +165,7 @@ describe('the notice of the files refused', () => {
 	it('names the files of a drop all refused on the page of a build', async () => {
 		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
 
-		drop([image]);
+		drop([NOT_TEXT_IMAGE]);
 		await opening.open([]);
 
 		await expect
@@ -199,7 +175,7 @@ describe('the notice of the files refused', () => {
 
 	it('leaves with the last build closed, the first visit refusing nothing', async () => {
 		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
-		drop([image]);
+		drop([NOT_TEXT_IMAGE]);
 		await opening.open([]);
 
 		await page.getByRole('button', { name: 'Close Ember' }).click();
@@ -209,7 +185,7 @@ describe('the notice of the files refused', () => {
 	});
 
 	it('closes, the keyboard on the tab of the build shown', async () => {
-		drop([image, new File(['{ "name": "Ember" }'], 'ember.build')]);
+		drop([NOT_TEXT_IMAGE, new File(['{ "name": "Ember" }'], 'ember.build')]);
 		await opening.open([]);
 
 		await page.getByRole('button', { name: 'Close', exact: true }).click();
@@ -240,7 +216,7 @@ describe('the notice of the files refused', () => {
 	});
 
 	it('leaves once the next files open without a refusal', async () => {
-		drop([image, new File(['{ "name": "Ember" }'], 'ember.build')]);
+		drop([NOT_TEXT_IMAGE, new File(['{ "name": "Ember" }'], 'ember.build')]);
 		await opening.open([]);
 
 		drop([new File(['{ "name": "Frost" }'], 'frost.build')]);

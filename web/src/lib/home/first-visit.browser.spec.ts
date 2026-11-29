@@ -1,31 +1,27 @@
 // The first visit in a real browser (specs.md, Window layout): what it says around its zone.
 
-import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { createRawSnippet, flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { popup } from '#lib/page/popup.svelte.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import FirstVisit from './FirstVisit.svelte';
 
 /** The zone given to the page, a button that names itself. */
 const zone = createRawSnippet(() => ({ render: () => '<button>The zone</button>' }));
 
-let shown: ReturnType<typeof mount> | undefined;
-
 beforeEach(async () => {
 	await page.viewport(960, 900);
-	shown = mount(FirstVisit, { target: document.body, props: { zone } });
+	mountForTest(FirstVisit, { target: document.body, props: { zone } });
 	flushSync();
 });
 
 afterEach(() => {
 	popup.close();
 	flushSync();
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
+	unmountEveryComponent();
 });
 
 describe('the first visit', () => {

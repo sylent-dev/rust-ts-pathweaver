@@ -1,17 +1,17 @@
 // The row of the tabs of a build in a real browser: a click shows a tab, its bar under it, and the
 // arrows stay the level's with the focus on a tab.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
 import { hearKey } from '#lib/page/page-events.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import BuildTabPanel from './BuildTabPanel.svelte';
 import BuildTabs from './BuildTabs.svelte';
 
-const shown: ReturnType<typeof mount>[] = [];
 /** The row of the tabs, apart from the panel, whose Overview has a link to the Skills tab too. */
 const tabsRow = document.createElement('div');
 /** The tabs of the row, found in the page once a test runs. */
@@ -19,13 +19,11 @@ const tabs = () => page.elementLocator(tabsRow);
 
 beforeEach(() => {
 	document.body.append(tabsRow);
-	shown.push(
-		mount(BuildTabs, { target: tabsRow, props: { panelId: 'panel' } }),
-		mount(BuildTabPanel, {
-			target: document.body,
-			props: { id: 'panel', build: openedBuild('key') }
-		})
-	);
+	mountForTest(BuildTabs, { target: tabsRow, props: { panelId: 'panel' } });
+	mountForTest(BuildTabPanel, {
+		target: document.body,
+		props: { id: 'panel', build: openedBuild('key') }
+	});
 	flushSync();
 	document.addEventListener('keydown', hearKey);
 });
@@ -33,13 +31,8 @@ beforeEach(() => {
 afterEach(() => {
 	document.removeEventListener('keydown', hearKey);
 	tabsRow.remove();
-	for (const component of shown.splice(0)) {
-		void unmount(component);
-	}
-	shownTab.show('overview');
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+	unmountEveryComponent();
+	resetPageState();
 });
 
 /** The middle of an element, from the left of the page, in pixels. */

@@ -1,19 +1,15 @@
 // The mark of a gem in a real browser: its shape, its colours from the tokens of the style, its
 // halves, its size, and the sticky note of a gem the game data don't know.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { GemAttributes, GemKind } from '#lib/game-data/format.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/tokens.css';
 import GemMark from './GemMark.svelte';
 
-let mountedMark: ReturnType<typeof mount> | undefined;
-
 afterEach(() => {
-	if (mountedMark !== undefined) {
-		void unmount(mountedMark);
-		mountedMark = undefined;
-	}
+	unmountEveryComponent();
 	document.body.replaceChildren();
 });
 
@@ -23,7 +19,7 @@ function markOf(
 ): HTMLElement {
 	const target = document.createElement('div');
 	document.body.append(target);
-	mountedMark = mount(GemMark, { target, props: { gem } });
+	mountForTest(GemMark, { target, props: { gem } });
 	flushSync();
 	return target;
 }

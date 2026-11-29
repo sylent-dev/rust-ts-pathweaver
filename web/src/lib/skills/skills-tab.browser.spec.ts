@@ -2,12 +2,13 @@
 // icon as its badge, its supports written out, the skill a spirit gem triggers after « ↳ », what is
 // new at the level, and its columns.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands } from 'vitest/browser';
 import type { ShownSkills, ShownSupport, GemHeldLevels } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import SkillsTab from './SkillsTab.svelte';
@@ -20,14 +21,9 @@ const UNKNOWN_SKILL_ID = 'Metadata/Items/Gems/SkillGemOfAnotherVersion';
 /** Held from the start to the last level, as most gems of these tests. */
 const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
 
-let mountedTab: ReturnType<typeof mount> | undefined;
-
 /** Takes the tab mounted off the page. */
 function unmountTab(): void {
-	if (mountedTab !== undefined) {
-		void unmount(mountedTab);
-		mountedTab = undefined;
-	}
+	unmountEveryComponent();
 	document.body.replaceChildren();
 }
 
@@ -80,7 +76,7 @@ async function tabAt(level: number, windowWidth = 960): Promise<HTMLElement> {
 	target.style.container = 'window / inline-size';
 	target.style.width = `${windowWidth}px`;
 	document.body.append(target);
-	mountedTab = mount(SkillsTab, {
+	mountForTest(SkillsTab, {
 		target,
 		props: { build: { kept: keptInTests(undefined, skillsAt) }, level }
 	});

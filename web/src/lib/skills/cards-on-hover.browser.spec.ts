@@ -17,7 +17,7 @@ import {
 import { CARD_GRACE_MS } from '#lib/cards/card-on-hover.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { keptInTests, openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
@@ -58,9 +58,7 @@ function unmountAll(): void {
 
 afterEach(async () => {
 	await commands.setMotion('no-preference');
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+	resetPageState();
 	await userEvent.unhover(document.body);
 	unmountAll();
 });

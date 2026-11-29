@@ -1,30 +1,26 @@
 // The field of Paste JSON in a real browser, the core loaded: a paste opens the build at once, a
 // text refused stays with its reason, Esc gives the zone back.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
+import { pasteEvent } from '#lib/page/dropped-files.test-helper.ts';
+import { resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import PasteField from './PasteField.svelte';
 
 const onback = vi.fn<() => void>();
-let shown: ReturnType<typeof mount> | undefined;
-
 beforeEach(() => {
 	onback.mockClear();
-	shown = mount(PasteField, { target: document.body, props: { onback } });
+	mountForTest(PasteField, { target: document.body, props: { onback } });
 	flushSync();
 });
 
 afterEach(() => {
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+	unmountEveryComponent();
+	resetPageState();
 });
 
 /** The field. */
@@ -38,11 +34,7 @@ function field(): HTMLTextAreaElement {
 
 /** Pastes this text in the field, as the keyboard does, and waits for it to open. */
 async function paste(text: string): Promise<void> {
-	const clipboardData = new DataTransfer();
-	clipboardData.setData('text/plain', text);
-	field().dispatchEvent(
-		new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
-	);
+	field().dispatchEvent(pasteEvent(text));
 	await opening.openText('');
 	flushSync();
 }

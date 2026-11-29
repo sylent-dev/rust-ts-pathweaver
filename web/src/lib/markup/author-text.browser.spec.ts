@@ -1,8 +1,9 @@
 // An author's text drawn in a real browser, with the tokens of the style.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MarkupColourName, MarkupPiece, MarkupStyle, MarkupText } from '#lib/core.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/tokens.css';
 import AuthorText from './AuthorText.svelte';
 import { markupSurface, rgbOf } from './markup-surface.ts';
@@ -34,13 +35,8 @@ function isColourName(name: string): name is MarkupColourName {
 	return name in COLOURS_DRAWN;
 }
 
-let shown: ReturnType<typeof mount> | undefined;
-
 afterEach(() => {
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
+	unmountEveryComponent();
 });
 
 /** The accent of the style, `--accent`, as the browser computes it. */
@@ -66,7 +62,7 @@ function drawnText(text: MarkupText): HTMLElement {
 	const target = document.createElement('div');
 	target.style.fontSize = '20px';
 	document.body.replaceChildren(target);
-	shown = mount(AuthorText, { target, props: { text } });
+	mountForTest(AuthorText, { target, props: { text } });
 	flushSync();
 	return target;
 }

@@ -1,27 +1,23 @@
 // The About tab in a real browser, shown in the panel of the tabs.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
 import type { OpenedBuild } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
-
-let shown: ReturnType<typeof mount> | undefined;
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 
 afterEach(() => {
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
+	unmountEveryComponent();
 	shownTab.show('overview');
 });
 
 /** The panel of the tabs of a build, the About tab shown. */
 function aboutTab(build: Partial<OpenedBuild>): HTMLElement {
 	shownTab.show('about');
-	shown = mount(BuildTabPanel, {
+	mountForTest(BuildTabPanel, {
 		target: document.body,
 		props: { id: 'panel', build: { ...openedBuild('key'), ...build } }
 	});

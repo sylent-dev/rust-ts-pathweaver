@@ -2,36 +2,30 @@
 // and puts the keyboard on the tab of the build shown then; + chooses files; « +N ▾ » lists the
 // builds without a tab.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
 import { hearKey } from '#lib/page/page-events.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
-import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { filesTransfer } from '#lib/page/dropped-files.test-helper.ts';
+import { openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import OpenBuildsBand from './OpenBuildsBand.svelte';
-
-let shown: ReturnType<typeof mount> | undefined;
 
 beforeEach(async () => {
 	await page.viewport(1280, 900);
 	for (const key of ['Ember', 'Frost', 'Storm']) {
 		openBuilds.open(openedBuild(key));
 	}
-	shown = mount(OpenBuildsBand, { target: document.body });
+	mountForTest(OpenBuildsBand, { target: document.body });
 	flushSync();
 });
 
 afterEach(() => {
-	popup.close();
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+	unmountEveryComponent();
+	resetPageState();
 });
 
 /** The names of the tabs, in their order, the one shown marked by a star. */
@@ -79,11 +73,11 @@ describe('the band of the open builds', () => {
 	});
 
 	it('opens the builds chosen with +, the last shown', async () => {
-		const files = new DataTransfer();
-		files.items.add(new File(['{ "name": "Venom" }'], 'venom.build'));
-		files.items.add(new File(['{ "name": "Blood" }'], 'blood.build'));
 		const input = chooser();
-		input.files = files.files;
+		input.files = filesTransfer([
+			new File(['{ "name": "Venom" }'], 'venom.build'),
+			new File(['{ "name": "Blood" }'], 'blood.build')
+		]).files;
 		input.dispatchEvent(new Event('change', { bubbles: true }));
 		await opening.open([]);
 		flushSync();

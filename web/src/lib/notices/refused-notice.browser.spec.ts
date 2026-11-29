@@ -1,20 +1,16 @@
 // The notice of the files refused in a real browser: a line each, its name then its reason, four
 // at most, and its close button.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import type { RefusedRead } from '#lib/page/opening.svelte.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import RefusedNotice from './RefusedNotice.svelte';
-
-let shown: ReturnType<typeof mount> | undefined;
 
 /** Takes the notice drawn off the page. */
 function removeNotice(): void {
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
+	unmountEveryComponent();
 }
 
 afterEach(removeNotice);
@@ -26,7 +22,7 @@ function notText(fileName: string): RefusedRead {
 
 /** Draws the notice of these files refused, its close button calling `onclose`. */
 function showNotice(refused: RefusedRead[], onclose = () => {}): void {
-	shown = mount(RefusedNotice, { target: document.body, props: { refused, onclose } });
+	mountForTest(RefusedNotice, { target: document.body, props: { refused, onclose } });
 	flushSync();
 }
 

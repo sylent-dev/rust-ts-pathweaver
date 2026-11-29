@@ -3,38 +3,31 @@
 // click on the veil close it, the keyboard back on the link; the arrows leave the level as it is
 // under it.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import WhatsNext from './WhatsNext.svelte';
-
-let shown: ReturnType<typeof mount> | undefined;
 
 beforeEach(async () => {
 	await page.viewport(1280, 900);
 	// The keys and the clicks of the page, as the layout hears them.
 	document.addEventListener('keydown', hearKey);
 	document.addEventListener('click', hearClick);
-	shown = mount(WhatsNext, { target: document.body });
+	mountForTest(WhatsNext, { target: document.body });
 	flushSync();
 });
 
 afterEach(() => {
-	popup.close();
 	flushSync();
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
+	unmountEveryComponent();
 	document.removeEventListener('keydown', hearKey);
 	document.removeEventListener('click', hearClick);
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+	resetPageState();
 	vi.restoreAllMocks();
 });
 

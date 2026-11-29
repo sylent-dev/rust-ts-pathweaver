@@ -1,8 +1,10 @@
 // The files dragged over the page and dropped on it, in a real browser, the core loaded.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { resetPageState } from './opened-build.test-helper.ts';
 import { FileDrop } from './file-drop.svelte.ts';
 import { openBuilds } from './open-builds.svelte.ts';
+import { filesTransfer } from './dropped-files.test-helper.ts';
 
 /** A file of this text. */
 function fileOf(name: string, text: string): File {
@@ -11,10 +13,7 @@ function fileOf(name: string, text: string): File {
 
 /** A drag of these files, as the browser fires it on the page. */
 function dragOf(type: string, files: File[], relatedTarget: EventTarget | null = document.body) {
-	const dataTransfer = new DataTransfer();
-	for (const file of files) {
-		dataTransfer.items.add(file);
-	}
+	const dataTransfer = filesTransfer(files);
 	return new DragEvent(type, { dataTransfer, relatedTarget, cancelable: true, bubbles: true });
 }
 
@@ -56,9 +55,7 @@ const buildB = fileOf('b.build', '{ "name": "B" }');
 
 afterEach(() => {
 	zone.remove();
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+	resetPageState();
 });
 
 describe('files over the page', () => {

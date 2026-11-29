@@ -1,33 +1,28 @@
 // The layout of every page, in a real browser at the widths of specs.md (Screens): a phone gets
 // one message in place of the page, a narrow window keeps the width of the page.
 
-import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { createRawSnippet, flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { filesTransfer } from '#lib/page/dropped-files.test-helper.ts';
+import { openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import Layout from './+layout.svelte';
 
 /** The page under the layout, a paragraph that names itself. */
 const children = createRawSnippet(() => ({ render: () => '<p>The page</p>' }));
 
-let shown: ReturnType<typeof mount> | undefined;
-
 /** The layout drawn in a window of this size, its page in it. */
 async function showAt(width: number, height = 844): Promise<void> {
 	await page.viewport(width, height);
-	shown = mount(Layout, { target: document.body, props: { children, params: {}, data: {} } });
+	mountForTest(Layout, { target: document.body, props: { children, params: {}, data: {} } });
 	flushSync();
 }
 
 afterEach(() => {
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+	unmountEveryComponent();
+	resetPageState();
 });
 
 describe('the layout', () => {
@@ -63,8 +58,7 @@ describe('the layout', () => {
 
 	it('opens the files dropped anywhere on the page', async () => {
 		await showAt(960);
-		const dataTransfer = new DataTransfer();
-		dataTransfer.items.add(new File(['{ "name": "Dropped" }'], 'dropped.build'));
+		const dataTransfer = filesTransfer([new File(['{ "name": "Dropped" }'], 'dropped.build')]);
 		const drop = new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true });
 
 		document.querySelector('p')?.dispatchEvent(drop);

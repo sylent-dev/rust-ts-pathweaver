@@ -1,20 +1,16 @@
 // The label of an open build in a real browser, with the game data of the page: its portrait, its
 // name over its ascendancy, both in full on hover.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { OpenedBuild } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import BuildLabel from './BuildLabel.svelte';
 
-let shown: ReturnType<typeof mount> | undefined;
-
 afterEach(() => {
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
+	unmountEveryComponent();
 });
 
 /** What a label shows of a build of this ascendancy, once the game data have named it. */
@@ -33,7 +29,7 @@ async function label(
 		ascendancy,
 		...build
 	};
-	shown = mount(BuildLabel, { target: document.body, props: { build: shownBuild } });
+	mountForTest(BuildLabel, { target: document.body, props: { build: shownBuild } });
 	flushSync();
 	const element = document.querySelector('.label');
 	return {

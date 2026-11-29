@@ -2,10 +2,11 @@
 // icon, its description, its levels in words and the note of its author, in the construction of
 // every card on hover; a gem the game data don't know, and one not looked up yet.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { loadCore, type MarkupText } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import GemCard from './GemCard.svelte';
@@ -23,19 +24,13 @@ const PLAIN = {
 	colour: undefined
 };
 
-/** The cards a test mounted, all taken off the page after it. */
-let mountedCards: ReturnType<typeof mount>[] = [];
-
 beforeAll(async () => {
 	await loadCore();
 	await pageGameData.load();
 });
 
 afterEach(() => {
-	for (const card of mountedCards) {
-		void unmount(card);
-	}
-	mountedCards = [];
+	unmountEveryComponent();
 	document.body.replaceChildren();
 });
 
@@ -65,7 +60,7 @@ function cardOf(
 ): HTMLElement {
 	const target = document.createElement('div');
 	document.body.append(target);
-	mountedCards.push(mount(GemCard, { target, props: { gem, listedAs, level: 30, over } }));
+	mountForTest(GemCard, { target, props: { gem, listedAs, level: 30, over } });
 	flushSync();
 	const card = target.querySelector<HTMLElement>('.hover-card');
 	if (card === null) throw new Error('no card');

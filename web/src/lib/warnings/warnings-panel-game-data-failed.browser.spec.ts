@@ -2,12 +2,13 @@
 // page couldn't load, in a file of its own: it replaces their load by one that fails, for every
 // test of the file.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AboutTab from '#lib/about/AboutTab.svelte';
 import BuildHeader from '#lib/build/BuildHeader.svelte';
 import type { BuildWarnings, OpenedBuild } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import {
 	buildWithWarnings,
 	ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
@@ -18,13 +19,8 @@ vi.mock('#lib/game-data/game-data.ts', () => ({
 	loadGameData: () => Promise.reject(new Error('offline'))
 }));
 
-let mountedComponent: ReturnType<typeof mount> | undefined;
-
 afterEach(() => {
-	if (mountedComponent !== undefined) {
-		void unmount(mountedComponent);
-		mountedComponent = undefined;
-	}
+	unmountEveryComponent();
 });
 
 /** A build of an unknown skill and these warnings of the core. */
@@ -45,7 +41,7 @@ async function warningsPanelOfABuildOf(
 	warningsOfTheCore: Partial<BuildWarnings>
 ): Promise<HTMLElement | null> {
 	const build = buildOfAnUnknownSkillAnd(warningsOfTheCore);
-	mountedComponent = mount(AboutTab, { target: document.body, props: { build } });
+	mountForTest(AboutTab, { target: document.body, props: { build } });
 	await untilTheGameDataFailed();
 	return document.querySelector('.warnings');
 }
@@ -83,7 +79,7 @@ describe('the warnings panel when the game data could not load', () => {
 
 	it('draws no « N warnings » in the header for a file without a warning', async () => {
 		const build = buildOfAnUnknownSkillAnd({});
-		mountedComponent = mount(BuildHeader, { target: document.body, props: { build } });
+		mountForTest(BuildHeader, { target: document.body, props: { build } });
 		await untilTheGameDataFailed();
 
 		expect(document.querySelector('header .warning-count')).toBeNull();

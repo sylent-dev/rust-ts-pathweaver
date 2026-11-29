@@ -1,6 +1,10 @@
-// A build as the core gives it, for the tests that open one in the page.
+// A build as the core gives it, for the tests that open one in the page, and the state of the page
+// put back once they are done.
 
 import type { ReadBuild, ShownChanges, ShownSkills } from '#lib/core.ts';
+import { shownTab } from './build-tab.svelte.ts';
+import { openBuilds } from './open-builds.svelte.ts';
+import { popup } from './popup.svelte.ts';
 
 /**
  * A build kept in a core of the tests, giving these changes and these skills at each level, which
@@ -56,4 +60,16 @@ export function openedBuild(contentKey: string, markers: number[] = []): ReadBui
 		},
 		kept: keptInTests()
 	};
+}
+
+/**
+ * Puts the state of the page back as a fresh page has it, for the `afterEach` of a test file: no
+ * build open, no window open over the page, the Overview the tab shown.
+ */
+export function resetPageState(): void {
+	for (const build of openBuilds.all) {
+		openBuilds.close(build.contentKey);
+	}
+	popup.close();
+	shownTab.show('overview');
 }

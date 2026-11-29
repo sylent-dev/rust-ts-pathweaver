@@ -1,19 +1,15 @@
 // The fluid of the graph paper in a real browser (specs.md, Window layout): its canvas comes and
 // goes with the wish of the system for less motion, which can change during the visit.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import GridFluid from './GridFluid.svelte';
-
-let shown: ReturnType<typeof mount> | undefined;
 
 afterEach(async () => {
 	await commands.setMotion('no-preference');
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
+	unmountEveryComponent();
 	vi.restoreAllMocks();
 });
 
@@ -23,7 +19,7 @@ describe('the fluid', () => {
 		const host = document.createElement('div');
 		host.style.cssText = 'position: relative; width: 480px; height: 480px; --tile: 48px';
 		document.body.append(host);
-		shown = mount(GridFluid, { target: host });
+		mountForTest(GridFluid, { target: host });
 		flushSync();
 		expect(host.querySelector('canvas')).not.toBeNull();
 
@@ -43,7 +39,7 @@ describe('the fluid', () => {
 		host.style.cssText =
 			'position: relative; width: 480px; height: 480px; --tile: 48px; --accent: rgb(96 165 250)';
 		document.body.append(host);
-		shown = mount(GridFluid, { target: host });
+		mountForTest(GridFluid, { target: host });
 		flushSync();
 
 		await expect
