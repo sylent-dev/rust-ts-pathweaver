@@ -247,4 +247,84 @@ describe('the right column of the Overview', () => {
 
 		expect(moving(column)).toEqual([]);
 	});
+
+	it('folds the last skills it has no room for under « and N more skills », a link to the Skills tab', async () => {
+		await pageGameData.load();
+		const skill = (id: string, supports: ShownSupport[] = []) => ({
+			id,
+			levels: EVERY_LEVEL,
+			note: undefined,
+			isNew: false,
+			supports
+		});
+		// Cast on Critical, its row and that of Comet, then 10 rows of Boneshatter: 12 rows of 22
+		// pixels under « Nothing new at 1 » and « Skills ».
+		const skills = [
+			skill(CAST_ON_CRITICAL_ID, [support(COMET_ID)]),
+			...Array.from({ length: 10 }, () => skill(BONESHATTER_ID))
+		];
+		const kept = keptInTests(undefined, () => ({ skills }));
+		const columnOfHeight = (heightInPixels: number): HTMLElement => {
+			const target = document.createElement('div');
+			target.style.cssText = `display: flex; height: ${heightInPixels}px`;
+			document.body.append(target);
+			mountedColumn = mount(SideColumn, { target, props: { build: { kept }, level: 1 } });
+			flushSync();
+			return target;
+		};
+		const shownRows = (column: HTMLElement): number =>
+			[...column.querySelectorAll('.skills li')].filter(
+				(row) => getComputedStyle(row).visibility === 'visible'
+			).length;
+
+		const roomy = columnOfHeight(1000);
+		expect([shownRows(roomy), roomy.querySelector('.more')]).toEqual([12, null]);
+		void unmount(mountedColumn);
+		roomy.remove();
+
+		const low = columnOfHeight(250);
+		const more = low.querySelector<HTMLButtonElement>('.more');
+		const shown = shownRows(low);
+		// 11 skills, the rows shown holding that of Comet besides theirs.
+		const shownSkills = shown - 1;
+		expect(more?.textContent.trim()).toBe(`and ${11 - shownSkills} more skills`);
+		const lastShownRow = [...low.querySelectorAll('.skills li')][shown - 1];
+		expect(more?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			lastShownRow?.getBoundingClientRect().bottom ?? Infinity
+		);
+		expect(more?.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			low.getBoundingClientRect().bottom
+		);
+		more?.click();
+		expect(shownTab.current).toBe('skills');
+	});
+
+	it('folds a skill with the rows it triggers', async () => {
+		await pageGameData.load();
+		const skill = (id: string, supports: ShownSupport[] = []) => ({
+			id,
+			levels: EVERY_LEVEL,
+			note: undefined,
+			isNew: false,
+			supports
+		});
+		const skills = [
+			...Array.from({ length: 4 }, () => skill(BONESHATTER_ID)),
+			skill(CAST_ON_CRITICAL_ID, [support(COMET_ID)])
+		];
+		const kept = keptInTests(undefined, () => ({ skills }));
+		const target = document.createElement('div');
+		// Room for « Nothing new at 1 », « Skills » and 5 rows: not for the 6 rows, so the last skill
+		// folds with the row of Comet.
+		target.style.cssText = 'display: flex; height: 210px';
+		document.body.append(target);
+		mountedColumn = mount(SideColumn, { target, props: { build: { kept }, level: 1 } });
+		flushSync();
+
+		const visibilities = [...target.querySelectorAll('.skills li')].map(
+			(row) => getComputedStyle(row).visibility
+		);
+		expect(visibilities.slice(-2)).toEqual(['hidden', 'hidden']);
+		expect(target.querySelector('.more')?.textContent.trim()).toBe('and 1 more skill');
+	});
 });

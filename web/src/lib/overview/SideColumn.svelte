@@ -23,7 +23,9 @@
 
 <aside class="side graph-paper">
 	<NewAtLevel {build} {level} light={(gem) => (lit = gem && { gem, level })} />
-	<SkillRows {build} {level} {litGem} />
+	<div class="skills-room">
+		<SkillRows {build} {level} {litGem} />
+	</div>
 </aside>
 
 <style>
@@ -32,7 +34,15 @@
 		width: 330px;
 		box-sizing: border-box;
 		padding: 12px 12px 12px 14px;
+		display: flex;
+		flex-direction: column;
 		overflow: hidden;
 		background: var(--side-column);
+	}
+
+	/* The room « New at N » leaves the skills: the rest of the height of the column. */
+	.skills-room {
+		flex: 1;
+		min-height: 0;
 	}
 </style>

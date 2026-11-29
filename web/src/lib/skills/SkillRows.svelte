@@ -5,7 +5,10 @@
      row of its own under it, after « ↳ ». Nothing in a row marks what is new, which « New at N »
      says just above: when the level changes, the gems that come light up to white, grow and come
      back in 400 ms (flash.ts); the gem of the line of « New at N » under the pointer grows and
-     lights up in its row. -->
+     lights up in its row. The rows take the room the column leaves them, its height; past it, the
+     last skills fold, a skill with the rows it triggers, under « and N more skills » in the accent,
+     a link to the Skills tab (2j4): the rows folded keep their place unseen, so that the room is
+     measured on rows that never move, and the link lies under the last one shown. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { ReadBuild } from '#lib/core.ts';
@@ -14,6 +17,7 @@
 	import { flash, LevelChanges, tokenAt } from '#lib/overview/flash.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount } from './folded-skills.ts';
 	import GemMark from './GemMark.svelte';
 	import { skillRows } from './skill-rows.ts';
 
@@ -39,7 +43,42 @@
 		return litGem?.id === gemId && litGem.skillId === skillId;
 	}
 
+	let room = $state<HTMLElement>();
 	let list = $state<HTMLElement>();
+	/** How many skills are shown, those after them folded; all of them until measured. */
+	let shownCount = $state(Infinity);
+	/** Where the line of « and N more skills » lies, in pixels from the top of the room. */
+	let moreTop = $state(0);
+	const foldedCount = $derived(Math.max(rows.length - shownCount, 0));
+
+	/** Folds the skills that don't fit in the room, from where their rows end. */
+	function fold(roomElement: HTMLElement, listElement: HTMLElement): void {
+		const top = roomElement.getBoundingClientRect().top;
+		const skillBottoms: number[] = [];
+		for (const row of listElement.children) {
+			const bottom = row.getBoundingClientRect().bottom - top;
+			if (row instanceof HTMLElement && row.dataset.triggered === undefined) {
+				skillBottoms.push(bottom);
+			} else if (skillBottoms.length > 0) {
+				skillBottoms[skillBottoms.length - 1] = bottom;
+			}
+		}
+		shownCount = shownSkillCount(skillBottoms, roomElement.clientHeight);
+		moreTop = skillBottoms[shownCount - 1] ?? 0;
+	}
+
+	// Measured again when the rows change, and when the room does: « New at N » above it changes
+	// its height with the level.
+	$effect(() => {
+		void rows;
+		const [roomElement, listElement] = [room, list];
+		if (roomElement === undefined || listElement === undefined) return;
+		fold(roomElement, listElement);
+		const observer = new ResizeObserver(() => fold(roomElement, listElement));
+		observer.observe(roomElement);
+		return () => observer.disconnect();
+	});
+
 	const levelChanges = new LevelChanges();
 	// The gems that come lit up once the level has changed.
 	$effect(() => {
@@ -54,54 +93,72 @@
 	});
 </script>
 
-<h2 class="title">
-	<button type="button" class="link" onclick={() => shownTab.show('skills')}>
-		<span class="link-words">{t('tab-skills')}</span>
-	</button>
-</h2>
-<ul class="skills" bind:this={list}>
-	{#each rows as row, index (index)}
-		{@const skillId = row.skill.id}
-		<li class="skill">
-			<span class={['skill-gem', row.skill.isNew && 'is-new', isLit(skillId, skillId) && 'is-lit']}>
-				<GemMark gem={row.skill.gem} />
-			</span>
-			<span class="name">{row.skill.name}</span>
-			<span class="supports">
-				{#each row.supports as support, supportIndex (supportIndex)}
+<div class="room" bind:this={room}>
+	<h2 class="title">
+		<button type="button" class="link" onclick={() => shownTab.show('skills')}>
+			<span class="link-words">{t('tab-skills')}</span>
+		</button>
+	</h2>
+	<ul class="skills" bind:this={list}>
+		{#each rows as row, index (index)}
+			{@const skillId = row.skill.id}
+			{@const isFolded = index >= shownCount}
+			<li class={['skill', isFolded && 'is-folded']}>
+				<span
+					class={['skill-gem', row.skill.isNew && 'is-new', isLit(skillId, skillId) && 'is-lit']}
+				>
+					<GemMark gem={row.skill.gem} />
+				</span>
+				<span class="name">{row.skill.name}</span>
+				<span class="supports">
+					{#each row.supports as support, supportIndex (supportIndex)}
+						<span
+							class={[
+								'support-gem',
+								support.isNew && 'is-new',
+								isLit(support.id, skillId) && 'is-lit'
+							]}
+							role="img"
+							aria-label={support.name}
+						>
+							<GemMark gem={support.gem} />
+						</span>
+					{/each}
+				</span>
+			</li>
+			{#each row.triggered as triggered, triggeredIndex (triggeredIndex)}
+				<li class={['skill', 'is-triggered', isFolded && 'is-folded']} data-triggered>
+					<span class="hook" aria-hidden="true">↳</span>
 					<span
 						class={[
-							'support-gem',
-							support.isNew && 'is-new',
-							isLit(support.id, skillId) && 'is-lit'
+							'skill-gem',
+							triggered.isNew && 'is-new',
+							isLit(triggered.id, skillId) && 'is-lit'
 						]}
-						role="img"
-						aria-label={support.name}
 					>
-						<GemMark gem={support.gem} />
+						<GemMark gem={triggered.gem} />
 					</span>
-				{/each}
-			</span>
-		</li>
-		{#each row.triggered as triggered, triggeredIndex (triggeredIndex)}
-			<li class="skill is-triggered">
-				<span class="hook" aria-hidden="true">↳</span>
-				<span
-					class={[
-						'skill-gem',
-						triggered.isNew && 'is-new',
-						isLit(triggered.id, skillId) && 'is-lit'
-					]}
-				>
-					<GemMark gem={triggered.gem} />
-				</span>
-				<span class="name">{triggered.name}</span>
-			</li>
+					<span class="name">{triggered.name}</span>
+				</li>
+			{/each}
 		{/each}
-	{/each}
-</ul>
+	</ul>
+	{#if foldedCount > 0}
+		<p class="more-skills" style:top="{moreTop}px" style:min-height="{MORE_SKILLS_LINE_PIXELS}px">
+			<button type="button" class="more" onclick={() => shownTab.show('skills')}>
+				{t('side-more-skills', { count: foldedCount })}
+			</button>
+		</p>
+	{/if}
+</div>
 
 <style>
+	.room {
+		position: relative;
+		height: 100%;
+		overflow: hidden;
+	}
+
 	.title {
 		margin: 16px 0 8px 4px;
 		font-family: var(--font-title);
@@ -223,6 +280,36 @@
 		--unknown-mark-margin: 0;
 		--unknown-mark-top: -2px;
 		--unknown-mark-font-size: 8px;
+	}
+
+	.is-folded {
+		visibility: hidden;
+	}
+
+	/* Under the last skill shown, its words from the left of the names of the rows. */
+	.more-skills {
+		position: absolute;
+		left: 0;
+		right: 0;
+		display: flex;
+		align-items: center;
+		margin: 0;
+	}
+
+	.more {
+		margin: 0 0 0 18px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--accent);
+		font: inherit;
+		font-size: 12px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.more:hover {
+		color: var(--text);
 	}
 
 	/* The skill a spirit gem triggers, indented under it. */

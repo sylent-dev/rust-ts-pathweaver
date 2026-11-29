@@ -190,6 +190,13 @@ new-at-title = New at { $level }
 # Its title at a level where nothing changes, in the weak grey. $level (Number).
 new-at-nothing = Nothing new at { $level }
 
+# Under the last skill the right column has room for, a link to the Skills tab, which lists
+# them all. $count (Number): the skills folded, from 1.
+side-more-skills = { $count ->
+    [one] and { $count } more skill
+   *[other] and { $count } more skills
+}
+
 ## The window of « N changes »: what changes at the level shown, a line a change.
 
 # Its title, in small capitals. $count (Number), $level (Number).
