@@ -18,10 +18,11 @@ export interface GemOnHover extends ContentOfCard {
 }
 
 /**
- * The boxes of what carries a card under the pointer (a badge, a mark, a name) and of the row it
- * is in, the nearest element of this selector; none when the event comes from no element.
+ * The boxes of what carries a card, the element the pointer event is heard on (a badge, a mark,
+ * a name), and of the row it is in, the nearest element of this selector; none when the event
+ * comes from no element.
  */
-export function boxesUnderPointer(
+export function carrierAndRowBoxes(
 	event: PointerEvent,
 	rowSelector: string
 ): { carrier: Box; row: Box } | undefined {

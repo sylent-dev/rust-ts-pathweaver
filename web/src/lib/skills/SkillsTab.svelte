@@ -25,7 +25,7 @@
 	import { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
 	import PinnedGemAndNoteCards from './PinnedGemAndNoteCards.svelte';
-	import { boxesUnderPointer } from './gem-on-hover.ts';
+	import { carrierAndRowBoxes } from './gem-on-hover.ts';
 	import { type GemOfRow, skillRows } from './skill-rows.ts';
 
 	interface Props {
@@ -46,11 +46,14 @@
 	const cards = new GemAndNoteCards();
 	cards.closeWhenChanged(() => rows);
 
-	/** What opens the card of a gem just right of its badge, its mark or its name, to spread on it. */
-	function cardCarrier(gem: GemOfRow, listedAs: 'skill' | 'support') {
+	/**
+	 * The handlers that open the card of a gem just right of its badge, its mark or its name, and
+	 * close it, to spread on them.
+	 */
+	function gemCardHandlers(gem: GemOfRow, listedAs: 'skill' | 'support') {
 		return {
 			onpointerenter: (event: PointerEvent) => {
-				const boxes = boxesUnderPointer(event, '.line');
+				const boxes = carrierAndRowBoxes(event, '.line');
 				if (boxes === undefined) return;
 				cards.gem.open({
 					gem,
@@ -71,10 +74,10 @@
 		note: MarkupText,
 		place: string | undefined
 	): void {
-		const boxes = boxesUnderPointer(event, '.line');
+		const boxes = carrierAndRowBoxes(event, '.line');
 		if (boxes === undefined) return;
 		cards.note.open({
-			head: gem.name,
+			carrierName: gem.name,
 			place,
 			note,
 			over: 'rows',
@@ -103,15 +106,15 @@
 				{/if}
 				<div class="head">
 					<h2 class="name skill-name">
-						<span {...cardCarrier(skill, 'skill')}>{skill.name}</span>
+						<span {...gemCardHandlers(skill, 'skill')}>{skill.name}</span>
 					</h2>
 					{@render noteMarkOf(skill)}
 					{#if skill.icon === undefined}
-						<span class="badge-mark" {...cardCarrier(skill, 'skill')}>
+						<span class="badge-mark" {...gemCardHandlers(skill, 'skill')}>
 							<GemMark gem={skill.gem} />
 						</span>
 					{:else}
-						<img class="badge" src={skill.icon} alt="" {...cardCarrier(skill, 'skill')} />
+						<img class="badge" src={skill.icon} alt="" {...gemCardHandlers(skill, 'skill')} />
 					{/if}
 				</div>
 				{#if row.supports.length > 0 || row.triggered.length > 0}
@@ -120,10 +123,11 @@
 							<ul class="supports">
 								{#each row.supports as support, supportIndex (supportIndex)}
 									<li class="line">
-										<span class="mark" {...cardCarrier(support, 'support')}>
+										<span class="mark" {...gemCardHandlers(support, 'support')}>
 											<GemMark gem={support.gem} />
 										</span>
-										<span class="name" {...cardCarrier(support, 'support')}>{support.name}</span>
+										<span class="name" {...gemCardHandlers(support, 'support')}>{support.name}</span
+										>
 										{@render noteMarkOf(support, skill.name)}
 										{#if support.isNew}
 											<span class="new">{t('skills-new')}</span>
@@ -135,10 +139,10 @@
 						{#each row.triggered as triggered, triggeredIndex (triggeredIndex)}
 							<div class="line triggered">
 								<span class="hook" aria-hidden="true">↳</span>
-								<span class="mark" {...cardCarrier(triggered, 'support')}>
+								<span class="mark" {...gemCardHandlers(triggered, 'support')}>
 									<GemMark gem={triggered.gem} />
 								</span>
-								<span class="name skill-name" {...cardCarrier(triggered, 'support')}
+								<span class="name skill-name" {...gemCardHandlers(triggered, 'support')}
 									>{triggered.name}</span
 								>
 								{@render noteMarkOf(triggered)}

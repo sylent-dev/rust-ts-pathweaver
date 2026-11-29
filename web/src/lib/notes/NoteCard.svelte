@@ -8,10 +8,10 @@
 	import type { NoteOnHover } from './note-on-hover.ts';
 
 	interface Props {
-		card: Pick<NoteOnHover, 'head' | 'place' | 'note' | 'over'>;
+		card: Pick<NoteOnHover, 'carrierName' | 'place' | 'note' | 'over'>;
 	}
 
 	let { card }: Props = $props();
 </script>
 
-<HoverCard title={card.head} place={card.place} over={card.over} note={card.note} />
+<HoverCard title={card.carrierName} place={card.place} over={card.over} note={card.note} />

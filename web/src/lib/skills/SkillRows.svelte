@@ -27,7 +27,7 @@
 	import { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
 	import PinnedGemAndNoteCards from './PinnedGemAndNoteCards.svelte';
-	import { boxesUnderPointer } from './gem-on-hover.ts';
+	import { carrierAndRowBoxes } from './gem-on-hover.ts';
 	import { type GemOfRow, skillRows } from './skill-rows.ts';
 
 	interface Props {
@@ -59,7 +59,7 @@
 
 	/** Opens the card of a skill, or of the skill a spirit gem triggers, left of the column. */
 	function openSkillCard(event: PointerEvent, gem: GemOfRow, listedAs: 'skill' | 'support'): void {
-		const boxes = boxesUnderPointer(event, '.skill');
+		const boxes = carrierAndRowBoxes(event, '.skill');
 		const columnBox = (column ?? room)?.getBoundingClientRect();
 		if (boxes === undefined || columnBox === undefined) return;
 		cards.gem.open({
@@ -73,11 +73,11 @@
 
 	/** Opens the card of the note of a gem just left of the column, centred on its mark. */
 	function openNoteCard(event: PointerEvent, gem: GemOfRow, note: MarkupText): void {
-		const boxes = boxesUnderPointer(event, '.skill');
+		const boxes = carrierAndRowBoxes(event, '.skill');
 		const columnBox = (column ?? room)?.getBoundingClientRect();
 		if (boxes === undefined || columnBox === undefined) return;
 		cards.note.open({
-			head: gem.name,
+			carrierName: gem.name,
 			place: undefined,
 			note,
 			over: 'tree',
@@ -87,7 +87,7 @@
 
 	/** Opens the card of a support just above its row, its right edge on its mark. */
 	function openSupportCard(event: PointerEvent, gem: GemOfRow): void {
-		const boxes = boxesUnderPointer(event, '.skill');
+		const boxes = carrierAndRowBoxes(event, '.skill');
 		if (boxes === undefined) return;
 		cards.gem.open({
 			gem,

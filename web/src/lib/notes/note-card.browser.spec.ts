@@ -36,12 +36,12 @@ afterEach(() => {
 });
 
 /** The card of a note on this gem, at this place, over rows, alone on the page. */
-function cardOf(head: string, place?: string): HTMLElement {
+function cardOf(carrierName: string, place?: string): HTMLElement {
 	const target = document.createElement('div');
 	document.body.append(target);
 	mountedCard = mount(NoteCard, {
 		target,
-		props: { card: { head, place, note: NOTE, over: 'rows' } }
+		props: { card: { carrierName, place, note: NOTE, over: 'rows' } }
 	});
 	flushSync();
 	const card = target.querySelector<HTMLElement>('.hover-card');
