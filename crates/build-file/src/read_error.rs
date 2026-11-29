@@ -1,5 +1,5 @@
-//! Why a file or a text isn't a `.build` file the viewer can open (`specs.md`, Opening builds): data the
-//! interface writes as a sentence in each language, never a sentence of the core.
+//! Why a file or a text isn't a `.build` file the viewer can open (`specs.md`, Opening builds):
+//! data the interface writes as a sentence in each language, never a sentence of the core.
 
 use serde_json::Value;
 
@@ -154,18 +154,20 @@ struct ErrorPlace<'text> {
     line: usize,
     /// The byte in its line, from 1, as `serde_json` counts.
     column: usize,
+    /// The text of its line, without the spaces at its end when the error is placed after its
+    /// last character.
     text_of_line: &'text str,
 }
 
-/// The place of a JSON error; none for a text of spaces only. `serde_json` places an error after the character it stopped on, which for two errors
-/// is where no one can look: for a text that ends too soon, the line after its last line break,
-/// where the last line with a character other than a space is meant; for an error on the line
-/// break that ends its line (a string without its closing quote, a number or a `true` cut by
-/// it), the column 0 of the next line, where the end of that line is meant. One rule then for
-/// every error past the last character other than a space of its line (the `\r` of a file of
-/// CRLF, the spaces of a string left open): it is placed right after that character. An
-/// escape `\u` cut by a line break, whose four characters `serde_json` reads at once, is still
-/// placed on the next line: a case too rare for a rule of its own.
+/// The place of a JSON error; none for a text of spaces only. `serde_json` places an error after
+/// the character it stopped on, which for two errors is where no one can look: for a text that ends
+/// too soon, the line after its last line break, where the last line with a character other than a
+/// space is meant; for an error on the line break that ends its line (a string without its closing
+/// quote, a number or a `true` cut by it), the column 0 of the next line, where the end of that
+/// line is meant. One rule then for every error past the last character other than a space of its
+/// line (the `\r` of a file of CRLF, the spaces of a string left open): it is placed right after
+/// that character. An escape `\u` cut by a line break, whose four characters `serde_json` reads at
+/// once, is still placed on the next line: a case too rare for a rule of its own.
 fn place_of<'text>(text: &'text str, error: &serde_json::Error) -> Option<ErrorPlace<'text>> {
     let line_of = |line: usize| {
         line.checked_sub(1)

@@ -63,7 +63,8 @@ pub struct HeldLevels {
 }
 
 impl HeldLevels {
-    /// The hold over `levels` of a gem held before the level.
+    /// The hold over `levels` of a gem that doesn't come at the level, as its changes say:
+    /// held before it, or at the lowest level the build covers.
     fn over(levels: LevelRange) -> Self {
         let since = if levels.first() > LOWEST_LEVEL {
             HeldSince::Level(levels.first())
@@ -72,7 +73,7 @@ impl HeldLevels {
         };
         Self {
             since,
-            until: (levels.last() < HIGHEST_LEVEL).then_some(levels.last()),
+            until: Self::until_of(levels),
         }
     }
 
@@ -80,8 +81,13 @@ impl HeldLevels {
     fn coming_at_level(levels: LevelRange) -> Self {
         Self {
             since: HeldSince::ComesAtLevel,
-            ..Self::over(levels)
+            until: Self::until_of(levels),
         }
+    }
+
+    /// The last level of `levels`, none when it is the highest level of a character.
+    fn until_of(levels: LevelRange) -> Option<u32> {
+        (levels.last() < HIGHEST_LEVEL).then_some(levels.last())
     }
 }
 

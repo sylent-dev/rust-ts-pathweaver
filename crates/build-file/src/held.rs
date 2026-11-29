@@ -282,8 +282,8 @@ impl InventorySlot {
     }
 }
 
-/// A text of the author as two levels compare it: without the spaces around it, none when
-/// nothing is left.
+/// A text of the file without the spaces around it, none when nothing is left: the note of an
+/// entry, as two levels compare it and its row shows it, and the name of a unique.
 pub(crate) fn text_without_spaces_around(text: Option<&str>) -> Option<&str> {
     text.map(str::trim).filter(|text| !text.is_empty())
 }
