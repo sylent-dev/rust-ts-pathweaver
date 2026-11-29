@@ -354,15 +354,16 @@ impl Markup {
                     }
                     (false, _) => markup.write(written, style),
                 },
+                // The style of a group written is the style at its closing brace, as at its
+                // opening one; a closing brace with no brace open is written in the style around.
                 Token::Close => match groups.pop() {
                     Some(Group {
                         is_written: false, ..
                     }) => {}
                     Some(Group {
-                        style,
-                        is_written: true,
-                    }) => markup.write("}", style),
-                    None => markup.write("}", style),
+                        is_written: true, ..
+                    })
+                    | None => markup.write("}", style),
                 },
             }
         }

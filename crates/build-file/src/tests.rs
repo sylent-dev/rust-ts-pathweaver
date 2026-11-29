@@ -20,7 +20,7 @@ fn a_file_with_every_field_is_read_with_each_entry_in_its_form() {
         Some("https://example.com/guides/every-field")
     );
 
-    let passives = build.passives.into_option().unwrap();
+    let passives = build.passives.get().unwrap();
     let ids: Vec<&str> = passives.iter().map(Entry::id).collect();
     assert_eq!(ids, ["strength89", "melee17", "melee18"]);
     assert!(matches!(passives[0], Entry::Id(_)));
@@ -33,7 +33,7 @@ fn a_file_with_every_field_is_read_with_each_entry_in_its_form() {
         Some(&LevelInterval::Level(40))
     );
 
-    let skills = build.skills.into_option().unwrap();
+    let skills = build.skills.get().unwrap();
     let Entry::Detailed(earthquake) = &skills[1] else {
         panic!("the second skill is written with its fields");
     };
@@ -52,7 +52,7 @@ fn a_file_with_every_field_is_read_with_each_entry_in_its_form() {
         ]
     );
 
-    let slots = build.inventory_slots.into_option().unwrap();
+    let slots = build.inventory_slots.get().unwrap();
     assert_eq!(slots[1].unique_name.as_deref(), Some("Blackflame"));
 }
 
@@ -119,7 +119,7 @@ fn a_field_written_twice_keeps_its_last_value() {
     .unwrap();
 
     assert_eq!(build.name, "Last");
-    assert_eq!(build.passives.into_option().unwrap()[0].id(), "b");
+    assert_eq!(build.passives.get().unwrap()[0].id(), "b");
 }
 
 #[test]

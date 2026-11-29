@@ -89,9 +89,10 @@ impl<T: Identified> Entry<T> {
 }
 
 impl Entry<Skill> {
-    /// The supports of the skill, none for a skill written as its id alone.
+    /// The supports of the skill, none for a skill written as its id alone, those ignored
+    /// included: the rest of the crate reads them through [`Entry::supports_read`].
     #[must_use]
-    pub fn supports(&self) -> &[Entry<Support>] {
+    pub(crate) fn supports(&self) -> &[Entry<Support>] {
         match self {
             Self::Id(_) => &[],
             Self::Detailed(skill) => skill.support_skills.get().map_or(&[], Vec::as_slice),
