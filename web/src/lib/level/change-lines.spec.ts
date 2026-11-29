@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelChange } from '#lib/core.ts';
+import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { changeLines, gemNameIn } from './change-lines.ts';
 
 /** The names of the gems the game data know, the others by their id. */
@@ -120,6 +121,30 @@ describe('a line of the window of « N changes »', () => {
 		expect(
 			lineOf({ kind: 'hintRemoved', hint: { slot: 'Slot9', item: { kind: 'unnamed' } } })
 		).toMatchObject({ sign: 'gone', name: 'a hint', detail: 'Slot9' });
+	});
+
+	it('carries the notes of a gem that comes or is set again, a support with its skill as their place', () => {
+		const first = plainText('Main skill');
+		const second = plainText('Swap it at 40');
+		const notes = changeLines(
+			[
+				{ kind: 'skillAdded', id: 'spark', supports: 0, notes: [first, second] },
+				{ kind: 'supportAdded', id: 'pierce', skill: 'spark', notes: [first] },
+				{ kind: 'skillNoteChanged', id: 'spark', notes: [second] },
+				{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark', notes: [second] },
+				{ kind: 'skillAdded', id: 'comet', supports: 0, notes: [] },
+				{ kind: 'skillRemoved', id: 'comet' }
+			],
+			gemName
+		).map((line) => line.note);
+		expect(notes).toEqual([
+			{ place: undefined, notes: [first, second] },
+			{ place: 'Spark', notes: [first] },
+			{ place: undefined, notes: [second] },
+			{ place: 'Spark', notes: [second] },
+			undefined,
+			undefined
+		]);
 	});
 
 	it('says a note set again on a skill, on a support of a skill and on a hint', () => {
