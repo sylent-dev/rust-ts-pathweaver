@@ -20,7 +20,8 @@
 	import NoteCard from '#lib/notes/NoteCard.svelte';
 	import type { NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { popup } from '#lib/page/popup.svelte.ts';
-	import { type ChangeLine, changeLines, gemNameIn } from './change-lines.ts';
+	import { changeLines, gemNameIn } from './change-lines.ts';
+	import { lineNoteMarkHover, type LineNotesCardPlacing } from './line-notes-card.ts';
 	import ChangeName from './ChangeName.svelte';
 	import ChangeSign from './ChangeSign.svelte';
 
@@ -44,27 +45,14 @@
 	const noteCard = new CardOnHover<NoteOnHover>();
 	noteCard.closeWhenChanged(() => lines);
 
-	/** Opens the card of the notes of a line just right of the window, centred on their mark. */
-	function openNoteCard(event: PointerEvent, line: ChangeLine): void {
-		const mark = event.currentTarget;
-		if (
-			line.authorNotes === undefined ||
-			!(mark instanceof Element) ||
-			changesWindow === undefined
-		) {
-			return;
+	/** The card of the notes of a line: just right of the window, opaque, centred on their mark. */
+	const besideTheWindow: LineNotesCardPlacing = {
+		over: 'rows',
+		positionBeside: (mark) => {
+			const windowBox = changesWindow?.getBoundingClientRect();
+			return windowBox && ((card, window) => besideChangesWindow(windowBox, mark, card, window));
 		}
-		const markBox = mark.getBoundingClientRect();
-		const windowBox = changesWindow.getBoundingClientRect();
-		noteCard.open({
-			carrierName: line.name,
-			place: line.authorNotes.place,
-			notes: line.authorNotes.notes,
-			moreNotes: line.authorNotes.more,
-			over: 'rows',
-			position: (card, window) => besideChangesWindow(windowBox, markBox, card, window)
-		});
-	}
+	};
 
 	/**
 	 * Shows the tab of a change and closes the window; the tree stays on the Overview, which shows
@@ -89,19 +77,12 @@
 	</p>
 	<ul class="lines">
 		{#each lines as line, index (index)}
+			{@const noteMarkHover = lineNoteMarkHover(noteCard, line, besideTheWindow)}
 			<li>
 				<button type="button" class={['line', `is-${line.sign}`]} onclick={() => show(line.tab)}>
-					<ChangeSign
-						{line}
-						onnoteenter={(event) => openNoteCard(event, line)}
-						onnoteleave={() => noteCard.closeSoon()}
-					/>
+					<ChangeSign {line} {noteMarkHover} />
 					<span class="category">{t(`changes-${line.category}`)}</span>
-					<ChangeName
-						{line}
-						onnoteenter={(event) => openNoteCard(event, line)}
-						onnoteleave={() => noteCard.closeSoon()}
-					/>
+					<ChangeName {line} {noteMarkHover} />
 					<!-- Where it leads first, never empty, gives the cell its baseline, which the empty
 					     detail of passives taken doesn't. -->
 					<span class="right">

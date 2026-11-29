@@ -19,3 +19,11 @@ export interface NoteOnHover extends ContentOfCard {
 	readonly moreNotes: number;
 	readonly over: 'rows' | 'tree';
 }
+
+/** What the mark of a note does on hover (NoteMark.svelte). */
+export interface NoteMarkHover {
+	/** Opens the card of the note. */
+	onpointerenter: (event: PointerEvent) => void;
+	/** Closes it once the pointer had its moment to reach it. */
+	onpointerleave: () => void;
+}

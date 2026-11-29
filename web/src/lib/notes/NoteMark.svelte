@@ -10,14 +10,9 @@
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 
-	interface Props {
-		/** Opens the card of the note. */
-		onpointerenter: (event: PointerEvent) => void;
-		/** Closes it once the pointer had its moment to reach it. */
-		onpointerleave: () => void;
-	}
+	import type { NoteMarkHover } from './note-on-hover.ts';
 
-	let { onpointerenter, onpointerleave }: Props = $props();
+	let { onpointerenter, onpointerleave }: NoteMarkHover = $props();
 </script>
 
 <span

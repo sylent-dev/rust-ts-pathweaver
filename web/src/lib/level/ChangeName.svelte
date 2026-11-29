@@ -12,26 +12,23 @@
 	import GemMark from '#lib/skills/GemMark.svelte';
 	import NoteMark from '#lib/notes/NoteMark.svelte';
 	import { lookUpGem } from '#lib/skills/looked-up-gem.ts';
+	import type { NoteMarkHover } from '#lib/notes/note-on-hover.ts';
 	import type { ChangeLine } from './change-lines.ts';
+	import { noteMarkPlace } from './line-notes-card.ts';
 
 	interface Props {
 		line: ChangeLine;
-		/** Opens the card of the notes of the line, from their mark. */
-		onnoteenter: (event: PointerEvent) => void;
-		/** Closes it once the pointer had its moment to reach it. */
-		onnoteleave: () => void;
+		/** What the mark of the notes of the line does on hover, when it is after the name. */
+		noteMarkHover: NoteMarkHover;
 	}
 
-	let { line, onnoteenter, onnoteleave }: Props = $props();
+	let { line, noteMarkHover }: Props = $props();
 </script>
 
 <span class={['name', line.sign === 'gone' && 'is-gone']}>
 	{#if line.gem !== undefined}<GemMark gem={lookUpGem(line.gem.id, pageGameData.state)} />{/if}
 	<b><bdi>{line.name}</bdi></b>
-	{#if line.authorNotes !== undefined && line.sign !== 'note'}<NoteMark
-			onpointerenter={onnoteenter}
-			onpointerleave={onnoteleave}
-		/>{/if}
+	{#if noteMarkPlace(line) === 'name'}<NoteMark {...noteMarkHover} />{/if}
 	{#if line.nameEnd !== undefined}{line.nameEnd}{/if}
 	{#if line.isUnique === true}<span class="tag">{t('changes-unique')}</span>{/if}
 </span>

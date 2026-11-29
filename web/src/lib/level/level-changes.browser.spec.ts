@@ -321,8 +321,10 @@ describe('the notes of the author on the lines of the window', () => {
 			target: document.body,
 			props: {
 				line: { sign: 'note' },
-				onnoteenter: () => opened.push('card'),
-				onnoteleave: () => undefined
+				noteMarkHover: {
+					onpointerenter: () => opened.push('card'),
+					onpointerleave: () => undefined
+				}
 			}
 		});
 		flushSync();

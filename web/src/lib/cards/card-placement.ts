@@ -117,14 +117,8 @@ export function besideChangesWindow(
 	card: Size,
 	window: Size
 ): CardPosition {
-	const right = changesWindow.right + CHANGES_WINDOW_GAP_PIXELS;
-	const highestLeft = window.width - card.width - WINDOW_MARGIN_PIXELS;
 	return {
-		left: within(
-			right <= highestLeft ? right : changesWindow.left - card.width - CHANGES_WINDOW_GAP_PIXELS,
-			WINDOW_MARGIN_PIXELS,
-			highestLeft
-		),
+		left: beside(changesWindow, CHANGES_WINDOW_GAP_PIXELS, card, window).left,
 		top: centredOn(mark, card, window)
 	};
 }

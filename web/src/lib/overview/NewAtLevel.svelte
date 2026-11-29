@@ -14,12 +14,8 @@
 	import { besideColumn } from '#lib/cards/card-placement.ts';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
-	import {
-		type ChangeLine,
-		changeLines,
-		type GemOfLine,
-		gemNameIn
-	} from '#lib/level/change-lines.ts';
+	import { changeLines, type GemOfLine, gemNameIn } from '#lib/level/change-lines.ts';
+	import { lineNoteMarkHover, type LineNotesCardPlacing } from '#lib/level/line-notes-card.ts';
 	import ChangeName from '#lib/level/ChangeName.svelte';
 	import ChangeSign from '#lib/level/ChangeSign.svelte';
 	import type { NoteOnHover } from '#lib/notes/note-on-hover.ts';
@@ -56,22 +52,14 @@
 	// The card of the column, the same for its whole life: read once.
 	untrack(() => noteCard).closeWhenChanged(() => lines);
 
-	/** Opens the card of the notes of a line just left of the column, centred on their mark. */
-	function openNoteCard(event: PointerEvent, line: ChangeLine): void {
-		const mark = event.currentTarget;
-		if (line.authorNotes === undefined || !(mark instanceof Element) || column === undefined)
-			return;
-		const markBox = mark.getBoundingClientRect();
-		const columnBox = column.getBoundingClientRect();
-		noteCard.open({
-			carrierName: line.name,
-			place: line.authorNotes.place,
-			notes: line.authorNotes.notes,
-			moreNotes: line.authorNotes.more,
-			over: 'tree',
-			position: (card, window) => besideColumn(columnBox, markBox, card, window)
-		});
-	}
+	/** The card of the notes of a line: just left of the column, see-through, centred on their mark. */
+	const besideTheColumn: LineNotesCardPlacing = {
+		over: 'tree',
+		positionBeside: (mark) => {
+			const columnBox = column?.getBoundingClientRect();
+			return columnBox && ((card, window) => besideColumn(columnBox, mark, card, window));
+		}
+	};
 
 	let title = $state<HTMLElement>();
 	const levelWatch = new LevelWatch();
@@ -93,22 +81,15 @@
 	<h2 class="title" bind:this={title}>{t('new-at-title', { level })}</h2>
 	<ul class="lines">
 		{#each lines as line, index (index)}
+			{@const noteMarkHover = lineNoteMarkHover(noteCard, line, besideTheColumn)}
 			{@const litGem = line.sign === 'added' ? line.gem : undefined}
 			<li
 				class="line"
 				onpointerenter={litGem && (() => light(litGem))}
 				onpointerleave={litGem && (() => light(undefined))}
 			>
-				<ChangeSign
-					{line}
-					onnoteenter={(event) => openNoteCard(event, line)}
-					onnoteleave={() => noteCard.closeSoon()}
-				/>
-				<ChangeName
-					{line}
-					onnoteenter={(event) => openNoteCard(event, line)}
-					onnoteleave={() => noteCard.closeSoon()}
-				/>
+				<ChangeSign {line} {noteMarkHover} />
+				<ChangeName {line} {noteMarkHover} />
 				<span class="detail"><bdi>{line.detail}</bdi></span>
 			</li>
 		{/each}

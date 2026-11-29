@@ -8,17 +8,17 @@
 <script lang="ts">
 	import Icon from '#lib/icons/Icon.svelte';
 	import NoteMark from '#lib/notes/NoteMark.svelte';
+	import type { NoteMarkHover } from '#lib/notes/note-on-hover.ts';
 	import type { ChangeLine, ChangeSign } from './change-lines.ts';
+	import { noteMarkPlace } from './line-notes-card.ts';
 
 	interface Props {
 		line: Pick<ChangeLine, 'sign' | 'authorNotes'>;
-		/** Opens the card of the notes of the line, from the mark of a note set again. */
-		onnoteenter: (event: PointerEvent) => void;
-		/** Closes it once the pointer had its moment to reach it. */
-		onnoteleave: () => void;
+		/** What the mark of the notes of the line does on hover, when it is the sign. */
+		noteMarkHover: NoteMarkHover;
 	}
 
-	let { line, onnoteenter, onnoteleave }: Props = $props();
+	let { line, noteMarkHover }: Props = $props();
 
 	/** The sign of a change but a note set again, whose sign is the mark of a note. */
 	const SIGNS = { added: '+', replaced: '⇄', gone: '−' } satisfies Record<
@@ -30,8 +30,8 @@
 <span class={['sign', `is-${line.sign}`]}>
 	{#if line.sign !== 'note'}
 		{SIGNS[line.sign]}
-	{:else if line.authorNotes !== undefined}
-		<NoteMark onpointerenter={onnoteenter} onpointerleave={onnoteleave} />
+	{:else if noteMarkPlace(line) === 'sign'}
+		<NoteMark {...noteMarkHover} />
 	{:else}
 		<Icon name="note" size={12} />
 	{/if}
