@@ -80,6 +80,7 @@
 			carrierName: gem.name,
 			place,
 			notes: [note],
+			moreNotes: 0,
 			over: 'rows',
 			position: (card, window) => besideNoteMark(boxes.carrier, card, window)
 		});

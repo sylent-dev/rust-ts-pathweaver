@@ -80,6 +80,7 @@
 			carrierName: gem.name,
 			place: undefined,
 			notes: [note],
+			moreNotes: 0,
 			over: 'tree',
 			position: (card, window) => besideColumn(columnBox, boxes.carrier, card, window)
 		});

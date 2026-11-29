@@ -26,7 +26,10 @@ fn the_changes_of_a_level_cross_with_their_ids_and_their_counts() {
         [LevelChange::SupportAdded {
             id: "Metadata/Items/Gems/SupportGemAftershock".to_owned(),
             skill: "Metadata/Items/Gems/SkillGemEarthquake".to_owned(),
-            notes: vec![note_markup("From level 30")],
+            author_notes: ShownAuthorNotes {
+                notes: vec![note_markup("From level 30")],
+                more: 0,
+            },
         }]
     );
     assert_eq!(
@@ -94,22 +97,23 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
         .to_string(),
     );
     let named = |name: &str| json!({ "kind": "named", "name": name });
-    let notes = |text: &str| json!([plain_note(text)]);
+    let notes = |text: &str| json!({ "notes": [plain_note(text)], "more": 0 });
+    let none = json!({ "notes": [], "more": 0 });
 
     assert_eq!(
         serde_json::to_value(build.shown_changes(10)).unwrap(),
         json!({ "more": 0, "changes": [
-            { "kind": "skillAdded", "id": "B", "supports": 2, "notes": [] },
+            { "kind": "skillAdded", "id": "B", "supports": 2, "authorNotes": none },
             { "kind": "skillRemoved", "id": "A" },
-            { "kind": "supportAdded", "id": "T", "skill": "C", "notes": [] },
+            { "kind": "supportAdded", "id": "T", "skill": "C", "authorNotes": none },
             { "kind": "supportRemoved", "id": "U", "skill": "C" },
             { "kind": "passivesTaken", "weaponSet": "second", "passives": 1 },
             { "kind": "passivesGivenBack", "passives": 1 },
             { "kind": "hintAdded", "hint": { "slot": "Belt1", "item": { "kind": "unique", "name": "Headhunter" } } },
             { "kind": "hintReplaced", "hint": { "slot": "Gloves1", "item": named("New gloves") }, "before": named("Old gloves") },
             { "kind": "hintRemoved", "hint": { "slot": "Ring1", "item": { "kind": "unnamed" } } },
-            { "kind": "skillNoteChanged", "id": "D", "notes": notes("y") },
-            { "kind": "supportNoteChanged", "id": "V", "skill": "C", "notes": notes("b") },
+            { "kind": "skillNoteChanged", "id": "D", "authorNotes": notes("y") },
+            { "kind": "supportNoteChanged", "id": "V", "skill": "C", "authorNotes": notes("b") },
             { "kind": "hintTextChanged", "hint": { "slot": "Amulet1", "item": { "kind": "unique", "name": "X" } } }
         ] })
     );
@@ -138,11 +142,38 @@ fn the_notes_of_a_gem_that_comes_cross_read_in_the_order_of_the_file_each_once()
     assert_eq!(
         serde_json::to_value(build.shown_changes(10)).unwrap()["changes"],
         json!([
-            { "kind": "skillAdded", "id": "B", "supports": 0, "notes": [plain_note("second"), plain_note("first")] },
-            { "kind": "supportAdded", "id": "S", "skill": "Old", "notes": [
+            { "kind": "skillAdded", "id": "B", "supports": 0, "authorNotes": { "notes": [plain_note("second"), plain_note("first")], "more": 0 } },
+            { "kind": "supportAdded", "id": "S", "skill": "Old", "authorNotes": { "notes": [
                 { "pieces": [{ "kind": "text", "text": "Main", "style": gold }], "isCut": false }
-            ] }
+            ], "more": 0 } }
         ])
+    );
+}
+
+#[test]
+fn a_gem_set_by_every_entry_of_a_file_with_another_note_crosses_its_first_hundred_notes() {
+    // A passive from level 1, so that the gem comes at 2: the entries of the file all used.
+    let gem_entries = pathweaver_build_file::MAX_ENTRIES - 1;
+    let skills: Vec<serde_json::Value> = (0..gem_entries)
+        .map(|number| json!({ "id": "B", "level_interval": [2, 100], "additional_text": format!("Note {number}") }))
+        .collect();
+    let build = kept(&json!({ "name": "A", "passives": ["p"], "skills": skills }).to_string());
+
+    let changes = build.shown_changes(2).changes;
+    let [LevelChange::SkillAdded { author_notes, .. }] = changes.as_slice() else {
+        panic!("{changes:?}");
+    };
+    assert_eq!(
+        (
+            author_notes.notes.first(),
+            author_notes.notes.len(),
+            author_notes.more
+        ),
+        (
+            Some(&note_markup("Note 0")),
+            pathweaver_build_file::NOTES_SHOWN,
+            gem_entries - pathweaver_build_file::NOTES_SHOWN
+        )
     );
 }
 
@@ -200,7 +231,10 @@ fn a_level_of_many_changes_crosses_its_first_lines_and_the_count_of_the_others()
         Some(&LevelChange::SupportAdded {
             id: "S0".to_owned(),
             skill: "B".to_owned(),
-            notes: vec![],
+            author_notes: ShownAuthorNotes {
+                notes: vec![],
+                more: 0,
+            },
         })
     );
     assert_eq!(serde_json::to_value(&changes).unwrap()["more"], json!(1700));
@@ -223,7 +257,10 @@ fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids(
         [LevelChange::SkillAdded {
             id: "B".to_owned(),
             supports: 1900,
-            notes: vec![],
+            author_notes: ShownAuthorNotes {
+                notes: vec![],
+                more: 0,
+            },
         }]
     );
 }

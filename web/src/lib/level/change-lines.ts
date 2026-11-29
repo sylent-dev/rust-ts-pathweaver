@@ -2,7 +2,14 @@
 // mock-up): a line a change of the core, in its order, with its sign, its category, its name and
 // what it hangs on, the notes of its author, and the tab that shows it.
 
-import type { HintedItem, LevelChange, LevelWeaponSet, MarkupText, SlotHint } from '#lib/core.ts';
+import type {
+	HintedItem,
+	LevelChange,
+	LevelWeaponSet,
+	MarkupText,
+	ShownAuthorNotes,
+	SlotHint
+} from '#lib/core.ts';
 import { t } from '#lib/i18n.ts';
 import type { BuildTab } from '#lib/page/build-tab.svelte.ts';
 import { gemName } from '#lib/game-data/names-of-ids.ts';
@@ -29,7 +36,7 @@ export interface ChangeLine {
 	/** The gem it names, whose mark is before its name: a skill or a support that comes or goes. */
 	gem?: GemOfLine;
 	/** The notes of the author on the gem it names, which the card of its mark shows; none without one. */
-	note?: NoteOfLine;
+	authorNotes?: AuthorNotesOfLine;
 	/** The tab that shows its change. */
 	tab: BuildTab;
 }
@@ -42,11 +49,13 @@ export interface GemOfLine {
 }
 
 /** The notes of the author on the gem of a line, the card of its mark naming the gem by the name of the line. */
-export interface NoteOfLine {
+export interface AuthorNotesOfLine {
 	/** Where the gem is: the name of the skill of a support, none for a skill. */
 	place: string | undefined;
-	/** At least one, in the order of the file. */
+	/** At least one, in the order of the file: the first hundred, which the core sends. */
 	notes: readonly MarkupText[];
+	/** How many notes come after them, not sent. */
+	more: number;
 }
 
 /** The name of a gem of an id, from the game data; the end of its id while they aren't there or don't know it. */
@@ -69,7 +78,7 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 			return {
 				...gem('added', 'skill', gemName(change.id)),
 				gem: { id: change.id, skillId: change.id },
-				...noteOf(change.notes, undefined),
+				...authorNotesOf(change.authorNotes, undefined),
 				detail: change.supports === 0 ? '' : t('changes-with-supports', { count: change.supports })
 			};
 		case 'skillRemoved':
@@ -82,7 +91,7 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 			return {
 				...gem('added', 'support', gemName(change.id)),
 				gem: { id: change.id, skillId: change.skill },
-				...noteOf(change.notes, gemName(change.skill)),
+				...authorNotesOf(change.authorNotes, gemName(change.skill)),
 				detail: t('changes-on-skill', { skill: gemName(change.skill) })
 			};
 		case 'supportRemoved':
@@ -114,13 +123,13 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 		case 'skillNoteChanged':
 			return {
 				...gem('note', 'note', gemName(change.id)),
-				...noteOf(change.notes, undefined),
+				...authorNotesOf(change.authorNotes, undefined),
 				detail: t('changes-new-note')
 			};
 		case 'supportNoteChanged':
 			return {
 				...gem('note', 'note', gemName(change.id)),
-				...noteOf(change.notes, gemName(change.skill)),
+				...authorNotesOf(change.authorNotes, gemName(change.skill)),
 				detail: t('changes-new-note-on-skill', { skill: gemName(change.skill) })
 			};
 		case 'hintTextChanged':
@@ -139,9 +148,12 @@ function gem(sign: ChangeSign, category: ChangeCategory, name: string): Omit<Cha
 	return { sign, category, name, tab: 'skills' };
 }
 
-/** The notes of a gem at `place`, nothing without one. */
-function noteOf(notes: readonly MarkupText[], place: string | undefined): Pick<ChangeLine, 'note'> {
-	return notes.length === 0 ? {} : { note: { place, notes } };
+/** The notes of the author on a gem at `place`, nothing without one. */
+function authorNotesOf(
+	{ notes, more }: ShownAuthorNotes,
+	place: string | undefined
+): Pick<ChangeLine, 'authorNotes'> {
+	return notes.length === 0 ? {} : { authorNotes: { place, notes, more } };
 }
 
 /** A line of passives, which the tree shows. */

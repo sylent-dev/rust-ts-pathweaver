@@ -98,20 +98,32 @@ function changesAt(level: number): ShownChanges {
 						kind: 'skillAdded',
 						id: CAST_ON_CRITICAL_ID,
 						supports: 2,
-						notes: [plainText('Big hits')]
+						authorNotes: { notes: [plainText('Big hits')], more: 0 }
 					}
 				],
 				more: 0
 			};
 		case 61:
 			return {
-				changes: [{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID, notes: [] }],
+				changes: [
+					{
+						kind: 'supportAdded',
+						id: BRUTALITY_ID,
+						skill: BONESHATTER_ID,
+						authorNotes: { notes: [], more: 0 }
+					}
+				],
 				more: 0
 			};
 		case 30:
 			return {
 				changes: [
-					{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID, notes: [] },
+					{
+						kind: 'supportAdded',
+						id: BRUTALITY_ID,
+						skill: BONESHATTER_ID,
+						authorNotes: { notes: [], more: 0 }
+					},
 					...[1, 2, 3, 4, 5].map(passives),
 					passives(6)
 				],

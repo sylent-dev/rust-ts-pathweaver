@@ -21,17 +21,21 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-/** The card of these notes on this gem, at this place, over rows, alone on the page. */
+/**
+ * The card of these notes on this gem, at this place, `moreNotes` after them, over rows, alone on
+ * the page.
+ */
 function cardOf(
 	carrierName: string,
 	place?: string,
-	notes: readonly MarkupText[] = [NOTE]
+	notes: readonly MarkupText[] = [NOTE],
+	moreNotes = 0
 ): HTMLElement {
 	const target = document.createElement('div');
 	document.body.append(target);
 	mountedCard = mount(NoteCard, {
 		target,
-		props: { card: { carrierName, place, notes, over: 'rows' } }
+		props: { card: { carrierName, place, notes, moreNotes, over: 'rows' } }
 	});
 	flushSync();
 	const card = target.querySelector<HTMLElement>('.hover-card');
@@ -75,6 +79,18 @@ describe('the card of a note', () => {
 		const [first, second] = texts.map((text) => getComputedStyle(text));
 		expect([first?.borderTopWidth, second?.borderTopWidth]).toEqual(['0px', '1px']);
 		expect(second?.borderTopColor).toBe(tokenColour('--card-rule'));
+	});
+
+	it('counts the notes the core never sent under the others, in the weak grey, nothing without', () => {
+		const card = cardOf('Spark', undefined, [NOTE], 1900);
+
+		const more = card.querySelector('.note .more-notes');
+		expect(more?.textContent).toBe('and 1,900 more notes');
+		expect(more && getComputedStyle(more).color).toBe(tokenColour('--on-band-weak'));
+		expect(cardOf('Spark', undefined, [NOTE], 1).querySelector('.more-notes')?.textContent).toBe(
+			'and 1 more note'
+		);
+		expect(cardOf('Spark').querySelector('.more-notes')).toBeNull();
 	});
 
 	it('names what carries it alone without a place', () => {

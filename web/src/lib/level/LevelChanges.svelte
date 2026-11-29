@@ -47,15 +47,20 @@
 	/** Opens the card of the notes of a line just right of the window, centred on their mark. */
 	function openNoteCard(event: PointerEvent, line: ChangeLine): void {
 		const mark = event.currentTarget;
-		if (line.note === undefined || !(mark instanceof Element) || changesWindow === undefined) {
+		if (
+			line.authorNotes === undefined ||
+			!(mark instanceof Element) ||
+			changesWindow === undefined
+		) {
 			return;
 		}
 		const markBox = mark.getBoundingClientRect();
 		const windowBox = changesWindow.getBoundingClientRect();
 		noteCard.open({
 			carrierName: line.name,
-			place: line.note.place,
-			notes: line.note.notes,
+			place: line.authorNotes.place,
+			notes: line.authorNotes.notes,
+			moreNotes: line.authorNotes.more,
 			over: 'rows',
 			position: (card, window) => besideChangesWindow(windowBox, markBox, card, window)
 		});

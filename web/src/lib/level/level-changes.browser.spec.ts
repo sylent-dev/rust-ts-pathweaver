@@ -42,7 +42,7 @@ const CHANGES: Record<number, LevelChange[]> = {
 			kind: 'skillAdded',
 			id: 'Metadata/Items/Gems/SkillGemSpark',
 			supports: 2,
-			notes: [plainText('Main skill'), plainText('Swap at 40')]
+			authorNotes: { notes: [plainText('Main skill'), plainText('Swap at 40')], more: 0 }
 		},
 		{ kind: 'passivesTaken', weaponSet: 'first', passives: 12 },
 		{
@@ -55,7 +55,7 @@ const CHANGES: Record<number, LevelChange[]> = {
 		{
 			kind: 'skillNoteChanged',
 			id: 'Metadata/Items/Gems/SkillGemSpark',
-			notes: [plainText('Cast it on bosses')]
+			authorNotes: { notes: [plainText('Cast it on bosses')], more: 0 }
 		}
 	]
 };

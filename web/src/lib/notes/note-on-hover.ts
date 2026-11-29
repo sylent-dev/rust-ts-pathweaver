@@ -15,5 +15,7 @@ export interface NoteOnHover extends ContentOfCard {
 	readonly place: string | undefined;
 	/** At least one, in the order of the file: several when entries set a gem with different notes. */
 	readonly notes: readonly MarkupText[];
+	/** How many notes come after them, which the core didn't send. */
+	readonly moreNotes: number;
 	readonly over: 'rows' | 'tree';
 }

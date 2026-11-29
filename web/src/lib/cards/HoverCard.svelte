@@ -10,7 +10,8 @@
      - Its body, a step darker: what the card says, given by the card.
      - The notes of the author, in the shade of the head, with their markup, under « From the
        author » after the mark of a note, in the order of the file, a line between two notes (a
-       gem that several entries set with different notes).
+       gem that several entries set with different notes), « and N more notes » in the weak grey
+       under them past the first hundred, which the core sends.
      A card of a note alone, without a body (the card of a note), is in the darker shade of the
      body whole, its head included (the owner, 2026-11-21), as much room over its title as between
      it and « From the author », 12 pixels; its title names what carries the note, its place first
@@ -37,9 +38,11 @@
 		body?: Snippet | undefined;
 		/** The notes of the author, none without one. */
 		notes?: readonly MarkupText[];
+		/** How many notes come after them, which the core didn't send. */
+		moreNotes?: number;
 	}
 
-	let { title, place, subtitle, over, art, body, notes = [] }: Props = $props();
+	let { title, place, subtitle, over, art, body, notes = [], moreNotes = 0 }: Props = $props();
 
 	/** Gives a subtitle cut by its ellipsis its whole words as its tooltip, none when it fits. */
 	function titleIfCut(element: HTMLElement): void {
@@ -86,6 +89,9 @@
 			{#each notes as note, index (index)}
 				<div class="note-text"><AuthorText text={note} /></div>
 			{/each}
+			{#if moreNotes > 0}
+				<p class="more-notes">{t('cards-more-notes', { count: moreNotes })}</p>
+			{/if}
 		</div>
 	{/if}
 </div>
@@ -173,6 +179,13 @@
 		margin-top: 7px;
 		padding-top: 6px;
 		border-top: 1px solid var(--card-rule);
+	}
+
+	/* As under the notes of a group of passives (.app-note-more of the mock-up). */
+	.more-notes {
+		margin: 6px 0 0;
+		font-size: 11px;
+		color: var(--on-band-weak);
 	}
 
 	.note {

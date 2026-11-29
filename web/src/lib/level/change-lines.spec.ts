@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LevelChange } from '#lib/core.ts';
+import type { LevelChange, MarkupText } from '#lib/core.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { changeLines, gemNameIn } from './change-lines.ts';
 
@@ -15,16 +15,22 @@ function lineOf(change: LevelChange): object {
 
 describe('a line of the window of « N changes »', () => {
 	it('says a skill that comes with its supports, a skill that goes, by its name or its id', () => {
-		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 5, notes: [] })).toMatchObject({
+		expect(
+			lineOf({ kind: 'skillAdded', id: 'spark', supports: 5, authorNotes: { notes: [], more: 0 } })
+		).toMatchObject({
 			sign: 'added',
 			category: 'skill',
 			name: 'Spark',
 			detail: 'with 5 supports'
 		});
-		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 1, notes: [] })).toMatchObject({
+		expect(
+			lineOf({ kind: 'skillAdded', id: 'spark', supports: 1, authorNotes: { notes: [], more: 0 } })
+		).toMatchObject({
 			detail: 'with 1 support'
 		});
-		expect(lineOf({ kind: 'skillAdded', id: 'spark', supports: 0, notes: [] })).toMatchObject({
+		expect(
+			lineOf({ kind: 'skillAdded', id: 'spark', supports: 0, authorNotes: { notes: [], more: 0 } })
+		).toMatchObject({
 			detail: ''
 		});
 		expect(lineOf({ kind: 'skillRemoved', id: 'Unknown/Gem' })).toMatchObject({
@@ -35,14 +41,19 @@ describe('a line of the window of « N changes »', () => {
 	});
 
 	it('says the skill a support comes onto or leaves', () => {
-		expect(lineOf({ kind: 'supportAdded', id: 'pierce', skill: 'spark', notes: [] })).toMatchObject(
-			{
-				sign: 'added',
-				category: 'support',
-				name: 'Pierce',
-				detail: 'on Spark'
-			}
-		);
+		expect(
+			lineOf({
+				kind: 'supportAdded',
+				id: 'pierce',
+				skill: 'spark',
+				authorNotes: { notes: [], more: 0 }
+			})
+		).toMatchObject({
+			sign: 'added',
+			category: 'support',
+			name: 'Pierce',
+			detail: 'on Spark'
+		});
 		expect(lineOf({ kind: 'supportRemoved', id: 'pierce', skill: 'spark' })).toMatchObject({
 			sign: 'gone',
 			detail: 'off Spark'
@@ -52,12 +63,17 @@ describe('a line of the window of « N changes »', () => {
 	it('names the gem of a skill or a support by its ids, a support with the skill of its row', () => {
 		const gems = changeLines(
 			[
-				{ kind: 'skillAdded', id: 'spark', supports: 0, notes: [] },
+				{ kind: 'skillAdded', id: 'spark', supports: 0, authorNotes: { notes: [], more: 0 } },
 				{ kind: 'skillRemoved', id: 'comet' },
-				{ kind: 'supportAdded', id: 'pierce', skill: 'spark', notes: [] },
+				{ kind: 'supportAdded', id: 'pierce', skill: 'spark', authorNotes: { notes: [], more: 0 } },
 				{ kind: 'supportRemoved', id: 'fork', skill: 'comet' },
-				{ kind: 'skillNoteChanged', id: 'spark', notes: [] },
-				{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark', notes: [] }
+				{ kind: 'skillNoteChanged', id: 'spark', authorNotes: { notes: [], more: 0 } },
+				{
+					kind: 'supportNoteChanged',
+					id: 'pierce',
+					skill: 'spark',
+					authorNotes: { notes: [], more: 0 }
+				}
 			],
 			gemName
 		).map((line) => line.gem);
@@ -123,39 +139,52 @@ describe('a line of the window of « N changes »', () => {
 		).toMatchObject({ sign: 'gone', name: 'a hint', detail: 'Slot9' });
 	});
 
-	it('carries the notes of a gem that comes or is set again, a support with its skill as their place', () => {
+	it('carries the notes of the author on a gem that comes or is set again, the count of the others, a support with its skill as their place', () => {
 		const first = plainText('Main skill');
 		const second = plainText('Swap it at 40');
+		const shown = (notes: MarkupText[], more = 0) => ({ notes, more });
 		const notes = changeLines(
 			[
-				{ kind: 'skillAdded', id: 'spark', supports: 0, notes: [first, second] },
-				{ kind: 'supportAdded', id: 'pierce', skill: 'spark', notes: [first] },
-				{ kind: 'skillNoteChanged', id: 'spark', notes: [second] },
-				{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark', notes: [second] },
-				{ kind: 'skillAdded', id: 'comet', supports: 0, notes: [] },
+				{ kind: 'skillAdded', id: 'spark', supports: 0, authorNotes: shown([first, second], 7) },
+				{ kind: 'supportAdded', id: 'pierce', skill: 'spark', authorNotes: shown([first]) },
+				{ kind: 'skillNoteChanged', id: 'spark', authorNotes: shown([second]) },
+				{
+					kind: 'supportNoteChanged',
+					id: 'pierce',
+					skill: 'spark',
+					authorNotes: shown([second])
+				},
+				{ kind: 'skillAdded', id: 'comet', supports: 0, authorNotes: { notes: [], more: 0 } },
 				{ kind: 'skillRemoved', id: 'comet' }
 			],
 			gemName
-		).map((line) => line.note);
+		).map((line) => line.authorNotes);
 		expect(notes).toEqual([
-			{ place: undefined, notes: [first, second] },
-			{ place: 'Spark', notes: [first] },
-			{ place: undefined, notes: [second] },
-			{ place: 'Spark', notes: [second] },
+			{ place: undefined, notes: [first, second], more: 7 },
+			{ place: 'Spark', notes: [first], more: 0 },
+			{ place: undefined, notes: [second], more: 0 },
+			{ place: 'Spark', notes: [second], more: 0 },
 			undefined,
 			undefined
 		]);
 	});
 
 	it('says a note set again on a skill, on a support of a skill and on a hint', () => {
-		expect(lineOf({ kind: 'skillNoteChanged', id: 'spark', notes: [] })).toMatchObject({
+		expect(
+			lineOf({ kind: 'skillNoteChanged', id: 'spark', authorNotes: { notes: [], more: 0 } })
+		).toMatchObject({
 			sign: 'note',
 			category: 'note',
 			name: 'Spark',
 			detail: 'new note'
 		});
 		expect(
-			lineOf({ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark', notes: [] })
+			lineOf({
+				kind: 'supportNoteChanged',
+				id: 'pierce',
+				skill: 'spark',
+				authorNotes: { notes: [], more: 0 }
+			})
 		).toMatchObject({
 			name: 'Pierce',
 			detail: 'on Spark · new note'
@@ -174,9 +203,14 @@ describe('a line of the window of « N changes »', () => {
 	it('leads a gem and its note to Skills, a hint and its text to Inventory, passives to the tree', () => {
 		const hint = { slot: 'Belt1', item: { kind: 'unnamed' } } as const;
 		const changes: LevelChange[] = [
-			{ kind: 'skillAdded', id: 'spark', supports: 0, notes: [] },
+			{ kind: 'skillAdded', id: 'spark', supports: 0, authorNotes: { notes: [], more: 0 } },
 			{ kind: 'supportRemoved', id: 'pierce', skill: 'spark' },
-			{ kind: 'supportNoteChanged', id: 'pierce', skill: 'spark', notes: [] },
+			{
+				kind: 'supportNoteChanged',
+				id: 'pierce',
+				skill: 'spark',
+				authorNotes: { notes: [], more: 0 }
+			},
 			{ kind: 'passivesGivenBack', passives: 2 },
 			{ kind: 'hintAdded', hint },
 			{ kind: 'hintTextChanged', hint }

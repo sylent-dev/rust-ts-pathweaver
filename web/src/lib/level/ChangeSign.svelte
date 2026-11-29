@@ -11,7 +11,7 @@
 	import type { ChangeLine, ChangeSign } from './change-lines.ts';
 
 	interface Props {
-		line: Pick<ChangeLine, 'sign' | 'note'>;
+		line: Pick<ChangeLine, 'sign' | 'authorNotes'>;
 		/** Opens the card of the notes of the line, from the mark of a note set again. */
 		onnoteenter: (event: PointerEvent) => void;
 		/** Closes it once the pointer had its moment to reach it. */
@@ -30,7 +30,7 @@
 <span class={['sign', `is-${line.sign}`]}>
 	{#if line.sign !== 'note'}
 		{SIGNS[line.sign]}
-	{:else if line.note !== undefined}
+	{:else if line.authorNotes !== undefined}
 		<NoteMark onpointerenter={onnoteenter} onpointerleave={onnoteleave} />
 	{:else}
 		<Icon name="note" size={12} />

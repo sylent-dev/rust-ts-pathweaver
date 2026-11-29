@@ -59,13 +59,15 @@
 	/** Opens the card of the notes of a line just left of the column, centred on their mark. */
 	function openNoteCard(event: PointerEvent, line: ChangeLine): void {
 		const mark = event.currentTarget;
-		if (line.note === undefined || !(mark instanceof Element) || column === undefined) return;
+		if (line.authorNotes === undefined || !(mark instanceof Element) || column === undefined)
+			return;
 		const markBox = mark.getBoundingClientRect();
 		const columnBox = column.getBoundingClientRect();
 		noteCard.open({
 			carrierName: line.name,
-			place: line.note.place,
-			notes: line.note.notes,
+			place: line.authorNotes.place,
+			notes: line.authorNotes.notes,
+			moreNotes: line.authorNotes.more,
 			over: 'tree',
 			position: (card, window) => besideColumn(columnBox, markBox, card, window)
 		});

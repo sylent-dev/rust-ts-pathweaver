@@ -23,6 +23,20 @@ pub struct Held<'a, T> {
 #[derive(Clone, Default)]
 pub struct Notes<'a>(Option<Box<NoteLists<'a>>>);
 
+/// The most notes of one thing its card shows (the owner, 2026-11-29: « si la gemme a 2000 notes,
+/// c'est pas nécessaire »): a file of 2,000 entries can set one gem 2,000 times, each with
+/// another note, where the gems of the corpus have one note at most.
+pub const NOTES_SHOWN: usize = 100;
+
+/// The notes of a thing as its card shows them: the first [`NOTES_SHOWN`], the others counted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownNotes<'a> {
+    /// In the order of the file.
+    pub notes: Vec<&'a str>,
+    /// How many notes come after them, not shown.
+    pub more: usize,
+}
+
 /// The notes of a thing that has some, listed twice.
 #[derive(Clone)]
 struct NoteLists<'a> {
@@ -38,6 +52,18 @@ impl<'a> Notes<'a> {
     pub fn iter(&self) -> impl Iterator<Item = &'a str> + '_ {
         let lists = self.0.iter();
         lists.flat_map(|lists| lists.in_the_order_of_the_file.iter().copied())
+    }
+
+    /// The first [`NOTES_SHOWN`] notes, in the order of the file, the others counted.
+    #[must_use]
+    pub fn shown(&self) -> ShownNotes<'a> {
+        let all = self
+            .0
+            .as_ref()
+            .map_or(&[][..], |lists| &lists.in_the_order_of_the_file);
+        let notes: Vec<&'a str> = all.iter().take(NOTES_SHOWN).copied().collect();
+        let more = all.len().saturating_sub(notes.len());
+        ShownNotes { notes, more }
     }
 
     /// The notes sorted, as two levels compare them.

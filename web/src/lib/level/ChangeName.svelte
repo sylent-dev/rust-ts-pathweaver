@@ -28,7 +28,7 @@
 <span class={['name', line.sign === 'gone' && 'is-gone']}>
 	{#if line.gem !== undefined}<GemMark gem={lookUpGem(line.gem.id, pageGameData.state)} />{/if}
 	<b><bdi>{line.name}</bdi></b>
-	{#if line.note !== undefined && line.sign !== 'note'}<NoteMark
+	{#if line.authorNotes !== undefined && line.sign !== 'note'}<NoteMark
 			onpointerenter={onnoteenter}
 			onpointerleave={onnoteleave}
 		/>{/if}
