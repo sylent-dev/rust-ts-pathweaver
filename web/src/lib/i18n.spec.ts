@@ -2,6 +2,10 @@ import { FluentParser } from '@fluent/syntax';
 import { describe, expect, it, vi } from 'vitest';
 import english from '../../locales/en.ftl?raw';
 import { createBundle, formatMessage, t, tAround } from './i18n.ts';
+import type { ChangeCategory } from './level/change-lines.ts';
+import { BUILD_TABS } from './page/build-tab.svelte.ts';
+import type { WarningPart, WarningReasonKind } from './warnings/warning-lines.ts';
+import { UPDATES } from './whats-next/updates.ts';
 
 describe('locales/en.ftl', () => {
 	// The parser of the bundle skips a message it can't read without a word: the full parser
@@ -57,11 +61,58 @@ const ID_TEMPLATES = [
 describe('the messages the code reads', () => {
 	// A typo in an id only shows on the page, as the id itself; a message no code reads any more
 	// shows nowhere.
+	// The ids written in the first argument of a call, whole or in a choice (`t(isPasting ?
+	// 'paste-back' : 'paste-json')`). Out of its reach, the ids of a list a component keeps (the
+	// steps of the level band, the counts of the Colophon, the notes of the plan): their component
+	// shows each one.
 	it('are all in locales/en.ftl', () => {
-		const idsWrittenWhole = [...CODE.matchAll(/\b(?:t|tAround)\(\s*'([^']+)'/g)].map(
-			([, id]) => id
+		const firstArguments = [...CODE.matchAll(/\b(?:t|tAround)\(([^,()]*)/g)].map(
+			([, argument]) => argument ?? ''
 		);
-		expect(idsWrittenWhole.filter((id) => !MESSAGE_IDS.includes(id ?? ''))).toEqual([]);
+		const idsWritten = firstArguments.flatMap((argument) =>
+			[...argument.matchAll(/'([^']+)'/g)].map(([, id]) => id ?? '')
+		);
+		expect(idsWritten.filter((id) => !MESSAGE_IDS.includes(id))).toEqual([]);
+	});
+
+	it('are all in locales/en.ftl for each value of their templates', () => {
+		// Every key a `Record` of these types must have: a value added to one of them fails to
+		// compile until it is here.
+		const changeCategories: Record<ChangeCategory, true> = {
+			skill: true,
+			support: true,
+			passive: true,
+			gear: true,
+			note: true
+		};
+		const warningParts: Record<WarningPart, true> = {
+			ascendancy: true,
+			gems: true,
+			levels: true,
+			changes: true,
+			ignored: true
+		};
+		const warningReasons: Record<WarningReasonKind, true> = {
+			unreadable: true,
+			'outside-its-skill': true,
+			'crowded-level': true,
+			'id-too-long': true
+		};
+		const idsBuilt = [
+			...BUILD_TABS.map((tab) => `tab-${tab}`),
+			...Object.keys(changeCategories).map((category) => `changes-${category}`),
+			...Object.keys(warningParts).map((part) => `warnings-part-${part}`),
+			...Object.keys(warningReasons).flatMap((reason) => [
+				`warnings-reason-${reason}`,
+				`warnings-consequence-${reason}`
+			]),
+			...UPDATES.flatMap((update) => [
+				`${update.messages}-name`,
+				`${update.messages}-line`,
+				...update.items
+			])
+		];
+		expect(idsBuilt.filter((id) => !MESSAGE_IDS.includes(id))).toEqual([]);
 	});
 
 	it('build their ids from these templates only', () => {

@@ -49,7 +49,7 @@ export interface WarningReason {
 }
 
 /** The reasons of a warning, each two messages: `warnings-reason-…`, `warnings-consequence-…`. */
-type WarningReasonKind = 'unreadable' | 'outside-its-skill' | 'crowded-level' | 'id-too-long';
+export type WarningReasonKind = 'unreadable' | 'outside-its-skill' | 'crowded-level' | 'id-too-long';
 
 /** A line named whole: an unknown id, an entry whose levels can't apply, a crowded level. */
 export interface NamedWarningLine {
