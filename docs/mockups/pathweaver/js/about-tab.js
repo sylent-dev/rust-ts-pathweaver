@@ -1,4 +1,4 @@
-// The About tab (2k3): what the file says of the build besides its levels, where ⚠ of the header leads (specs.md,
+// The About tab (2k3): what the file says of the build besides its levels, where « N warnings » of the header leads (specs.md,
 // The header of a build, Unknown and invalid entries, Downloading a build). H2 of twelve variants at four
 // temperatures (the owner, 2026-11-21; the others in the history of Git): a colophon at the left, on a pane as
 // dark as a slot, as the Inventory tab: the portrait the width of the pane, from its top (the square inside the
@@ -9,8 +9,9 @@
 // Amazon whose links are written in its description.
 
 const AB_PARTS = { ascendancy: "Ascendancy", passive: "Passives", gem: "Gems", unique: "Uniques", slot: "Slots", interval: "Levels", changes: "Changes", ignored: "Ignored" };
-const abShort = id => String(id).split("/").pop();
-const abSize = bytes => `${Math.round(bytes / 1024)} KB`;
+const abIdEnd = id => String(id).split("/").pop();
+// A size in kilobytes, in bytes under one (4i3: an id ignored of 630 bytes read « 1 KB », one of 201 « 0 KB »).
+const abByteCountWords = bytes => (bytes < 1024 ? `${bytes} bytes` : `${Math.round(bytes / 1024)} KB`);
 const abCounts = about => [plural(about.counts.passives, "passive"), plural(about.counts.skills, "skill"), plural(about.counts.supports, "support"), plural(about.counts.hints, "item")];
 const abTitle = text => `<h3 class="ab-title app-title">${text}</h3>`;
 
@@ -69,10 +70,10 @@ function abGuide(about) {
   const first = about.description.match(AB_URL)?.[0];
   return first ? `${abGuideLink(first)}<span class="ab-from app-weak">from the description</span>` : '<span class="app-weak">none</span>';
 }
-const abFile = about => `<button type="button" class="app-file ab-file" draggable="true" title="${escapeHtml(about.file)}">${fileIcon()}<span class="app-file-text"><span class="app-file-label">Download .build</span><small>${abSize(about.size)}</small></span></button>`;
+const abFile = about => `<button type="button" class="app-file ab-file" draggable="true" title="${escapeHtml(about.file)}">${fileIcon()}<span class="app-file-text"><span class="app-file-label">Download .build</span><small>${abByteCountWords(about.size)}</small></span></button>`;
 const abWhere = () => '<p class="ab-where app-weak">The game reads its builds in <code>Documents/My Games/Path of Exile 2/BuildPlanner</code>; on Steam Deck, in that folder of the Proton prefix.</p>';
 
-// The warnings: « 18 warnings », as the button ⚠ of the header, the whole title in the yellow of the sticky note
+// The warnings: « 18 warnings », as the button of the header, the whole title in the yellow of the sticky note
 // (the owner, 2026-11-21: how many warnings a build has matters before starting it; « Warnings 18 », the number
 // alone in the yellow, read oddly); then by part, « GEMS · 18 », the warnings of a part (12 gems in 18 warnings for the leveling
 // guide of the corpus), each with the sticky note « ? », the end of the id, what carries it, its levels.
@@ -109,26 +110,27 @@ const abIntervalAsWritten = interval => {
 function abWarningWords(warning) {
   if (warning.part === "changes") return [`<span class="ab-warning-name">Level ${warning.level}</span>`, plural(warning.changeCount, "change")];
   if (warning.part === "ignored") {
-    const entryKindWords = `a ${warning.entryKind}${warning.where ? ` on ${escapeHtml(abShort(warning.where))}` : ""}${warning.supportCount ? `, ${plural(warning.supportCount, "support")}` : ""}`;
+    const whatItIsWords = `a ${warning.entryKind}${warning.where ? ` on ${escapeHtml(abIdEnd(warning.where))}` : ""}${warning.supportCount ? `, ${plural(warning.supportCount, "support")}` : ""}`;
     // The start of the id, past its last « / » among its first 200 bytes, as an unknown id shows its end.
-    return [`<span class="ab-warning-name ab-cut">${escapeHtml(abShort(warning.id))}…</span><span class="app-weak">${entryKindWords}</span>`, abSize(warning.idLengthInBytes)];
+    return [`<span class="ab-warning-name ab-cut">${escapeHtml(abIdEnd(warning.id))}…</span><span class="app-weak">${whatItIsWords}</span>`, abByteCountWords(warning.idLengthInBytes)];
   }
   // A gem the game data know is named as the game names it (`name`), the end of its id otherwise.
-  const nameWords = `<span class="ab-warning-name" title="${escapeHtml(warning.id)}">${escapeHtml(warning.name ?? abShort(warning.id))}</span>`;
-  const carrierWords = warning.where ? `<span class="app-weak">on ${escapeHtml(abShort(warning.where))}${warning.skillLevels ? ` at ${abLevels(warning.skillLevels)}` : ""}</span>` : "";
+  const nameWords = `<span class="ab-warning-name" title="${escapeHtml(warning.id)}">${escapeHtml(warning.name ?? abIdEnd(warning.id))}</span>`;
+  const whatCarriesItWords = warning.where ? `<span class="app-weak">on ${escapeHtml(abIdEnd(warning.where))}${warning.skillLevels ? ` at ${abLevels(warning.skillLevels)}` : ""}</span>` : "";
   const levelsWords = warning.intervalWritten !== undefined ? abIntervalAsWritten(warning.intervalWritten) : warning.levels ? abLevels(warning.levels) : "";
-  return [nameWords + carrierWords, levelsWords];
+  return [nameWords + whatCarriesItWords, levelsWords];
 }
 // The column of the reasons only when a line has one, so that a build of unknown ids alone shows as before.
 function abWarningRow(warning, someLineHasAReason) {
-  const [lineWords, rightColumnWords] = abWarningWords(warning);
+  const [lineWords, levelsOrCountWords] = abWarningWords(warning);
   const [reason, consequence] = abIsUnknown(warning) ? ["", ""] : AB_REASONS[warning.part](warning);
   const reasonColumn = someLineHasAReason ? `<span class="ab-reason app-weak"${consequence ? ` title="${consequence}"` : ""}>${reason}</span>` : "";
-  return `<li class="ab-warning">${abMark(warning)}${lineWords}${rightColumnWords ? `<span class="ab-warning-levels app-weak">${rightColumnWords}</span>` : ""}${reasonColumn}</li>`;
+  return `<li class="ab-warning">${abMark(warning)}${lineWords}${levelsOrCountWords ? `<span class="ab-warning-levels-or-count app-weak">${levelsOrCountWords}</span>` : ""}${reasonColumn}</li>`;
 }
 // The sentence over the parts: the version of the game data when an id is unknown, said of the lines without a
-// reason when others have one.
+// reason when others have one; that the ids weren't checked when the game data couldn't load (4i3).
 function abIntro(about, someLineHasAReason) {
+  if (about.gameDataFailed) return `<p class="ab-intro app-weak">The game data couldn't load: the ids they don't know aren't listed.</p>`;
   const restOfTheBuild = "The rest of the build shows as usual.";
   const usualCause = "a file made for another version of the game is the usual cause.";
   const intro = !about.warnings.some(abIsUnknown) ? restOfTheBuild
@@ -139,7 +141,10 @@ function abIntro(about, someLineHasAReason) {
 function abWarnings(about) {
   const someLineHasAReason = !about.warnings.every(abIsUnknown);
   const partsWithWarnings = Object.keys(AB_PARTS).map(part => [part, about.warnings.filter(warning => warning.part === part)]).filter(([, warningsOfPart]) => warningsOfPart.length);
-  return `${abTitle(`<span class="ab-warned">${plural(about.warnings.length, "warning")}</span>`)}${abIntro(about, someLineHasAReason)}
+  // No title without a warning: the game data that couldn't load say so alone (4i3: « 0 warnings » over it read
+  // as a contradiction).
+  const title = about.warnings.length ? abTitle(`<span class="ab-warned">${plural(about.warnings.length, "warning")}</span>`) : "";
+  return `${title}${abIntro(about, someLineHasAReason)}
   ${partsWithWarnings.map(([part, warningsOfPart]) => `<h4 class="ab-part">${AB_PARTS[part]} · ${warningsOfPart.length}</h4><ul class="ab-warnings">${warningsOfPart.map(warning => abWarningRow(warning, someLineHasAReason)).join("")}</ul>`).join("")}`;
 }
 
@@ -157,12 +162,12 @@ const abColophon = about => `<aside class="ab-colophon-side"><img class="ab-port
     ${abFile(about)}</aside>`;
 
 // The About tab of the build shown, or of a case (`source`, a key of BUILDS.abouts).
-// The warnings before the description, where ⚠ of the header leads (data-warnings, its anchor; the owner,
+// The warnings before the description, where « N warnings » of the header leads (data-warnings, its anchor; the owner,
 // 2026-11-21); `wide`, in a column of their own between the colophon and the description, only when there are
 // any (2k4: 31 builds of the 32 of the corpus have none).
 function aboutTab(level, source = "shown", { wide = false } = {}) {
   const about = BUILDS.abouts[source];
-  const warnings = about.warnings.length ? `<div class="ab-warnings-part" data-warnings="">${abWarnings(about)}</div>` : "";
+  const warnings = about.warnings.length || about.gameDataFailed ? `<div class="ab-warnings-part" data-warnings="">${abWarnings(about)}</div>` : "";
   return `<div class="app-about-tab"><div class="app-ab graph-paper"><div class="ab-colophon">
       ${abColophon(about)}
       ${wide && warnings ? `<div class="ab-aside">${warnings}</div>` : ""}

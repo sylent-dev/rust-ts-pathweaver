@@ -3,11 +3,12 @@
 
 use std::borrow::Cow;
 
-use pathweaver_build_file::{Build, ChangingLevels, Guide, HeldTotals, ReadError};
+use pathweaver_build_file::{Build, ChangingLevels, Guide, HeldTotals, LevelRange, ReadError};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
 
+use crate::gem_entries::GemEntry;
 use crate::kept_build::KeptBuild;
 use crate::markup::{BuildGuide, MarkupText};
 use crate::warnings::BuildWarnings;
@@ -35,6 +36,9 @@ pub struct OpenedBuild {
     pub levels: BuildLevels,
     /// How many things it holds over its levels, each once: the entries of its colophon.
     pub totals: BuildTotals,
+    /// Its gems Pathweaver reads, in the order of the file, each skill followed by its supports,
+    /// those ignored left out: the page looks their ids up in the game data.
+    pub gem_entries: Vec<GemEntry>,
     /// What the file alone says is wrong in it; the page adds the ids the game data don't know.
     pub warnings: BuildWarnings,
 }
@@ -65,6 +69,24 @@ pub struct LevelChangeCount {
     pub level: u32,
     /// At least one.
     pub changes: usize,
+}
+
+/// Levels that follow one another, [`LevelRange`] as the interface reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct FirstAndLastLevels {
+    pub first: u32,
+    /// Included.
+    pub last: u32,
+}
+
+impl From<LevelRange> for FirstAndLastLevels {
+    fn from(levels: LevelRange) -> Self {
+        Self {
+            first: levels.first(),
+            last: levels.last(),
+        }
+    }
 }
 
 impl From<pathweaver_build_file::LevelChangeCount> for LevelChangeCount {
@@ -200,6 +222,7 @@ impl OpenedBuild {
             warnings: BuildWarnings::of(build, &changing_levels),
             levels: BuildLevels::of(build, changing_levels),
             totals: build.held_totals().into(),
+            gem_entries: GemEntry::list_of(build),
             description: description.map(MarkupText::from),
             guide,
             name: build.shown_name().map(Cow::into_owned),
@@ -246,6 +269,23 @@ mod tests {
         read_file(bytes).map(|build| build.shown_build().clone())
     }
 
+    /// The gem entry of a skill of these levels, the last included.
+    fn skill_gem_entry(id: &str, (first, last): (u32, u32)) -> GemEntry {
+        GemEntry {
+            id: id.to_owned(),
+            supported_skill_id: None,
+            own_levels: Some(FirstAndLastLevels { first, last }),
+        }
+    }
+
+    /// The gem entry of a support on this skill, of these levels of its own, the last included.
+    fn support_gem_entry(id: &str, supported_skill_id: &str, levels: (u32, u32)) -> GemEntry {
+        GemEntry {
+            supported_skill_id: Some(supported_skill_id.to_owned()),
+            ..skill_gem_entry(id, levels)
+        }
+    }
+
     /// A text that goes on no further than its pieces.
     fn whole(pieces: Vec<MarkupPiece>) -> MarkupText {
         MarkupText {
@@ -289,6 +329,20 @@ mod tests {
                         supports: 2,
                         hints: 2,
                     },
+                    gem_entries: vec![
+                        skill_gem_entry("Metadata/Items/Gems/SkillGemBoneshatter", (1, 100)),
+                        skill_gem_entry("Metadata/Items/Gems/SkillGemEarthquake", (1, 100)),
+                        support_gem_entry(
+                            "Metadata/Items/Gems/SupportGemFastForward",
+                            "Metadata/Items/Gems/SkillGemEarthquake",
+                            (1, 100),
+                        ),
+                        support_gem_entry(
+                            "Metadata/Items/Gems/SupportGemAftershock",
+                            "Metadata/Items/Gems/SkillGemEarthquake",
+                            (30, 100),
+                        ),
+                    ],
                     warnings: BuildWarnings {
                         invalid_intervals: vec![],
                         supports_outside_their_skill: vec![],

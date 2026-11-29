@@ -23,5 +23,5 @@ const wideWindow = (tab, body, header = buildHeader()) =>
 // The header of the leveling guide of the corpus with 18 warnings: « 18 warnings », a link to them.
 const warnedHeader = () => {
   const about = BUILDS.abouts.warnings;
-  return buildHeader(about, about.warnings.length, { name: about.file, size: abSize(about.size) });
+  return buildHeader(about, about.warnings.length, { name: about.file, size: abByteCountWords(about.size) });
 };

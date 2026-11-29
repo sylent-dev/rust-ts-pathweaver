@@ -1,13 +1,13 @@
-# Opening builds: the tests (4e, 4f, 4g, 4h)
+# Opening builds: the tests (4e, 4f, 4g, 4h, 4i)
 
-The home page of the first visit opens builds three ways: files dropped anywhere on the page, files chosen with a click on the zone, and the JSON of a build pasted in the zone become a field; when nothing opens, the zone says why. These tests check what only a real browser shows: the files of the desktop, the clipboard, the page lit under files. Since 4f1, a build opened shows its page: its header and its five tabs, their panels still empty; since 4f2, the band of the open builds over it, a tab per build and +, which chooses more; since 4f3, the band of the site over both, and between them the notice of the files refused; since 4f4, the box of What's next; since 4g4b, the About tab, its colophon and the links of its guide and its description; since 4h1, the level band under the header; since 4h4, the window of « N changes » under it. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+The home page of the first visit opens builds three ways: files dropped anywhere on the page, files chosen with a click on the zone, and the JSON of a build pasted in the zone become a field; when nothing opens, the zone says why. These tests check what only a real browser shows: the files of the desktop, the clipboard, the page lit under files. Since 4f1, a build opened shows its page: its header and its five tabs, their panels still empty; since 4f2, the band of the open builds over it, a tab per build and +, which chooses more; since 4f3, the band of the site over both, and between them the notice of the files refused; since 4f4, the box of What's next; since 4g4b, the About tab, its colophon and the links of its guide and its description; since 4h1, the level band under the header; since 4h4, the window of « N changes » under it; since 4i3, the warnings of the About tab, and « N warnings » in the header, which leads to them. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
-2. Run every test in Firefox, then the tests 1, 4, 8, 10, 11, 12, 13, 14 and 17 again in a Chromium (Chrome, Edge, Brave).
+2. Run every test in Firefox, then the tests 1, 4, 8, 10, 11, 12, 13, 14, 17 and 18 again in a Chromium (Chrome, Edge, Brave).
 3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
-4. The files of `inputs/builds/`: `ggg-titan-warrior-sample.build`, `pob-twobyul-deadeye.build`, `utkarshbehre-spark-comet.build`, `maxroll-aer0-ice-shot-amazon.build`, `mobalytics-animeprincess-coc-comet-annotated.build`, `poe2-tools-fubgun-ice-shot-campaign.build`, `maxroll-cptn-garbage-flameblast-gemling-mapping.build`; any image of the desktop, named `passive-tree.png` here; and a file `broken.build` made in a text editor, of these three lines:
+4. The files of `inputs/builds/`: `ggg-titan-warrior-sample.build`, `pob-twobyul-deadeye.build`, `utkarshbehre-spark-comet.build`, `maxroll-aer0-ice-shot-amazon.build`, `mobalytics-animeprincess-coc-comet-annotated.build`, `poe2-tools-fubgun-ice-shot-campaign.build`, `maxroll-cptn-garbage-flameblast-gemling-mapping.build`, `ferox-shield-wall-leveling.build`; any image of the desktop, named `passive-tree.png` here; and a file `broken.build` made in a text editor, of these three lines:
 
    ```
    {
@@ -21,7 +21,13 @@ The home page of the first visit opens builds three ways: files dropped anywhere
    { "name": "Long guide", "link": "https://mobalytics.gg-guides-and-builds-for-poe2.evil.io/x" }
    ```
 
-6. Seven files that aren't builds (images, texts), one of them renamed with a name of more than 80 characters.
+6. A file `turned.build` made in a text editor, of this line, whose ids hold the mark that turns the text after it from right to left (written `\u202e` in JSON), and whose description of 60 lines makes its About tab scroll:
+
+   ```
+   { "name": "Turned", "description": "Line.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.\nLine.", "skills": [{ "id": "Gem/\u202eSkillGemTurned", "level_interval": [1, 40], "support_skills": [{ "id": "Gem/\u202eSupportGemTurned", "level_interval": [60, 80] }] }] }
+   ```
+
+7. Seven files that aren't builds (images, texts), one of them renamed with a name of more than 80 characters.
 
 ## The tests
 
@@ -76,7 +82,10 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 17. **The window of « N changes »**: drop `poe2-tools-fubgun-ice-shot-campaign.build`, click ◀ (level 60), then click « 13 changes ». Hover a line, then click the line « 8 passives of set I ». Click « 13 changes » again; press the mouse button on the white bar of the track, drag it to the left until the box of the level says 46, move down out of the band, over the tabs, and let go there. Press ←, then click under the window, on the page. Click « N changes » once more, then press Esc.
     ✅ The window opens under the band, from the left edge of the column of ◀ and ▶: « 13 CHANGES AT 60 » in small grey capitals, then 9 lines « − SKILL » (Ice Shot first, Tornado Shot last), « + PASSIVE 9 passives », « + PASSIVE 8 passives of set I », « + PASSIVE 11 passives of set II », « − PASSIVE 5 passives given back ». On hover a line is lighter and says where it leads at its right in blue (« Skills », « Tree »). The click on the passives closes the window, the Overview still shown. After the drag let go over the tabs, at 46, the window is still open: « 3 CHANGES AT 46 », a line « ⇄ GEAR » (Weapon), then two « − GEAR » (Weapon, Offhand); after ← it shows « 18 CHANGES AT 42 ». The click on the page closes it, and so does Esc.
 
-18. **Your own scenarios**: whatever else you want to try.
+18. **The warnings**: make the window narrower than 1,600 pixels and low enough that the page has a scroll bar at its right (or zoom the page to 150 %, then back to 100 % before making the window wide: at 150 %, a screen of 1,920 pixels gives the page 1,280). Drop `ferox-shield-wall-leveling.build`, then click « 18 warnings » at the right of the header, the Overview shown. Hover the name of the first line of the panel, then its sticky note « ? ». Make the window 1,600 pixels wide or more, then narrower than 1,600 pixels again. Drop `turned.build` and show its **About** tab; drag the scroll bar of the tab down as far as it goes (the wheel, once the tab is at its end, would scroll the page), then click « 3 warnings ».
+    ✅ At the right of the header, « 18 warnings » in yellow on a pale yellow, the full height of the header. The click shows the **About** tab, the bands and the header still in view, the warnings over the description: « 18 warnings » in yellow, then « Not in the game data of 0.5.5: a file made for another version of the game is the usual cause. The rest of the build shows as usual. » in grey, « GEMS · 18 » in small grey capitals, then 18 lines, each a yellow sticky note « ? », a name in semi-bold, what carries it in grey, its levels at the right: the first « SupportGemBrink on Punch 1–100 », the third « SupportGemBrink on SkillGemRollingSlam 1–100 », the last « SkillGemScavengedPlating 1–100 »; no reason at the end of the lines. The name gives `Metadata/Items/Gems/SupportGemBrink` in its tooltip, the sticky note « Not in the game data of 0.5.5 ». From 1,600 pixels, the warnings stand in a column of their own between the colophon and the description. For « Turned », the header says « 3 warnings »; the tab scrolls down to the end of the 60 lines of its description, and the click scrolls it back up to the warnings, the bands and the header still in view: the page itself doesn't move; the panel lists « GEMS · 2 » (the skill at « 1–40 », the support « on » the skill at « 60–80 ») and « LEVELS · 1 » (the support « on » the skill « at 1–40 », « 60–80 », « outside its skill » at the end, its tooltip « Applies at no level: its levels never meet those of its skill. »). Each name reads backwards (« denruTmeGllikS »), but nothing around it moves: « on » before the name of the skill, « at 1–40 » after it, the levels and the reason at their place on the right.
+
+19. **Your own scenarios**: whatever else you want to try.
 
 ## Results
 
@@ -99,4 +108,5 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 | 15. The level band | | |
 | 16. The arrows of a field and under a box | | |
 | 17. The window of « N changes » | | |
-| 18. Your own scenarios | | |
+| 18. The warnings | | |
+| 19. Your own scenarios | | |

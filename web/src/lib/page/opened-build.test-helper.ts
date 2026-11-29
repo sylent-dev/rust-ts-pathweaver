@@ -41,6 +41,7 @@ export function openedBuild(contentKey: string, markers: number[] = []): ReadBui
 		guide: undefined,
 		levels: { lowest: 1, highest: 100, markers, changeCounts: [], isSnapshot: false },
 		totals: { passives: 0, skills: 0, supports: 0, hints: 0 },
+		gemEntries: [],
 		warnings: {
 			invalidIntervals: [],
 			supportsOutsideTheirSkill: [],

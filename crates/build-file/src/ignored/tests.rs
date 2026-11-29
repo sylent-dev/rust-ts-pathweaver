@@ -202,15 +202,17 @@ fn the_entries_ignored_are_listed_in_the_order_of_the_file_a_skill_with_its_supp
     );
 }
 
+/// The start of an id ignored, of a passive.
+fn id_start_of(id: &str) -> &str {
+    let ignored_entry = IgnoredEntry {
+        id,
+        entry_kind: IgnoredEntryKind::Passive,
+    };
+    ignored_entry.id_start()
+}
+
 #[test]
 fn the_start_of_an_id_ignored_is_its_part_past_its_last_slash_among_its_first_bytes() {
-    fn id_start_of(id: &str) -> &str {
-        let ignored_entry = IgnoredEntry {
-            id,
-            entry_kind: IgnoredEntryKind::Passive,
-        };
-        ignored_entry.id_start()
-    }
     let gem_id = format!("Metadata/Items/Gems/SkillGem{}", "A".repeat(500));
     let slash_past_the_bound = format!("Metadata/{}/Gems/SkillGemA", "B".repeat(MAX_ID_BYTES));
     let a_character_across_the_bound = format!("{}é", "a".repeat(MAX_ID_BYTES - 1));
@@ -229,4 +231,18 @@ fn the_start_of_an_id_ignored_is_its_part_past_its_last_slash_among_its_first_by
         "a".repeat(MAX_ID_BYTES - 1)
     );
     assert_eq!(id_start_of(&id_ending_with_a_slash), id_ending_with_a_slash);
+}
+
+#[test]
+fn the_start_of_a_short_id_is_its_end_as_the_page_names_it() {
+    // The cases of `idEnd` in the page (web/src/lib/warnings/warning-lines.spec.ts), the same rule.
+    assert_eq!(
+        [
+            id_start_of("Metadata/Items/Gems/SkillGemBoneshatter"),
+            id_start_of("dexterity46"),
+            id_start_of("Metadata/"),
+            id_start_of(""),
+        ],
+        ["SkillGemBoneshatter", "dexterity46", "Metadata/", ""]
+    );
 }

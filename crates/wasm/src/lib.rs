@@ -19,6 +19,7 @@
     )
 )]
 
+mod gem_entries;
 mod kept_build;
 mod markup;
 mod read;

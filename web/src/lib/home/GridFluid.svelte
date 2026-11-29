@@ -4,10 +4,8 @@
      and not drawn, when the system asks for less motion. It reads the tile of its parent (--tile)
      and its ink from the tokens (--accent). -->
 <script lang="ts">
-	import { MediaQuery } from 'svelte/reactivity';
+	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { FluidGrid, heartbeat, rgbChannels } from './grid-fluid.ts';
-
-	const lessMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
 
 	/** The canvas, null while it isn't drawn: Svelte sets it back to null when it is taken away. */
 	let canvas = $state<HTMLCanvasElement | null>(null);
@@ -91,9 +89,9 @@
 	}
 </script>
 
-<svelte:window onpointermove={lessMotion.current ? undefined : pour} />
+<svelte:window onpointermove={asksForLessMotion.current ? undefined : pour} />
 
-{#if !lessMotion.current}
+{#if !asksForLessMotion.current}
 	<canvas class="fluid" bind:this={canvas} aria-hidden="true"></canvas>
 {/if}
 

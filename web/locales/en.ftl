@@ -283,6 +283,66 @@ about-guide-from-description = from the description
 # In the weak grey, in place of the guide of a build that names none.
 about-no-guide = none
 
+
+## The warnings of a build, in its About tab: what Pathweaver can't read in its file, by part.
+
+# Their title, in the yellow of the sticky note. $count (Number).
+warnings-title = { $count ->
+    [one] { $count } warning
+   *[other] { $count } warnings
+}
+# Under the title, when an id is unknown. $version (String): the version of the game data, such as 0.5.5.
+warnings-intro-unknown-ids = Not in the game data of { $version }: a file made for another version of the game is the usual cause. The rest of the build shows as usual.
+# The same when other lines say their reason.
+warnings-intro-unknown-ids-and-reasons = The ids without a reason aren't in the game data of { $version }: a file made for another version of the game is the usual cause. The rest of the build shows as usual.
+# Without an unknown id.
+warnings-intro-reasons-only = The rest of the build shows as usual.
+# In place of the others when the game data couldn't load.
+warnings-intro-game-data-failed = The game data couldn't load: the ids they don't know aren't listed.
+# The tooltip of the sticky note « ? » of an unknown id. $version (String).
+warnings-not-in-game-data = Not in the game data of { $version }
+# The title of each part, in small capitals. $count (Number): its warnings.
+warnings-part-ascendancy = Ascendancy · { $count }
+warnings-part-gems = Gems · { $count }
+warnings-part-levels = Levels · { $count }
+warnings-part-changes = Changes · { $count }
+warnings-part-ignored = Ignored · { $count }
+# After the name of a line, in the weak grey: what carries it. $skill (String), $slot (String):
+# an id of the file or the name of a gem; $first (Number), $last (Number): levels, the last included.
+warnings-on-skill = on { $skill }
+warnings-on-skill-at = on { $skill } at { $first }–{ $last }
+warnings-on-slot = on { $slot }
+# At the right of a line, in the weak grey: its levels, the last included.
+warnings-level-range = { $first }–{ $last }
+# The name of a level of more than 1,000 changes, and its count at the right. $level (Number), $count (Number).
+warnings-crowded-level-name = Level { $level }
+warnings-change-count = { $count ->
+    [one] { $count } change
+   *[other] { $count } changes
+}
+# What an entry ignored is, after the start of its id. $count (Number): the supports ignored with a skill.
+warnings-ignored-passive = a passive
+warnings-ignored-skill = { $count ->
+    [0] a skill
+    [one] a skill, { $count } support
+   *[other] a skill, { $count } supports
+}
+warnings-ignored-support-on = a support on { $skill }
+warnings-ignored-slot = a slot
+warnings-ignored-unique-on = a unique on { $slot }
+# The length of an id too long, at the right. $bytes (Number), $kilobytes (Number).
+warnings-id-bytes = { $bytes } bytes
+warnings-id-kilobytes = { $kilobytes } KB
+# The reason of a line, at its end, in the weak grey, and what follows from it in its tooltip.
+warnings-reason-unreadable = unreadable
+warnings-consequence-unreadable = Applies at no level: its levels can't be read.
+warnings-reason-outside-its-skill = outside its skill
+warnings-consequence-outside-its-skill = Applies at no level: its levels never meet those of its skill.
+warnings-reason-crowded-level = over 1,000
+warnings-consequence-crowded-level = No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.
+warnings-reason-id-too-long = id too long
+warnings-consequence-id-too-long = An id of more than 200 bytes, which nothing in the game has: Pathweaver ignores its entry. The file downloaded keeps it.
+
 ## An author's text: a description or a note, with the markup of the game.
 
 # In the weak grey, a space after the last piece of a text the core cut (1,000 pieces kept).
