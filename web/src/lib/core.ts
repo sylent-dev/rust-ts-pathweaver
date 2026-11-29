@@ -25,13 +25,13 @@ export async function loadCore(): Promise<void> {
  * crates/wasm/src/markup.rs).
  */
 export {
-	characterLevels,
 	KeptBuild,
 	readBuildFile,
 	refusedBySize,
 	type BuildGuide,
 	type BuildWarnings,
 	type FirstAndLastLevels,
+	type GemHeldLevels,
 	type GemEntry,
 	type HintedItem,
 	type IgnoredWarning,

@@ -4,14 +4,15 @@
 //! time, nor every level at once.
 
 use pathweaver_build_file::{
-    Build, Change, HintItem, HintOnSlot, Markup, SkillRow, SupportRow, WeaponSet,
+    Build, Change, HeldLevels, HeldSince, HintItem, HintOnSlot, Markup, SkillRow, SupportRow,
+    WeaponSet,
 };
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
 use crate::markup::MarkupText;
-use crate::read::{FirstAndLastLevels, OpenedBuild};
+use crate::read::OpenedBuild;
 
 /// A build open in the page, kept in the module of the core: a handle in JavaScript, whose
 /// `free()` lets the build go once its tab closes (wasm-bindgen frees it too, later, when the
@@ -106,8 +107,8 @@ pub struct ShownSkills {
 #[serde(rename_all = "camelCase")]
 pub struct ShownSkill {
     pub id: String,
-    /// The levels the entry applies at.
-    pub levels: FirstAndLastLevels,
+    /// The levels the skill is held at around the level, as its card says them.
+    pub held: GemHeldLevels,
     /// The note of its author with its markup, none without one.
     pub note: Option<MarkupText>,
     /// Whether the skill comes at the level.
@@ -122,12 +123,51 @@ pub struct ShownSkill {
 #[serde(rename_all = "camelCase")]
 pub struct ShownSupport {
     pub id: String,
-    /// The levels both it and its skill apply at.
-    pub levels: FirstAndLastLevels,
+    /// The levels it is held at on its skill around the level, as its card says them.
+    pub held: GemHeldLevels,
     /// The note of its author with its markup, none without one.
     pub note: Option<MarkupText>,
     /// Whether the support comes at the level onto a skill already there.
     pub is_new: bool,
+}
+
+/// The levels a gem is held at around a level, [`HeldLevels`] as the interface reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct GemHeldLevels {
+    pub since: GemHeldSince,
+    /// The last level it is held at, none when it is held to the highest level of a character.
+    pub until: Option<u32>,
+}
+
+/// Since when a gem is held at a level, [`HeldSince`] as the interface reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum GemHeldSince {
+    /// It comes at the level: a skill, a support onto a skill already there or with its skill.
+    ComesAtLevel,
+    /// It is held since this level, past the lowest of a character.
+    Level { level: u32 },
+    /// It is held since the lowest level of a character.
+    TheStart,
+}
+
+impl From<HeldLevels> for GemHeldLevels {
+    fn from(held: HeldLevels) -> Self {
+        let since = match held.since {
+            HeldSince::ComesAtLevel => GemHeldSince::ComesAtLevel,
+            HeldSince::Level(level) => GemHeldSince::Level { level },
+            HeldSince::TheStart => GemHeldSince::TheStart,
+        };
+        Self {
+            since,
+            until: held.until,
+        }
+    }
 }
 
 /// The note of an author on a gem, read with the markup of the game, as the cards on hover show
@@ -140,7 +180,7 @@ impl From<&SkillRow<'_>> for ShownSkill {
     fn from(skill: &SkillRow<'_>) -> Self {
         Self {
             id: skill.id.to_owned(),
-            levels: skill.levels.into(),
+            held: skill.held.into(),
             note: skill.note.map(note_markup),
             is_new: skill.is_new,
             supports: skill.supports.iter().map(ShownSupport::from).collect(),
@@ -152,7 +192,7 @@ impl From<&SupportRow<'_>> for ShownSupport {
     fn from(support: &SupportRow<'_>) -> Self {
         Self {
             id: support.id.to_owned(),
-            levels: support.levels.into(),
+            held: support.held.into(),
             note: support.note.map(note_markup),
             is_new: support.is_new,
         }

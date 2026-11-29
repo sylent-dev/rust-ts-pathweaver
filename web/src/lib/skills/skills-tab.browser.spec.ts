@@ -5,7 +5,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands } from 'vitest/browser';
-import type { ShownSkills, ShownSupport } from '#lib/core.ts';
+import type { ShownSkills, ShownSupport, GemHeldLevels } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/base.css';
@@ -17,7 +17,8 @@ const BRUTALITY_ID = 'Metadata/Items/Gems/SupportGemBrutality';
 const CAST_ON_CRITICAL_ID = 'Metadata/Items/Gems/SkillGemCastOnCritical';
 const COMET_ID = 'Metadata/Items/Gems/SkillGemComet';
 const UNKNOWN_SKILL_ID = 'Metadata/Items/Gems/SkillGemOfAnotherVersion';
-const EVERY_LEVEL = { first: 1, last: 100 };
+/** Held from the start to the last level, as most gems of these tests. */
+const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
 
 let mountedTab: ReturnType<typeof mount> | undefined;
 
@@ -37,13 +38,13 @@ afterEach(async () => {
 
 const support = (id: string, isNew = false): ShownSupport => ({
 	id,
-	levels: EVERY_LEVEL,
+	held: FROM_THE_START,
 	note: undefined,
 	isNew
 });
 const skill = (id: string, supports: ShownSupport[], isNew = false) => ({
 	id,
-	levels: EVERY_LEVEL,
+	held: FROM_THE_START,
 	note: undefined,
 	isNew,
 	supports

@@ -11,7 +11,6 @@
      the colour of the unknown. A gem not looked up yet, while the game data load or when they
      failed: its name, its levels and its note only. -->
 <script lang="ts">
-	import { characterLevels } from '#lib/core.ts';
 	import HoverCard from '#lib/cards/HoverCard.svelte';
 	import { levelsWords } from '#lib/cards/levels-words.ts';
 	import type { GemKind } from '#lib/game-data/format.ts';
@@ -72,7 +71,7 @@
 	{:else if known?.description !== undefined}
 		<p class="description">{known.description}</p>
 	{/if}
-	<p class="levels">{levelsWords(gem, level, characterLevels())}</p>
+	<p class="levels">{levelsWords(gem.held, level)}</p>
 {/snippet}
 
 <HoverCard

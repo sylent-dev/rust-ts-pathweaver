@@ -38,7 +38,7 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-/** A gem of the game data of the page, from level 1 to 100, not coming at the level. */
+/** A gem of the game data of the page, held from the start to the last level. */
 function gemOf(id: string, changes: Partial<GemOfRow> = {}): GemOfRow {
 	const gem = lookUpGem(id, pageGameData.state);
 	const gameData = pageGameData.state.kind === 'loaded' ? pageGameData.state.gameData : undefined;
@@ -47,9 +47,8 @@ function gemOf(id: string, changes: Partial<GemOfRow> = {}): GemOfRow {
 		name: typeof gem === 'string' ? (id.split('/').at(-1) ?? id) : gem.name,
 		gem,
 		icon: gameData?.gemIcon(id),
-		levels: { first: 1, last: 100 },
+		held: { since: { kind: 'theStart' }, until: undefined },
 		isNew: false,
-		comesAtLevel: false,
 		note: undefined,
 		...changes
 	};
@@ -85,7 +84,9 @@ function partsOf(card: HTMLElement) {
 
 describe('the card of a gem', () => {
 	it('says a skill: its name, its tags, its description, its levels, its icon square and bare', () => {
-		const card = cardOf(gemOf(COMET_ID, { levels: { first: 12, last: 64 } }));
+		const card = cardOf(
+			gemOf(COMET_ID, { held: { since: { kind: 'level', level: 12 }, until: 64 } })
+		);
 
 		expect(partsOf(card)).toEqual({
 			title: 'Comet',
@@ -118,7 +119,7 @@ describe('the card of a gem', () => {
 
 	it('says « New at level 30 » for a gem that comes at the level', () => {
 		const card = cardOf(
-			gemOf(BRUTALITY_ID, { comesAtLevel: true, levels: { first: 30, last: 70 } })
+			gemOf(BRUTALITY_ID, { held: { since: { kind: 'comesAtLevel' }, until: 70 } })
 		);
 
 		expect(card.querySelector('.levels')?.textContent).toBe('New at level 30, until 70');

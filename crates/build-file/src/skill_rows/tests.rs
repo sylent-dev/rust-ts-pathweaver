@@ -8,7 +8,7 @@ fn levels(first: u32, last: u32) -> LevelRange {
     LevelRange::between(first, last).unwrap()
 }
 
-/// A row of a skill without a note, not new.
+/// A row of a skill without a note, not new, held over the levels of its entry alone.
 fn skill_row(
     id: &'static str,
     levels: LevelRange,
@@ -19,18 +19,38 @@ fn skill_row(
         levels,
         note: None,
         is_new: false,
+        held: HeldLevels::of(levels, false),
         supports,
     }
 }
 
-/// A row of a support without a note, not new.
+/// A row of a support without a note, not new, held over the levels of its entry alone.
 fn support_row(id: &'static str, levels: LevelRange) -> SupportRow<'static> {
     SupportRow {
         id,
         levels,
         note: None,
         is_new: false,
+        held: HeldLevels::of(levels, false),
     }
+}
+
+/// A hold since `since`, until `until` (none: to the highest level).
+fn held(since: HeldSince, until: Option<u32>) -> HeldLevels {
+    HeldLevels { since, until }
+}
+
+/// The holds of the gems of the rows at a level: each skill, then its supports, by their ids.
+fn holds_at(build: &Build, level: u32) -> Vec<(&str, HeldLevels)> {
+    let rows = build.skill_rows_at(level);
+    let gems = rows.iter().flat_map(|skill| {
+        let supports = skill
+            .supports
+            .iter()
+            .map(|support| (support.id, support.held));
+        std::iter::once((skill.id, skill.held)).chain(supports)
+    });
+    gems.collect()
 }
 
 /// The ids of the new gems of the rows at a level: each skill, then its supports.
@@ -63,18 +83,24 @@ fn the_rows_are_the_entries_that_apply_at_the_level_in_the_order_of_the_file() {
     assert_eq!(
         build.skill_rows_at(5),
         [
-            skill_row("Earthquake", levels(1, 5), vec![]),
+            SkillRow {
+                held: held(HeldSince::TheStart, Some(14)),
+                ..skill_row("Earthquake", levels(1, 5), vec![])
+            },
             skill_row("Boneshatter", levels(1, 100), vec![]),
         ]
     );
     assert_eq!(
         build.skill_rows_at(7),
         [
-            skill_row(
-                "Earthquake",
-                levels(6, 14),
-                vec![support_row("Aftershock", levels(6, 14))]
-            ),
+            SkillRow {
+                held: held(HeldSince::TheStart, Some(14)),
+                ..skill_row(
+                    "Earthquake",
+                    levels(6, 14),
+                    vec![support_row("Aftershock", levels(6, 14))]
+                )
+            },
             skill_row("Boneshatter", levels(1, 100), vec![]),
         ]
     );
@@ -224,4 +250,101 @@ fn nothing_is_new_at_the_lowest_level_of_a_build_that_starts_past_1() {
 
     assert_eq!(new_gems_at(&build, 65), [] as [&str; 0]);
     assert_eq!(new_gems_at(&build, 66), ["Spark"]);
+}
+
+#[test]
+fn a_gem_is_held_over_the_entries_that_follow_one_another_merged() {
+    let build = build(json!({
+        "skills": [
+            { "id": "LightningArrow", "level_interval": [1, 5], "support_skills": ["Fork"] },
+            { "id": "LightningArrow", "level_interval": [6, 14], "support_skills": ["Fork", "Pierce"] },
+            { "id": "LightningArrow", "level_interval": [15, 30], "support_skills": ["Fork"] },
+            { "id": "EscapeShot", "level_interval": [1, 5] },
+            { "id": "EscapeShot", "level_interval": [8, 14] }
+        ]
+    }));
+
+    assert_eq!(
+        holds_at(&build, 10),
+        [
+            ("LightningArrow", held(HeldSince::TheStart, Some(30))),
+            ("Fork", held(HeldSince::TheStart, Some(30))),
+            ("Pierce", held(HeldSince::Level(6), Some(14))),
+            ("EscapeShot", held(HeldSince::Level(8), Some(14))),
+        ],
+        "Escape Shot given back from 6 to 7, a hold of its own from 8"
+    );
+}
+
+#[test]
+fn a_gem_held_by_entries_that_overlap_is_held_to_the_highest_level_without_an_end() {
+    let build = build(json!({
+        "skills": [
+            { "id": "Comet", "level_interval": [1, 50] },
+            { "id": "Comet", "level_interval": [30, 100] },
+            { "id": "Spark", "level_interval": [60, 100] }
+        ]
+    }));
+
+    assert_eq!(
+        holds_at(&build, 40),
+        [
+            ("Comet", held(HeldSince::TheStart, None)),
+            ("Comet", held(HeldSince::TheStart, None)),
+        ],
+        "each entry of Comet at 40 its row, both with the hold of both"
+    );
+    assert_eq!(
+        holds_at(&build, 70),
+        [
+            ("Comet", held(HeldSince::TheStart, None)),
+            ("Spark", held(HeldSince::Level(60), None)),
+        ]
+    );
+}
+
+#[test]
+fn a_gem_that_comes_at_the_level_says_so_a_support_with_its_skill_too() {
+    let build = build(json!({
+        "skills": [
+            { "id": "Earthquake", "level_interval": [1, 100] },
+            { "id": "Comet", "level_interval": [59, 80], "support_skills": [
+                { "id": "FromTheStart", "level_interval": [1, 100] },
+                { "id": "Late", "level_interval": [70, 100] }
+            ] }
+        ]
+    }));
+
+    assert_eq!(
+        holds_at(&build, 59),
+        [
+            ("Earthquake", held(HeldSince::TheStart, None)),
+            ("Comet", held(HeldSince::ComesAtLevel, Some(80))),
+            ("FromTheStart", held(HeldSince::ComesAtLevel, Some(80))),
+        ]
+    );
+    assert_eq!(
+        holds_at(&build, 70),
+        [
+            ("Earthquake", held(HeldSince::TheStart, None)),
+            ("Comet", held(HeldSince::Level(59), Some(80))),
+            ("FromTheStart", held(HeldSince::Level(59), Some(80))),
+            ("Late", held(HeldSince::ComesAtLevel, Some(80))),
+        ]
+    );
+}
+
+#[test]
+fn a_skill_set_again_by_another_entry_is_held_from_the_first() {
+    let build = build(json!({
+        "skills": [
+            { "id": "Earthquake", "level_interval": [1, 5] },
+            { "id": "Earthquake", "level_interval": [6, 14] }
+        ]
+    }));
+
+    assert_eq!(
+        holds_at(&build, 6),
+        [("Earthquake", held(HeldSince::TheStart, Some(14)))]
+    );
 }

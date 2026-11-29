@@ -3,9 +3,7 @@
 
 use std::borrow::Cow;
 
-use pathweaver_build_file::{
-    Build, ChangingLevels, Guide, HIGHEST_LEVEL, HeldTotals, LOWEST_LEVEL, LevelRange, ReadError,
-};
+use pathweaver_build_file::{Build, ChangingLevels, Guide, HeldTotals, LevelRange, ReadError};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
@@ -80,25 +78,6 @@ pub struct FirstAndLastLevels {
     pub first: u32,
     /// Included.
     pub last: u32,
-}
-
-/// The levels of a character, 1 to 100, the rule of the core: the page says where a gem starts
-/// and stops only when it starts after the first or stops before the last.
-///
-/// # Errors
-///
-/// When the result can't be made a JavaScript object, which it never is.
-#[wasm_bindgen(js_name = characterLevels)]
-pub fn character_levels_of_the_game() -> Result<Ts<FirstAndLastLevels>, JsError> {
-    Ok(Ts::from_rust(&character_levels())?)
-}
-
-/// The levels of a character, in plain Rust for `cargo test`.
-fn character_levels() -> FirstAndLastLevels {
-    FirstAndLastLevels {
-        first: LOWEST_LEVEL,
-        last: HIGHEST_LEVEL,
-    }
 }
 
 impl From<LevelRange> for FirstAndLastLevels {
@@ -313,17 +292,6 @@ mod tests {
             pieces,
             is_cut: false,
         }
-    }
-
-    #[test]
-    fn the_levels_of_a_character_are_1_to_100() {
-        assert_eq!(
-            character_levels(),
-            FirstAndLastLevels {
-                first: 1,
-                last: 100
-            }
-        );
     }
 
     #[test]

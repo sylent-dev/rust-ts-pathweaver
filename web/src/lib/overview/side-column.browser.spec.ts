@@ -5,7 +5,13 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import type { LevelChange, ShownChanges, ShownSkills, ShownSupport } from '#lib/core.ts';
+import type {
+	LevelChange,
+	ShownChanges,
+	ShownSkills,
+	ShownSupport,
+	GemHeldLevels
+} from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
@@ -21,7 +27,8 @@ const BRUTALITY_ID = 'Metadata/Items/Gems/SupportGemBrutality';
 const CAST_ON_CRITICAL_ID = 'Metadata/Items/Gems/SkillGemCastOnCritical';
 const COMET_ID = 'Metadata/Items/Gems/SkillGemComet';
 const UNKNOWN_SUPPORT_ID = 'Metadata/Items/Gems/SupportGemOfAnotherVersion';
-const EVERY_LEVEL = { first: 1, last: 100 };
+/** Held from the start to the last level, as most gems of these tests. */
+const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
 
 let mountedColumn: ReturnType<typeof mount> | undefined;
 
@@ -41,7 +48,7 @@ afterEach(async () => {
 
 const support = (id: string): ShownSupport => ({
 	id,
-	levels: EVERY_LEVEL,
+	held: FROM_THE_START,
 	note: undefined,
 	isNew: false
 });
@@ -53,7 +60,7 @@ const support = (id: string): ShownSupport => ({
 function skillsAt(level: number): ShownSkills {
 	const skill = (id: string, supports: ShownSupport[]) => ({
 		id,
-		levels: EVERY_LEVEL,
+		held: FROM_THE_START,
 		note: undefined,
 		isNew: false,
 		supports
@@ -319,7 +326,7 @@ describe('the right column of the Overview', () => {
 		await pageGameData.load();
 		const skill = (id: string, supports: ShownSupport[] = []) => ({
 			id,
-			levels: EVERY_LEVEL,
+			held: FROM_THE_START,
 			note: undefined,
 			isNew: false,
 			supports
@@ -380,7 +387,7 @@ describe('the right column of the Overview', () => {
 		await pageGameData.load();
 		const skill = (id: string, supports: ShownSupport[] = []) => ({
 			id,
-			levels: EVERY_LEVEL,
+			held: FROM_THE_START,
 			note: undefined,
 			isNew: false,
 			supports
@@ -430,7 +437,7 @@ describe('the right column of the Overview', () => {
 		await pageGameData.load();
 		const skills = Array.from({ length: 12 }, () => ({
 			id: BONESHATTER_ID,
-			levels: EVERY_LEVEL,
+			held: FROM_THE_START,
 			note: undefined,
 			isNew: false,
 			supports: []

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { MarkupText, ShownSkill, ShownSupport } from '#lib/core.ts';
+import type { MarkupText, ShownSkill, ShownSupport, GemHeldLevels } from '#lib/core.ts';
 import type { Gem, GemKind } from '#lib/game-data/format.ts';
 import type { GameDataState } from '#lib/page/game-data.svelte.ts';
 import { skillRows } from './skill-rows.ts';
 
-const EVERY_LEVEL = { first: 1, last: 100 };
+/** Held from the start to the last level, as most gems of these tests. */
+const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
 
 /** A note of one text without a style, as the core reads it. */
 const NOTE: MarkupText = {
@@ -46,7 +47,7 @@ function gameDataOf(...gems: [id: string, kind: GemKind][]): GameDataState {
 
 const support = (id: string, isNew = false): ShownSupport => ({
 	id,
-	levels: EVERY_LEVEL,
+	held: FROM_THE_START,
 	note: undefined,
 	isNew
 });
@@ -56,7 +57,7 @@ const skill = (
 	{ note, isNew = false }: { note?: MarkupText; isNew?: boolean } = {}
 ): ShownSkill => ({
 	id,
-	levels: EVERY_LEVEL,
+	held: FROM_THE_START,
 	note,
 	isNew,
 	supports
@@ -83,9 +84,8 @@ describe('the rows of the skills', () => {
 			name: 'Name of Metadata/Items/Gems/SkillGemComet',
 			gem: gemOf('Metadata/Items/Gems/SkillGemComet', 'skill'),
 			icon: '/icons/Metadata/Items/Gems/SkillGemComet.webp',
-			levels: EVERY_LEVEL,
+			held: FROM_THE_START,
 			isNew: false,
-			comesAtLevel: false,
 			note: NOTE
 		});
 		expect(row?.supports).toEqual([
@@ -94,40 +94,10 @@ describe('the rows of the skills', () => {
 				name: 'SupportGemUnknown',
 				gem: 'unknown',
 				icon: undefined,
-				levels: EVERY_LEVEL,
+				held: FROM_THE_START,
 				isNew: true,
-				comesAtLevel: true,
 				note: undefined
 			}
-		]);
-	});
-
-	it('say that the gems listed under a skill come with it at its level, never new on their own', () => {
-		const gameData = gameDataOf(
-			['CastOnCritical', 'spirit'],
-			['Comet', 'skill'],
-			['Brink', 'support']
-		);
-		const listed = [support('Comet'), support('Brink')];
-		const [comes] = skillRows(
-			{ skills: [skill('CastOnCritical', listed, { isNew: true })] },
-			gameData
-		);
-		const [stays] = skillRows({ skills: [skill('CastOnCritical', listed)] }, gameData);
-
-		const coming = (row: typeof comes) =>
-			[...(row?.supports ?? []), ...(row?.triggered ?? [])].map((gem) => [
-				gem.id,
-				gem.isNew,
-				gem.comesAtLevel
-			]);
-		expect(coming(comes)).toEqual([
-			['Brink', false, true],
-			['Comet', false, true]
-		]);
-		expect(coming(stays)).toEqual([
-			['Brink', false, false],
-			['Comet', false, false]
 		]);
 	});
 

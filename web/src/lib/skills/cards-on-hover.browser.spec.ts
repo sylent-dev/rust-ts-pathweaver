@@ -6,7 +6,13 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import { loadCore, type MarkupText, type ShownSkills, type ShownSupport } from '#lib/core.ts';
+import {
+	loadCore,
+	type MarkupText,
+	type ShownSkills,
+	type ShownSupport,
+	type GemHeldLevels
+} from '#lib/core.ts';
 import { CARD_GRACE_MS } from '#lib/cards/card-on-hover.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
@@ -20,7 +26,8 @@ const BRUTALITY_ID = 'Metadata/Items/Gems/SupportGemBrutality';
 const CAST_ON_CRITICAL_ID = 'Metadata/Items/Gems/SkillGemCastOnCritical';
 const COMET_ID = 'Metadata/Items/Gems/SkillGemComet';
 const UNKNOWN_SUPPORT_ID = 'Metadata/Items/Gems/SupportGemOfAnotherVersion';
-const EVERY_LEVEL = { first: 1, last: 100 };
+/** Held from the start to the last level, as most gems of these tests. */
+const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
 const WINDOW = { width: 1280, height: 800 };
 
 let mounted: ReturnType<typeof mount> | undefined;
@@ -65,7 +72,7 @@ const noteOf = (text: string): MarkupText => ({
 
 const support = (id: string, note?: string): ShownSupport => ({
 	id,
-	levels: EVERY_LEVEL,
+	held: FROM_THE_START,
 	note: note === undefined ? undefined : noteOf(note),
 	isNew: false
 });
@@ -77,7 +84,7 @@ const support = (id: string, note?: string): ShownSupport => ({
 function skillsAt(): ShownSkills {
 	const skill = (id: string, supports: ShownSupport[], note?: string) => ({
 		id,
-		levels: EVERY_LEVEL,
+		held: FROM_THE_START,
 		note: note === undefined ? undefined : noteOf(note),
 		isNew: false,
 		supports
