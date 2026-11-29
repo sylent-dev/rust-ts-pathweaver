@@ -54,7 +54,7 @@ export interface Gem {
 	name: string;
 	kind: GemKind;
 	attributes: GemAttributes;
-	/** Its tags as the game names them, in the order of the game data, without those it hides. */
+	/** Its tags as the game names them, in the order of the game data, without those it hides nor those of its kind. */
 	tags: string[];
 	/** The text of a support, or the description of the skill a gem grants; absent when the game data have none. */
 	description?: string;
