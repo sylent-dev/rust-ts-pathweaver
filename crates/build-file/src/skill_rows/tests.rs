@@ -270,6 +270,26 @@ fn a_gem_is_held_over_the_entries_that_follow_one_another_merged() {
 }
 
 #[test]
+fn a_gem_is_held_over_its_entries_whatever_their_notes() {
+    let build = build(json!({
+        "skills": [
+            { "id": "LightningArrow", "level_interval": [1, 5], "additional_text": "Early",
+              "support_skills": [{ "id": "Fork", "additional_text": "First" }] },
+            { "id": "LightningArrow", "level_interval": [6, 14],
+              "support_skills": [{ "id": "Fork", "additional_text": "  " }] }
+        ]
+    }));
+
+    assert_eq!(
+        holds_at(&build, 10),
+        [
+            ("LightningArrow", held(HeldSince::TheStart, Some(14))),
+            ("Fork", held(HeldSince::TheStart, Some(14))),
+        ]
+    );
+}
+
+#[test]
 fn a_gem_is_held_over_its_entries_in_the_order_of_their_levels_one_inside_another_or_one_level_apart()
  {
     let build = build(json!({
