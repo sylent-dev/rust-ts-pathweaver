@@ -53,10 +53,7 @@ impl Build {
                         support_levels,
                         skill_levels,
                     } => Some(SupportOutsideItsSkill {
-                        support: SupportOnSkill {
-                            id: support.id(),
-                            skill: skill.id(),
-                        },
+                        support: SupportOnSkill::of(support, skill),
                         support_levels,
                         skill_levels,
                     }),

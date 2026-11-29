@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::held::note;
+use crate::held::{Setting, note};
 use crate::levels::SupportLevels;
 use crate::{Build, Change, HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange, SupportOnSkill};
 
@@ -126,33 +126,28 @@ struct HoldsOfGems<'a> {
 impl<'a> HoldsOfGems<'a> {
     /// The holds of the gems of a build, the entries that apply at no level left out.
     fn of(build: &'a Build) -> Self {
-        let mut holds = Self {
-            skills: BTreeMap::new(),
-            supports: BTreeMap::new(),
-        };
-        for skill in build.skills_read() {
-            if let Some(levels) = skill.levels() {
-                holds.skills.entry(skill.id()).or_default().push(levels);
-            }
-            for support in skill.supports_read() {
-                if let Some(levels) = SupportLevels::of(support, skill).applying_levels() {
-                    let support_on_skill = SupportOnSkill {
-                        id: support.id(),
-                        skill: skill.id(),
-                    };
-                    holds
-                        .supports
-                        .entry(support_on_skill)
-                        .or_default()
-                        .push(levels);
-                }
-            }
+        Self {
+            skills: holds_of(build.skill_settings()),
+            supports: holds_of(build.support_settings()),
         }
-        for levels in holds.skills.values_mut().chain(holds.supports.values_mut()) {
-            *levels = merged(std::mem::take(levels));
-        }
-        holds
     }
+}
+
+/// The holds of the things a list of a build sets, by thing: the levels of their entries that
+/// follow one another or overlap, merged, sorted; the entries that apply at no level left out.
+fn holds_of<'a, T: Ord>(
+    settings: impl Iterator<Item = Setting<'a, T>>,
+) -> BTreeMap<T, Vec<LevelRange>> {
+    let mut holds: BTreeMap<T, Vec<LevelRange>> = BTreeMap::new();
+    for setting in settings {
+        if let Some(levels) = setting.levels {
+            holds.entry(setting.what).or_default().push(levels);
+        }
+    }
+    for levels in holds.values_mut() {
+        *levels = merged(std::mem::take(levels));
+    }
+    holds
 }
 
 /// The levels of entries, those that follow one another or overlap merged, sorted.
@@ -197,10 +192,7 @@ impl Build {
                 let levels = SupportLevels::of(support, skill)
                     .applying_levels()
                     .filter(|levels| levels.contains(level))?;
-                let support_on_skill = SupportOnSkill {
-                    id: support.id(),
-                    skill: skill.id(),
-                };
+                let support_on_skill = SupportOnSkill::of(support, skill);
                 let is_new = added.supports.contains(&support_on_skill);
                 let held = hold_at(
                     level,

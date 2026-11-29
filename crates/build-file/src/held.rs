@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use crate::levels::SupportLevels;
-use crate::{Build, Entry, InventorySlot, LevelRange, Passive};
+use crate::{Build, Entry, InventorySlot, LevelRange, Passive, Skill, Support};
 
 /// A thing a build holds at a level (a gem, a passive, the item of a hint), once, with the
 /// notes of its author on the entries that set it there.
@@ -110,6 +110,16 @@ pub struct SupportOnSkill<'a> {
     pub skill: &'a str,
 }
 
+impl<'a> SupportOnSkill<'a> {
+    /// A support of a build on its skill.
+    pub(crate) fn of(support: &'a Entry<Support>, skill: &'a Entry<Skill>) -> Self {
+        Self {
+            id: support.id(),
+            skill: skill.id(),
+        }
+    }
+}
+
 /// The weapon set a passive is taken in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum WeaponSet {
@@ -199,10 +209,7 @@ impl Build {
     pub(crate) fn support_settings(&self) -> impl Iterator<Item = Setting<'_, SupportOnSkill<'_>>> {
         self.skills_read().flat_map(|skill| {
             skill.supports_read().map(move |support| Setting {
-                what: SupportOnSkill {
-                    id: support.id(),
-                    skill: skill.id(),
-                },
+                what: SupportOnSkill::of(support, skill),
                 levels: SupportLevels::of(support, skill).applying_levels(),
                 note: note(support.additional_text()),
             })

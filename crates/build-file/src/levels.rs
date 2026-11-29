@@ -238,10 +238,7 @@ impl Build {
         });
         let gems = self.skills_read().flat_map(|skill| {
             let supports = skill.supports_read().map(move |support| {
-                let name = EntryName::Support(SupportOnSkill {
-                    id: support.id(),
-                    skill: skill.id(),
-                });
+                let name = EntryName::Support(SupportOnSkill::of(support, skill));
                 (name, support.level_interval())
             });
             let name = EntryName::Skill { id: skill.id() };
