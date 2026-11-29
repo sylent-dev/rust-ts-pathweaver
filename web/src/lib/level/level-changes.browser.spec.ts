@@ -43,10 +43,10 @@ const CHANGES: Record<number, LevelChange[]> = {
 		{
 			kind: 'skillAdded',
 			id: 'Metadata/Items/Gems/SkillGemSpark',
-			supports: 2,
+			supportCount: 2,
 			authorNotes: { notes: [plainText('Main skill'), plainText('Swap at 40')], more: 0 }
 		},
-		{ kind: 'passivesTaken', weaponSet: 'first', passives: 12 },
+		{ kind: 'passivesTaken', weaponSet: 'first', passiveCount: 12 },
 		{
 			kind: 'hintReplaced',
 			hint: { slot: 'BodyArmour1', item: { kind: 'named', name: 'Sacramental Robe' } },
@@ -72,8 +72,8 @@ function changingBuild(): ReadBuild {
 			highest: 100,
 			markers: [30, 60],
 			changeCounts: [
-				{ level: 30, changes: 3 },
-				{ level: 60, changes: 1 }
+				{ level: 30, changeCount: 3 },
+				{ level: 60, changeCount: 1 }
 			],
 			isSnapshot: false
 		},
@@ -103,7 +103,7 @@ async function largeBandAt(count: number): Promise<void> {
 			lowest: 1,
 			highest: 100,
 			markers: [2],
-			changeCounts: [{ level: 2, changes: count }],
+			changeCounts: [{ level: 2, changeCount: count }],
 			isSnapshot: false
 		},
 		kept: keptInTests(() => ({ changes: CHANGES[60] ?? [], more: count - 1 }))

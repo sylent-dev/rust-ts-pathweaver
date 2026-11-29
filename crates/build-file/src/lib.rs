@@ -57,7 +57,8 @@ pub use held::{
 pub use held_totals::HeldTotals;
 pub use ignored::{IgnoredEntry, IgnoredEntryKind, MAX_ID_BYTES};
 pub use levels::{
-    EntryName, HIGHEST_LEVEL, InvalidInterval, LOWEST_LEVEL, LevelInterval, LevelRange,
+    EntryName, HIGHEST_LEVEL, INTERVAL_NUMBERS_SHOWN, InvalidInterval, LOWEST_LEVEL, LevelInterval,
+    LevelRange, ShownInterval,
 };
 pub use markup::{Colour, Markup, NamedColour, Piece, Size, Style};
 pub use nullable::Nullable;

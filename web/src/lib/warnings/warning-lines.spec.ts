@@ -96,7 +96,7 @@ describe('warningsPanelContent', () => {
 						skillLevels: { first: 1, last: 40 }
 					}
 				],
-				crowdedLevels: [{ level: 2, changes: 1200 }],
+				crowdedLevels: [{ level: 2, changeCount: 1200 }],
 				ignoredEntries: [
 					{
 						idStart: 'SkillGemAAAA',
@@ -291,7 +291,7 @@ describe('warningsPanelContent', () => {
 	});
 
 	it('says only that the rest of the build shows as usual without an unknown id', async () => {
-		const build = warnedBuild([], { crowdedLevels: [{ level: 2, changes: 1001 }] });
+		const build = warnedBuild([], { crowdedLevels: [{ level: 2, changeCount: 1001 }] });
 
 		const panelContent = warningsPanelContent(build, {
 			kind: 'loaded',

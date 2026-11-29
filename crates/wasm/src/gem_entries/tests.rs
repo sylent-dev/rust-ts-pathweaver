@@ -1,11 +1,11 @@
 use pathweaver_build_file::MAX_ID_BYTES;
 use serde_json::json;
 
-use crate::read::read_file;
+use crate::fixtures::kept_json;
 
 /// The gem entries of the build of a text, as the page reads them.
 fn gem_entries_of(build: &serde_json::Value) -> serde_json::Value {
-    let kept_build = read_file(build.to_string().as_bytes()).unwrap();
+    let kept_build = kept_json(build);
     serde_json::to_value(&kept_build.shown_build().gem_entries).unwrap()
 }
 

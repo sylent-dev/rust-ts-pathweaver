@@ -92,7 +92,7 @@ describe('the header of a build', () => {
 	it('counts the warnings of the core and the ids the game data know not', async () => {
 		const headerElement = await header({
 			ascendancy: 'Ranger2',
-			warnings: { ...openedBuild('key').warnings, crowdedLevels: [{ level: 2, changes: 1001 }] }
+			warnings: { ...openedBuild('key').warnings, crowdedLevels: [{ level: 2, changeCount: 1001 }] }
 		});
 		expect(headerElement.querySelector('.warning-count')?.textContent?.trim()).toBe('2 warnings');
 	});

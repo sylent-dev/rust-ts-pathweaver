@@ -16,7 +16,12 @@ function lineOf(change: LevelChange): object {
 describe('a line of the window of « N changes »', () => {
 	it('says a skill that comes with its supports, a skill that goes, by its name or its id', () => {
 		expect(
-			lineOf({ kind: 'skillAdded', id: 'spark', supports: 5, authorNotes: { notes: [], more: 0 } })
+			lineOf({
+				kind: 'skillAdded',
+				id: 'spark',
+				supportCount: 5,
+				authorNotes: { notes: [], more: 0 }
+			})
 		).toMatchObject({
 			sign: 'added',
 			category: 'skill',
@@ -24,12 +29,22 @@ describe('a line of the window of « N changes »', () => {
 			detail: 'with 5 supports'
 		});
 		expect(
-			lineOf({ kind: 'skillAdded', id: 'spark', supports: 1, authorNotes: { notes: [], more: 0 } })
+			lineOf({
+				kind: 'skillAdded',
+				id: 'spark',
+				supportCount: 1,
+				authorNotes: { notes: [], more: 0 }
+			})
 		).toMatchObject({
 			detail: 'with 1 support'
 		});
 		expect(
-			lineOf({ kind: 'skillAdded', id: 'spark', supports: 0, authorNotes: { notes: [], more: 0 } })
+			lineOf({
+				kind: 'skillAdded',
+				id: 'spark',
+				supportCount: 0,
+				authorNotes: { notes: [], more: 0 }
+			})
 		).toMatchObject({
 			detail: ''
 		});
@@ -63,7 +78,7 @@ describe('a line of the window of « N changes »', () => {
 	it('names the gem of a skill or a support by its ids, a support with the skill of its row', () => {
 		const gems = changeLines(
 			[
-				{ kind: 'skillAdded', id: 'spark', supports: 0, authorNotes: { notes: [], more: 0 } },
+				{ kind: 'skillAdded', id: 'spark', supportCount: 0, authorNotes: { notes: [], more: 0 } },
 				{ kind: 'skillRemoved', id: 'comet' },
 				{ kind: 'supportAdded', id: 'pierce', skill: 'spark', authorNotes: { notes: [], more: 0 } },
 				{ kind: 'supportRemoved', id: 'fork', skill: 'comet' },
@@ -88,8 +103,8 @@ describe('a line of the window of « N changes »', () => {
 	});
 
 	it('counts the passives taken, with their weapon set, and those given back', () => {
-		const taken = (weaponSet: 'shared' | 'first' | 'second', passives: number): object =>
-			lineOf({ kind: 'passivesTaken', weaponSet, passives });
+		const taken = (weaponSet: 'shared' | 'first' | 'second', passiveCount: number): object =>
+			lineOf({ kind: 'passivesTaken', weaponSet, passiveCount });
 		expect(taken('shared', 12)).toEqual({
 			sign: 'added',
 			category: 'passive',
@@ -99,7 +114,7 @@ describe('a line of the window of « N changes »', () => {
 		});
 		expect(taken('first', 1)).toMatchObject({ name: '1 passive', nameEnd: 'of set I' });
 		expect(taken('second', 3)).toMatchObject({ nameEnd: 'of set II' });
-		expect(lineOf({ kind: 'passivesGivenBack', passives: 34 })).toMatchObject({
+		expect(lineOf({ kind: 'passivesGivenBack', passiveCount: 34 })).toMatchObject({
 			sign: 'gone',
 			name: '34 passives',
 			detail: 'given back'
@@ -145,7 +160,12 @@ describe('a line of the window of « N changes »', () => {
 		const shown = (notes: MarkupText[], more = 0) => ({ notes, more });
 		const notes = changeLines(
 			[
-				{ kind: 'skillAdded', id: 'spark', supports: 0, authorNotes: shown([first, second], 7) },
+				{
+					kind: 'skillAdded',
+					id: 'spark',
+					supportCount: 0,
+					authorNotes: shown([first, second], 7)
+				},
 				{ kind: 'supportAdded', id: 'pierce', skill: 'spark', authorNotes: shown([first]) },
 				{ kind: 'skillNoteChanged', id: 'spark', authorNotes: shown([second]) },
 				{
@@ -154,7 +174,7 @@ describe('a line of the window of « N changes »', () => {
 					skill: 'spark',
 					authorNotes: shown([second])
 				},
-				{ kind: 'skillAdded', id: 'comet', supports: 0, authorNotes: { notes: [], more: 0 } },
+				{ kind: 'skillAdded', id: 'comet', supportCount: 0, authorNotes: { notes: [], more: 0 } },
 				{ kind: 'skillRemoved', id: 'comet' }
 			],
 			gemName
@@ -214,7 +234,7 @@ describe('a line of the window of « N changes »', () => {
 	it('leads a gem and its note to Skills, a hint and its text to Inventory, passives to the tree', () => {
 		const hint = { slot: 'Belt1', item: { kind: 'unnamed' } } as const;
 		const changes: LevelChange[] = [
-			{ kind: 'skillAdded', id: 'spark', supports: 0, authorNotes: { notes: [], more: 0 } },
+			{ kind: 'skillAdded', id: 'spark', supportCount: 0, authorNotes: { notes: [], more: 0 } },
 			{ kind: 'supportRemoved', id: 'pierce', skill: 'spark' },
 			{
 				kind: 'supportNoteChanged',
@@ -222,7 +242,7 @@ describe('a line of the window of « N changes »', () => {
 				skill: 'spark',
 				authorNotes: { notes: [], more: 0 }
 			},
-			{ kind: 'passivesGivenBack', passives: 2 },
+			{ kind: 'passivesGivenBack', passiveCount: 2 },
 			{ kind: 'hintAdded', hint },
 			{ kind: 'hintTextChanged', hint }
 		];

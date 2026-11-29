@@ -198,6 +198,11 @@ async function openCardTitle(kind: 'gem' | 'note' = 'gem'): Promise<string> {
 	return nth(pinnedCard(kind), '.title-words').textContent;
 }
 
+/** A pointer event sent to an element at once, without the round trip of a hover of Playwright. */
+function movePointer(type: 'pointerenter' | 'pointerleave', element: Element): void {
+	element.dispatchEvent(new PointerEvent(type));
+}
+
 /** The note of the card of the notes. */
 const cardNote = (): string => nth(pinnedCard('note'), '.note .author-text').textContent;
 
@@ -305,11 +310,20 @@ describe('the notes of the right column', () => {
 
 	it('lets the pointer reach the card of a note across the name of its skill', async () => {
 		const column = await rowsInColumn();
-		await userEvent.hover(nth(column, '.note-mark'));
+		const mark = nth(column, '.note-mark');
+		await userEvent.hover(mark);
 		await openCardTitle('note');
 
-		await userEvent.hover(nth(column, '.name'));
-		await userEvent.hover(nth(pinnedCard('note'), '.note'));
+		// The way from the mark to the card in one go, as two hovers of Playwright may take longer
+		// than the delay of the card on a slow machine.
+		const name = nth(column, '.name');
+		movePointer('pointerleave', mark);
+		movePointer('pointerenter', name);
+		movePointer('pointerleave', name);
+		movePointer('pointerenter', pinnedCard('note'));
+		flushSync();
+		expect(isOpen()).toBe(true);
+		expect(isOpen('note')).toBe(true);
 		await new Promise((resolve) => setTimeout(resolve, CARD_GRACE_MS * 2));
 
 		expect(isOpen('note')).toBe(true);

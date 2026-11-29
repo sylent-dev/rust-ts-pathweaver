@@ -91,7 +91,7 @@ function changesAt(level: number): ShownChanges {
 	const passives = (count: number): LevelChange => ({
 		kind: 'passivesTaken',
 		weaponSet: 'shared',
-		passives: count
+		passiveCount: count
 	});
 	switch (level) {
 		case 59:
@@ -100,7 +100,7 @@ function changesAt(level: number): ShownChanges {
 					{
 						kind: 'skillAdded',
 						id: CAST_ON_CRITICAL_ID,
-						supports: 2,
+						supportCount: 2,
 						authorNotes: { notes: [plainText('Big hits')], more: 0 }
 					}
 				],

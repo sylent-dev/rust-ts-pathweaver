@@ -305,3 +305,35 @@ fn a_build_without_a_valid_entry_covers_every_level() {
         every_level
     );
 }
+
+#[test]
+fn an_interval_is_shown_as_its_level_or_its_list_cut_after_three_numbers() {
+    assert_eq!(LevelInterval::Level(40).shown(), ShownInterval::Level(40));
+    for whole in [vec![], vec![1, 2], vec![1, 2, 3]] {
+        assert_eq!(
+            LevelInterval::Levels(whole.clone()).shown(),
+            ShownInterval::Levels {
+                first_numbers: &whole,
+                is_cut: false
+            },
+            "{whole:?}"
+        );
+    }
+    for long in [vec![1, 2, 3, 4], (1..=100_000).collect()] {
+        assert_eq!(
+            LevelInterval::Levels(long).shown(),
+            ShownInterval::Levels {
+                first_numbers: &[1, 2, 3],
+                is_cut: true
+            }
+        );
+    }
+    // The first numbers as the file writes them, not the smallest.
+    assert_eq!(
+        LevelInterval::Levels(vec![90, 10, 50, 1]).shown(),
+        ShownInterval::Levels {
+            first_numbers: &[90, 10, 50],
+            is_cut: true
+        }
+    );
+}

@@ -5,7 +5,7 @@
 import type {
 	HintedItem,
 	LevelChange,
-	LevelWeaponSet,
+	PassivesWeaponSet,
 	MarkupText,
 	ShownAuthorNotes,
 	SlotHint
@@ -79,7 +79,10 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 				...gem('added', 'skill', gemName(change.id)),
 				gem: { id: change.id, skillId: change.id },
 				...authorNotesOf(change.authorNotes, undefined),
-				detail: change.supports === 0 ? '' : t('changes-with-supports', { count: change.supports })
+				detail:
+					change.supportCount === 0
+						? ''
+						: t('changes-with-supports', { count: change.supportCount })
 			};
 		case 'skillRemoved':
 			return {
@@ -102,12 +105,12 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 			};
 		case 'passivesTaken':
 			return {
-				...passives('added', change.passives),
+				...passives('added', change.passiveCount),
 				...nameEndOf(change.weaponSet),
 				detail: ''
 			};
 		case 'passivesGivenBack':
-			return { ...passives('gone', change.passives), detail: t('changes-given-back') };
+			return { ...passives('gone', change.passiveCount), detail: t('changes-given-back') };
 		case 'hintAdded':
 			return { ...hint('added', change.hint), detail: slotName(change.hint.slot) };
 		case 'hintReplaced':
@@ -162,7 +165,7 @@ function passives(sign: ChangeSign, count: number): Omit<ChangeLine, 'detail'> {
 }
 
 /** After passives taken, their weapon set: nothing for those of both sets. */
-function nameEndOf(weaponSet: LevelWeaponSet): Pick<ChangeLine, 'nameEnd'> {
+function nameEndOf(weaponSet: PassivesWeaponSet): Pick<ChangeLine, 'nameEnd'> {
 	switch (weaponSet) {
 		case 'shared':
 			return {};

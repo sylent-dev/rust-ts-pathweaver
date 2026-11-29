@@ -19,8 +19,14 @@
     )
 )]
 
+mod changes;
+#[cfg(test)]
+mod fixtures;
 mod gem_entries;
+mod hints;
 mod kept_build;
+mod levels;
 mod markup;
 mod read;
+mod skills;
 mod warnings;

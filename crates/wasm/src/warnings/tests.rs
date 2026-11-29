@@ -1,11 +1,11 @@
 use pathweaver_build_file::MAX_ID_BYTES;
 use serde_json::json;
 
-use crate::read::read_file;
+use crate::fixtures::kept_json;
 
 /// The warnings of the build of a text, as the page reads them.
 fn warnings_of(build: &serde_json::Value) -> serde_json::Value {
-    let kept_build = read_file(build.to_string().as_bytes()).unwrap();
+    let kept_build = kept_json(build);
     serde_json::to_value(&kept_build.shown_build().warnings).unwrap()
 }
 
@@ -20,8 +20,8 @@ fn written_levels(first_numbers: &[u32], is_cut: bool) -> serde_json::Value {
     json!({ "kind": "levels", "firstNumbers": first_numbers, "isCut": is_cut })
 }
 
-/// An interval written as a list of [`crate::warnings::INTERVAL_NUMBERS_SHOWN`] numbers at most,
-/// which crosses whole.
+/// An interval written as a list of [`pathweaver_build_file::INTERVAL_NUMBERS_SHOWN`] numbers
+/// at most, which crosses whole.
 fn written_levels_whole(numbers: &[u32]) -> serde_json::Value {
     written_levels(numbers, false)
 }
@@ -105,6 +105,7 @@ fn an_entry_ignored_crosses_with_the_start_of_its_id_never_its_whole_id() {
     let id_too_long = format!("Metadata/Items/Gems/SkillGem{}", "A".repeat(200 * 1024));
     let build = json!({
         "name": "Warned",
+        "passives": [id_too_long],
         "skills": [
             { "id": id_too_long, "support_skills": ["u", "v"] },
             { "id": "s", "support_skills": [id_too_long] }
@@ -120,6 +121,7 @@ fn an_entry_ignored_crosses_with_the_start_of_its_id_never_its_whole_id() {
     assert_eq!(
         warnings_of(&build)["ignoredEntries"],
         json!([
+            { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "passive" } },
             { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "skill", "supportCount": 2 } },
             { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "support", "skill": "s" } },
             { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "slot" } },
@@ -139,7 +141,7 @@ fn a_level_of_more_than_a_thousand_changes_crosses_with_its_count() {
 
     assert_eq!(
         warnings_of(&build)["crowdedLevels"],
-        json!([{ "level": 2, "changes": 1001 }])
+        json!([{ "level": 2, "changeCount": 1001 }])
     );
 }
 
@@ -160,7 +162,7 @@ fn no_id_ignored_crosses_whole_in_what_the_page_shows_of_a_build() {
         ]
     });
 
-    let kept_build = read_file(build.to_string().as_bytes()).unwrap();
+    let kept_build = kept_json(&build);
     let shown_build_json = serde_json::to_string(kept_build.shown_build()).unwrap();
     // An absence, on the whole view: no field of it, today's or tomorrow's, carries the id whole.
     assert!(!shown_build_json.contains(&id_too_long));

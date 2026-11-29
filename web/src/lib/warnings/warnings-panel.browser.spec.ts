@@ -81,7 +81,7 @@ describe('the warnings panel', () => {
 						interval: { kind: 'level', level: 130 }
 					}
 				],
-				crowdedLevels: [{ level: 2, changes: 1200 }],
+				crowdedLevels: [{ level: 2, changeCount: 1200 }],
 				ignoredEntries: [
 					{
 						idStart: 'SkillGemAAAA',

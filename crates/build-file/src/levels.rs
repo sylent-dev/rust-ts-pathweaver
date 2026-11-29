@@ -78,7 +78,46 @@ pub enum LevelInterval {
     Levels(Vec<u32>),
 }
 
+/// The numbers of an interval written as a list that the warnings show, its first: one interval
+/// of a file of 1 MB may hold 524,000 numbers, which the warnings write as `[1, 2, 3, …]`
+/// (`specs.md`, Unknown and invalid entries).
+pub const INTERVAL_NUMBERS_SHOWN: usize = 3;
+
+/// A `level_interval` as the warnings show it: one level, or the first numbers of a list, the
+/// core cutting what mustn't cross whole, as [`crate::IgnoredEntry::id_start`] does for an id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShownInterval<'a> {
+    /// One level, shown whole.
+    Level(u32),
+    Levels {
+        /// Its first numbers, [`INTERVAL_NUMBERS_SHOWN`] at most.
+        first_numbers: &'a [u32],
+        /// Whether the list holds more numbers than its first.
+        is_cut: bool,
+    },
+}
+
 impl LevelInterval {
+    /// The interval as the warnings show it, a list cut after its first
+    /// [`INTERVAL_NUMBERS_SHOWN`] numbers.
+    #[must_use]
+    pub fn shown(&self) -> ShownInterval<'_> {
+        match self {
+            Self::Level(level) => ShownInterval::Level(*level),
+            Self::Levels(levels) => {
+                let (first_numbers, is_cut) = match levels.split_at_checked(INTERVAL_NUMBERS_SHOWN)
+                {
+                    Some((first_numbers, rest)) => (first_numbers, !rest.is_empty()),
+                    None => (levels.as_slice(), false),
+                };
+                ShownInterval::Levels {
+                    first_numbers,
+                    is_cut,
+                }
+            }
+        }
+    }
+
     /// The levels the interval covers: from its level to 100 when it is a single level (allowed
     /// by the documentation of the format, without its meaning: to check in the game), from the
     /// first to the second when it is a list of two. None for an invalid interval, which covers

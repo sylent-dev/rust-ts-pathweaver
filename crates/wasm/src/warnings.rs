@@ -3,14 +3,14 @@
 //! data, and writes them all by part.
 
 use pathweaver_build_file::{
-    Build, ChangingLevels, EntryName, IgnoredEntry, InvalidInterval, LevelInterval,
-    SupportOutsideItsSkill,
+    Build, ChangingLevels, EntryName, EntryWarnings, IgnoredEntry, InvalidInterval, ShownInterval,
+    SupportOnSkill, SupportOutsideItsSkill,
 };
 use serde::Serialize;
 use tsify::Tsify;
 
-use crate::kept_build::SlotHint;
-use crate::read::{FirstAndLastLevels, LevelChangeCount};
+use crate::hints::SlotHint;
+use crate::levels::{FirstAndLastLevels, LevelChangeCount};
 
 /// The warnings of a build the file alone tells, each list in the order of the file: the
 /// passives, each skill followed by its supports, the hints of the inventory.
@@ -20,12 +20,12 @@ pub struct BuildWarnings {
     /// The entries whose `level_interval` is invalid, which apply at no level.
     pub invalid_intervals: Vec<InvalidIntervalWarning>,
     /// The supports whose levels never meet those of their skill, which apply at no level.
-    pub supports_outside_their_skill: Vec<SupportOutsideWarning>,
+    pub supports_outside_their_skill: Vec<SupportOutsideItsSkillWarning>,
     /// The levels of more than [`pathweaver_build_file::MOST_CHANGES_WITHOUT_WARNING`] changes,
     /// from the lowest to the highest.
     pub crowded_levels: Vec<LevelChangeCount>,
     /// The entries ignored, their id longer than [`pathweaver_build_file::MAX_ID_BYTES`].
-    pub ignored_entries: Vec<IgnoredWarning>,
+    pub ignored_entries: Vec<IgnoredEntryWarning>,
 }
 
 /// An entry whose `level_interval` is invalid, [`InvalidInterval`] as the interface reads it.
@@ -51,13 +51,9 @@ pub enum WarnedEntry {
     Hint { hint: SlotHint },
 }
 
-/// The numbers of an interval written as a list that cross the bridge, its first: one interval of
-/// a file of 1 MB may hold 524,000 numbers, which the warnings write as `[1, 2, 3, …]`
-/// (`specs.md`, Unknown and invalid entries).
-pub const INTERVAL_NUMBERS_SHOWN: usize = 3;
-
-/// A `level_interval` as the file writes it, [`LevelInterval`] as the interface reads it: a
-/// number, or a list of numbers cut after its first [`INTERVAL_NUMBERS_SHOWN`].
+/// A `level_interval` as the file writes it, [`ShownInterval`] as the interface reads it: a
+/// number, or a list of numbers cut by the core after its first
+/// [`pathweaver_build_file::INTERVAL_NUMBERS_SHOWN`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(
     tag = "kind",
@@ -69,7 +65,7 @@ pub enum WrittenInterval {
         level: u32,
     },
     Levels {
-        /// Its first numbers, [`INTERVAL_NUMBERS_SHOWN`] at most.
+        /// Its first numbers, [`pathweaver_build_file::INTERVAL_NUMBERS_SHOWN`] at most.
         first_numbers: Vec<u32>,
         /// Whether the list holds more numbers than its first.
         is_cut: bool,
@@ -80,7 +76,7 @@ pub enum WrittenInterval {
 /// interface reads it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub struct SupportOutsideWarning {
+pub struct SupportOutsideItsSkillWarning {
     pub id: String,
     pub skill: String,
     pub support_levels: FirstAndLastLevels,
@@ -91,7 +87,7 @@ pub struct SupportOutsideWarning {
 /// be as long as the file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub struct IgnoredWarning {
+pub struct IgnoredEntryWarning {
     /// The start of its id the warnings show ([`IgnoredEntry::id_start`]).
     pub id_start: String,
     /// The length of its whole id, in bytes.
@@ -127,31 +123,29 @@ pub enum IgnoredEntryKind {
 impl BuildWarnings {
     /// The warnings of a build, the crowded levels read from the changes the page reads already.
     pub(crate) fn of(build: &Build, changing_levels: &ChangingLevels) -> Self {
-        let entry_warnings = build.entry_warnings();
+        let EntryWarnings {
+            invalid_intervals,
+            supports_outside_their_skill,
+            ignored_entries,
+        } = build.entry_warnings();
         Self {
-            invalid_intervals: entry_warnings
-                .invalid_intervals
+            invalid_intervals: invalid_intervals.iter().map(Into::into).collect(),
+            supports_outside_their_skill: supports_outside_their_skill
                 .iter()
-                .map(Into::into)
-                .collect(),
-            supports_outside_their_skill: (entry_warnings.supports_outside_their_skill.iter())
                 .map(Into::into)
                 .collect(),
             crowded_levels: changing_levels.crowded_levels().map(Into::into).collect(),
-            ignored_entries: entry_warnings
-                .ignored_entries
-                .iter()
-                .map(Into::into)
-                .collect(),
+            ignored_entries: ignored_entries.iter().map(Into::into).collect(),
         }
     }
 }
 
 impl From<&InvalidInterval<'_>> for InvalidIntervalWarning {
     fn from(invalid_interval: &InvalidInterval<'_>) -> Self {
+        let &InvalidInterval { entry, interval } = invalid_interval;
         Self {
-            entry: invalid_interval.entry.into(),
-            interval: invalid_interval.interval.into(),
+            entry: entry.into(),
+            interval: interval.shown().into(),
         }
     }
 }
@@ -161,44 +155,53 @@ impl From<EntryName<'_>> for WarnedEntry {
         match entry {
             EntryName::Passive { id } => Self::Passive { id: id.to_owned() },
             EntryName::Skill { id } => Self::Skill { id: id.to_owned() },
-            EntryName::Support(support) => Self::Support {
-                id: support.id.to_owned(),
-                skill: support.skill.to_owned(),
+            EntryName::Support(SupportOnSkill { id, skill }) => Self::Support {
+                id: id.to_owned(),
+                skill: skill.to_owned(),
             },
             EntryName::Hint(hint) => Self::Hint { hint: hint.into() },
         }
     }
 }
 
-impl From<&LevelInterval> for WrittenInterval {
-    fn from(interval: &LevelInterval) -> Self {
+impl From<ShownInterval<'_>> for WrittenInterval {
+    fn from(interval: ShownInterval<'_>) -> Self {
         match interval {
-            LevelInterval::Level(level) => Self::Level { level: *level },
-            LevelInterval::Levels(levels) => Self::Levels {
-                first_numbers: (levels.iter().take(INTERVAL_NUMBERS_SHOWN).copied()).collect(),
-                is_cut: levels.len() > INTERVAL_NUMBERS_SHOWN,
+            ShownInterval::Level(level) => Self::Level { level },
+            ShownInterval::Levels {
+                first_numbers,
+                is_cut,
+            } => Self::Levels {
+                first_numbers: first_numbers.to_vec(),
+                is_cut,
             },
         }
     }
 }
 
-impl From<&SupportOutsideItsSkill<'_>> for SupportOutsideWarning {
+impl From<&SupportOutsideItsSkill<'_>> for SupportOutsideItsSkillWarning {
     fn from(support_outside: &SupportOutsideItsSkill<'_>) -> Self {
+        let &SupportOutsideItsSkill {
+            support: SupportOnSkill { id, skill },
+            support_levels,
+            skill_levels,
+        } = support_outside;
         Self {
-            id: support_outside.support.id.to_owned(),
-            skill: support_outside.support.skill.to_owned(),
-            support_levels: support_outside.support_levels.into(),
-            skill_levels: support_outside.skill_levels.into(),
+            id: id.to_owned(),
+            skill: skill.to_owned(),
+            support_levels: support_levels.into(),
+            skill_levels: skill_levels.into(),
         }
     }
 }
 
-impl From<&IgnoredEntry<'_>> for IgnoredWarning {
+impl From<&IgnoredEntry<'_>> for IgnoredEntryWarning {
     fn from(ignored_entry: &IgnoredEntry<'_>) -> Self {
+        let &IgnoredEntry { id, entry_kind } = ignored_entry;
         Self {
             id_start: ignored_entry.id_start().to_owned(),
-            id_length_in_bytes: ignored_entry.id.len(),
-            entry_kind: ignored_entry.entry_kind.into(),
+            id_length_in_bytes: id.len(),
+            entry_kind: entry_kind.into(),
         }
     }
 }
