@@ -22,11 +22,10 @@
 	let dialog: HTMLDialogElement;
 
 	// Over the page from the moment it is drawn, the keyboard on its first button; the portraits
-	// of the cards come with the game data, which a failure leaves out: the console has its cause
-	// (game-data.ts), and the cards read without them.
+	// of the cards come with the game data, and the cards read without them when they fail.
 	onMount(() => {
 		dialog.showModal();
-		pageGameData.load().catch(() => {});
+		pageGameData.startLoad();
 	});
 
 	/**

@@ -40,7 +40,7 @@
 	/** The lines it draws at most, the others in the window (the owner, 2026-11-20). */
 	const LINES_SHOWN = 6;
 
-	pageGameData.load().catch(() => undefined);
+	pageGameData.startLoad();
 
 	const gemName = $derived(gemNameIn(pageGameData.state));
 	// Apart from the lines, so that the game data, once there, name the gems without asking the

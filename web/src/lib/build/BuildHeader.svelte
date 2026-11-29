@@ -24,8 +24,8 @@
 
 	let { build }: Props = $props();
 
-	// The game data of the page: a failure is written to the console, the ascendancy named by its id.
-	pageGameData.load().catch(() => undefined);
+	// The game data of the page: without them, the ascendancy is named by its id.
+	pageGameData.startLoad();
 
 	const ascendancy = $derived(pageAscendancy(build.ascendancy, 88));
 	const portrait = $derived(ascendancy?.kind === 'known' ? ascendancy.portrait : undefined);

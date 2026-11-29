@@ -47,7 +47,7 @@
 
 	let { build, level, litGem, column, cards }: Props = $props();
 
-	pageGameData.load().catch(() => undefined);
+	pageGameData.startLoad();
 
 	// Apart from the rows, so that the game data, once there, name the gems without asking the
 	// core again.
