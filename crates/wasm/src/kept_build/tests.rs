@@ -71,7 +71,8 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
             "name": "Every change at 10",
             "passives": [
                 { "id": "p1", "level_interval": [10, 100], "weapon_set": 2 },
-                { "id": "p2", "level_interval": [1, 9] }
+                { "id": "p2", "level_interval": [1, 9] },
+                { "id": "p3", "level_interval": [10, 100], "weapon_set": 1 }
             ],
             "skills": [
                 { "id": "A", "level_interval": [1, 9] },
@@ -107,6 +108,7 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
             { "kind": "skillRemoved", "id": "A" },
             { "kind": "supportAdded", "id": "T", "skill": "C", "authorNotes": none },
             { "kind": "supportRemoved", "id": "U", "skill": "C" },
+            { "kind": "passivesTaken", "weaponSet": "first", "passives": 1 },
             { "kind": "passivesTaken", "weaponSet": "second", "passives": 1 },
             { "kind": "passivesGivenBack", "passives": 1 },
             { "kind": "hintAdded", "hint": { "slot": "Belt1", "item": { "kind": "unique", "name": "Headhunter" } } },

@@ -105,6 +105,7 @@ fn an_entry_ignored_crosses_with_the_start_of_its_id_never_its_whole_id() {
     let id_too_long = format!("Metadata/Items/Gems/SkillGem{}", "A".repeat(200 * 1024));
     let build = json!({
         "name": "Warned",
+        "passives": [id_too_long],
         "skills": [
             { "id": id_too_long, "support_skills": ["u", "v"] },
             { "id": "s", "support_skills": [id_too_long] }
@@ -120,6 +121,7 @@ fn an_entry_ignored_crosses_with_the_start_of_its_id_never_its_whole_id() {
     assert_eq!(
         warnings_of(&build)["ignoredEntries"],
         json!([
+            { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "passive" } },
             { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "skill", "supportCount": 2 } },
             { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "support", "skill": "s" } },
             { "idStart": id_start, "idLengthInBytes": id_length_in_bytes, "entryKind": { "kind": "slot" } },
