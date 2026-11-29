@@ -10,6 +10,9 @@ import {
 	warnedBuild
 } from './warned-build.test-helper.ts';
 
+/** What the sticky note of an unknown id explains. */
+const NOT_IN_GAME_DATA = 'Not in the game data of 0.5.5';
+
 describe('warningsPanelContent', () => {
 	it('lists the unknown gems by the end of their id, without a reason, under the version of the game data', async () => {
 		const gameData = await loadGameData();
@@ -33,7 +36,8 @@ describe('warningsPanelContent', () => {
 							// The skill it supports, known, by the name of the game.
 							whatCarriesIt: { before: 'on ', nameFromBuildOrGame: 'Boneshatter', after: '' },
 							levelsOrCountWords: '1–100',
-							reason: undefined
+							reason: undefined,
+							markExplanation: NOT_IN_GAME_DATA
 						},
 						{
 							kind: 'named',
@@ -41,15 +45,15 @@ describe('warningsPanelContent', () => {
 							wholeIdOfName: ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
 							whatCarriesIt: undefined,
 							levelsOrCountWords: undefined,
-							reason: undefined
+							reason: undefined,
+							markExplanation: NOT_IN_GAME_DATA
 						}
 					]
 				}
 			],
 			intro:
 				'Not in the game data of 0.5.5: a file made for another version of the game is the usual cause. The rest of the build shows as usual.',
-			someLineHasAReason: false,
-			unknownIdExplanation: 'Not in the game data of 0.5.5'
+			someLineHasAReason: false
 		});
 	});
 
@@ -142,10 +146,12 @@ describe('warningsPanelContent', () => {
 					{
 						kind: 'named',
 						name: 'Ranger2',
-						wholeIdOfName: undefined,
+						// Its whole id even when the name is all of it: a long one is cut in the line.
+						wholeIdOfName: 'Ranger2',
 						whatCarriesIt: undefined,
 						levelsOrCountWords: undefined,
-						reason: undefined
+						reason: undefined,
+						markExplanation: NOT_IN_GAME_DATA
 					}
 				]
 			},
@@ -158,7 +164,8 @@ describe('warningsPanelContent', () => {
 						wholeIdOfName: ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
 						whatCarriesIt: undefined,
 						levelsOrCountWords: '1–21',
-						reason: undefined
+						reason: undefined,
+						markExplanation: NOT_IN_GAME_DATA
 					}
 				]
 			},
@@ -168,10 +175,11 @@ describe('warningsPanelContent', () => {
 					{
 						kind: 'named',
 						name: 'dexterity46',
-						wholeIdOfName: undefined,
+						wholeIdOfName: 'dexterity46',
 						whatCarriesIt: undefined,
 						levelsOrCountWords: '130',
-						reason: unreadable
+						reason: unreadable,
+						markExplanation: unreadable.consequence
 					},
 					{
 						kind: 'named',
@@ -179,23 +187,26 @@ describe('warningsPanelContent', () => {
 						wholeIdOfName: 'Metadata/Items/Gems/SupportGemClarity',
 						whatCarriesIt: { before: 'on ', nameFromBuildOrGame: 'Boneshatter', after: '' },
 						levelsOrCountWords: '[50, 10]',
-						reason: unreadable
+						reason: unreadable,
+						markExplanation: unreadable.consequence
 					},
 					{
 						kind: 'named',
 						name: "Doryani's Fist",
-						wholeIdOfName: undefined,
+						wholeIdOfName: "Doryani's Fist",
 						whatCarriesIt: { before: 'on ', nameFromBuildOrGame: 'Gloves', after: '' },
 						levelsOrCountWords: '[1, 20, 40, …]',
-						reason: unreadable
+						reason: unreadable,
+						markExplanation: unreadable.consequence
 					},
 					{
 						kind: 'named',
 						name: 'Ring1',
-						wholeIdOfName: undefined,
+						wholeIdOfName: 'Ring1',
 						whatCarriesIt: undefined,
 						levelsOrCountWords: '[]',
-						reason: unreadable
+						reason: unreadable,
+						markExplanation: unreadable.consequence
 					},
 					{
 						kind: 'named',
@@ -203,7 +214,8 @@ describe('warningsPanelContent', () => {
 						wholeIdOfName: 'Metadata/Items/Gems/SupportGemClarity',
 						whatCarriesIt: { before: 'on ', nameFromBuildOrGame: 'Boneshatter', after: ' at 1–40' },
 						levelsOrCountWords: '60–80',
-						reason: outsideItsSkill
+						reason: outsideItsSkill,
+						markExplanation: outsideItsSkill.consequence
 					}
 				]
 			},
@@ -216,7 +228,8 @@ describe('warningsPanelContent', () => {
 						wholeIdOfName: undefined,
 						whatCarriesIt: undefined,
 						levelsOrCountWords: '1,200 changes',
-						reason: crowdedLevel
+						reason: crowdedLevel,
+						markExplanation: crowdedLevel.consequence
 					}
 				]
 			},
@@ -232,35 +245,40 @@ describe('warningsPanelContent', () => {
 							after: ''
 						},
 						idLengthWords: '500 KB',
-						reason: idTooLong
+						reason: idTooLong,
+						markExplanation: idTooLong.consequence
 					},
 					{
 						kind: 'ignoredEntry',
 						idStart: 'SupportGemAAAA',
 						whatItIs: { before: 'a support on ', nameFromBuildOrGame: 'Boneshatter', after: '' },
 						idLengthWords: '201 bytes',
-						reason: idTooLong
+						reason: idTooLong,
+						markExplanation: idTooLong.consequence
 					},
 					{
 						kind: 'ignoredEntry',
 						idStart: 'dexterityAAAA',
 						whatItIs: { before: 'a passive', nameFromBuildOrGame: undefined, after: '' },
 						idLengthWords: '2 KB',
-						reason: idTooLong
+						reason: idTooLong,
+						markExplanation: idTooLong.consequence
 					},
 					{
 						kind: 'ignoredEntry',
 						idStart: 'WeaponAAAA',
 						whatItIs: { before: 'a slot', nameFromBuildOrGame: undefined, after: '' },
 						idLengthWords: '300 bytes',
-						reason: idTooLong
+						reason: idTooLong,
+						markExplanation: idTooLong.consequence
 					},
 					{
 						kind: 'ignoredEntry',
 						idStart: 'Doryani',
 						whatItIs: { before: 'a unique on ', nameFromBuildOrGame: 'Gloves', after: '' },
 						idLengthWords: '300 bytes',
-						reason: idTooLong
+						reason: idTooLong,
+						markExplanation: idTooLong.consequence
 					}
 				]
 			}
@@ -338,7 +356,8 @@ describe('warningsPanelContent', () => {
 });
 
 describe('idEnd', () => {
-	// The cases of `id_start` in the core (`crates/build-file/src/ignored/tests.rs`), the same rule.
+	// The same rule as `id_start` in the core, these cases tested there too
+	// (`crates/build-file/src/ignored/tests.rs`).
 	it('gives what follows the last « / » of an id, or the whole id when nothing does', () => {
 		expect([idEnd(BONESHATTER_ID), idEnd('dexterity46'), idEnd('Metadata/'), idEnd('')]).toEqual([
 			'SkillGemBoneshatter',

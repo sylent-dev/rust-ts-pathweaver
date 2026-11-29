@@ -53,7 +53,7 @@
 		<ul class="lines">
 			{#each lines as line, index (index)}
 				<li class="line">
-					<WarningMark explanation={line.reason?.consequence ?? content.unknownIdExplanation} />
+					<WarningMark explanation={line.markExplanation} />
 					{#if line.kind === 'named'}
 						<span class="name" title={line.wholeIdOfName}><bdi>{line.name}</bdi></span>
 						{#if line.whatCarriesIt !== undefined}

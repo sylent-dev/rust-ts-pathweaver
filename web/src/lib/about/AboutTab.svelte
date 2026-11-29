@@ -85,8 +85,11 @@
 		padding: 24px 32px 28px;
 	}
 
-	.warnings-frame + .description-pane {
-		padding-top: 26px;
+	/* Under the warnings, in a window narrower than 1,600 pixels. */
+	@container window (width < 1600px) {
+		.warnings-frame + .description-pane {
+			padding-top: 26px;
+		}
 	}
 
 	/* The mark of a note, filled, 240 pixels, in the middle of the part, behind the words, at 3 %
@@ -131,10 +134,8 @@
 			padding: 24px 32px 28px;
 		}
 
-		.description-pane,
-		.warnings-frame + .description-pane {
+		.description-pane {
 			max-width: 680px;
-			padding-top: 24px;
 		}
 	}
 </style>

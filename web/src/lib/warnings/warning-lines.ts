@@ -27,7 +27,7 @@ const PARTS_IN_PANEL_ORDER = ['ascendancy', 'gems', 'levels', 'changes', 'ignore
 /** A part of the panel. */
 export type WarningPart = (typeof PARTS_IN_PANEL_ORDER)[number];
 
-/** What a build tells of its warnings: its ascendancy and its gems, looked up, and those of the core. */
+/** What a build tells of its warnings: its ascendancy and gems, looked up, and the core's. */
 export type WarnedBuild = Pick<OpenedBuild, 'ascendancy' | 'gemEntries' | 'warnings'>;
 
 /** Words around a name, which the page isolates from their direction. */
@@ -47,7 +47,7 @@ export interface WarningReason {
 	readonly consequence: string;
 }
 
-/** The reasons of a warning, each a pair of messages: `warnings-reason-…`, `warnings-consequence-…`. */
+/** The reasons of a warning, each two messages: `warnings-reason-…`, `warnings-consequence-…`. */
 type WarningReasonKind = 'unreadable' | 'outside-its-skill' | 'crowded-level' | 'id-too-long';
 
 /** A line named whole: an unknown id, an entry whose levels can't apply, a crowded level. */
@@ -55,7 +55,10 @@ export interface NamedWarningLine {
 	readonly kind: 'named';
 	/** In semi-bold: the end of an id, the name of a gem the game data know, a level. */
 	readonly name: string;
-	/** The whole id the name stands for, in its tooltip; none when the name is all of it. */
+	/**
+	 * The whole id the name stands for, in its tooltip, even when the name is all of it: a long
+	 * one is cut in the line. None for a level.
+	 */
 	readonly wholeIdOfName: string | undefined;
 	/** After the name, in the weak grey: the skill of a support, the slot of an item. */
 	readonly whatCarriesIt: WordsAroundName | undefined;
@@ -66,6 +69,11 @@ export interface NamedWarningLine {
 	readonly levelsOrCountWords: string | undefined;
 	/** None for an unknown id, which the sentence over the parts explains. */
 	readonly reason: WarningReason | undefined;
+	/**
+	 * What its sticky note « ? » explains in its tooltip: what follows from its reason, or the
+	 * version of the game data that don't know its id.
+	 */
+	readonly markExplanation: string;
 }
 
 /** A line of an entry ignored: the start of its id, never its whole id, which may be a megabyte. */
@@ -78,6 +86,8 @@ export interface IgnoredEntryWarningLine {
 	/** At the right, in the weak grey: the length of its id, « 500 KB », « 630 bytes ». */
 	readonly idLengthWords: string;
 	readonly reason: WarningReason;
+	/** What its sticky note « ? » explains in its tooltip: what follows from its reason. */
+	readonly markExplanation: string;
 }
 
 /** A line of the panel. */
@@ -104,11 +114,6 @@ export interface WarningsPanelContent {
 	readonly intro: string;
 	/** Whether a line says its reason: the column of the reasons is drawn only then. */
 	readonly someLineHasAReason: boolean;
-	/**
-	 * What the sticky note « ? » of a line without a reason explains: the version of the game
-	 * data that don't know its id; empty while they aren't there, when no id is looked up.
-	 */
-	readonly unknownIdExplanation: string;
 }
 
 /**
@@ -157,9 +162,7 @@ export function warningsPanelContent(
 		warningCount,
 		partsWithWarnings,
 		intro: introOf(hasUnknownIds, someLineHasAReason, gameDataState),
-		someLineHasAReason,
-		unknownIdExplanation:
-			gameData === undefined ? '' : t('warnings-not-in-game-data', { version: gameData.version })
+		someLineHasAReason
 	};
 }
 
@@ -181,18 +184,20 @@ function unknownIdLinesOf(
 		return { ascendancy: [], gems: [] };
 	}
 	const { unknownAscendancyId, unknownGemEntries } = unknownIdsOf(build, gameData);
+	const notInGameData = t('warnings-not-in-game-data', { version: gameData.version });
 	return {
 		ascendancy:
 			unknownAscendancyId === undefined
 				? []
-				: [unknownIdLine(unknownAscendancyId, undefined, undefined)],
+				: [unknownIdLine(unknownAscendancyId, undefined, undefined, notInGameData)],
 		gems: unknownGemEntries.map(({ id, supportedSkillId, ownLevels }) =>
 			unknownIdLine(
 				id,
 				supportedSkillId === undefined
 					? undefined
 					: wordsAround('warnings-on-skill', 'skill', gemName(supportedSkillId, gameData)),
-				ownLevels === undefined ? undefined : levelRangeWords(ownLevels)
+				ownLevels === undefined ? undefined : levelRangeWords(ownLevels),
+				notInGameData
 			)
 		)
 	};
@@ -223,8 +228,9 @@ function introOf(
  * The end of an id, past its last « / », as the panel names what the game data don't know
  * (`Metadata/Items/Gems/SkillGemBoneshatter` is `SkillGemBoneshatter`); the whole id when
  * nothing follows its last « / ». The same rule as `IgnoredEntry::id_start` of the core
- * (`crates/build-file/src/ignored.rs`), which gives the start of an id ignored, tested on the
- * same cases: the page names an id the core lets cross whole, the core cuts one that mustn't.
+ * (`crates/build-file/src/ignored.rs`), which gives the start of an id ignored, its cases tested
+ * in the core too: the page names an id the core lets cross whole, the core cuts one that
+ * mustn't.
  */
 export function idEnd(id: string): string {
 	return id.slice(id.lastIndexOf('/') + 1) || id;
@@ -233,14 +239,6 @@ export function idEnd(id: string): string {
 /** The name of a gem: the game's when the game data know it, else the end of its id. */
 function gemName(id: string, gameData: GameDataIfLoaded): string {
 	return gameData?.gem(id)?.name ?? idEnd(id);
-}
-
-/** A name that stands for a whole id, which its tooltip gives when it is only a part of it. */
-function nameStandingForId(
-	name: string,
-	id: string
-): Pick<NamedWarningLine, 'name' | 'wholeIdOfName'> {
-	return { name, wholeIdOfName: name === id ? undefined : id };
 }
 
 /** The words of a message around a name from the build or the game. */
@@ -272,26 +270,39 @@ function writtenIntervalWords(interval: WrittenInterval): string {
 	return `[${[...numbersShown, ...(interval.isCut ? ['…'] : [])].join(', ')}]`;
 }
 
-/** The reason of a line, and what follows from it, from their messages. */
-function reasonOf(reasonKind: WarningReasonKind): WarningReason {
+/**
+ * The reason of a line and what follows from it, from their messages, which its sticky note
+ * explains too.
+ */
+function reasonAndMarkExplanationOf(reasonKind: WarningReasonKind): {
+	reason: WarningReason;
+	markExplanation: string;
+} {
+	const consequence = t(`warnings-consequence-${reasonKind}`);
 	return {
-		words: t(`warnings-reason-${reasonKind}`),
-		consequence: t(`warnings-consequence-${reasonKind}`)
+		reason: { words: t(`warnings-reason-${reasonKind}`), consequence },
+		markExplanation: consequence
 	};
 }
 
-/** A line of an id the game data don't know, named by the end of its id, without a reason. */
+/**
+ * A line of an id the game data don't know, named by the end of its id, without a reason, its
+ * sticky note saying the version of the game data.
+ */
 function unknownIdLine(
 	id: string,
 	whatCarriesIt: WordsAroundName | undefined,
-	ownLevelsWords: string | undefined
+	ownLevelsWords: string | undefined,
+	notInGameData: string
 ): NamedWarningLine {
 	return {
 		kind: 'named',
-		...nameStandingForId(idEnd(id), id),
+		name: idEnd(id),
+		wholeIdOfName: id,
 		whatCarriesIt,
 		levelsOrCountWords: ownLevelsWords,
-		reason: undefined
+		reason: undefined,
+		markExplanation: notInGameData
 	};
 }
 
@@ -302,23 +313,26 @@ function entryNameAndWhatCarriesIt(
 ): Pick<NamedWarningLine, 'name' | 'wholeIdOfName' | 'whatCarriesIt'> {
 	switch (entry.kind) {
 		case 'passive':
-			return { ...nameStandingForId(entry.id, entry.id), whatCarriesIt: undefined };
+			return { name: entry.id, wholeIdOfName: entry.id, whatCarriesIt: undefined };
 		case 'skill':
 			return {
-				...nameStandingForId(gemName(entry.id, gameData), entry.id),
+				name: gemName(entry.id, gameData),
+				wholeIdOfName: entry.id,
 				whatCarriesIt: undefined
 			};
 		case 'support':
 			return {
-				...nameStandingForId(gemName(entry.id, gameData), entry.id),
+				name: gemName(entry.id, gameData),
+				wholeIdOfName: entry.id,
 				whatCarriesIt: wordsAround('warnings-on-skill', 'skill', gemName(entry.skill, gameData))
 			};
 		case 'hint': {
 			const { slot, item } = entry.hint;
 			return item.kind === 'unnamed'
-				? { ...nameStandingForId(slot, slot), whatCarriesIt: undefined }
+				? { name: slot, wholeIdOfName: slot, whatCarriesIt: undefined }
 				: {
-						...nameStandingForId(item.name, item.name),
+						name: item.name,
+						wholeIdOfName: item.name,
 						whatCarriesIt: wordsAround('warnings-on-slot', 'slot', slot)
 					};
 		}
@@ -334,7 +348,7 @@ function invalidIntervalLine(
 		kind: 'named',
 		...entryNameAndWhatCarriesIt(entry, gameData),
 		levelsOrCountWords: writtenIntervalWords(interval),
-		reason: reasonOf('unreadable')
+		...reasonAndMarkExplanationOf('unreadable')
 	};
 }
 
@@ -345,13 +359,14 @@ function supportOutsideItsSkillLine(
 ): NamedWarningLine {
 	return {
 		kind: 'named',
-		...nameStandingForId(gemName(id, gameData), id),
+		name: gemName(id, gameData),
+		wholeIdOfName: id,
 		whatCarriesIt: wordsAround('warnings-on-skill-at', 'skill', gemName(skill, gameData), {
 			first: skillLevels.first,
 			last: skillLevels.last
 		}),
 		levelsOrCountWords: levelRangeWords(supportLevels),
-		reason: reasonOf('outside-its-skill')
+		...reasonAndMarkExplanationOf('outside-its-skill')
 	};
 }
 
@@ -363,7 +378,7 @@ function crowdedLevelLine({ level, changes }: LevelChangeCount): NamedWarningLin
 		wholeIdOfName: undefined,
 		whatCarriesIt: undefined,
 		levelsOrCountWords: t('warnings-change-count', { count: changes }),
-		reason: reasonOf('crowded-level')
+		...reasonAndMarkExplanationOf('crowded-level')
 	};
 }
 
@@ -376,7 +391,7 @@ function idLengthWords(idLengthInBytes: number): string {
 }
 
 /** What an entry ignored is, after the start of its id. */
-function ignoredEntryKindWords(
+function whatAnIgnoredEntryIs(
 	entryKind: IgnoredWarning['entryKind'],
 	gameData: GameDataIfLoaded
 ): WordsAroundName {
@@ -406,8 +421,8 @@ function ignoredEntryLine(
 	return {
 		kind: 'ignoredEntry',
 		idStart,
-		whatItIs: ignoredEntryKindWords(entryKind, gameData),
+		whatItIs: whatAnIgnoredEntryIs(entryKind, gameData),
 		idLengthWords: idLengthWords(idLengthInBytes),
-		reason: reasonOf('id-too-long')
+		...reasonAndMarkExplanationOf('id-too-long')
 	};
 }

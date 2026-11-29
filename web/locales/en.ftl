@@ -291,7 +291,7 @@ warnings-title = { $count ->
     [one] { $count } warning
    *[other] { $count } warnings
 }
-# Under the title, or alone when the game data couldn't load. $version (String): the version of the game data, such as 0.5.5.
+# Under the title, when an id is unknown. $version (String): the version of the game data, such as 0.5.5.
 warnings-intro-unknown-ids = Not in the game data of { $version }: a file made for another version of the game is the usual cause. The rest of the build shows as usual.
 # The same when other lines say their reason.
 warnings-intro-unknown-ids-and-reasons = The ids without a reason aren't in the game data of { $version }: a file made for another version of the game is the usual cause. The rest of the build shows as usual.

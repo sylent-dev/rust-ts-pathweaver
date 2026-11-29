@@ -8,7 +8,10 @@ import type { GameData } from '#lib/game-data/game-data.ts';
 
 /** The ids of a build the game data don't know, each list in the order of the file. */
 export interface UnknownIds {
-	/** The id of its ascendancy when the game data don't know it; none when they do, or it has none. */
+	/**
+	 * The id of its ascendancy when the game data don't know it; none when they do, or it has
+	 * none.
+	 */
 	readonly unknownAscendancyId: string | undefined;
 	/**
 	 * Its gem entries whose gem the game data don't know, one per entry: a gem the file writes

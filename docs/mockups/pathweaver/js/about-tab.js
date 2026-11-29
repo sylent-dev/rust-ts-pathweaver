@@ -1,4 +1,4 @@
-// The About tab (2k3): what the file says of the build besides its levels, where ⚠ of the header leads (specs.md,
+// The About tab (2k3): what the file says of the build besides its levels, where « N warnings » of the header leads (specs.md,
 // The header of a build, Unknown and invalid entries, Downloading a build). H2 of twelve variants at four
 // temperatures (the owner, 2026-11-21; the others in the history of Git): a colophon at the left, on a pane as
 // dark as a slot, as the Inventory tab: the portrait the width of the pane, from its top (the square inside the
@@ -73,7 +73,7 @@ function abGuide(about) {
 const abFile = about => `<button type="button" class="app-file ab-file" draggable="true" title="${escapeHtml(about.file)}">${fileIcon()}<span class="app-file-text"><span class="app-file-label">Download .build</span><small>${abByteCountWords(about.size)}</small></span></button>`;
 const abWhere = () => '<p class="ab-where app-weak">The game reads its builds in <code>Documents/My Games/Path of Exile 2/BuildPlanner</code>; on Steam Deck, in that folder of the Proton prefix.</p>';
 
-// The warnings: « 18 warnings », as the button ⚠ of the header, the whole title in the yellow of the sticky note
+// The warnings: « 18 warnings », as the button of the header, the whole title in the yellow of the sticky note
 // (the owner, 2026-11-21: how many warnings a build has matters before starting it; « Warnings 18 », the number
 // alone in the yellow, read oddly); then by part, « GEMS · 18 », the warnings of a part (12 gems in 18 warnings for the leveling
 // guide of the corpus), each with the sticky note « ? », the end of the id, what carries it, its levels.
@@ -122,10 +122,10 @@ function abWarningWords(warning) {
 }
 // The column of the reasons only when a line has one, so that a build of unknown ids alone shows as before.
 function abWarningRow(warning, someLineHasAReason) {
-  const [lineWords, rightColumnWords] = abWarningWords(warning);
+  const [lineWords, levelsOrCountWords] = abWarningWords(warning);
   const [reason, consequence] = abIsUnknown(warning) ? ["", ""] : AB_REASONS[warning.part](warning);
   const reasonColumn = someLineHasAReason ? `<span class="ab-reason app-weak"${consequence ? ` title="${consequence}"` : ""}>${reason}</span>` : "";
-  return `<li class="ab-warning">${abMark(warning)}${lineWords}${rightColumnWords ? `<span class="ab-warning-levels app-weak">${rightColumnWords}</span>` : ""}${reasonColumn}</li>`;
+  return `<li class="ab-warning">${abMark(warning)}${lineWords}${levelsOrCountWords ? `<span class="ab-warning-levels-or-count app-weak">${levelsOrCountWords}</span>` : ""}${reasonColumn}</li>`;
 }
 // The sentence over the parts: the version of the game data when an id is unknown, said of the lines without a
 // reason when others have one; that the ids weren't checked when the game data couldn't load (4i3).
@@ -162,7 +162,7 @@ const abColophon = about => `<aside class="ab-colophon-side"><img class="ab-port
     ${abFile(about)}</aside>`;
 
 // The About tab of the build shown, or of a case (`source`, a key of BUILDS.abouts).
-// The warnings before the description, where ⚠ of the header leads (data-warnings, its anchor; the owner,
+// The warnings before the description, where « N warnings » of the header leads (data-warnings, its anchor; the owner,
 // 2026-11-21); `wide`, in a column of their own between the colophon and the description, only when there are
 // any (2k4: 31 builds of the 32 of the corpus have none).
 function aboutTab(level, source = "shown", { wide = false } = {}) {

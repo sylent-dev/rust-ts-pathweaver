@@ -270,7 +270,7 @@ mod tests {
     }
 
     /// The gem entry of a skill of these levels, the last included.
-    fn skill_entry(id: &str, (first, last): (u32, u32)) -> GemEntry {
+    fn skill_gem_entry(id: &str, (first, last): (u32, u32)) -> GemEntry {
         GemEntry {
             id: id.to_owned(),
             supported_skill_id: None,
@@ -279,10 +279,10 @@ mod tests {
     }
 
     /// The gem entry of a support on this skill, of these levels of its own, the last included.
-    fn support_entry(id: &str, supported_skill_id: &str, levels: (u32, u32)) -> GemEntry {
+    fn support_gem_entry(id: &str, supported_skill_id: &str, levels: (u32, u32)) -> GemEntry {
         GemEntry {
             supported_skill_id: Some(supported_skill_id.to_owned()),
-            ..skill_entry(id, levels)
+            ..skill_gem_entry(id, levels)
         }
     }
 
@@ -330,14 +330,14 @@ mod tests {
                         hints: 2,
                     },
                     gem_entries: vec![
-                        skill_entry("Metadata/Items/Gems/SkillGemBoneshatter", (1, 100)),
-                        skill_entry("Metadata/Items/Gems/SkillGemEarthquake", (1, 100)),
-                        support_entry(
+                        skill_gem_entry("Metadata/Items/Gems/SkillGemBoneshatter", (1, 100)),
+                        skill_gem_entry("Metadata/Items/Gems/SkillGemEarthquake", (1, 100)),
+                        support_gem_entry(
                             "Metadata/Items/Gems/SupportGemFastForward",
                             "Metadata/Items/Gems/SkillGemEarthquake",
                             (1, 100),
                         ),
-                        support_entry(
+                        support_gem_entry(
                             "Metadata/Items/Gems/SupportGemAftershock",
                             "Metadata/Items/Gems/SkillGemEarthquake",
                             (30, 100),
