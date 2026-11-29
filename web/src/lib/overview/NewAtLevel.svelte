@@ -4,16 +4,27 @@
      « N changes », each its sign, its name and what it hangs on, without its category, which the
      mark of a gem, « passives » and the slot at the right already say; not links, the Overview
      showing already what they say; then « and N more changes » in the accent, which opens the
-     window. When the level changes to one where something is new, its title lights up to white
-     and back to the accent in 400 ms (flash.ts); the pointer on the line of a gem that comes
-     lights that gem in its row. -->
+     window. The mark of the notes of a gem after its name, their card left of the column, centred
+     on the mark (NoteCard.svelte). When the level changes to one where something is new, its
+     title lights up to white and back to the accent in 400 ms (flash.ts); the pointer on the line
+     of a gem that comes lights that gem in its row. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
+	import { besideColumn } from '#lib/cards/card-placement.ts';
+	import PinnedCard from '#lib/cards/PinnedCard.svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
-	import { changeLines, type GemOfLine, gemNameIn } from '#lib/level/change-lines.ts';
+	import {
+		type ChangeLine,
+		changeLines,
+		type GemOfLine,
+		gemNameIn
+	} from '#lib/level/change-lines.ts';
 	import ChangeName from '#lib/level/ChangeName.svelte';
 	import ChangeSign from '#lib/level/ChangeSign.svelte';
+	import NoteCard from '#lib/notes/NoteCard.svelte';
+	import type { NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
 	import { flash, LevelWatch, tokenAt } from './flash.ts';
@@ -24,9 +35,11 @@
 		level: number;
 		/** Lights the gem of a line in its row, or none. */
 		light: (gem: GemOfLine | undefined) => void;
+		/** The right column, whose left edge the card of a note lies beside. */
+		column: HTMLElement | undefined;
 	}
 
-	let { build, level, light }: Props = $props();
+	let { build, level, light, column }: Props = $props();
 
 	/** The lines it draws at most, the others in the window (the owner, 2026-11-20). */
 	const LINES_SHOWN = 6;
@@ -39,6 +52,24 @@
 	const shown = $derived(build.kept.changesAt(level));
 	const lines = $derived(changeLines(shown.changes.slice(0, LINES_SHOWN), gemName));
 	const changeCount = $derived(shown.changes.length + shown.more);
+
+	const noteCard = new CardOnHover<NoteOnHover>();
+	noteCard.closeWhenChanged(() => lines);
+
+	/** Opens the card of the notes of a line just left of the column, centred on their mark. */
+	function openNoteCard(event: PointerEvent, line: ChangeLine): void {
+		const mark = event.currentTarget;
+		if (line.note === undefined || !(mark instanceof Element) || column === undefined) return;
+		const markBox = mark.getBoundingClientRect();
+		const columnBox = column.getBoundingClientRect();
+		noteCard.open({
+			carrierName: line.name,
+			place: line.note.place,
+			notes: line.note.notes,
+			over: 'tree',
+			position: (card, window) => besideColumn(columnBox, markBox, card, window)
+		});
+	}
 
 	let title = $state<HTMLElement>();
 	const levelWatch = new LevelWatch();
@@ -66,8 +97,16 @@
 				onpointerenter={litGem && (() => light(litGem))}
 				onpointerleave={litGem && (() => light(undefined))}
 			>
-				<ChangeSign sign={line.sign} />
-				<ChangeName {line} />
+				<ChangeSign
+					{line}
+					onnoteenter={(event) => openNoteCard(event, line)}
+					onnoteleave={() => noteCard.closeSoon()}
+				/>
+				<ChangeName
+					{line}
+					onnoteenter={(event) => openNoteCard(event, line)}
+					onnoteleave={() => noteCard.closeSoon()}
+				/>
 				<span class="detail"><bdi>{line.detail}</bdi></span>
 			</li>
 		{/each}
@@ -83,6 +122,11 @@
 		</button>
 	{/if}
 {/if}
+<PinnedCard card={noteCard}>
+	{#snippet children(note)}
+		<NoteCard card={note} />
+	{/snippet}
+</PinnedCard>
 
 <style>
 	.title {

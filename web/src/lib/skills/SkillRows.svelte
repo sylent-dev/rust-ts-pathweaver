@@ -79,7 +79,7 @@
 		cards.note.open({
 			carrierName: gem.name,
 			place: undefined,
-			note,
+			notes: [note],
 			over: 'tree',
 			position: (card, window) => besideColumn(columnBox, boxes.carrier, card, window)
 		});

@@ -8,8 +8,9 @@
        the art at the right, a square of 48 pixels, given by the card (the icon of a gem, the sticky
        note of an unknown id), none for a note, a passive or an item.
      - Its body, a step darker: what the card says, given by the card.
-     - The note of the author, in the shade of the head, with its markup, under « From the author »
-       after the mark of a note.
+     - The notes of the author, in the shade of the head, with their markup, under « From the
+       author » after the mark of a note, in the order of the file, a line between two notes (a
+       gem that several entries set with different notes).
      A card of a note alone, without a body (the card of a note), is in the darker shade of the
      body whole, its head included (the owner, 2026-11-21), as much room over its title as between
      it and « From the author », 12 pixels; its title names what carries the note, its place first
@@ -34,11 +35,11 @@
 		art?: Snippet | undefined;
 		/** What the card says, none for a card of a note alone. */
 		body?: Snippet | undefined;
-		/** The note of the author, none without one. */
-		note?: MarkupText | undefined;
+		/** The notes of the author, none without one. */
+		notes?: readonly MarkupText[];
 	}
 
-	let { title, place, subtitle, over, art, body, note }: Props = $props();
+	let { title, place, subtitle, over, art, body, notes = [] }: Props = $props();
 
 	/** Gives a subtitle cut by its ellipsis its whole words as its tooltip, none when it fits. */
 	function titleIfCut(element: HTMLElement): void {
@@ -76,13 +77,15 @@
 	{#if body !== undefined}
 		<div class="body">{@render body()}</div>
 	{/if}
-	{#if note !== undefined}
+	{#if notes.length > 0}
 		<div class="note">
 			<div class="from-the-author">
 				<span class="note-mark"><Icon name="note" size={11} /></span>
 				<span>{t('cards-from-the-author')}</span>
 			</div>
-			<AuthorText text={note} />
+			{#each notes as note, index (index)}
+				<div class="note-text"><AuthorText text={note} /></div>
+			{/each}
 		</div>
 	{/if}
 </div>
@@ -162,6 +165,14 @@
 
 	.body {
 		background: color-mix(in srgb, var(--card-body) var(--card-alpha), transparent);
+	}
+
+	/* A line between two notes, as between the notes of a group of passives (css/note-hover.css
+	   of the mock-up). */
+	.note-text + .note-text {
+		margin-top: 7px;
+		padding-top: 6px;
+		border-top: 1px solid var(--card-rule);
 	}
 
 	.note {

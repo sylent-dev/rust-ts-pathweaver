@@ -26,7 +26,7 @@
 
 <aside class="side graph-paper" bind:this={column}>
 	{#if !build.levels.isSnapshot}
-		<NewAtLevel {build} {level} light={(gem) => (lit = gem && { gem, level })} />
+		<NewAtLevel {build} {level} light={(gem) => (lit = gem && { gem, level })} {column} />
 	{/if}
 	<div class="skills-room">
 		<SkillRows {build} {level} {litGem} {column} />

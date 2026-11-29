@@ -28,6 +28,8 @@ const COLUMN_GAP_PIXELS = 8;
 const GEM_GAP_PIXELS = 12;
 /** How far right (or left) of the mark of a note of the Skills tab its card lies. */
 const NOTE_MARK_GAP_PIXELS = 8;
+/** How far right (or left) of the window of « N changes » the card of a note of its lines lies. */
+const CHANGES_WINDOW_GAP_PIXELS = 8;
 
 /** The value between its bounds, the lower one first when they cross (a window too small). */
 function within(value: number, lowest: number, highest: number): number {
@@ -102,4 +104,27 @@ export function besideGem(gem: Box, card: Size, window: Size): CardPosition {
 /** The card of the mark of a note of the Skills tab: just right of it, or left without room. */
 export function besideNoteMark(mark: Box, card: Size, window: Size): CardPosition {
 	return beside(mark, NOTE_MARK_GAP_PIXELS, card, window);
+}
+
+/**
+ * The card of the mark of a note of the window of « N changes »: just right of the window, over
+ * what the page shows there, centred on the mark; left of the window when there is no room on its
+ * right, inside the window of the browser all the same.
+ */
+export function besideChangesWindow(
+	changesWindow: Box,
+	mark: Box,
+	card: Size,
+	window: Size
+): CardPosition {
+	const right = changesWindow.right + CHANGES_WINDOW_GAP_PIXELS;
+	const highestLeft = window.width - card.width - WINDOW_MARGIN_PIXELS;
+	return {
+		left: within(
+			right <= highestLeft ? right : changesWindow.left - card.width - CHANGES_WINDOW_GAP_PIXELS,
+			WINDOW_MARGIN_PIXELS,
+			highestLeft
+		),
+		top: centredOn(mark, card, window)
+	};
 }
