@@ -38,6 +38,9 @@ export {
 	type LevelChange,
 	type LevelChangeCount,
 	type ShownChanges,
+	type ShownSkill,
+	type ShownSkills,
+	type ShownSupport,
 	type LevelWeaponSet,
 	type MarkupColourName,
 	type MarkupPiece,
@@ -53,6 +56,8 @@ export {
 
 /**
  * A build the core has read: what the page shows of it, and the build kept in the core, asked for
- * a level (`changesAt`) and let go once it closes (`free`).
+ * a level (`changesAt`, `skillsAt`) and let go once it closes (`free`).
  */
-export type ReadBuild = OpenedBuild & { readonly kept: Pick<KeptBuild, 'changesAt' | 'free'> };
+export type ReadBuild = OpenedBuild & {
+	readonly kept: Pick<KeptBuild, 'changesAt' | 'skillsAt' | 'free'>;
+};

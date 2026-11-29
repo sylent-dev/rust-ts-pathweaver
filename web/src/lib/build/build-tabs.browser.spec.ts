@@ -12,10 +12,15 @@ import BuildTabPanel from './BuildTabPanel.svelte';
 import BuildTabs from './BuildTabs.svelte';
 
 const shown: ReturnType<typeof mount>[] = [];
+/** The row of the tabs, apart from the panel, whose Overview has a link to the Skills tab too. */
+const tabsRow = document.createElement('div');
+/** The tabs of the row, found in the page once a test runs. */
+const tabs = () => page.elementLocator(tabsRow);
 
 beforeEach(() => {
+	document.body.append(tabsRow);
 	shown.push(
-		mount(BuildTabs, { target: document.body, props: { panelId: 'panel' } }),
+		mount(BuildTabs, { target: tabsRow, props: { panelId: 'panel' } }),
 		mount(BuildTabPanel, {
 			target: document.body,
 			props: { id: 'panel', build: openedBuild('key') }
@@ -27,6 +32,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	document.removeEventListener('keydown', hearKey);
+	tabsRow.remove();
 	for (const component of shown.splice(0)) {
 		void unmount(component);
 	}
@@ -45,7 +51,7 @@ function middle(element: Element): number {
 describe('the tabs of a build', () => {
 	it('name the five views, in their order', () => {
 		expect(
-			page
+			tabs()
 				.getByRole('button')
 				.elements()
 				.map((button) => button.textContent.trim())
@@ -54,17 +60,17 @@ describe('the tabs of a build', () => {
 
 	it('show the Overview at first, the one marked current', async () => {
 		await expect
-			.element(page.getByRole('button', { name: 'Overview' }))
+			.element(tabs().getByRole('button', { name: 'Overview' }))
 			.toHaveAttribute('aria-current', 'true');
 		await expect.element(page.getByRole('region', { name: 'Overview' })).toBeInTheDocument();
 	});
 
 	it('show the tab clicked, the bar sliding under its words', async () => {
-		const skills = page.getByRole('button', { name: 'Skills' });
+		const skills = tabs().getByRole('button', { name: 'Skills' });
 		await skills.click();
 		await expect.element(skills).toHaveAttribute('aria-current', 'true');
 		await expect
-			.element(page.getByRole('button', { name: 'Overview' }))
+			.element(tabs().getByRole('button', { name: 'Overview' }))
 			.toHaveAttribute('aria-current', 'false');
 		await expect.element(page.getByRole('region', { name: 'Skills' })).toBeInTheDocument();
 		const bar = document.querySelector('.bar');
@@ -77,7 +83,7 @@ describe('the tabs of a build', () => {
 	it('are reached by Tab and shown by Enter, as any button', async () => {
 		await userEvent.keyboard('{Tab}{Tab}{Enter}');
 		await expect
-			.element(page.getByRole('button', { name: 'Skills' }))
+			.element(tabs().getByRole('button', { name: 'Skills' }))
 			.toHaveAttribute('aria-current', 'true');
 		expect(shownTab.current).toBe('skills');
 	});
@@ -85,7 +91,7 @@ describe('the tabs of a build', () => {
 	it('leave ← and → to the level while one of them has the focus', async () => {
 		openBuilds.open(openedBuild('a', [10, 20]));
 		openBuilds.showLevel(15);
-		await page.getByRole('button', { name: 'Skills' }).click();
+		await tabs().getByRole('button', { name: 'Skills' }).click();
 		await userEvent.keyboard('{ArrowRight}');
 		expect([openBuilds.level, shownTab.current]).toEqual([20, 'skills']);
 	});

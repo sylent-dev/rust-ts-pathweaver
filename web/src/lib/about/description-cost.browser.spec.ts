@@ -32,6 +32,7 @@ import { describe, expect, it } from 'vitest';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
 import { KeptBuild, loadCore, readBuildFile } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
+import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/tokens.css';
 
 /** The largest file the core reads, `MAX_BYTES` of crates/build-file/src/read_error.rs. */
@@ -89,7 +90,9 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the descriptions that cos
 			if (!(result instanceof KeptBuild)) {
 				throw new Error(`${name}: refused`);
 			}
-			const build = result.shown;
+			// Kept in a core of the tests: the build of the file is let go at once, and the column of
+			// the Overview asks for skills the measure doesn't need.
+			const build = { ...result.shown, kept: keptInTests() };
 			result.free();
 			shownTab.show('overview');
 			const panel = mount(BuildTabPanel, {

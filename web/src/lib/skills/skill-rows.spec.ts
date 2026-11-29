@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import type { ShownSkill, ShownSupport } from '#lib/core.ts';
+import type { Gem, GemKind } from '#lib/game-data/format.ts';
+import { type GemLookup, skillRows } from './skill-rows.ts';
+
+const EVERY_LEVEL = { first: 1, last: 100 };
+
+/** A gem of the game data of this kind, named after its id. */
+function gemOf(id: string, kind: GemKind): Gem {
+	return { name: `Name of ${id}`, kind, attributes: [], tags: [] };
+}
+
+/** Game data that know these gems. */
+function gameDataOf(...gems: [id: string, kind: GemKind][]): GemLookup {
+	const known = new Map(gems.map(([id, kind]) => [id, gemOf(id, kind)]));
+	return { gem: (id) => known.get(id) };
+}
+
+const support = (id: string, isNew = false): ShownSupport => ({
+	id,
+	levels: EVERY_LEVEL,
+	note: undefined,
+	isNew
+});
+const skill = (id: string, supports: ShownSupport[], note?: string): ShownSkill => ({
+	id,
+	levels: EVERY_LEVEL,
+	note,
+	isNew: false,
+	supports
+});
+
+describe('the rows of the skills', () => {
+	it("name each gem from the game data, and by the end of its id when they don't know it", () => {
+		const gameData = gameDataOf(['Metadata/Items/Gems/SkillGemComet', 'skill']);
+		const [row] = skillRows(
+			{
+				skills: [
+					skill(
+						'Metadata/Items/Gems/SkillGemComet',
+						[support('Metadata/Items/Gems/SupportGemUnknown', true)],
+						'Main skill'
+					)
+				]
+			},
+			gameData
+		);
+
+		expect(row?.skill).toEqual({
+			id: 'Metadata/Items/Gems/SkillGemComet',
+			name: 'Name of Metadata/Items/Gems/SkillGemComet',
+			gem: gemOf('Metadata/Items/Gems/SkillGemComet', 'skill'),
+			isNew: false,
+			note: 'Main skill'
+		});
+		expect(row?.supports).toEqual([
+			{
+				id: 'Metadata/Items/Gems/SupportGemUnknown',
+				name: 'SupportGemUnknown',
+				gem: undefined,
+				isNew: true,
+				note: undefined
+			}
+		]);
+	});
+
+	it('put the skills a spirit gem triggers apart from its supports, each in the order of the file', () => {
+		const gameData = gameDataOf(
+			['CastOnCritical', 'spirit'],
+			['Comet', 'skill'],
+			['Spark', 'spirit'],
+			['Brink', 'support'],
+			['Rising', 'lineage']
+		);
+		const [row] = skillRows(
+			{
+				skills: [
+					skill('CastOnCritical', [
+						support('Comet'),
+						support('Brink'),
+						support('Unknown'),
+						support('Spark'),
+						support('Rising')
+					])
+				]
+			},
+			gameData
+		);
+
+		expect(row?.supports.map((gem) => gem.id)).toEqual(['Brink', 'Unknown', 'Rising']);
+		expect(row?.triggered.map((gem) => gem.id)).toEqual(['Comet', 'Spark']);
+	});
+
+	it('name each gem by the end of its id until the game data are loaded', () => {
+		const rows = skillRows(
+			{ skills: [skill('Metadata/Items/Gems/SkillGemComet', [support('A/B')])] },
+			undefined
+		);
+
+		expect(rows.map((row) => [row.skill.name, row.supports.map((gem) => gem.name)])).toEqual([
+			['SkillGemComet', ['B']]
+		]);
+	});
+});

@@ -3,7 +3,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
-import type { OpenedBuild } from '#lib/core.ts';
+import type { OpenedBuild, ReadBuild } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
@@ -105,7 +105,7 @@ describe('the header of a build', () => {
 	async function headerOverTabsOfAWarnedBuild(): Promise<HTMLElement> {
 		await pageGameData.load();
 		const longDescription = Array.from({ length: 200 }, () => 'A line of the guide.').join('\n');
-		const build: OpenedBuild = {
+		const build: ReadBuild = {
 			...openedBuild('key'),
 			ascendancy: 'Ranger2',
 			description: {
