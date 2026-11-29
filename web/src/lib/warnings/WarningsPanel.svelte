@@ -6,8 +6,9 @@
      levels or a count, and, when a line has one, the reason of each line at its end, what follows
      from it in its tooltip. Each name written by a stranger isolated from its direction (`<bdi>`):
      an id may hold the marks that turn a text. The About tab draws it when the build has a
-     warning, or when the game data couldn't load. It takes the focus when « N warnings » of the
-     header leads to it. -->
+     warning, or when the game data couldn't load: then without a title when the file has no
+     warning, its sentence alone (« 0 warnings » over it read as a contradiction). It takes the
+     focus when « N warnings » of the header leads to it. -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import WarningMark from './WarningMark.svelte';
@@ -18,11 +19,15 @@
 	} from './warning-lines.ts';
 
 	interface Props {
-		/** The warnings of the build: one at least, or none when the game data couldn't load. */
+		/**
+		 * The warnings of the build: one at least, or none when the game data couldn't load, which
+		 * draws the sentence alone.
+		 */
 		content: WarningsPanelContent;
 	}
 
 	let { content }: Props = $props();
+	const hasWarnings = $derived(content.warningCount > 0);
 </script>
 
 <!-- Words in the weak grey after the name, a name of the build or the game isolated among them. -->
@@ -31,10 +36,17 @@
 		>{/if}{words.after}
 {/snippet}
 
-<section id={WARNINGS_PANEL_ID} class="warnings" aria-labelledby="warnings-title" tabindex="-1">
-	<h3 id="warnings-title" class="title">
-		{t('warnings-title', { count: content.warningCount })}
-	</h3>
+<section
+	id={WARNINGS_PANEL_ID}
+	class="warnings"
+	aria-labelledby={hasWarnings ? 'warnings-title' : undefined}
+	tabindex="-1"
+>
+	{#if hasWarnings}
+		<h3 id="warnings-title" class="title">
+			{t('warnings-title', { count: content.warningCount })}
+		</h3>
+	{/if}
 	<p class="intro">{content.intro}</p>
 	{#each content.partsWithWarnings as { part, lines } (part)}
 		<h4 class="part-title">{t(`warnings-part-${part}`, { count: lines.length })}</h4>
