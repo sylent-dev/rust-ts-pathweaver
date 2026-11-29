@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use crate::markup::{is_blank, without_characters_that_move_the_text};
+use crate::hidden_characters::{is_blank, without_characters_that_move_the_text};
 use crate::{Build, HintItem, Markup, Piece};
 
 impl Build {
