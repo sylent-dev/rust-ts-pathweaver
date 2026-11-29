@@ -10,9 +10,8 @@
      of a gem that comes lights that gem in its row. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
+	import type { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
 	import { besideColumn } from '#lib/cards/card-placement.ts';
-	import PinnedCard from '#lib/cards/PinnedCard.svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import {
@@ -23,7 +22,6 @@
 	} from '#lib/level/change-lines.ts';
 	import ChangeName from '#lib/level/ChangeName.svelte';
 	import ChangeSign from '#lib/level/ChangeSign.svelte';
-	import NoteCard from '#lib/notes/NoteCard.svelte';
 	import type { NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
@@ -37,9 +35,11 @@
 		light: (gem: GemOfLine | undefined) => void;
 		/** The right column, whose left edge the card of a note lies beside. */
 		column: HTMLElement | undefined;
+		/** The card of a note of the column, the same as for the rows of the skills, which its parent draws. */
+		noteCard: CardOnHover<NoteOnHover>;
 	}
 
-	let { build, level, light, column }: Props = $props();
+	let { build, level, light, column, noteCard }: Props = $props();
 
 	/** The lines it draws at most, the others in the window (the owner, 2026-11-20). */
 	const LINES_SHOWN = 6;
@@ -53,8 +53,8 @@
 	const lines = $derived(changeLines(shown.changes.slice(0, LINES_SHOWN), gemName));
 	const changeCount = $derived(shown.changes.length + shown.more);
 
-	const noteCard = new CardOnHover<NoteOnHover>();
-	noteCard.closeWhenChanged(() => lines);
+	// The card of the column, the same for its whole life: read once.
+	untrack(() => noteCard).closeWhenChanged(() => lines);
 
 	/** Opens the card of the notes of a line just left of the column, centred on their mark. */
 	function openNoteCard(event: PointerEvent, line: ChangeLine): void {
@@ -124,11 +124,6 @@
 		</button>
 	{/if}
 {/if}
-<PinnedCard card={noteCard}>
-	{#snippet children(note)}
-		<NoteCard card={note} />
-	{/snippet}
-</PinnedCard>
 
 <style>
 	.title {

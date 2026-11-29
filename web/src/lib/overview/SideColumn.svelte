@@ -1,10 +1,14 @@
 <!-- The right column of the Overview (specs.md, Window layout; css/overview.css of the mock-up,
      2j): 330 pixels, a shade darker than the tree, on the graph paper of the page; what is new at
      the level, then the skills at the level; the inventory under them to come (6). A snapshot, the
-     same at every level, has no « New at N »: its skills start at the top (2k5). -->
+     same at every level, has no « New at N »: its skills start at the top (2k5). One card of a
+     gem and one of a note for the column, as one for the page in the mock-up (js/note-hover.js),
+     so that the notes of « New at N » and of the rows never show two cards at once. -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
 	import type { GemOfLine } from '#lib/level/change-lines.ts';
+	import { GemAndNoteCards } from '#lib/skills/gem-and-note-cards.svelte.ts';
+	import PinnedGemAndNoteCards from '#lib/skills/PinnedGemAndNoteCards.svelte';
 	import SkillRows from '#lib/skills/SkillRows.svelte';
 	import NewAtLevel from './NewAtLevel.svelte';
 
@@ -22,16 +26,24 @@
 	const litGem = $derived(lit?.level === level ? lit.gem : undefined);
 
 	let column = $state<HTMLElement>();
+	const cards = new GemAndNoteCards();
 </script>
 
 <aside class="side graph-paper" bind:this={column}>
 	{#if !build.levels.isSnapshot}
-		<NewAtLevel {build} {level} light={(gem) => (lit = gem && { gem, level })} {column} />
+		<NewAtLevel
+			{build}
+			{level}
+			light={(gem) => (lit = gem && { gem, level })}
+			{column}
+			noteCard={cards.note}
+		/>
 	{/if}
 	<div class="skills-room">
-		<SkillRows {build} {level} {litGem} {column} />
+		<SkillRows {build} {level} {litGem} {column} {cards} />
 	</div>
 </aside>
+<PinnedGemAndNoteCards {cards} />
 
 <style>
 	.side {

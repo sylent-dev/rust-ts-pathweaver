@@ -20,6 +20,8 @@ import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
+import { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
+import PinnedGemAndNoteCards from './PinnedGemAndNoteCards.svelte';
 import SkillRows from './SkillRows.svelte';
 import SkillsTab from './SkillsTab.svelte';
 
@@ -33,6 +35,8 @@ const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: unde
 const WINDOW = { width: 1280, height: 800 };
 
 let mounted: ReturnType<typeof mount> | undefined;
+/** The cards of the rows of the column, which the column draws in the page. */
+let mountedCardsOfRows: ReturnType<typeof mount> | undefined;
 
 beforeAll(async () => {
 	await loadCore();
@@ -44,6 +48,10 @@ function unmountAll(): void {
 	if (mounted !== undefined) {
 		void unmount(mounted);
 		mounted = undefined;
+	}
+	if (mountedCardsOfRows !== undefined) {
+		void unmount(mountedCardsOfRows);
+		mountedCardsOfRows = undefined;
 	}
 	document.body.replaceChildren();
 }
@@ -131,6 +139,8 @@ async function rowsInColumn(): Promise<HTMLElement> {
 		boxSizing: 'border-box'
 	});
 	document.body.append(column);
+	const cards = new GemAndNoteCards();
+	mountedCardsOfRows = mount(PinnedGemAndNoteCards, { target: document.body, props: { cards } });
 	mounted = mount(SkillRows, {
 		target: column,
 		props: {
@@ -139,7 +149,8 @@ async function rowsInColumn(): Promise<HTMLElement> {
 				return openBuilds.level ?? 40;
 			},
 			litGem: undefined,
-			column
+			column,
+			cards
 		}
 	});
 	flushSync();
@@ -360,14 +371,14 @@ describe('a card on hover', () => {
 		expect(isOpen('note')).toBe(false);
 	});
 
-	it('leaves the end of the page with what carries it', async () => {
+	it('leaves the end of the page with what draws it', async () => {
 		const column = await rowsInColumn();
 		await userEvent.hover(nth(column, '.support-gem'));
 		await openCardTitle();
 		expect(document.querySelectorAll('.pinned-card')).toHaveLength(2);
 
-		if (mounted !== undefined) void unmount(mounted);
-		mounted = undefined;
+		if (mountedCardsOfRows !== undefined) void unmount(mountedCardsOfRows);
+		mountedCardsOfRows = undefined;
 
 		expect(document.querySelectorAll('.pinned-card')).toHaveLength(0);
 	});

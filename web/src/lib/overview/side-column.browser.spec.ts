@@ -56,8 +56,8 @@ const support = (id: string): ShownSupport => ({
 });
 
 /**
- * The skills of the build at each level: Boneshatter alone before 59, then Cast on Critical too,
- * both with Brutality, new on Boneshatter at 61.
+ * The skills of the build at each level: Boneshatter alone before 59, its note « Main skill »,
+ * then Cast on Critical too, both with Brutality, new on Boneshatter at 61.
  */
 function skillsAt(level: number): ShownSkills {
 	const skill = (id: string, supports: ShownSupport[]) => ({
@@ -67,10 +67,13 @@ function skillsAt(level: number): ShownSkills {
 		isNew: false,
 		supports
 	});
-	const boneshatter = skill(BONESHATTER_ID, [
-		{ ...support(BRUTALITY_ID), isNew: level === 61 },
-		support(UNKNOWN_SUPPORT_ID)
-	]);
+	const boneshatter = {
+		...skill(BONESHATTER_ID, [
+			{ ...support(BRUTALITY_ID), isNew: level === 61 },
+			support(UNKNOWN_SUPPORT_ID)
+		]),
+		note: plainText('Main skill')
+	};
 	const castOnCritical = {
 		...skill(CAST_ON_CRITICAL_ID, [support(COMET_ID), support(BRUTALITY_ID)]),
 		isNew: level === 59
@@ -242,7 +245,8 @@ describe('the right column of the Overview', () => {
 		mark.dispatchEvent(new PointerEvent('pointerenter'));
 		flushSync();
 
-		const card = document.querySelector<HTMLElement>('.pinned-card');
+		// The cards of the column: its gem, then its note.
+		const card = document.querySelectorAll<HTMLElement>('.pinned-card')[1];
 		await expect.poll(() => card?.classList.contains('is-open')).toBe(true);
 		const parts = card?.querySelectorAll('.title-words, .note-text') ?? [];
 		expect([...parts].map((part) => part.textContent)).toEqual(['Cast on Critical', 'Big hits']);
@@ -258,6 +262,22 @@ describe('the right column of the Overview', () => {
 		);
 		const head = card?.querySelector('.head');
 		expect(head && getComputedStyle(head).backgroundColor).toMatch(/ 0\.9\)$/);
+	});
+
+	it('shows one card of a note at a time, from a line of « New at N » to a row of the skills', async () => {
+		const column = await columnAt(59);
+		const lineMark = column.querySelector('.lines .note-mark');
+		const rowMark = column.querySelector('.skills .note-mark');
+
+		lineMark?.dispatchEvent(new PointerEvent('pointerenter'));
+		lineMark?.dispatchEvent(new PointerEvent('pointerleave'));
+		rowMark?.dispatchEvent(new PointerEvent('pointerenter'));
+		flushSync();
+
+		const open = [...document.querySelectorAll('.pinned-card.is-open')];
+		expect(open.map((card) => card.querySelector('.title-words')?.textContent)).toEqual([
+			'Boneshatter'
+		]);
 	});
 
 	it('says « Nothing new at N » at a level where nothing changes', async () => {
