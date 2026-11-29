@@ -376,3 +376,24 @@ fn a_skill_set_again_by_another_entry_is_held_from_the_first() {
         [("Earthquake", held(HeldSince::TheStart, Some(14)))]
     );
 }
+
+#[test]
+fn a_support_is_held_on_each_skill_apart() {
+    let build = build(json!({
+        "skills": [
+            { "id": "Earthquake", "support_skills": ["Fist"] },
+            { "id": "Boneshatter", "support_skills": [{ "id": "Fist", "level_interval": [30, 100] }] }
+        ]
+    }));
+
+    assert_eq!(
+        holds_at(&build, 40),
+        [
+            ("Earthquake", held(HeldSince::TheStart, None)),
+            ("Fist", held(HeldSince::TheStart, None)),
+            ("Boneshatter", held(HeldSince::TheStart, None)),
+            ("Fist", held(HeldSince::Level(30), None)),
+        ],
+        "Fist held from the start on Earthquake, from 30 on Boneshatter"
+    );
+}
