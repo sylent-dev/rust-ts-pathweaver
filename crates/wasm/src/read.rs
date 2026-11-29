@@ -87,9 +87,10 @@ pub enum RefusedFile {
     NotText,
     /// More entries than the limit of the core.
     TooManyEntries { entry_count: usize, limit: usize },
-    /// The line of the error, from 1, and its text cut to 80 characters around the error;
-    /// for a text that ends too soon, its last line with a character other than a space. The
-    /// column of the core, in bytes, means nothing to JavaScript, which counts in UTF-16.
+    /// The line of the error, from 1, and its text cut around the error by the core
+    /// ([`ReadError::NotJson`]); for a text that ends too soon, its last line with a character
+    /// other than a space. The column of the core, in bytes, means nothing to JavaScript, which
+    /// counts in UTF-16.
     NotJson { line: usize, excerpt: String },
     /// JSON, but not an object with a `name`; or a text empty, or of spaces only.
     NotABuild,

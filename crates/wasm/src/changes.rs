@@ -25,7 +25,7 @@ pub struct ShownChanges {
 /// ids, which the interface names from the game data; the things it brings by their number,
 /// which the window says (« with 3 supports », « 12 passives »); the notes of the author on a
 /// gem that comes or is set again, which the card of its mark shows, several when entries set it
-/// with different notes, the first hundred sent.
+/// with different notes, the first [`pathweaver_build_file::NOTES_SHOWN`] sent.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(
     tag = "kind",

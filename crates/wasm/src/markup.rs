@@ -216,7 +216,7 @@ pub(crate) fn note_markup(note: &str) -> MarkupText {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownAuthorNotes {
-    /// None without a note.
+    /// Empty without a note.
     pub notes: Vec<MarkupText>,
     /// How many notes come after them, not sent.
     pub more: usize,
