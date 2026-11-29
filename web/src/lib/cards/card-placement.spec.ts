@@ -55,6 +55,14 @@ describe('the card of a skill of the right column', () => {
 		expect(besideColumn(justFits, box(350, 400, 300, 24), CARD, WINDOW).left).toBe(8);
 	});
 
+	it('stays 8 pixels inside the window when it has no room on either side', () => {
+		const narrowWindow = { width: 640, height: 800 };
+		const column = box(310, 120, 330, 680);
+		expect(besideColumn(column, box(324, 400, 300, 24), CARD, narrowWindow).left).toBe(
+			640 - 320 - 8
+		);
+	});
+
 	it('stays 8 pixels inside the top and the bottom of the window', () => {
 		expect(besideColumn(column, box(964, 20, 300, 24), CARD, WINDOW).top).toBe(8);
 		expect(besideColumn(column, box(964, 780, 300, 24), CARD, WINDOW).top).toBe(800 - 150 - 8);

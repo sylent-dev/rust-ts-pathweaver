@@ -64,12 +64,17 @@ export function aboveSupport(mark: Box, row: Box, card: Size, window: Size): Car
 /**
  * The card of a skill of the right column, or of the mark of a note there: just left of the
  * column, over the tree, centred on what it is about (the row of the skill, the mark); right of
- * the column when the window has no room on its left.
+ * the column when the window has no room on its left, inside the window all the same (never in
+ * a window of 900 pixels or more, the narrowest the page is drawn for).
  */
 export function besideColumn(column: Box, about: Box, card: Size, window: Size): CardPosition {
 	const left = column.left - card.width - COLUMN_GAP_PIXELS;
 	return {
-		left: left >= WINDOW_MARGIN_PIXELS ? left : column.right + COLUMN_GAP_PIXELS,
+		left: within(
+			left >= WINDOW_MARGIN_PIXELS ? left : column.right + COLUMN_GAP_PIXELS,
+			WINDOW_MARGIN_PIXELS,
+			window.width - card.width - WINDOW_MARGIN_PIXELS
+		),
 		top: centredOn(about, card, window)
 	};
 }
