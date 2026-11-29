@@ -275,6 +275,36 @@ fn a_gem_is_held_over_the_entries_that_follow_one_another_merged() {
 }
 
 #[test]
+fn a_gem_is_held_over_its_entries_in_the_order_of_their_levels_one_inside_another_or_one_level_apart()
+ {
+    let build = build(json!({
+        "skills": [
+            { "id": "Comet", "level_interval": [20, 30] },
+            { "id": "Comet", "level_interval": [1, 50] },
+            { "id": "Spark", "level_interval": [1, 5] },
+            { "id": "Spark", "level_interval": [7, 14] }
+        ]
+    }));
+
+    assert_eq!(
+        holds_at(&build, 25),
+        [
+            ("Comet", held(HeldSince::TheStart, Some(50))),
+            ("Comet", held(HeldSince::TheStart, Some(50))),
+        ],
+        "the second entry of the file first by its levels, the first inside it"
+    );
+    assert_eq!(
+        holds_at(&build, 10),
+        [
+            ("Comet", held(HeldSince::TheStart, Some(50))),
+            ("Spark", held(HeldSince::Level(7), Some(14))),
+        ],
+        "Spark given back at 6 only, a hold of its own from 7"
+    );
+}
+
+#[test]
 fn a_gem_held_by_entries_that_overlap_is_held_to_the_highest_level_without_an_end() {
     let build = build(json!({
         "skills": [
