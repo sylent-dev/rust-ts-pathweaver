@@ -34,7 +34,7 @@ export {
 	type GemHeldLevels,
 	type GemEntry,
 	type HintedItem,
-	type IgnoredWarning,
+	type IgnoredEntryWarning,
 	type InvalidIntervalWarning,
 	type LevelChange,
 	type LevelChangeCount,
@@ -43,7 +43,7 @@ export {
 	type ShownSkill,
 	type ShownSkills,
 	type ShownSupport,
-	type LevelWeaponSet,
+	type PassivesWeaponSet,
 	type MarkupColourName,
 	type MarkupPiece,
 	type MarkupStyle,
@@ -51,7 +51,7 @@ export {
 	type OpenedBuild,
 	type RefusedFile,
 	type SlotHint,
-	type SupportOutsideWarning,
+	type SupportOutsideItsSkillWarning,
 	type WarnedEntry,
 	type WrittenInterval
 } from '#lib/wasm/pathweaver.js';

@@ -36,7 +36,7 @@ pub enum LevelChange {
     /// A skill comes, with its supports.
     SkillAdded {
         id: String,
-        supports: usize,
+        support_count: usize,
         author_notes: ShownAuthorNotes,
     },
     /// A skill goes, and its supports with it.
@@ -51,7 +51,7 @@ pub enum LevelChange {
     SupportRemoved { id: String, skill: String },
     /// Passives taken in a weapon set.
     PassivesTaken {
-        weapon_set: LevelWeaponSet,
+        weapon_set: PassivesWeaponSet,
         passives: usize,
     },
     /// Passives given back, of every weapon set: a respec.
@@ -80,7 +80,7 @@ pub enum LevelChange {
 /// The weapon set passives are taken in, [`WeaponSet`] as the interface reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub enum LevelWeaponSet {
+pub enum PassivesWeaponSet {
     /// In both sets.
     Shared,
     /// Set I.
@@ -94,7 +94,7 @@ impl From<&Change<'_>> for LevelChange {
         match change {
             Change::SkillAdded { skill, supports } => Self::SkillAdded {
                 id: skill.what.to_owned(),
-                supports: supports.len(),
+                support_count: supports.len(),
                 author_notes: (&skill.notes).into(),
             },
             Change::SkillRemoved { id } => Self::SkillRemoved {
@@ -145,7 +145,7 @@ impl From<&Change<'_>> for LevelChange {
     }
 }
 
-impl From<WeaponSet> for LevelWeaponSet {
+impl From<WeaponSet> for PassivesWeaponSet {
     fn from(weapon_set: WeaponSet) -> Self {
         match weapon_set {
             WeaponSet::Shared => Self::Shared,

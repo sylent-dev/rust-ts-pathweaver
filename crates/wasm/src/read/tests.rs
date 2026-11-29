@@ -66,7 +66,10 @@ fn a_build_gives_its_key_and_what_the_page_shows_of_it() {
                 // A support comes at 30, passives are taken at 40, given back at
                 // 51, and a ring comes at 60.
                 change_counts: [30, 40, 51, 60]
-                    .map(|level| LevelChangeCount { level, changes: 1 })
+                    .map(|level| LevelChangeCount {
+                        level,
+                        change_count: 1,
+                    })
                     .to_vec(),
                 is_snapshot: false,
             },
@@ -291,11 +294,11 @@ fn a_build_gives_the_levels_it_covers_its_markers_and_the_count_of_their_changes
             change_counts: vec![
                 LevelChangeCount {
                     level: 70,
-                    changes: 1,
+                    change_count: 1,
                 },
                 LevelChangeCount {
                     level: 90,
-                    changes: 2,
+                    change_count: 2,
                 },
             ],
             is_snapshot: false,

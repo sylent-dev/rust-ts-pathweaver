@@ -5,11 +5,11 @@
 
 import type {
 	FirstAndLastLevels,
-	IgnoredWarning,
+	IgnoredEntryWarning,
 	InvalidIntervalWarning,
 	LevelChangeCount,
 	OpenedBuild,
-	SupportOutsideWarning,
+	SupportOutsideItsSkillWarning,
 	WarnedEntry,
 	WrittenInterval
 } from '#lib/core.ts';
@@ -335,7 +335,7 @@ function invalidIntervalLine(
 
 /** The line of a support whose levels never meet those of its skill, its own at the right. */
 function supportOutsideItsSkillLine(
-	{ id, skill, supportLevels, skillLevels }: SupportOutsideWarning,
+	{ id, skill, supportLevels, skillLevels }: SupportOutsideItsSkillWarning,
 	gameData: GameData | undefined
 ): NamedWarningLine {
 	return {
@@ -352,13 +352,13 @@ function supportOutsideItsSkillLine(
 }
 
 /** The line of a level of more than 1,000 changes, its count of changes at the right. */
-function crowdedLevelLine({ level, changes }: LevelChangeCount): NamedWarningLine {
+function crowdedLevelLine({ level, changeCount }: LevelChangeCount): NamedWarningLine {
 	return {
 		kind: 'named',
 		name: t('warnings-crowded-level-name', { level }),
 		wholeIdOfName: undefined,
 		whatCarriesIt: undefined,
-		levelsOrCountWords: t('warnings-change-count', { count: changes }),
+		levelsOrCountWords: t('warnings-change-count', { count: changeCount }),
 		...reasonAndMarkExplanationOf('crowded-level')
 	};
 }
@@ -373,7 +373,7 @@ function idLengthWords(idLengthInBytes: number): string {
 
 /** What an entry ignored is, after the start of its id. */
 function whatAnIgnoredEntryIs(
-	entryKind: IgnoredWarning['entryKind'],
+	entryKind: IgnoredEntryWarning['entryKind'],
 	gameData: GameData | undefined
 ): WordsAroundName {
 	switch (entryKind.kind) {
@@ -396,7 +396,7 @@ function whatAnIgnoredEntryIs(
 
 /** The line of an entry ignored, the length of its id at the right. */
 function ignoredEntryLine(
-	{ idStart, idLengthInBytes, entryKind }: IgnoredWarning,
+	{ idStart, idLengthInBytes, entryKind }: IgnoredEntryWarning,
 	gameData: GameData | undefined
 ): IgnoredEntryWarningLine {
 	return {

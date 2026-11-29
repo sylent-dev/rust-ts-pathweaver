@@ -69,7 +69,7 @@ describe('the warnings panel when the game data could not load', () => {
 
 	it('titles the warnings of the file over it', async () => {
 		const warningsPanel = await warningsPanelOfABuildOf({
-			crowdedLevels: [{ level: 2, changes: 1200 }]
+			crowdedLevels: [{ level: 2, changeCount: 1200 }]
 		});
 
 		const title = warningsPanel?.querySelector('h3');

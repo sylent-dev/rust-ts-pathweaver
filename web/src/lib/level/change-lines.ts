@@ -5,7 +5,7 @@
 import type {
 	HintedItem,
 	LevelChange,
-	LevelWeaponSet,
+	PassivesWeaponSet,
 	MarkupText,
 	ShownAuthorNotes,
 	SlotHint
@@ -79,7 +79,10 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 				...gem('added', 'skill', gemName(change.id)),
 				gem: { id: change.id, skillId: change.id },
 				...authorNotesOf(change.authorNotes, undefined),
-				detail: change.supports === 0 ? '' : t('changes-with-supports', { count: change.supports })
+				detail:
+					change.supportCount === 0
+						? ''
+						: t('changes-with-supports', { count: change.supportCount })
 			};
 		case 'skillRemoved':
 			return {
@@ -162,7 +165,7 @@ function passives(sign: ChangeSign, count: number): Omit<ChangeLine, 'detail'> {
 }
 
 /** After passives taken, their weapon set: nothing for those of both sets. */
-function nameEndOf(weaponSet: LevelWeaponSet): Pick<ChangeLine, 'nameEnd'> {
+function nameEndOf(weaponSet: PassivesWeaponSet): Pick<ChangeLine, 'nameEnd'> {
 	switch (weaponSet) {
 		case 'shared':
 			return {};

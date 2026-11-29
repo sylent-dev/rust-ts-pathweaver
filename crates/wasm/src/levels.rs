@@ -30,7 +30,7 @@ pub struct BuildLevels {
 pub struct LevelChangeCount {
     pub level: u32,
     /// At least one.
-    pub changes: usize,
+    pub change_count: usize,
 }
 
 /// Levels that follow one another, [`LevelRange`] as the interface reads it.
@@ -59,7 +59,7 @@ impl From<pathweaver_build_file::LevelChangeCount> for LevelChangeCount {
         } = count;
         Self {
             level,
-            changes: change_count,
+            change_count,
         }
     }
 }

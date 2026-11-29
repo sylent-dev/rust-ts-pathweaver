@@ -29,7 +29,12 @@ afterEach(() => {
 function buildOfKey(contentKey: string): ReadBuild {
 	const changesAt = (): ShownChanges => ({
 		changes: [
-			{ kind: 'skillAdded', id: BONESHATTER_ID, supports: 0, authorNotes: { notes: [], more: 0 } }
+			{
+				kind: 'skillAdded',
+				id: BONESHATTER_ID,
+				supportCount: 0,
+				authorNotes: { notes: [], more: 0 }
+			}
 		],
 		more: 0
 	});

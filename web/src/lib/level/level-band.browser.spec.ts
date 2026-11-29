@@ -34,9 +34,9 @@ function guideOfTheMaps(): ReadBuild {
 			highest: 100,
 			markers: [80, 90],
 			changeCounts: [
-				{ level: 70, changes: 1 },
-				{ level: 80, changes: 3 },
-				{ level: 90, changes: 1 }
+				{ level: 70, changeCount: 1 },
+				{ level: 80, changeCount: 3 },
+				{ level: 90, changeCount: 1 }
 			],
 			isSnapshot: false
 		}

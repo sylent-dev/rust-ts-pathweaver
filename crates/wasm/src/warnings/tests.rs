@@ -141,7 +141,7 @@ fn a_level_of_more_than_a_thousand_changes_crosses_with_its_count() {
 
     assert_eq!(
         warnings_of(&build)["crowdedLevels"],
-        json!([{ "level": 2, "changes": 1001 }])
+        json!([{ "level": 2, "changeCount": 1001 }])
     );
 }
 

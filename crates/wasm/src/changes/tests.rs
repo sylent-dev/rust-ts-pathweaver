@@ -25,7 +25,7 @@ fn the_changes_of_a_level_cross_with_their_ids_and_their_counts() {
     assert_eq!(
         at(40),
         [LevelChange::PassivesTaken {
-            weapon_set: LevelWeaponSet::Shared,
+            weapon_set: PassivesWeaponSet::Shared,
             passives: 1,
         }]
     );
@@ -91,7 +91,7 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
     assert_eq!(
         serde_json::to_value(build.shown_changes(10)).unwrap(),
         json!({ "more": 0, "changes": [
-            { "kind": "skillAdded", "id": "B", "supports": 2, "authorNotes": none },
+            { "kind": "skillAdded", "id": "B", "supportCount": 2, "authorNotes": none },
             { "kind": "skillRemoved", "id": "A" },
             { "kind": "supportAdded", "id": "T", "skill": "C", "authorNotes": none },
             { "kind": "supportRemoved", "id": "U", "skill": "C" },
@@ -127,7 +127,7 @@ fn the_notes_of_a_gem_that_comes_cross_read_in_the_order_of_the_file_each_once()
     assert_eq!(
         serde_json::to_value(build.shown_changes(10)).unwrap()["changes"],
         json!([
-            { "kind": "skillAdded", "id": "B", "supports": 0, "authorNotes": { "notes": [plain_note("second"), plain_note("first")], "more": 0 } },
+            { "kind": "skillAdded", "id": "B", "supportCount": 0, "authorNotes": { "notes": [plain_note("second"), plain_note("first")], "more": 0 } },
             { "kind": "supportAdded", "id": "S", "skill": "Old", "authorNotes": { "notes": [
                 { "pieces": [{ "kind": "text", "text": "Main", "style": gold }], "isCut": false }
             ], "more": 0 } }
@@ -257,7 +257,7 @@ fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids(
         build.shown_changes(2).changes,
         [LevelChange::SkillAdded {
             id: "B".to_owned(),
-            supports: 1900,
+            support_count: 1900,
             author_notes: ShownAuthorNotes {
                 notes: vec![],
                 more: 0,

@@ -100,7 +100,7 @@ function changesAt(level: number): ShownChanges {
 					{
 						kind: 'skillAdded',
 						id: CAST_ON_CRITICAL_ID,
-						supports: 2,
+						supportCount: 2,
 						authorNotes: { notes: [plainText('Big hits')], more: 0 }
 					}
 				],

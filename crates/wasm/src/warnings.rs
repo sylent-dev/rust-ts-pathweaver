@@ -20,12 +20,12 @@ pub struct BuildWarnings {
     /// The entries whose `level_interval` is invalid, which apply at no level.
     pub invalid_intervals: Vec<InvalidIntervalWarning>,
     /// The supports whose levels never meet those of their skill, which apply at no level.
-    pub supports_outside_their_skill: Vec<SupportOutsideWarning>,
+    pub supports_outside_their_skill: Vec<SupportOutsideItsSkillWarning>,
     /// The levels of more than [`pathweaver_build_file::MOST_CHANGES_WITHOUT_WARNING`] changes,
     /// from the lowest to the highest.
     pub crowded_levels: Vec<LevelChangeCount>,
     /// The entries ignored, their id longer than [`pathweaver_build_file::MAX_ID_BYTES`].
-    pub ignored_entries: Vec<IgnoredWarning>,
+    pub ignored_entries: Vec<IgnoredEntryWarning>,
 }
 
 /// An entry whose `level_interval` is invalid, [`InvalidInterval`] as the interface reads it.
@@ -76,7 +76,7 @@ pub enum WrittenInterval {
 /// interface reads it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub struct SupportOutsideWarning {
+pub struct SupportOutsideItsSkillWarning {
     pub id: String,
     pub skill: String,
     pub support_levels: FirstAndLastLevels,
@@ -87,7 +87,7 @@ pub struct SupportOutsideWarning {
 /// be as long as the file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub struct IgnoredWarning {
+pub struct IgnoredEntryWarning {
     /// The start of its id the warnings show ([`IgnoredEntry::id_start`]).
     pub id_start: String,
     /// The length of its whole id, in bytes.
@@ -181,7 +181,7 @@ impl From<ShownInterval<'_>> for WrittenInterval {
     }
 }
 
-impl From<&SupportOutsideItsSkill<'_>> for SupportOutsideWarning {
+impl From<&SupportOutsideItsSkill<'_>> for SupportOutsideItsSkillWarning {
     fn from(support_outside: &SupportOutsideItsSkill<'_>) -> Self {
         Self {
             id: support_outside.support.id.to_owned(),
@@ -192,7 +192,7 @@ impl From<&SupportOutsideItsSkill<'_>> for SupportOutsideWarning {
     }
 }
 
-impl From<&IgnoredEntry<'_>> for IgnoredWarning {
+impl From<&IgnoredEntry<'_>> for IgnoredEntryWarning {
     fn from(ignored_entry: &IgnoredEntry<'_>) -> Self {
         Self {
             id_start: ignored_entry.id_start().to_owned(),
