@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import type { ReadBuild } from '#lib/core.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { hearKey } from '#lib/page/page-events.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/tokens.css';
@@ -16,7 +17,7 @@ import LevelBand from './LevelBand.svelte';
 afterEach(async () => {
 	await commands.setMotion('no-preference');
 	unmountEveryComponent();
-	resetPageState();
+	await resetPageState();
 });
 
 /** A guide of the maps, from 65 to 100, that changes at 70 (passives alone), 80 and 90. */

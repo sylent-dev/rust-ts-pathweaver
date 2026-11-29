@@ -1,0 +1,33 @@
+// The state of the page put back as a fresh page has it, for the browser tests: its modules are
+// singletons, which a test file shares across its tests.
+
+import { shownTab } from './build-tab.svelte.ts';
+import { filesTransfer } from './dropped-files.test-helper.ts';
+import { fileDrop } from './file-drop.svelte.ts';
+import { openBuilds } from './open-builds.svelte.ts';
+import { opening } from './opening.svelte.ts';
+import { popup } from './popup.svelte.ts';
+
+/** A drag of a file heard by the page from no element, as no test fires one. */
+function dragFromNowhere(type: 'dragenter' | 'dragleave'): DragEvent {
+	return new DragEvent(type, { dataTransfer: filesTransfer([new File([''], 'a.build')]) });
+}
+
+/**
+ * Puts the state of the page back as a fresh page has it, for the `afterEach` of a test file: no
+ * file refused, no file over the page, no build open, no window open over the page, the Overview
+ * the tab shown.
+ */
+export async function resetPageState(): Promise<void> {
+	// The files still being read first, which would write their refusals after.
+	await opening.open([]);
+	opening.dismissRefused();
+	// Files that enter the page and leave it from the same element: nothing is over it any more.
+	fileDrop.enter(dragFromNowhere('dragenter'));
+	fileDrop.leave(dragFromNowhere('dragleave'));
+	for (const build of openBuilds.all) {
+		openBuilds.close(build.contentKey);
+	}
+	popup.close();
+	shownTab.show('overview');
+}

@@ -12,7 +12,8 @@ import { popup } from '#lib/page/popup.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
-import { keptInTests, openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import '#lib/style/tokens.css';
 import { MORE_SKILLS_LINE_PIXELS } from '#lib/skills/folded-skills.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
@@ -27,8 +28,8 @@ const UNKNOWN_SUPPORT_ID = 'Metadata/Items/Gems/SupportGemOfAnotherVersion';
 
 afterEach(async () => {
 	await commands.setMotion('no-preference');
-	resetPageState();
 	unmountEveryComponent();
+	await resetPageState();
 	document.body.replaceChildren();
 	document.body.removeAttribute('style');
 });

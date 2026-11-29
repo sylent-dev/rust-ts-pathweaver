@@ -1,7 +1,7 @@
 // The files the page opens, dropped or chosen, in a real browser, the core loaded.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resetPageState } from './opened-build.test-helper.ts';
+import { resetPageState } from './page-state.test-helper.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { Opening } from './opening.svelte.ts';
 import { popup } from './popup.svelte.ts';
@@ -15,8 +15,8 @@ function fileOf(name: string, text: string): File {
 const buildA = fileOf('a.build', '{ "name": "A" }');
 const buildB = fileOf('b.build', '{ "name": "B" }');
 
-afterEach(() => {
-	resetPageState();
+afterEach(async () => {
+	await resetPageState();
 	vi.restoreAllMocks();
 });
 

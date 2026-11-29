@@ -7,16 +7,17 @@ import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
 import type { ReadBuild, ShownChanges, ShownSkills } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { keptInTests, openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownSkill } from '#lib/skills/shown-skills.test-helper.ts';
 import '#lib/style/tokens.css';
 
 const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
 
-afterEach(() => {
+afterEach(async () => {
 	unmountEveryComponent();
-	resetPageState();
+	await resetPageState();
 	document.body.replaceChildren();
 });
 

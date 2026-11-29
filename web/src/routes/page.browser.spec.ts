@@ -9,7 +9,7 @@ import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
 import { filesTransfer, NOT_TEXT_IMAGE, pasteEvent } from '#lib/page/dropped-files.test-helper.ts';
-import { resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import Page from './+page.svelte';
 
@@ -20,10 +20,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-	// A build opened, then closed, so that the zone of the next test refuses nothing.
-	await opening.open([new File(['{ "name": "Next" }'], 'next.build')]);
 	unmountEveryComponent();
-	resetPageState();
+	await resetPageState();
 });
 
 /** Files dropped on the page, as the system drops them, opened as the layout opens them. */

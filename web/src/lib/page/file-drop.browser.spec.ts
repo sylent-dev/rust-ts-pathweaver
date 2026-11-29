@@ -1,7 +1,7 @@
 // The files dragged over the page and dropped on it, in a real browser, the core loaded.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { resetPageState } from './opened-build.test-helper.ts';
+import { resetPageState } from './page-state.test-helper.ts';
 import { FileDrop } from './file-drop.svelte.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { filesTransfer } from './dropped-files.test-helper.ts';
@@ -53,9 +53,9 @@ function textDrag(type: string): DragEvent {
 const buildA = fileOf('a.build', '{ "name": "A" }');
 const buildB = fileOf('b.build', '{ "name": "B" }');
 
-afterEach(() => {
+afterEach(async () => {
 	zone.remove();
-	resetPageState();
+	await resetPageState();
 });
 
 describe('files over the page', () => {

@@ -7,7 +7,7 @@ import { page, userEvent } from 'vitest/browser';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
 import { pasteEvent } from '#lib/page/dropped-files.test-helper.ts';
-import { resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import PasteField from './PasteField.svelte';
 
@@ -18,9 +18,9 @@ beforeEach(() => {
 	flushSync();
 });
 
-afterEach(() => {
+afterEach(async () => {
 	unmountEveryComponent();
-	resetPageState();
+	await resetPageState();
 });
 
 /** The field. */

@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { hearKey } from '#lib/page/page-events.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import BuildTabPanel from './BuildTabPanel.svelte';
@@ -28,11 +29,11 @@ beforeEach(() => {
 	document.addEventListener('keydown', hearKey);
 });
 
-afterEach(() => {
+afterEach(async () => {
 	document.removeEventListener('keydown', hearKey);
 	tabsRow.remove();
 	unmountEveryComponent();
-	resetPageState();
+	await resetPageState();
 });
 
 /** The middle of an element, from the left of the page, in pixels. */

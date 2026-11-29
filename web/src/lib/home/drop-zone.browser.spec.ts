@@ -8,7 +8,7 @@ import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { filesTransfer, NOT_TEXT_IMAGE } from '#lib/page/dropped-files.test-helper.ts';
-import { resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import DropZone from './DropZone.svelte';
 
@@ -20,14 +20,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-	// A build opened, then closed, so that the zone of the next test refuses nothing.
-	await opening.open([new File(['{ "name": "Next" }'], 'next.build')]);
 	unmountEveryComponent();
-	// Files that leave the window leave the page dark for the next test.
-	fileDrop.leave(
-		new DragEvent('dragleave', { dataTransfer: filesTransfer([new File([''], 'a.build')]) })
-	);
-	resetPageState();
+	await resetPageState();
 });
 
 /** Chooses these files, as the chooser of the system gives them, and waits for them to open. */

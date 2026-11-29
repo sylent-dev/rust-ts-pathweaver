@@ -7,7 +7,8 @@ import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
@@ -22,12 +23,12 @@ beforeEach(async () => {
 	flushSync();
 });
 
-afterEach(() => {
+afterEach(async () => {
 	flushSync();
 	unmountEveryComponent();
 	document.removeEventListener('keydown', hearKey);
 	document.removeEventListener('click', hearClick);
-	resetPageState();
+	await resetPageState();
 	vi.restoreAllMocks();
 });
 

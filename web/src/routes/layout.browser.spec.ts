@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { filesTransfer } from '#lib/page/dropped-files.test-helper.ts';
-import { openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import Layout from './+layout.svelte';
 
@@ -20,9 +21,9 @@ async function showAt(width: number, height = 844): Promise<void> {
 	flushSync();
 }
 
-afterEach(() => {
+afterEach(async () => {
 	unmountEveryComponent();
-	resetPageState();
+	await resetPageState();
 });
 
 describe('the layout', () => {

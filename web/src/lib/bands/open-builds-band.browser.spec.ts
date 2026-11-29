@@ -10,7 +10,8 @@ import { opening } from '#lib/page/opening.svelte.ts';
 import { hearKey } from '#lib/page/page-events.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import { filesTransfer } from '#lib/page/dropped-files.test-helper.ts';
-import { openedBuild, resetPageState } from '#lib/page/opened-build.test-helper.ts';
+import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import OpenBuildsBand from './OpenBuildsBand.svelte';
 
@@ -23,9 +24,9 @@ beforeEach(async () => {
 	flushSync();
 });
 
-afterEach(() => {
+afterEach(async () => {
 	unmountEveryComponent();
-	resetPageState();
+	await resetPageState();
 });
 
 /** The names of the tabs, in their order, the one shown marked by a star. */

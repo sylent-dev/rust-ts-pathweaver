@@ -5,7 +5,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { openBuilds } from './open-builds.svelte.ts';
-import { openedBuild, resetPageState } from './opened-build.test-helper.ts';
+import { openedBuild } from './opened-build.test-helper.ts';
+import { resetPageState } from './page-state.test-helper.ts';
 import { hearClick, hearKey } from './page-events.ts';
 import { popup } from './popup.svelte.ts';
 
@@ -48,11 +49,11 @@ function showBuild(): void {
 
 beforeEach(showPage);
 
-afterEach(() => {
+afterEach(async () => {
 	document.removeEventListener('keydown', hearKey);
 	document.removeEventListener('click', hearClick);
 	document.body.innerHTML = '';
-	resetPageState();
+	await resetPageState();
 });
 
 describe('the arrows', () => {
