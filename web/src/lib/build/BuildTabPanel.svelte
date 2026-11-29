@@ -18,7 +18,7 @@
 
 	let { id, build }: Props = $props();
 
-	const level = $derived(openBuilds.level ?? build.levels.highest);
+	const level = $derived(openBuilds.shownLevel(build));
 </script>
 
 <section {id} class="panel" aria-label={t(`tab-${shownTab.current}`)}>

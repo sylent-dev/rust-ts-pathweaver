@@ -18,10 +18,11 @@
 <script lang="ts">
 	import type { Gem } from '#lib/game-data/format.ts';
 	import { gemColours, gemShape } from './gem-colours.ts';
+	import { knownGem, type LookedUpGem } from './looked-up-gem.ts';
 
 	interface Props {
 		/** The gem as the game data say it, or that they don't know it, or nothing yet. */
-		gem: Pick<Gem, 'kind' | 'attributes'> | 'unknown' | 'not-looked-up';
+		gem: LookedUpGem<Pick<Gem, 'kind' | 'attributes'>>;
 	}
 
 	let { gem }: Props = $props();
@@ -40,7 +41,7 @@
 	/** The top facet of a hexagon, lighter. */
 	const FACET = '8,0.5 14.5,4.25 8,8 1.5,4.25';
 
-	const known = $derived(typeof gem === 'string' ? undefined : gem);
+	const known = $derived(knownGem(gem));
 	const shape = $derived(known && gemShape(known));
 	const colours = $derived(known && gemColours(known));
 </script>

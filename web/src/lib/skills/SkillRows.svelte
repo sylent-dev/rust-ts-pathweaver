@@ -96,7 +96,7 @@
 	});
 </script>
 
-<div class="room" bind:this={room}>
+<div class="room" bind:this={room} style:--row-height="{MORE_SKILLS_LINE_PIXELS}px">
 	<h2 class="title">
 		<button type="button" class="link" onclick={() => shownTab.show('skills')}>
 			<span class="link-words">{t('tab-skills')}</span>
@@ -147,7 +147,7 @@
 		{/each}
 	</ul>
 	{#if foldedCount > 0}
-		<p class="more-skills" style:top="{moreTop}px" style:min-height="{MORE_SKILLS_LINE_PIXELS}px">
+		<p class="more-skills" style:top="{moreTop}px">
 			<button type="button" class="more" onclick={() => shownTab.show('skills')}>
 				{t('side-more-skills', { count: foldedCount })}
 			</button>
@@ -226,10 +226,11 @@
 		list-style: none;
 	}
 
+	/* As high as the line of « and N more skills », whose room the fold keeps. */
 	.skill {
 		display: flex;
 		align-items: center;
-		min-height: 22px;
+		min-height: var(--row-height);
 		font-size: 13px;
 		--gem-mark-margin: 0;
 	}
@@ -292,6 +293,7 @@
 	/* Under the last skill shown, its words from the left of the names of the rows. */
 	.more-skills {
 		position: absolute;
+		min-height: var(--row-height);
 		left: 0;
 		right: 0;
 		display: flex;

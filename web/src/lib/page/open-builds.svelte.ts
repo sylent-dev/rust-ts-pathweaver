@@ -64,6 +64,14 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	}
 
 	/**
+	 * The level a view of the build shown draws: that of the build shown, the highest the build
+	 * covers while none is shown (a view drawn alone, as in the tests of a component).
+	 */
+	shownLevel(build: Pick<OpenBuild, 'levels'>): number {
+		return this.level ?? build.levels.highest;
+	}
+
+	/**
 	 * Opens a build and shows it, at the highest level it covers. The same content already open
 	 * isn't added again: the build already open is shown, at the level it was left at, and the one
 	 * given is let go in the core.

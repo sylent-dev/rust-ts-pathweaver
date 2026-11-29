@@ -5,8 +5,11 @@
 import type { Gem } from '#lib/game-data/format.ts';
 import type { GameDataState } from '#lib/page/game-data.svelte.ts';
 
-/** What the game data say of a gem: the gem, `unknown`, or `not-looked-up` without game data. */
-export type LookedUpGem = Gem | 'unknown' | 'not-looked-up';
+/**
+ * What the game data say of a gem: the gem (or what a part of the page reads of it), `unknown`, or
+ * `not-looked-up` without game data.
+ */
+export type LookedUpGem<KnownGem = Gem> = KnownGem | 'unknown' | 'not-looked-up';
 
 /** A gem of this id, looked up in the game data as their load stands. */
 export function lookUpGem(id: string, gameData: GameDataState): LookedUpGem {
@@ -20,6 +23,6 @@ export function lookUpGem(id: string, gameData: GameDataState): LookedUpGem {
 }
 
 /** The gem the game data know, none for one they don't know or not looked up. */
-export function knownGem(gem: LookedUpGem): Gem | undefined {
+export function knownGem<KnownGem>(gem: LookedUpGem<KnownGem>): KnownGem | undefined {
 	return typeof gem === 'string' ? undefined : gem;
 }

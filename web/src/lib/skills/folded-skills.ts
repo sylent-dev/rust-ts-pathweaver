@@ -2,7 +2,7 @@
 // js/side-overflow.js of the mock-up): past it, the last skills fold, a skill with the rows it
 // triggers, under « and N more skills ».
 
-/** The height of the line of « and N more skills », in pixels, the height of a row. */
+/** The height of the line of « and N more skills », in pixels, and of a row (SkillRows.svelte). */
 export const MORE_SKILLS_LINE_PIXELS = 22;
 
 /**
