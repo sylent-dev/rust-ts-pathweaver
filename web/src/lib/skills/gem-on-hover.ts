@@ -10,7 +10,6 @@ import type { GemOfRow } from './skill-rows.ts';
  * under the card, its position.
  */
 export interface GemOnHover extends ContentOfCard {
-	readonly kind: 'gem';
 	readonly gem: GemOfRow;
 	readonly listedAs: 'skill' | 'support';
 	/** The level shown when it opened, which it says the same while it fades out. */

@@ -52,8 +52,7 @@
 			onpointerenter: (event: PointerEvent) => {
 				const boxes = boxesUnderPointer(event, '.line');
 				if (boxes === undefined) return;
-				cards.card.open({
-					kind: 'gem',
+				cards.gem.open({
 					gem,
 					level,
 					listedAs,
@@ -61,7 +60,7 @@
 					position: (card, window) => besideGem(boxes.carrier, card, window)
 				});
 			},
-			onpointerleave: () => cards.card.closeSoon()
+			onpointerleave: () => cards.gem.closeSoon()
 		};
 	}
 
@@ -74,8 +73,7 @@
 	): void {
 		const boxes = boxesUnderPointer(event, '.line');
 		if (boxes === undefined) return;
-		cards.card.open({
-			kind: 'note',
+		cards.note.open({
 			head: gem.name,
 			place,
 			note,
@@ -90,7 +88,7 @@
 		{@const note = gem.note}
 		<NoteMark
 			onpointerenter={(event) => openNoteCard(event, gem, note, place)}
-			onpointerleave={() => cards.card.closeSoon()}
+			onpointerleave={() => cards.note.closeSoon()}
 		/>
 	{/if}
 {/snippet}

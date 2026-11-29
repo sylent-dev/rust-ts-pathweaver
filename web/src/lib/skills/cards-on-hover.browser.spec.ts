@@ -1,6 +1,7 @@
 // The cards of the gems and of the notes on hover in a real browser, where they lie and when they
 // close: in the right column of the Overview, above a support or left of the column for a skill
-// and a note; in the Skills tab, just right of the gem or of the mark of the note; one at a time,
+// and a note; in the Skills tab, just right of the gem or of the mark of the note; the card of a
+// note over that of a gem,
 // open while the pointer is on them, closed 200 ms after it leaves, at once on a scroll.
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -158,20 +159,26 @@ function nth(root: ParentNode, selector: string, index = 0): HTMLElement {
 	return element;
 }
 
-/** The card of the page, open or not. */
-const pinnedCard = (): HTMLElement => nth(document, '.pinned-card');
+/** The card of the gems of the page, or of the notes, open or not. */
+const pinnedCard = (kind: 'gem' | 'note' = 'gem'): HTMLElement =>
+	nth(document, '.pinned-card', kind === 'gem' ? 0 : 1);
 
-/** The title of the card once open, its place included. */
-async function openCardTitle(): Promise<string> {
-	await expect.poll(() => pinnedCard().classList.contains('is-open')).toBe(true);
-	return nth(pinnedCard(), '.title-words').textContent;
+/** Whether the card of the gems, or of the notes, is open. */
+const isOpen = (kind: 'gem' | 'note' = 'gem'): boolean =>
+	pinnedCard(kind).classList.contains('is-open');
+
+/** The title of the card of the gems, or of the notes, once open, its place included. */
+async function openCardTitle(kind: 'gem' | 'note' = 'gem'): Promise<string> {
+	await expect.poll(() => isOpen(kind)).toBe(true);
+	return nth(pinnedCard(kind), '.title-words').textContent;
 }
 
-/** The note of the card. */
-const cardNote = (): string => nth(pinnedCard(), '.note .author-text').textContent;
+/** The note of the card of the notes. */
+const cardNote = (): string => nth(pinnedCard('note'), '.note .author-text').textContent;
 
-/** The shade of the head of the card: opaque, or see-through as `color(… / 0.9)`. */
-const headShade = () => getComputedStyle(nth(pinnedCard(), '.head')).backgroundColor;
+/** The shade of the head of a card: opaque, or see-through as `color(… / 0.9)`. */
+const headShade = (kind: 'gem' | 'note' = 'gem') =>
+	getComputedStyle(nth(pinnedCard(kind), '.head')).backgroundColor;
 
 describe('the cards of the gems of the right column', () => {
 	it('show a support just above its row, its right edge on its mark, opaque over the rows', async () => {
@@ -247,25 +254,41 @@ describe('the notes of the right column', () => {
 
 		await userEvent.hover(mark);
 
-		expect(await openCardTitle()).toBe('Boneshatter');
+		expect(await openCardTitle('note')).toBe('Boneshatter');
 		expect(cardNote()).toBe('Main skill');
-		const card = pinnedCard().getBoundingClientRect();
+		const card = pinnedCard('note').getBoundingClientRect();
 		const box = mark.getBoundingClientRect();
 		expect(card.right).toBeCloseTo(column.getBoundingClientRect().left - 8, 0);
 		expect((card.top + card.bottom) / 2).toBeCloseTo((box.top + box.bottom) / 2, 0);
-		expect(headShade()).toMatch(/ 0\.9\)$/);
+		expect(headShade('note')).toMatch(/ 0\.9\)$/);
 	});
 
-	it('show one card at a time, from the name of a skill to the mark of its note at once', async () => {
+	it('draw the card of a note over that of its skill, each closing on its own', async () => {
 		const column = await rowsInColumn();
 
 		await userEvent.hover(nth(column, '.name'));
 		expect(await openCardTitle()).toBe('Boneshatter');
 		await userEvent.hover(nth(column, '.note-mark'));
 
-		expect(document.querySelectorAll('.pinned-card')).toHaveLength(1);
+		expect(await openCardTitle('note')).toBe('Boneshatter');
+		expect(pinnedCard('note').compareDocumentPosition(pinnedCard())).toBe(
+			Node.DOCUMENT_POSITION_PRECEDING
+		);
+		await expect.poll(() => isOpen()).toBe(false);
+		expect(isOpen('note')).toBe(true);
+	});
+
+	it('lets the pointer reach the card of a note across the name of its skill', async () => {
+		const column = await rowsInColumn();
+		await userEvent.hover(nth(column, '.note-mark'));
+		await openCardTitle('note');
+
+		await userEvent.hover(nth(column, '.name'));
+		await userEvent.hover(nth(pinnedCard('note'), '.note'));
+		await new Promise((resolve) => setTimeout(resolve, CARD_GRACE_MS * 2));
+
+		expect(isOpen('note')).toBe(true);
 		expect(cardNote()).toBe('Main skill');
-		expect(pinnedCard().querySelector('.body')).toBeNull();
 	});
 });
 
@@ -287,11 +310,11 @@ describe('a card on hover', () => {
 
 		await userEvent.hover(nth(pinnedCard(), '.title-words'));
 		await new Promise((resolve) => setTimeout(resolve, CARD_GRACE_MS * 2));
-		expect(pinnedCard().classList.contains('is-open')).toBe(true);
+		expect(isOpen()).toBe(true);
 
 		await userEvent.unhover(pinnedCard());
 		const left = performance.now();
-		await expect.poll(() => pinnedCard().classList.contains('is-open')).toBe(false);
+		await expect.poll(() => isOpen()).toBe(false);
 		expect(performance.now() - left).toBeGreaterThanOrEqual(CARD_GRACE_MS - 20);
 	});
 
@@ -303,7 +326,7 @@ describe('a card on hover', () => {
 		column.dispatchEvent(new Event('scroll'));
 		flushSync();
 
-		expect(pinnedCard().classList.contains('is-open')).toBe(false);
+		expect(isOpen()).toBe(false);
 	});
 
 	it('fades in and out in 120 ms, at once when the system asks for less motion', async () => {
@@ -375,25 +398,25 @@ describe('the notes of the Skills tab', () => {
 
 		await userEvent.hover(mark);
 
-		expect(await openCardTitle()).toBe('Boneshatter · Brutality I');
-		expect(nth(pinnedCard(), '.place').textContent).toBe('Boneshatter · ');
+		expect(await openCardTitle('note')).toBe('Boneshatter · Brutality I');
+		expect(nth(pinnedCard('note'), '.place').textContent).toBe('Boneshatter · ');
 		expect(cardNote()).toBe('Swap at 40');
-		const card = pinnedCard().getBoundingClientRect();
+		const card = pinnedCard('note').getBoundingClientRect();
 		const box = mark.getBoundingClientRect();
 		expect(card.left).toBeCloseTo(box.right + 8, 0);
 		expect((card.top + card.bottom) / 2).toBeCloseTo((box.top + box.bottom) / 2, 0);
-		expect(headShade()).not.toContain('/');
+		expect(headShade('note')).not.toContain('/');
 	});
 
 	it('name the skill and the skill a spirit gem triggers alone in the card of their notes', async () => {
 		const tab = await skillsTab();
 
 		await userEvent.hover(nth(tab, '.head .note-mark'));
-		expect(await openCardTitle()).toBe('Boneshatter');
+		expect(await openCardTitle('note')).toBe('Boneshatter');
 
 		await userEvent.hover(document.body, { position: { x: 1, y: 1 } });
 		await userEvent.hover(nth(tab, '.triggered .note-mark'));
-		await expect.poll(() => nth(pinnedCard(), '.title-words').textContent).toBe('Comet');
-		expect(pinnedCard().querySelector('.place')).toBeNull();
+		await expect.poll(() => nth(pinnedCard('note'), '.title-words').textContent).toBe('Comet');
+		expect(pinnedCard('note').querySelector('.place')).toBeNull();
 	});
 });

@@ -7,19 +7,28 @@ import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
 import type { NoteOnHover } from '#lib/notes/note-on-hover.ts';
 import type { GemOnHover } from './gem-on-hover.ts';
 
-/** The card of a gem or of a note of a list of skills, one at a time. */
+/**
+ * The card of a gem and the card of a note of a list of skills, each opened and closed on its
+ * own, as the mock-up (js/gem-hover.js, js/note-hover.js): the pointer that goes from the mark of
+ * a note to its card, left of the right column, crosses the name of the skill, whose card opens
+ * under that of the note without taking its place.
+ */
 export class GemAndNoteCards {
-	readonly card = new CardOnHover<GemOnHover | NoteOnHover>();
+	readonly gem = new CardOnHover<GemOnHover>();
+	readonly note = new CardOnHover<NoteOnHover>();
 
 	/**
-	 * Closes the card whenever `rows` gives other rows: what carried it may now be another gem,
-	 * or gone, as when the level moves or the game data come. To call while a component is set
-	 * up, which the effect lives as long as.
+	 * Closes both cards whenever `rows` gives other rows: what carried them may now be another
+	 * gem, or gone, as when the level moves or the game data come. To call while a component is
+	 * set up, which the effect lives as long as.
 	 */
 	closeWhenChanged(rows: () => unknown): void {
 		$effect(() => {
 			rows();
-			untrack(() => this.card.close());
+			untrack(() => {
+				this.gem.close();
+				this.note.close();
+			});
 		});
 	}
 }

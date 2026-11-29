@@ -6,7 +6,6 @@ import type { MarkupText } from '#lib/core.ts';
 
 /** The card of a note: what carries it, its place, the note, what lies under the card, its place. */
 export interface NoteOnHover extends ContentOfCard {
-	readonly kind: 'note';
 	/** The name of what carries the note, such as a gem. */
 	readonly head: string;
 	/** Where what carries it is, such as the skill of a support; none without one. */

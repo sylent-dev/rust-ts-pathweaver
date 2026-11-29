@@ -62,8 +62,7 @@
 		const boxes = boxesUnderPointer(event, '.skill');
 		const columnBox = (column ?? room)?.getBoundingClientRect();
 		if (boxes === undefined || columnBox === undefined) return;
-		cards.card.open({
-			kind: 'gem',
+		cards.gem.open({
 			gem,
 			level,
 			listedAs,
@@ -77,8 +76,7 @@
 		const boxes = boxesUnderPointer(event, '.skill');
 		const columnBox = (column ?? room)?.getBoundingClientRect();
 		if (boxes === undefined || columnBox === undefined) return;
-		cards.card.open({
-			kind: 'note',
+		cards.note.open({
 			head: gem.name,
 			place: undefined,
 			note,
@@ -91,8 +89,7 @@
 	function openSupportCard(event: PointerEvent, gem: GemOfRow): void {
 		const boxes = boxesUnderPointer(event, '.skill');
 		if (boxes === undefined) return;
-		cards.card.open({
-			kind: 'gem',
+		cards.gem.open({
 			gem,
 			level,
 			listedAs: 'support',
@@ -159,7 +156,7 @@
 		{@const note = gem.note}
 		<NoteMark
 			onpointerenter={(event) => openNoteCard(event, gem, note)}
-			onpointerleave={() => cards.card.closeSoon()}
+			onpointerleave={() => cards.note.closeSoon()}
 		/>
 	{/if}
 {/snippet}
@@ -179,7 +176,7 @@
 					class={['skill-gem', row.skill.isNew && 'is-new', isLit(skillId, skillId) && 'is-lit']}
 					role="presentation"
 					onpointerenter={(event) => openSkillCard(event, row.skill, 'skill')}
-					onpointerleave={() => cards.card.closeSoon()}
+					onpointerleave={() => cards.gem.closeSoon()}
 				>
 					<GemMark gem={row.skill.gem} />
 				</span>
@@ -187,7 +184,7 @@
 					class="name"
 					role="presentation"
 					onpointerenter={(event) => openSkillCard(event, row.skill, 'skill')}
-					onpointerleave={() => cards.card.closeSoon()}>{row.skill.name}</span
+					onpointerleave={() => cards.gem.closeSoon()}>{row.skill.name}</span
 				>
 				{@render noteMarkOf(row.skill)}
 				<span class="supports">
@@ -201,7 +198,7 @@
 							role="img"
 							aria-label={support.name}
 							onpointerenter={(event) => openSupportCard(event, support)}
-							onpointerleave={() => cards.card.closeSoon()}
+							onpointerleave={() => cards.gem.closeSoon()}
 						>
 							<GemMark gem={support.gem} />
 						</span>
@@ -219,7 +216,7 @@
 						]}
 						role="presentation"
 						onpointerenter={(event) => openSkillCard(event, triggered, 'support')}
-						onpointerleave={() => cards.card.closeSoon()}
+						onpointerleave={() => cards.gem.closeSoon()}
 					>
 						<GemMark gem={triggered.gem} />
 					</span>
@@ -227,7 +224,7 @@
 						class="name"
 						role="presentation"
 						onpointerenter={(event) => openSkillCard(event, triggered, 'support')}
-						onpointerleave={() => cards.card.closeSoon()}>{triggered.name}</span
+						onpointerleave={() => cards.gem.closeSoon()}>{triggered.name}</span
 					>
 					{@render noteMarkOf(triggered)}
 				</li>
