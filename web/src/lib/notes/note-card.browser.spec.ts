@@ -93,6 +93,13 @@ describe('the card of a note', () => {
 		expect(cardOf('Spark').querySelector('.more-notes')).toBeNull();
 	});
 
+	it('keeps the words of a name or a place turned around by a stranger inside them', () => {
+		const card = cardOf('Brutality I', 'Bone\u202eshatter');
+
+		const isolated = [...card.querySelectorAll('.title-words bdi')].map((part) => part.textContent);
+		expect(isolated).toEqual(['Bone\u202eshatter', 'Brutality I']);
+	});
+
 	it('names what carries it alone without a place', () => {
 		expect(cardOf('Boneshatter').querySelector('.title-words')?.textContent).toBe('Boneshatter');
 	});

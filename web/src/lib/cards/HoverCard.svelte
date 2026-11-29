@@ -66,8 +66,8 @@
 	<div class="head">
 		<div class="title">
 			<strong class="title-words"
-				>{#if place !== undefined}<span class="place">{place}{t('cards-separator')}</span
-					>{/if}{title}</strong
+				>{#if place !== undefined}<span class="place"><bdi>{place}</bdi>{t('cards-separator')}</span
+					>{/if}<bdi>{title}</bdi></strong
 			>
 			{#if subtitle !== undefined && subtitle !== ''}
 				<div class="subtitle" {@attach titleIfCut}>{subtitle}</div>
@@ -86,9 +86,11 @@
 				<span class="note-mark"><Icon name="note" size={11} /></span>
 				<span>{t('cards-from-the-author')}</span>
 			</div>
-			{#each notes as note, index (index)}
-				<div class="note-text"><AuthorText text={note} /></div>
-			{/each}
+			<ul class="note-texts">
+				{#each notes as note, index (index)}
+					<li class="note-text"><AuthorText text={note} /></li>
+				{/each}
+			</ul>
 			{#if moreNotes > 0}
 				<p class="more-notes">{t('cards-more-notes', { count: moreNotes })}</p>
 			{/if}
@@ -175,6 +177,12 @@
 
 	/* A line between two notes, as between the notes of a group of passives (css/note-hover.css
 	   of the mock-up). */
+	.note-texts {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
 	.note-text + .note-text {
 		margin-top: 7px;
 		padding-top: 6px;
