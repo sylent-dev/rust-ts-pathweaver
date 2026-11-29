@@ -41,13 +41,12 @@ impl From<HintOnSlot<'_>> for SlotHint {
 
 impl From<HintItem<'_>> for HintedItem {
     fn from(item: HintItem<'_>) -> Self {
-        let Some(name) = item.shown_name() else {
-            return Self::Unnamed;
-        };
-        match item {
-            HintItem::Unique(_) => Self::Unique { name },
-            HintItem::Named(_) => Self::Named { name },
-            HintItem::Unnamed => Self::Unnamed,
+        match (item, item.shown_name()) {
+            (HintItem::Unique(_), Some(name)) => Self::Unique { name },
+            (HintItem::Named(_), Some(name)) => Self::Named { name },
+            (HintItem::Unique(_) | HintItem::Named(_), None) | (HintItem::Unnamed, _) => {
+                Self::Unnamed
+            }
         }
     }
 }

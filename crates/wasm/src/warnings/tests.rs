@@ -20,7 +20,7 @@ fn written_levels(first_numbers: &[u32], is_cut: bool) -> serde_json::Value {
     json!({ "kind": "levels", "firstNumbers": first_numbers, "isCut": is_cut })
 }
 
-/// An interval written as a list of [`crate::warnings::INTERVAL_NUMBERS_SHOWN`] numbers at most,
+/// An interval written as a list of [`pathweaver_build_file::INTERVAL_NUMBERS_SHOWN`] numbers at most,
 /// which crosses whole.
 fn written_levels_whole(numbers: &[u32]) -> serde_json::Value {
     written_levels(numbers, false)

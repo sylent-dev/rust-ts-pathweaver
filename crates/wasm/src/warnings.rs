@@ -3,7 +3,7 @@
 //! data, and writes them all by part.
 
 use pathweaver_build_file::{
-    Build, ChangingLevels, EntryName, IgnoredEntry, InvalidInterval, LevelInterval,
+    Build, ChangingLevels, EntryName, IgnoredEntry, InvalidInterval, ShownInterval,
     SupportOutsideItsSkill,
 };
 use serde::Serialize;
@@ -51,13 +51,9 @@ pub enum WarnedEntry {
     Hint { hint: SlotHint },
 }
 
-/// The numbers of an interval written as a list that cross the bridge, its first: one interval of
-/// a file of 1 MB may hold 524,000 numbers, which the warnings write as `[1, 2, 3, …]`
-/// (`specs.md`, Unknown and invalid entries).
-pub const INTERVAL_NUMBERS_SHOWN: usize = 3;
-
-/// A `level_interval` as the file writes it, [`LevelInterval`] as the interface reads it: a
-/// number, or a list of numbers cut after its first [`INTERVAL_NUMBERS_SHOWN`].
+/// A `level_interval` as the file writes it, [`ShownInterval`] as the interface reads it: a
+/// number, or a list of numbers cut by the core after its first
+/// [`pathweaver_build_file::INTERVAL_NUMBERS_SHOWN`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(
     tag = "kind",
@@ -69,7 +65,7 @@ pub enum WrittenInterval {
         level: u32,
     },
     Levels {
-        /// Its first numbers, [`INTERVAL_NUMBERS_SHOWN`] at most.
+        /// Its first numbers, [`pathweaver_build_file::INTERVAL_NUMBERS_SHOWN`] at most.
         first_numbers: Vec<u32>,
         /// Whether the list holds more numbers than its first.
         is_cut: bool,
@@ -151,7 +147,7 @@ impl From<&InvalidInterval<'_>> for InvalidIntervalWarning {
     fn from(invalid_interval: &InvalidInterval<'_>) -> Self {
         Self {
             entry: invalid_interval.entry.into(),
-            interval: invalid_interval.interval.into(),
+            interval: invalid_interval.interval.shown().into(),
         }
     }
 }
@@ -170,13 +166,16 @@ impl From<EntryName<'_>> for WarnedEntry {
     }
 }
 
-impl From<&LevelInterval> for WrittenInterval {
-    fn from(interval: &LevelInterval) -> Self {
+impl From<ShownInterval<'_>> for WrittenInterval {
+    fn from(interval: ShownInterval<'_>) -> Self {
         match interval {
-            LevelInterval::Level(level) => Self::Level { level: *level },
-            LevelInterval::Levels(levels) => Self::Levels {
-                first_numbers: (levels.iter().take(INTERVAL_NUMBERS_SHOWN).copied()).collect(),
-                is_cut: levels.len() > INTERVAL_NUMBERS_SHOWN,
+            ShownInterval::Level(level) => Self::Level { level },
+            ShownInterval::Levels {
+                first_numbers,
+                is_cut,
+            } => Self::Levels {
+                first_numbers: first_numbers.to_vec(),
+                is_cut,
             },
         }
     }
