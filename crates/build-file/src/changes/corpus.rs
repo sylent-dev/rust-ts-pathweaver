@@ -5,7 +5,7 @@
 
 use std::time::Instant;
 
-use super::tests::{changes_of_each_level_alone, changes_of_the_whole_build};
+use super::fixtures::{changes_of_each_level_alone, changes_of_the_whole_build};
 use crate::fixtures::corpus;
 use crate::{Build, Change, Entry, LevelRange, Passive, WeaponSet};
 

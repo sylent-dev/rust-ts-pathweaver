@@ -1,12 +1,7 @@
 use serde_json::json;
 
 use super::*;
-use crate::fixtures::build;
-
-/// The levels from `first` to `last`, both included.
-fn levels(first: u32, last: u32) -> LevelRange {
-    LevelRange::between(first, last).unwrap()
-}
+use crate::fixtures::{build, levels};
 
 /// A row of a skill without a note, not new, held over the levels of its entry alone.
 fn skill_row(

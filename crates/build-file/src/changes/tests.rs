@@ -1,21 +1,9 @@
 use serde_json::{Map, Value, json};
 
 use super::*;
+use crate::Build;
+use crate::changes::fixtures::{changes_of_each_level_alone, changes_of_the_whole_build};
 use crate::fixtures::{build, held, hint, noted, passive, support};
-use crate::{Build, HIGHEST_LEVEL};
-
-/// The changes of a build read the long way: at each level after the lowest it covers, the
-/// whole build against the whole build at the level before.
-pub(super) fn changes_of_the_whole_build(build: &Build) -> Vec<LevelChanges<'_>> {
-    let levels = build.covered_levels();
-    let every_level = (levels.first() + 1..=levels.last()).filter_map(|level| {
-        let changes = build
-            .at_level(level)
-            .changes_since(&build.at_level(level - 1));
-        (!changes.is_empty()).then_some(LevelChanges { level, changes })
-    });
-    every_level.collect()
-}
 
 #[test]
 fn a_skill_that_comes_brings_its_supports_and_they_dont_count_apart() {
@@ -790,15 +778,6 @@ fn the_changes_read_from_what_turns_at_a_level_are_those_of_the_whole_build() {
 
     // The builds drawn go through every kind of change.
     assert_eq!(kinds.len(), 12);
-}
-
-/// The changes of each level of a build where something does, each read alone.
-pub(super) fn changes_of_each_level_alone(build: &Build) -> Vec<LevelChanges<'_>> {
-    let every_level = (0..=HIGHEST_LEVEL + 1).filter_map(|level| {
-        let changes = build.changes_at(level);
-        (!changes.is_empty()).then_some(LevelChanges { level, changes })
-    });
-    every_level.collect()
 }
 
 #[test]

@@ -3,7 +3,7 @@
 //! rules of what a build holds or the corpus change. Run it with
 //! `cargo test -p pathweaver-build-file corpus -- --ignored`.
 
-use super::tests::held_over_every_level;
+use super::fixtures::held_over_every_level;
 use crate::HeldTotals;
 use crate::fixtures::corpus;
 

@@ -47,4 +47,6 @@ fn distinct<'a, T: Ord>(settings: impl Iterator<Item = Setting<'a, T>>) -> usize
 #[cfg(test)]
 mod corpus;
 #[cfg(test)]
+mod fixtures;
+#[cfg(test)]
 mod tests;

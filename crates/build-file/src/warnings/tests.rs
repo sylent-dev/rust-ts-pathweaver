@@ -1,15 +1,11 @@
 use serde_json::json;
 
-use crate::fixtures::{build, support};
+use crate::fixtures::{build, levels, support};
 use crate::{
     ChangingLevels, EntryName, EntryWarnings, IgnoredEntry, IgnoredEntryKind, InvalidInterval,
-    LevelChangeCount, LevelInterval, LevelRange, MAX_ID_BYTES, MOST_CHANGES_WITHOUT_WARNING,
+    LevelChangeCount, LevelInterval, MAX_ID_BYTES, MOST_CHANGES_WITHOUT_WARNING,
     SupportOutsideItsSkill,
 };
-
-fn level_range(first: u32, last: u32) -> LevelRange {
-    LevelRange::between(first, last).unwrap()
-}
 
 #[test]
 fn a_support_whose_levels_never_meet_those_of_its_skill_is_outside_it() {
@@ -27,8 +23,8 @@ fn a_support_whose_levels_never_meet_those_of_its_skill_is_outside_it() {
 
     let support_outside = SupportOutsideItsSkill {
         support: support("outside", "s"),
-        support_levels: level_range(60, 80),
-        skill_levels: level_range(1, 40),
+        support_levels: levels(60, 80),
+        skill_levels: levels(1, 40),
     };
     assert_eq!(
         build.entry_warnings().supports_outside_their_skill,
@@ -85,8 +81,8 @@ fn the_warnings_of_the_entries_are_their_invalid_intervals_supports_outside_and_
         }],
         supports_outside_their_skill: vec![SupportOutsideItsSkill {
             support: support("u", "s"),
-            support_levels: level_range(60, 80),
-            skill_levels: level_range(1, 40),
+            support_levels: levels(60, 80),
+            skill_levels: levels(1, 40),
         }],
         ignored_entries: vec![IgnoredEntry {
             id: &id_too_long,
