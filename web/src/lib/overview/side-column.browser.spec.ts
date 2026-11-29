@@ -4,12 +4,13 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { commands } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import type { LevelChange, ShownChanges, ShownSkills, ShownSupport } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/tokens.css';
 import { MORE_SKILLS_LINE_PIXELS } from '#lib/skills/folded-skills.ts';
@@ -45,7 +46,10 @@ const support = (id: string): ShownSupport => ({
 	isNew: false
 });
 
-/** The skills of the build at each level: Boneshatter alone before 59, then Cast on Critical too. */
+/**
+ * The skills of the build at each level: Boneshatter alone before 59, then Cast on Critical too,
+ * both with Brutality, new on Boneshatter at 61.
+ */
 function skillsAt(level: number): ShownSkills {
 	const skill = (id: string, supports: ShownSupport[]) => ({
 		id,
@@ -54,7 +58,10 @@ function skillsAt(level: number): ShownSkills {
 		isNew: false,
 		supports
 	});
-	const boneshatter = skill(BONESHATTER_ID, [support(BRUTALITY_ID), support(UNKNOWN_SUPPORT_ID)]);
+	const boneshatter = skill(BONESHATTER_ID, [
+		{ ...support(BRUTALITY_ID), isNew: level === 61 },
+		support(UNKNOWN_SUPPORT_ID)
+	]);
 	const castOnCritical = {
 		...skill(CAST_ON_CRITICAL_ID, [support(COMET_ID), support(BRUTALITY_ID)]),
 		isNew: level === 59
@@ -63,8 +70,9 @@ function skillsAt(level: number): ShownSkills {
 }
 
 /**
- * What changes at each level: Cast on Critical comes at 59 with its two supports, Brutality comes
- * onto Boneshatter at 30 beside 7 passives taken, nothing else.
+ * What changes at each level: Cast on Critical comes at 59 with its two supports; Brutality comes
+ * onto Boneshatter at 30 beside 7 passives taken, and at 61, where Cast on Critical has a
+ * Brutality of its own; nothing else.
  */
 function changesAt(level: number): ShownChanges {
 	const passives = (count: number): LevelChange => ({
@@ -75,6 +83,11 @@ function changesAt(level: number): ShownChanges {
 	switch (level) {
 		case 59:
 			return { changes: [{ kind: 'skillAdded', id: CAST_ON_CRITICAL_ID, supports: 2 }], more: 0 };
+		case 61:
+			return {
+				changes: [{ kind: 'supportAdded', id: BRUTALITY_ID, skill: BONESHATTER_ID }],
+				more: 0
+			};
 		case 30:
 			return {
 				changes: [
@@ -200,8 +213,36 @@ describe('the right column of the Overview', () => {
 		expect(column.querySelectorAll('.lines li')).toHaveLength(6);
 		const more = column.querySelector<HTMLButtonElement>('.more');
 		expect(more?.textContent.trim()).toBe('and 2 more changes');
-		more?.click();
-		expect(popup.isOpen('level-changes')).toBe(true);
+	});
+
+	it('opens the window by « and N more changes », in the order the browser sends the events', async () => {
+		document.addEventListener('click', hearClick);
+		document.addEventListener('keydown', hearKey);
+		try {
+			const column = await columnAt(30);
+			const more = page.elementLocator(column).getByRole('button', { name: 'and 2 more changes' });
+			const title = page.elementLocator(column).getByRole('heading', { name: 'New at 30' });
+
+			await more.click();
+			const openedByItsLink = popup.openName;
+			await title.click();
+			const closedByAClickOutside = popup.openName;
+			await more.click();
+			await userEvent.keyboard('{Escape}');
+			const closedByEscape = popup.openName;
+			popup.toggle('builds-menu');
+			await more.click();
+
+			expect([openedByItsLink, closedByAClickOutside, closedByEscape, popup.openName]).toEqual([
+				'level-changes',
+				undefined,
+				undefined,
+				'level-changes'
+			]);
+		} finally {
+			document.removeEventListener('click', hearClick);
+			document.removeEventListener('keydown', hearKey);
+		}
 	});
 
 	it('lights the gem of a line that comes in its row while the pointer is on the line', async () => {
@@ -228,6 +269,31 @@ describe('the right column of the Overview', () => {
 		flushSync();
 
 		expect([atFirst, moving(column).sort()]).toEqual([[], ['skill-gem is-new', 'title']]);
+	});
+
+	it('lights the support of a line on the skill it comes onto only, the same support on another skill dark', async () => {
+		const column = await columnAt(61);
+		const line = column.querySelector('.lines li');
+
+		line?.dispatchEvent(new PointerEvent('pointerenter'));
+		flushSync();
+
+		const litRows = [...column.querySelectorAll('.skills li')].map(
+			(row) => row.querySelectorAll('.is-lit').length
+		);
+		expect(litRows).toEqual([1, 0, 0]);
+		expect(column.querySelector('.skills li .support-gem.is-lit')?.getAttribute('aria-label')).toBe(
+			'Brutality I'
+		);
+	});
+
+	it('lights up a support that comes once the level changes', async () => {
+		const column = await columnOfTheBuildShownAt(60);
+
+		openBuilds.showLevel(61);
+		flushSync();
+
+		expect(moving(column).sort()).toEqual(['support-gem is-new', 'title']);
 	});
 
 	it('lights up nothing when the level changes to one where nothing is new', async () => {
