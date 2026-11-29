@@ -70,11 +70,11 @@ export function noteMarkHover(
  * The card of a note of the right column of the Overview: just left of the column, over the tree,
  * see-through, centred on its mark; none while the column isn't drawn.
  */
-export function noteCardBesideColumn(column: () => Element | undefined): NoteCardPlacing {
+export function noteCardBesideColumn(currentColumn: () => Element | undefined): NoteCardPlacing {
 	return {
 		over: 'tree',
 		positionBeside: (mark) => {
-			const columnBox = column()?.getBoundingClientRect();
+			const columnBox = currentColumn()?.getBoundingClientRect();
 			return columnBox && ((card, window) => besideColumn(columnBox, mark, card, window));
 		}
 	};

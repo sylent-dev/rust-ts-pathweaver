@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
-import { popup } from '#lib/page/popup.svelte.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import FirstVisit from './FirstVisit.svelte';
 
 /** The zone given to the page, a button that names itself. */
@@ -18,10 +18,9 @@ beforeEach(async () => {
 	flushSync();
 });
 
-afterEach(() => {
-	popup.close();
-	flushSync();
+afterEach(async () => {
 	unmountEveryComponent();
+	await resetPageState();
 });
 
 describe('the first visit', () => {

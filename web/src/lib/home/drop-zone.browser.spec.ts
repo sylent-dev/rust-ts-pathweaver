@@ -7,7 +7,7 @@ import { page, userEvent } from 'vitest/browser';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { filesTransfer, NOT_TEXT_IMAGE } from '#lib/page/dropped-files.test-helper.ts';
+import { filesTransfer, NOT_TEXT_FILE } from '#lib/page/dropped-files.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import DropZone from './DropZone.svelte';
@@ -90,7 +90,7 @@ describe('the drop zone', () => {
 
 describe('the drop zone that refuses', () => {
 	it('says a file that isn’t text isn’t a .build file, its call at its foot', async () => {
-		await choose([NOT_TEXT_IMAGE]);
+		await choose([NOT_TEXT_FILE]);
 
 		await expect
 			.element(page.getByRole('alert'))
@@ -141,14 +141,14 @@ describe('the drop zone that refuses', () => {
 	});
 
 	it('refuses nothing when a build of the files opens', async () => {
-		await choose([NOT_TEXT_IMAGE, new File(['{ "name": "A" }'], 'a.build')]);
+		await choose([NOT_TEXT_FILE, new File(['{ "name": "A" }'], 'a.build')]);
 
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 		await expect.element(page.getByText('Add your first build')).toBeVisible();
 	});
 
 	it('opens the chooser on a click over its reasons', async () => {
-		await choose([NOT_TEXT_IMAGE]);
+		await choose([NOT_TEXT_FILE]);
 		const click = vi.spyOn(chooser(), 'click').mockImplementation(() => {});
 
 		await page.getByText("That isn't a .build file").click({ force: true });
@@ -157,7 +157,7 @@ describe('the drop zone that refuses', () => {
 	});
 
 	it('gives way to the files over the page, its reasons faded', async () => {
-		await choose([NOT_TEXT_IMAGE]);
+		await choose([NOT_TEXT_FILE]);
 		fileDrop.enter(
 			new DragEvent('dragenter', { dataTransfer: filesTransfer([new File([''], 'a.build')]) })
 		);

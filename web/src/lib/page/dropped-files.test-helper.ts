@@ -16,8 +16,8 @@ export function pasteEvent(text: string): ClipboardEvent {
 	return new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true });
 }
 
-/** An image, which isn't text: the first bytes of a PNG file. */
-export const NOT_TEXT_IMAGE = new File(
+/** A file that isn't text: the first bytes of a PNG image. */
+export const NOT_TEXT_FILE = new File(
 	[new Uint8Array([0x89, 0x50, 0x4e, 0x47])],
 	'passive-tree.png'
 );

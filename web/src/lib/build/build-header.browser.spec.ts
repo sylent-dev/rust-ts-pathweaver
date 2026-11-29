@@ -9,6 +9,7 @@ import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import BuildHeader from './BuildHeader.svelte';
 import BuildTabPanel from './BuildTabPanel.svelte';
 
@@ -22,7 +23,7 @@ afterEach(async () => {
 		element.remove();
 	}
 	elementsAddedToThePage = [];
-	shownTab.show('overview');
+	await resetPageState();
 });
 
 /** The header of a build, once the game data have named its ascendancy. */

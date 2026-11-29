@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { shownTab } from './build-tab.svelte.ts';
-import { filesTransfer, NOT_TEXT_IMAGE } from './dropped-files.test-helper.ts';
+import { filesTransfer, NOT_TEXT_FILE } from './dropped-files.test-helper.ts';
 import { fileDrop } from './file-drop.svelte.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { openedBuild } from './opened-build.test-helper.ts';
@@ -23,8 +23,8 @@ function pageState(): unknown[] {
 
 describe('the state of the page put back', () => {
 	it('is that of a fresh page, after a file refused, files over an element, a build, a window and a tab', async () => {
-		await opening.open([NOT_TEXT_IMAGE]);
-		const over = new DragEvent('dragenter', { dataTransfer: filesTransfer([NOT_TEXT_IMAGE]) });
+		await opening.open([NOT_TEXT_FILE]);
+		const over = new DragEvent('dragenter', { dataTransfer: filesTransfer([NOT_TEXT_FILE]) });
 		document.body.dispatchEvent(over);
 		fileDrop.enter(over);
 		openBuilds.open(openedBuild('Ember'));

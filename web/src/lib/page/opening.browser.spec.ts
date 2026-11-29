@@ -5,7 +5,7 @@ import { resetPageState } from './page-state.test-helper.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { Opening } from './opening.svelte.ts';
 import { popup } from './popup.svelte.ts';
-import { NOT_TEXT_IMAGE } from './dropped-files.test-helper.ts';
+import { NOT_TEXT_FILE } from './dropped-files.test-helper.ts';
 
 /** A file of this text. */
 function fileOf(name: string, text: string): File {
@@ -25,7 +25,7 @@ describe('the files opened', () => {
 		const opening = new Opening();
 		popup.toggle('builds-menu');
 
-		await opening.open([NOT_TEXT_IMAGE]);
+		await opening.open([NOT_TEXT_FILE]);
 		const afterRefused = popup.openName;
 		await opening.open([buildA]);
 
@@ -35,7 +35,7 @@ describe('the files opened', () => {
 	it('keep each file refused with its reason, the others opened', async () => {
 		const opening = new Opening();
 
-		await opening.open([NOT_TEXT_IMAGE, buildA]);
+		await opening.open([NOT_TEXT_FILE, buildA]);
 
 		expect(openBuilds.shown?.name).toBe('A');
 		expect(opening.refused).toEqual([
@@ -45,7 +45,7 @@ describe('the files opened', () => {
 
 	it('forget the files refused once their notice is closed', async () => {
 		const opening = new Opening();
-		await opening.open([NOT_TEXT_IMAGE]);
+		await opening.open([NOT_TEXT_FILE]);
 
 		opening.dismissRefused();
 
@@ -56,9 +56,9 @@ describe('the files opened', () => {
 		const opening = new Opening();
 		const notJson = fileOf('notes.txt', 'Act 1');
 
-		await opening.open([NOT_TEXT_IMAGE, notJson]);
+		await opening.open([NOT_TEXT_FILE, notJson]);
 		const onFirstVisit = opening.refusedAll;
-		await opening.open([NOT_TEXT_IMAGE, buildA]);
+		await opening.open([NOT_TEXT_FILE, buildA]);
 		const withABuild = opening.refusedAll;
 		await opening.open([notJson]);
 
@@ -85,7 +85,7 @@ describe('the files opened', () => {
 
 	it('forget the files refused before a build pasted, and keep them before a text refused', async () => {
 		const opening = new Opening();
-		await opening.open([NOT_TEXT_IMAGE]);
+		await opening.open([NOT_TEXT_FILE]);
 
 		expect(await opening.openText('{ "name": "Not')).toEqual({
 			reason: 'notJson',
@@ -102,7 +102,7 @@ describe('the files opened', () => {
 
 	it('forget the files refused before them', async () => {
 		const opening = new Opening();
-		await opening.open([NOT_TEXT_IMAGE]);
+		await opening.open([NOT_TEXT_FILE]);
 
 		await opening.open([buildA]);
 
@@ -121,7 +121,7 @@ describe('the files opened', () => {
 			})
 		);
 
-		const first = opening.open([slow, NOT_TEXT_IMAGE]);
+		const first = opening.open([slow, NOT_TEXT_FILE]);
 		const second = opening.open([buildB]);
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		readSlow(bytes);

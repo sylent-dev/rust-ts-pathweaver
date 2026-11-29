@@ -8,7 +8,7 @@ import { page, userEvent } from 'vitest/browser';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
-import { filesTransfer, NOT_TEXT_IMAGE, pasteEvent } from '#lib/page/dropped-files.test-helper.ts';
+import { filesTransfer, NOT_TEXT_FILE, pasteEvent } from '#lib/page/dropped-files.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import Page from './+page.svelte';
@@ -55,7 +55,7 @@ describe('Paste JSON', () => {
 	it('gives the zone back to files dropped, which says why none of them opens', async () => {
 		await page.getByRole('button', { name: 'Paste JSON' }).click();
 
-		drop([NOT_TEXT_IMAGE]);
+		drop([NOT_TEXT_FILE]);
 		await opening.open([]);
 
 		await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
@@ -65,7 +65,7 @@ describe('Paste JSON', () => {
 	});
 
 	it('shows a build pasted without the files refused before it', async () => {
-		await opening.open([NOT_TEXT_IMAGE]);
+		await opening.open([NOT_TEXT_FILE]);
 		await page.getByRole('button', { name: 'Paste JSON' }).click();
 
 		page.getByRole('textbox').element().dispatchEvent(pasteEvent('{ "name": "Pasted" }'));
@@ -146,7 +146,7 @@ describe('the bands of the page of a build', () => {
 
 describe('the notice of the files refused', () => {
 	it('names the files refused with a build opened, between the two bands', async () => {
-		drop([NOT_TEXT_IMAGE, new File(['{ "name": "Ember" }'], 'ember.build')]);
+		drop([NOT_TEXT_FILE, new File(['{ "name": "Ember" }'], 'ember.build')]);
 		await opening.open([]);
 
 		await expect.element(page.getByRole('heading', { name: 'Ember' })).toBeVisible();
@@ -163,7 +163,7 @@ describe('the notice of the files refused', () => {
 	it('names the files of a drop all refused on the page of a build', async () => {
 		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
 
-		drop([NOT_TEXT_IMAGE]);
+		drop([NOT_TEXT_FILE]);
 		await opening.open([]);
 
 		await expect
@@ -173,7 +173,7 @@ describe('the notice of the files refused', () => {
 
 	it('leaves with the last build closed, the first visit refusing nothing', async () => {
 		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
-		drop([NOT_TEXT_IMAGE]);
+		drop([NOT_TEXT_FILE]);
 		await opening.open([]);
 
 		await page.getByRole('button', { name: 'Close Ember' }).click();
@@ -183,7 +183,7 @@ describe('the notice of the files refused', () => {
 	});
 
 	it('closes, the keyboard on the tab of the build shown', async () => {
-		drop([NOT_TEXT_IMAGE, new File(['{ "name": "Ember" }'], 'ember.build')]);
+		drop([NOT_TEXT_FILE, new File(['{ "name": "Ember" }'], 'ember.build')]);
 		await opening.open([]);
 
 		await page.getByRole('button', { name: 'Close', exact: true }).click();
@@ -214,7 +214,7 @@ describe('the notice of the files refused', () => {
 	});
 
 	it('leaves once the next files open without a refusal', async () => {
-		drop([NOT_TEXT_IMAGE, new File(['{ "name": "Ember" }'], 'ember.build')]);
+		drop([NOT_TEXT_FILE, new File(['{ "name": "Ember" }'], 'ember.build')]);
 		await opening.open([]);
 
 		drop([new File(['{ "name": "Frost" }'], 'frost.build')]);

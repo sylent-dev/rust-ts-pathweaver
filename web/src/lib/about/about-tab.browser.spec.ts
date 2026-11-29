@@ -9,10 +9,11 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 
-afterEach(() => {
+afterEach(async () => {
 	unmountEveryComponent();
-	shownTab.show('overview');
+	await resetPageState();
 });
 
 /** The panel of the tabs of a build, the About tab shown. */

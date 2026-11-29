@@ -17,6 +17,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { aboveSupport, besideColumn } from '#lib/cards/card-placement.ts';
+	import { carrierAndRowBoxes } from '#lib/cards/carrier-box.ts';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { GemOfLine } from '#lib/level/change-lines.ts';
@@ -28,7 +29,6 @@
 	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount } from './folded-skills.ts';
 	import type { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
-	import { carrierAndRowBoxes } from '#lib/cards/carrier-box.ts';
 	import { notesOfGem } from './gem-on-hover.ts';
 	import { type GemOfRow, skillRows } from './skill-rows.ts';
 
@@ -64,10 +64,13 @@
 	// The cards of the column, the same for its whole life: read once.
 	untrack(() => cards).closeWhenChanged(() => rows);
 
+	/** The column the cards of a skill and of a note lie beside: its room until it is given. */
+	const currentColumn = (): HTMLElement | undefined => column ?? room;
+
 	/** Opens the card of a skill, or of the skill a spirit gem triggers, left of the column. */
 	function openSkillCard(event: PointerEvent, gem: GemOfRow, listedAs: 'skill' | 'support'): void {
 		const boxes = carrierAndRowBoxes(event, '.skill');
-		const columnBox = (column ?? room)?.getBoundingClientRect();
+		const columnBox = currentColumn()?.getBoundingClientRect();
 		if (boxes === undefined || columnBox === undefined) return;
 		cards.gem.open({
 			gem,
@@ -79,7 +82,7 @@
 	}
 
 	/** The card of the note of a gem: just left of the column, centred on its mark. */
-	const besideTheColumn = noteCardBesideColumn(() => column ?? room);
+	const besideTheColumn = noteCardBesideColumn(currentColumn);
 
 	/** Opens the card of a support just above its row, its right edge on its mark. */
 	function openSupportCard(event: PointerEvent, gem: GemOfRow): void {
