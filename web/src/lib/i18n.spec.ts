@@ -22,6 +22,81 @@ describe('locales/en.ftl', () => {
 	});
 });
 
+/** The code of the interface, each file as its text, without its tests nor the glue of the core. */
+const CODE = Object.values(
+	import.meta.glob<string>(
+		[
+			'/src/**/*.{ts,svelte}',
+			'!/src/**/*.spec.ts',
+			'!/src/**/*.test-helper.ts',
+			'!/src/lib/wasm/**'
+		],
+		{ query: '?raw', import: 'default', eager: true }
+	)
+).join('\n');
+
+/** The ids of the messages of locales/en.ftl, in their order. */
+const MESSAGE_IDS = new FluentParser()
+	.parse(english)
+	.body.flatMap((entry) => (entry.type === 'Message' ? [entry.id.name] : []));
+
+/**
+ * The ids the code builds rather than writes whole, sorted, each value it puts
+ * in them as `*`: the tab named by `tab-${tab}`, an update by `${update.messages}-name`.
+ */
+const ID_TEMPLATES = [
+	'*-line',
+	'*-name',
+	'changes-*',
+	'tab-*',
+	'warnings-consequence-*',
+	'warnings-part-*',
+	'warnings-reason-*'
+];
+
+describe('the messages the code reads', () => {
+	// A typo in an id only shows on the page, as the id itself; a message no code reads any more
+	// shows nowhere.
+	it('are all in locales/en.ftl', () => {
+		const idsWrittenWhole = [...CODE.matchAll(/\b(?:t|tAround)\(\s*'([^']+)'/g)].map(
+			([, id]) => id
+		);
+		expect(idsWrittenWhole.filter((id) => !MESSAGE_IDS.includes(id ?? ''))).toEqual([]);
+	});
+
+	it('build their ids from these templates only', () => {
+		const templates = [...CODE.matchAll(/\b(?:t|tAround)\(\s*`([^`]*)`/g)].map(([, template]) =>
+			(template ?? '').replaceAll(/\$\{[^}]*\}/g, '*')
+		);
+		expect([...new Set(templates)].sort()).toEqual(ID_TEMPLATES);
+	});
+
+	// A message is read when the code quotes its id (in a call, or in the data that a call reads:
+	// the ids of the Colophon, the steps of the level), when another message places it
+	// (`{ first-visit-stays }`), or when a template gives it from a value the code quotes
+	// (`tab-*` and the tab `'about'`).
+	it('are every message of locales/en.ftl', () => {
+		const quoted = new Set(
+			[...CODE.matchAll(/'([^'\n]*)'|"([^"\n]*)"/g)].map(([, single, double]) => single ?? double)
+		);
+		const placed = new Set(
+			[...english.matchAll(/\{\s*([a-z][a-z0-9-]*)\s*\}/g)].map(([, id]) => id)
+		);
+		const isGivenByATemplate = (id: string): boolean =>
+			ID_TEMPLATES.some((template) => {
+				const [start = '', end = ''] = template.split('*');
+				return (
+					id.startsWith(start) &&
+					id.endsWith(end) &&
+					quoted.has(id.slice(start.length, id.length - end.length))
+				);
+			});
+		expect(
+			MESSAGE_IDS.filter((id) => !quoted.has(id) && !placed.has(id) && !isGivenByATemplate(id))
+		).toEqual([]);
+	});
+});
+
 describe('formatMessage', () => {
 	const { bundle } = createBundle('en', 'greeting = Hello, { $name }!\n');
 
