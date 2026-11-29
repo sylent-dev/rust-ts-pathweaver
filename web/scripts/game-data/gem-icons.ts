@@ -5,10 +5,31 @@
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { Gems } from '#lib/game-data/format.ts';
+import { optionalStringAt, ShapeError } from './json-shape.ts';
 import { type Downloads, repoeFile } from './sources.ts';
 
 /** How many icons are downloaded at once: RePoE is a static website, kept by volunteers. */
 const PARALLEL_DOWNLOADS = 8;
+
+/**
+ * The path of the icon of a gem in the files of the game (`icon_dds_file` of `skill_gems.json`),
+ * or `undefined` when it has none: the field missing or `null` (5 gems of RePoE at 0.5.5.10), or
+ * a path without a name, ending in « / » (« 4k/ », 75 gems). Any other path not of a `.dds` file
+ * stops the script, rather than leave every gem without its icon when RePoE changes its paths.
+ */
+export function gemIconPath(value: unknown, place: string): string | undefined {
+	const iconPath = optionalStringAt(value, place);
+	if (iconPath === undefined || iconPath.endsWith('/')) {
+		return undefined;
+	}
+	if (!/[^/]\.dds$/i.test(iconPath)) {
+		throw new ShapeError(
+			place,
+			`the path of a .dds file, or one ending in « / », not « ${iconPath} »`
+		);
+	}
+	return iconPath;
+}
 
 /**
  * The name of the file of an icon, from its path in the files of the game: its path under
@@ -43,9 +64,9 @@ export class GemIconSources {
 	add(ddsPath: string): string {
 		const file = gemIconFile(ddsPath);
 		const source = gemIconSource(ddsPath);
-		const known = this.#sources.get(file);
-		if (known !== undefined && known !== source) {
-			throw new Error(`the icons ${known} and ${source} would both be named ${file}`);
+		const sourceOfTheName = this.#sources.get(file);
+		if (sourceOfTheName !== undefined && sourceOfTheName !== source) {
+			throw new Error(`the icons ${sourceOfTheName} and ${source} would both be named ${file}`);
 		}
 		this.#sources.set(file, source);
 		return file;
@@ -58,30 +79,35 @@ export class GemIconSources {
 }
 
 /**
- * Copies the icons into `folder`, emptied first so that an icon of the previous run never stays,
- * and returns the names of those RePoE doesn't serve.
+ * Copies the icons into `folder` and returns the names of those RePoE doesn't serve. Every icon is
+ * downloaded into the cache first, and the folder emptied only then, so that an icon of the
+ * previous run never stays and a download that fails leaves the folder as it was.
  */
 export async function writeGemIcons(
 	downloads: Downloads,
 	sources: GemIconSources,
 	folder: string
 ): Promise<Set<string>> {
-	await rm(folder, { recursive: true, force: true });
-	await mkdir(folder, { recursive: true });
 	const missing = new Set<string>();
+	const downloaded: [file: string, cachePath: string][] = [];
 	const queue = sources.entries();
-	const copyNext = async (): Promise<void> => {
+	const downloadNext = async (): Promise<void> => {
 		for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
 			const [file, source] = next;
-			const downloaded = await downloads.optionalPath(repoeFile(source));
-			if (downloaded === undefined) {
+			const cachePath = await downloads.optionalPath(repoeFile(source));
+			if (cachePath === undefined) {
 				missing.add(file);
 			} else {
-				await copyFile(downloaded, path.join(folder, file));
+				downloaded.push([file, cachePath]);
 			}
 		}
 	};
-	await Promise.all(Array.from({ length: PARALLEL_DOWNLOADS }, copyNext));
+	await Promise.all(Array.from({ length: PARALLEL_DOWNLOADS }, downloadNext));
+	await rm(folder, { recursive: true, force: true });
+	await mkdir(folder, { recursive: true });
+	for (const [file, cachePath] of downloaded) {
+		await copyFile(cachePath, path.join(folder, file));
+	}
 	return missing;
 }
 

@@ -3,7 +3,7 @@
 // `gem_tags.json` the words of the game for each tag; the icons are copied apart (gem-icons.ts).
 
 import type { Attribute, Gem, GemAttributes, GemKind, Gems } from '#lib/game-data/format.ts';
-import { GemIconSources } from './gem-icons.ts';
+import { gemIconPath, GemIconSources } from './gem-icons.ts';
 import {
 	arrayAt,
 	numberAt,
@@ -167,9 +167,8 @@ function convertGem(
 	if (text !== undefined) {
 		gem.description = text;
 	}
-	// A path without a name (« 4k/ », 1 gem of RePoE at 0.5.5.10) is no icon.
-	const iconPath = optionalStringAt(entry.icon_dds_file, `${place}.icon_dds_file`);
-	if (iconPath !== undefined && /[^/]\.dds$/i.test(iconPath)) {
+	const iconPath = gemIconPath(entry.icon_dds_file, `${place}.icon_dds_file`);
+	if (iconPath !== undefined) {
 		gem.icon = icons.add(iconPath);
 	}
 	return gem;

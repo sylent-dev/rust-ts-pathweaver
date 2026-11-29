@@ -2,7 +2,7 @@
 // once into a cache folder, so that a second run is fast.
 
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
@@ -77,8 +77,11 @@ export class Downloads {
 			if (!answer.ok) {
 				throw new Error(`${file.url}: ${answer.status} ${answer.statusText}`);
 			}
+			// Written under another name, then renamed: a run cut short never leaves a file cut
+			// short that the next run would take as downloaded.
 			await mkdir(this.folder, { recursive: true });
-			await writeFile(target, new Uint8Array(await answer.arrayBuffer()));
+			await writeFile(`${target}.part`, new Uint8Array(await answer.arrayBuffer()));
+			await rename(`${target}.part`, target);
 		}
 		return target;
 	}

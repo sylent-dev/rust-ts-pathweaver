@@ -43,7 +43,7 @@ async function main(): Promise<void> {
 		repoe: (await downloads.text(repoeFile('version.txt'))).trim()
 	};
 	checkRepoeVersion(sources.repoe, GAME_VERSION);
-	const converted = convertGems(
+	const { gems: convertedGems, icons } = convertGems(
 		await downloads.json(repoeFile('skill_gems.min.json')),
 		await downloads.json(repoeFile('skills.min.json')),
 		await downloads.json(repoeFile('gem_tags.min.json'))
@@ -53,15 +53,15 @@ async function main(): Promise<void> {
 	);
 	const cuts = await portraitCuts(downloads, portraits);
 	const iconFolder = path.join(webDirectory, 'static', gemIconFolder(GAME_VERSION));
-	const missingIcons = await writeGemIcons(downloads, converted.icons, iconFolder);
-	const gems = withoutMissingIcons(converted.gems, missingIcons);
+	const missingIcons = await writeGemIcons(downloads, icons, iconFolder);
+	const gems = withoutMissingIcons(convertedGems, missingIcons);
 
 	await write('sources.json', `${JSON.stringify(sources, null, '\t')}\n`);
 	await write(path.join(GAME_LANGUAGE, 'gems.json'), tableJson(gems));
 	await write(path.join(GAME_LANGUAGE, 'ascendancies.json'), tableJson(ascendancies));
 	await writePortraits(cuts, path.join(versionDirectory, 'portraits'));
 	console.log(`wrote ${portraits.length} portraits`);
-	const iconCount = converted.icons.entries().length - missingIcons.size;
+	const iconCount = icons.entries().length - missingIcons.size;
 	console.log(`wrote ${iconCount} icons of gems in ${path.relative(webDirectory, iconFolder)}`);
 	for (const file of [...missingIcons].sort()) {
 		console.log(`no icon served for ${file}: its gems have none`);

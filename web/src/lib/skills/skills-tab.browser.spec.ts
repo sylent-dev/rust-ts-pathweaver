@@ -90,7 +90,7 @@ async function tabAt(level: number, windowWidth = 960): Promise<HTMLElement> {
 /** Each card: the name of its skill, then the words of each line of its body. */
 function cardsOf(tab: HTMLElement): [string, string[]][] {
 	return [...tab.querySelectorAll('.card')].map((card) => [
-		card.querySelector('.head .name')?.textContent ?? '',
+		card.querySelector('.head h2')?.textContent ?? '',
 		[...card.querySelectorAll('.body .line')].map((line) =>
 			line.textContent.replace(/\s+/g, ' ').trim()
 		)
@@ -100,6 +100,11 @@ function cardsOf(tab: HTMLElement): [string, string[]][] {
 describe('the Skills tab', () => {
 	it('has a card per skill at the level, in the order of the file, its supports written out', async () => {
 		const tab = await tabAt(40);
+
+		expect(
+			[...tab.querySelectorAll('h2')].map((title) => title.textContent),
+			'the name of each skill a title, for a screen reader going from one to the next'
+		).toEqual(['Boneshatter', 'Cast on Critical', 'SkillGemOfAnotherVersion']);
 
 		expect(cardsOf(tab)).toEqual([
 			['Boneshatter', ['Brutality I']],
@@ -143,7 +148,7 @@ describe('the Skills tab', () => {
 		expect(castOnCritical?.querySelector('.new-tag')?.textContent).toBe('New');
 		expect(castOnCritical?.querySelectorAll('.line .new')).toHaveLength(2);
 		expect(boneshatter?.querySelector('.new-tag, .new')).toBeNull();
-		const title = castOnCritical?.querySelector('.head .name');
+		const title = castOnCritical?.querySelector('.head h2');
 		expect(title?.getAnimations().map((animation) => animation.constructor.name)).toEqual([
 			'CSSAnimation'
 		]);
@@ -157,7 +162,7 @@ describe('the Skills tab', () => {
 		await commands.setMotion('reduce');
 		const tab = await tabAt(59);
 
-		expect(tab.querySelector('.is-new .head .name')?.getAnimations()).toEqual([]);
+		expect(tab.querySelector('.is-new .head h2')?.getAnimations()).toEqual([]);
 	});
 
 	it('lays the cards in three columns, and in four of 1,280 pixels at most from a window of 1,600', async () => {
@@ -169,6 +174,7 @@ describe('the Skills tab', () => {
 
 		expect(await columnsAt(960)).toEqual(['3', '20px', '20px']);
 		expect(await columnsAt(1599)).toEqual(['3', '20px', '20px']);
+		expect(await columnsAt(1600)).toEqual(['4', '160px', '160px']);
 		expect(await columnsAt(1920)).toEqual(['4', '320px', '320px']);
 	});
 });

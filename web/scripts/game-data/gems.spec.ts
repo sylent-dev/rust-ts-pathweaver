@@ -198,6 +198,21 @@ describe('convertGems', () => {
 		);
 	});
 
+	it('stops on an icon that is not the path of a .dds file, rather than leave its gem without one', () => {
+		expect(() =>
+			convertGems(
+				{ png: skillGem({ icon_dds_file: 'Art/2DArt/SkillIcons/4k/Spark.png' }) },
+				SKILLS,
+				TAGS
+			)
+		).toThrow(
+			new ShapeError(
+				'skill_gems.png.icon_dds_file',
+				'the path of a .dds file, or one ending in « / », not « Art/2DArt/SkillIcons/4k/Spark.png »'
+			)
+		);
+	});
+
 	it('stops at the place of a value of another shape', () => {
 		expect(() => convertGems({ X: skillGem({ base_item: {} }) }, SKILLS, TAGS)).toThrow(
 			new ShapeError('skill_gems.X.base_item.display_name', 'a string')

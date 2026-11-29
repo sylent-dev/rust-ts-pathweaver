@@ -46,7 +46,7 @@
 					<span class="new-tag">{t('skills-new')}</span>
 				{/if}
 				<div class="head">
-					<span class="name skill-name">{skill.name}</span>
+					<h2 class="name skill-name">{skill.name}</h2>
 					{#if skill.icon === undefined}
 						<span class="badge-mark"><GemMark gem={skill.gem} /></span>
 					{:else}
@@ -176,6 +176,12 @@
 		font-weight: 700;
 	}
 
+	/* The name of a skill, a title for a screen reader, in the words of the card. */
+	h2 {
+		margin: 0;
+		font-size: inherit;
+	}
+
 	/* The skill a spirit gem triggers, after « ↳ », with its mark. */
 	.triggered {
 		min-height: 22px;
@@ -222,12 +228,19 @@
 	/* Its title swept by a band of the accent from left to right every 2.5 seconds, in 0.7 second
 	   (lightened to white, it didn't show on words already near white); none when the system asks
 	   for less motion. */
-	.is-new > .head .skill-name {
-		background: linear-gradient(100deg, var(--text) 38%, var(--accent-bright) 50%, var(--text) 62%)
-			100% 0 / 300% 100% no-repeat;
-		background-clip: text;
-		color: transparent;
-		animation: sheen 2.5s ease-in-out infinite;
+	@media (prefers-reduced-motion: no-preference) {
+		.is-new > .head .skill-name {
+			background: linear-gradient(
+					100deg,
+					var(--text) 38%,
+					var(--accent-bright) 50%,
+					var(--text) 62%
+				)
+				100% 0 / 300% 100% no-repeat;
+			background-clip: text;
+			color: transparent;
+			animation: sheen 2.5s ease-in-out infinite;
+		}
 	}
 
 	@keyframes sheen {
@@ -238,14 +251,6 @@
 		28%,
 		100% {
 			background-position: 0 0;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.is-new > .head .skill-name {
-			animation: none;
-			background: none;
-			color: var(--text);
 		}
 	}
 
