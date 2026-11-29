@@ -58,7 +58,7 @@ impl LevelRange {
     }
 
     /// The levels from the lowest of both to the highest of both.
-    fn stretched_to(self, other: Self) -> Self {
+    pub(crate) fn stretched_to(self, other: Self) -> Self {
         Self {
             first: self.first.min(other.first),
             last: self.last.max(other.last),

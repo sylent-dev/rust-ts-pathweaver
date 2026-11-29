@@ -13,7 +13,7 @@ fn skill_row(
         id,
         note: None,
         is_new: false,
-        held: HeldLevels::of(levels, false),
+        held: HeldLevels::over(levels),
         supports,
     }
 }
@@ -24,7 +24,7 @@ fn support_row(id: &'static str, levels: LevelRange) -> SupportRow<'static> {
         id,
         note: None,
         is_new: false,
-        held: HeldLevels::of(levels, false),
+        held: HeldLevels::over(levels),
     }
 }
 

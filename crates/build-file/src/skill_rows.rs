@@ -63,11 +63,9 @@ pub struct HeldLevels {
 }
 
 impl HeldLevels {
-    /// The hold of a gem over `levels`, which comes at the level or not.
-    fn of(levels: LevelRange, comes_at_level: bool) -> Self {
-        let since = if comes_at_level {
-            HeldSince::ComesAtLevel
-        } else if levels.first() > LOWEST_LEVEL {
+    /// The hold over `levels` of a gem held before the level.
+    fn over(levels: LevelRange) -> Self {
+        let since = if levels.first() > LOWEST_LEVEL {
             HeldSince::Level(levels.first())
         } else {
             HeldSince::TheStart
@@ -75,6 +73,14 @@ impl HeldLevels {
         Self {
             since,
             until: (levels.last() < HIGHEST_LEVEL).then_some(levels.last()),
+        }
+    }
+
+    /// The hold over `levels` of a gem that comes at the level.
+    fn coming_at_level(levels: LevelRange) -> Self {
+        Self {
+            since: HeldSince::ComesAtLevel,
+            ..Self::over(levels)
         }
     }
 }
@@ -157,11 +163,7 @@ fn merged(mut entries: Vec<LevelRange>) -> Vec<LevelRange> {
     for levels in entries {
         match holds.last_mut() {
             Some(hold) if levels.first() <= hold.last().saturating_add(1) => {
-                if let Some(longer) =
-                    LevelRange::between(hold.first(), hold.last().max(levels.last()))
-                {
-                    *hold = longer;
-                }
+                *hold = hold.stretched_to(levels);
             }
             _ => holds.push(levels),
         }
@@ -194,28 +196,38 @@ impl Build {
                     .filter(|levels| levels.contains(level))?;
                 let support_on_skill = SupportOnSkill::of(support, skill);
                 let is_new = added.supports.contains(&support_on_skill);
-                let held = hold_at(
+                let hold_at_level = hold_at(
                     level,
                     levels,
                     holds.supports.get(&support_on_skill).map(Vec::as_slice),
                 );
+                let held = if is_new || is_skill_new {
+                    HeldLevels::coming_at_level(hold_at_level)
+                } else {
+                    HeldLevels::over(hold_at_level)
+                };
                 Some(SupportRow {
                     id: support.id(),
                     note: note(support.additional_text()),
                     is_new,
-                    held: HeldLevels::of(held, is_new || is_skill_new),
+                    held,
                 })
             });
-            let held = hold_at(
+            let hold_at_level = hold_at(
                 level,
                 levels,
                 holds.skills.get(skill.id()).map(Vec::as_slice),
             );
+            let held = if is_skill_new {
+                HeldLevels::coming_at_level(hold_at_level)
+            } else {
+                HeldLevels::over(hold_at_level)
+            };
             Some(SkillRow {
                 id: skill.id(),
                 note: note(skill.additional_text()),
                 is_new: is_skill_new,
-                held: HeldLevels::of(held, is_skill_new),
+                held,
                 supports: supports.collect(),
             })
         });
