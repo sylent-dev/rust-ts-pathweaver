@@ -21,7 +21,7 @@
 	let { build }: Props = $props();
 
 	/** The level shown: the highest the build covers until the state has its own. */
-	const level = $derived(openBuilds.shownLevel(build));
+	const level = $derived(openBuilds.levelOf(build));
 
 	let track = $state<LevelTrack>();
 	/** The level the cursor is dragged to, counting in the box; none at rest. */
