@@ -7,6 +7,7 @@ import type { GemOfRow } from './skill-rows.ts';
 
 /** The card of a gem: the gem, where the file lists it, what lies under the card, its place. */
 export interface GemOnHover extends ContentOfCard {
+	readonly kind: 'gem';
 	readonly gem: GemOfRow;
 	readonly listedAs: 'skill' | 'support';
 	readonly over: 'rows' | 'tree';

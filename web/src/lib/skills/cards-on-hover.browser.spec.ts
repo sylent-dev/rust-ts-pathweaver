@@ -1,12 +1,12 @@
-// The cards of the gems on hover in a real browser, where they lie and when they close: in the
-// right column of the Overview, above a support or left of the column for a skill; in the Skills
-// tab, just right of the gem; open while the pointer is on them, closed 200 ms after it leaves,
-// at once on a scroll.
+// The cards of the gems and of the notes on hover in a real browser, where they lie and when they
+// close: in the right column of the Overview, above a support or left of the column for a skill
+// and a note; in the Skills tab, just right of the gem or of the mark of the note; one at a time,
+// open while the pointer is on them, closed 200 ms after it leaves, at once on a scroll.
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import { loadCore, type ShownSkills, type ShownSupport } from '#lib/core.ts';
+import { loadCore, type MarkupText, type ShownSkills, type ShownSupport } from '#lib/core.ts';
 import { CARD_GRACE_MS } from '#lib/cards/card-on-hover.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
@@ -45,40 +45,68 @@ afterEach(async () => {
 	unmountAll();
 });
 
-const support = (id: string): ShownSupport => ({
+/** A note of one text without a style. */
+const noteOf = (text: string): MarkupText => ({
+	pieces: [
+		{
+			kind: 'text',
+			text,
+			style: {
+				isBold: false,
+				isItalic: false,
+				isUnderlined: false,
+				size: undefined,
+				colour: undefined
+			}
+		}
+	],
+	isCut: false
+});
+
+const support = (id: string, note?: string): ShownSupport => ({
 	id,
 	levels: EVERY_LEVEL,
-	note: undefined,
+	note: note === undefined ? undefined : noteOf(note),
 	isNew: false
 });
 
-/** Boneshatter with Brutality and a support of another version, then Cast on Critical with Comet. */
+/**
+ * Boneshatter, its note « Main skill », with Brutality, its note « Swap at 40 », and a support of
+ * another version; then Cast on Critical with Comet, its note « Big hits », and Brutality.
+ */
 function skillsAt(): ShownSkills {
-	const skill = (id: string, supports: ShownSupport[]) => ({
+	const skill = (id: string, supports: ShownSupport[], note?: string) => ({
 		id,
 		levels: EVERY_LEVEL,
-		note: undefined,
+		note: note === undefined ? undefined : noteOf(note),
 		isNew: false,
 		supports
 	});
 	return {
 		skills: [
-			skill(BONESHATTER_ID, [support(BRUTALITY_ID), support(UNKNOWN_SUPPORT_ID)]),
-			skill(CAST_ON_CRITICAL_ID, [support(COMET_ID), support(BRUTALITY_ID)])
+			skill(
+				BONESHATTER_ID,
+				[support(BRUTALITY_ID, 'Swap at 40'), support(UNKNOWN_SUPPORT_ID)],
+				'Main skill'
+			),
+			skill(CAST_ON_CRITICAL_ID, [support(COMET_ID, 'Big hits'), support(BRUTALITY_ID)])
 		]
 	};
 }
 
-/** A column of 330 pixels at the right of the window, its rows of the skills at level 40. */
+/**
+ * A column of 330 pixels at the right of the window, 300 pixels from its top, so that a card has
+ * room above its first row, its rows of the skills at level 40.
+ */
 async function rowsInColumn(): Promise<HTMLElement> {
 	await page.viewport(WINDOW.width, WINDOW.height);
 	const column = document.createElement('aside');
 	Object.assign(column.style, {
 		position: 'fixed',
-		top: '120px',
+		top: '300px',
 		right: '0',
 		width: '330px',
-		height: '600px',
+		height: '480px',
 		padding: '12px 12px 12px 14px',
 		boxSizing: 'border-box'
 	});
@@ -126,11 +154,14 @@ function nth(root: ParentNode, selector: string, index = 0): HTMLElement {
 /** The card of the page, open or not. */
 const pinnedCard = (): HTMLElement => nth(document, '.pinned-card');
 
-/** The title of the card once open. */
+/** The title of the card once open, its place included. */
 async function openCardTitle(): Promise<string> {
 	await expect.poll(() => pinnedCard().classList.contains('is-open')).toBe(true);
 	return nth(pinnedCard(), '.title-words').textContent;
 }
+
+/** The note of the card. */
+const cardNote = (): string => nth(pinnedCard(), '.note .author-text').textContent;
 
 /** The shade of the head of the card: opaque, or see-through as `color(… / 0.9)`. */
 const headShade = () => getComputedStyle(nth(pinnedCard(), '.head')).backgroundColor;
@@ -181,6 +212,53 @@ describe('the cards of the gems of the right column', () => {
 		await openCardTitle();
 
 		expect(pinnedCard().parentElement).toBe(document.body);
+	});
+});
+
+describe('the notes of the right column', () => {
+	it('mark the note of a skill and of the skill a spirit gem triggers after its name, never a support', async () => {
+		const column = await rowsInColumn();
+
+		expect(
+			[...column.querySelectorAll('.skill')].map((row) => [
+				row.querySelector('.name')?.textContent,
+				row.querySelectorAll('.note-mark').length
+			])
+		).toEqual([
+			['Boneshatter', 1],
+			['Cast on Critical', 0],
+			['Comet', 1]
+		]);
+		const mark = nth(column, '.note-mark');
+		expect(mark.getAttribute('aria-label')).toBe('A note of the author');
+		expect(mark.previousElementSibling?.textContent).toBe('Boneshatter');
+	});
+
+	it('show the card of a note just left of the column, centred on its mark, see-through over the tree', async () => {
+		const column = await rowsInColumn();
+		const mark = nth(column, '.note-mark');
+
+		await userEvent.hover(mark);
+
+		expect(await openCardTitle()).toBe('Boneshatter');
+		expect(cardNote()).toBe('Main skill');
+		const card = pinnedCard().getBoundingClientRect();
+		const box = mark.getBoundingClientRect();
+		expect(card.right).toBeCloseTo(column.getBoundingClientRect().left - 8, 0);
+		expect((card.top + card.bottom) / 2).toBeCloseTo((box.top + box.bottom) / 2, 0);
+		expect(headShade()).toMatch(/ 0\.9\)$/);
+	});
+
+	it('show one card at a time, from the name of a skill to the mark of its note at once', async () => {
+		const column = await rowsInColumn();
+
+		await userEvent.hover(nth(column, '.name'));
+		expect(await openCardTitle()).toBe('Boneshatter');
+		await userEvent.hover(nth(column, '.note-mark'));
+
+		expect(document.querySelectorAll('.pinned-card')).toHaveLength(1);
+		expect(cardNote()).toBe('Main skill');
+		expect(pinnedCard().querySelector('.body')).toBeNull();
 	});
 });
 
@@ -270,5 +348,45 @@ describe('the cards of the gems of the Skills tab', () => {
 		const card = pinnedCard().getBoundingClientRect();
 		expect(box.right + 12 + card.width, 'no room on its right').toBeGreaterThan(800 - 8);
 		expect(card.right).toBeCloseTo(box.left - 12, 0);
+	});
+});
+
+describe('the notes of the Skills tab', () => {
+	it('mark the note of a gem after its name: a skill, a support, the skill a spirit gem triggers', async () => {
+		const tab = await skillsTab();
+
+		expect(
+			[...tab.querySelectorAll('.note-mark')].map((mark) =>
+				mark.previousElementSibling?.textContent.trim()
+			)
+		).toEqual(['Boneshatter', 'Brutality I', 'Comet']);
+	});
+
+	it('show the card of the note of a support just right of its mark, its skill as its place, opaque', async () => {
+		const tab = await skillsTab();
+		const mark = nth(tab, '.supports .note-mark');
+
+		await userEvent.hover(mark);
+
+		expect(await openCardTitle()).toBe('Boneshatter · Brutality I');
+		expect(nth(pinnedCard(), '.place').textContent).toBe('Boneshatter · ');
+		expect(cardNote()).toBe('Swap at 40');
+		const card = pinnedCard().getBoundingClientRect();
+		const box = mark.getBoundingClientRect();
+		expect(card.left).toBeCloseTo(box.right + 8, 0);
+		expect((card.top + card.bottom) / 2).toBeCloseTo((box.top + box.bottom) / 2, 0);
+		expect(headShade()).not.toContain('/');
+	});
+
+	it('name the skill and the skill a spirit gem triggers alone in the card of their notes', async () => {
+		const tab = await skillsTab();
+
+		await userEvent.hover(nth(tab, '.head .note-mark'));
+		expect(await openCardTitle()).toBe('Boneshatter');
+
+		await userEvent.hover(document.body, { position: { x: 1, y: 1 } });
+		await userEvent.hover(nth(tab, '.triggered .note-mark'));
+		await expect.poll(() => nth(pinnedCard(), '.title-words').textContent).toBe('Comet');
+		expect(pinnedCard().querySelector('.place')).toBeNull();
 	});
 });

@@ -14,14 +14,18 @@
      As high as the Overview, it scrolls inside when its skills don't fit, on the graph paper of the
      blocks to its end; from a window of 1,600 pixels, four columns, 1,280 pixels at most, in the
      middle (2k4). On hover of the badge, the mark or the name of a gem, its card lies just right
-     of it, opaque (GemCard.svelte); the marks of the notes come with 4j5. -->
+     of it, opaque (GemCard.svelte); the mark of the note of a gem after its name, its card just
+     right of the mark, opaque, the skill as the place of the note of a support (NoteCard.svelte). -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
-	import { besideGem } from '#lib/cards/card-placement.ts';
+	import { besideGem, besideNoteMark } from '#lib/cards/card-placement.ts';
 	import PinnedCard from '#lib/cards/PinnedCard.svelte';
-	import type { ReadBuild } from '#lib/core.ts';
+	import type { MarkupText, ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
+	import NoteCard from '#lib/notes/NoteCard.svelte';
+	import NoteMark from '#lib/notes/NoteMark.svelte';
+	import type { NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import GemCard from './GemCard.svelte';
 	import GemMark from './GemMark.svelte';
@@ -43,11 +47,12 @@
 	const shown = $derived(build.kept.skillsAt(level));
 	const rows = $derived(skillRows(shown, pageGameData.state));
 
-	const gemCard = new CardOnHover<GemOnHover>();
+	/** The card of a gem or of a note, one at a time. */
+	const rowCard = new CardOnHover<GemOnHover | NoteOnHover>();
 	// What carries the card may now be another gem, or gone: the card closes with the rows.
 	$effect(() => {
 		void rows;
-		untrack(() => gemCard.close());
+		untrack(() => rowCard.close());
 	});
 
 	/** What opens the card of a gem just right of its badge, its mark or its name, to spread on it. */
@@ -56,17 +61,47 @@
 			onpointerenter: (event: PointerEvent) => {
 				const boxes = boxesUnderPointer(event, '.line');
 				if (boxes === undefined) return;
-				gemCard.open({
+				rowCard.open({
+					kind: 'gem',
 					gem,
 					listedAs,
 					over: 'rows',
-					place: (card, window) => besideGem(boxes.carrier, card, window)
+					position: (card, window) => besideGem(boxes.carrier, card, window)
 				});
 			},
-			onpointerleave: () => gemCard.closeSoon()
+			onpointerleave: () => rowCard.closeSoon()
 		};
 	}
+
+	/** Opens the card of the note of a gem just right of its mark; `place`, the skill of a support. */
+	function openNoteCard(
+		event: PointerEvent,
+		gem: GemOfRow,
+		note: MarkupText,
+		place: string | undefined
+	): void {
+		const boxes = boxesUnderPointer(event, '.line');
+		if (boxes === undefined) return;
+		rowCard.open({
+			kind: 'note',
+			head: gem.name,
+			place,
+			note,
+			over: 'rows',
+			position: (card, window) => besideNoteMark(boxes.carrier, card, window)
+		});
+	}
 </script>
+
+{#snippet noteMarkOf(gem: GemOfRow, place?: string)}
+	{#if gem.note !== undefined}
+		{@const note = gem.note}
+		<NoteMark
+			onpointerenter={(event) => openNoteCard(event, gem, note, place)}
+			onpointerleave={() => rowCard.closeSoon()}
+		/>
+	{/if}
+{/snippet}
 
 <div class="skills-tab">
 	<div class="cards graph-paper">
@@ -80,6 +115,7 @@
 					<h2 class="name skill-name">
 						<span {...cardCarrier(skill, 'skill')}>{skill.name}</span>
 					</h2>
+					{@render noteMarkOf(skill)}
 					{#if skill.icon === undefined}
 						<span class="badge-mark" {...cardCarrier(skill, 'skill')}>
 							<GemMark gem={skill.gem} />
@@ -98,6 +134,7 @@
 											<GemMark gem={support.gem} />
 										</span>
 										<span class="name" {...cardCarrier(support, 'support')}>{support.name}</span>
+										{@render noteMarkOf(support, skill.name)}
 										{#if support.isNew}
 											<span class="new">{t('skills-new')}</span>
 										{/if}
@@ -114,6 +151,7 @@
 								<span class="name skill-name" {...cardCarrier(triggered, 'support')}
 									>{triggered.name}</span
 								>
+								{@render noteMarkOf(triggered)}
 								{#if triggered.isNew}
 									<span class="new">{t('skills-new')}</span>
 								{/if}
@@ -126,9 +164,13 @@
 	</div>
 </div>
 
-<PinnedCard card={gemCard}>
-	{#snippet children({ gem, listedAs, over })}
-		<GemCard {gem} {listedAs} {level} {over} />
+<PinnedCard card={rowCard}>
+	{#snippet children(content)}
+		{#if content.kind === 'gem'}
+			<GemCard gem={content.gem} listedAs={content.listedAs} {level} over={content.over} />
+		{:else}
+			<NoteCard card={content} />
+		{/if}
 	{/snippet}
 </PinnedCard>
 

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARD_GRACE_MS, CardOnHover } from './card-on-hover.svelte.ts';
 
 /** What a card shows in these tests: a name, at the top left of the window. */
-const shown = (name: string) => ({ name, place: () => ({ left: 0, top: 0 }) });
+const shown = (name: string) => ({ name, position: () => ({ left: 0, top: 0 }) });
 
 beforeEach(() => {
 	vi.useFakeTimers();

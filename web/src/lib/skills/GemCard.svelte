@@ -42,7 +42,7 @@
 	const known = $derived(knownGem(gem.gem));
 	const subtitle = $derived.by(() => {
 		if (known !== undefined) {
-			return known.tags.filter((tag) => !KIND_TAGS.has(tag)).join(t('cards-tag-separator'));
+			return known.tags.filter((tag) => !KIND_TAGS.has(tag)).join(t('cards-separator'));
 		}
 		if (gem.gem === 'unknown') {
 			return listedAs === 'skill' ? t('cards-skill-gem') : t('cards-support-gem');

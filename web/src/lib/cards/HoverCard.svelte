@@ -10,7 +10,11 @@
      - Its body, a step darker: what the card says, given by the card.
      - The note of the author, in the shade of the head, with its markup, under « From the author »
        after the mark of a note.
-     Over the tree, its parts see-through at 10 %; over rows, opaque. -->
+     A card of a note alone, without a body (the card of a note), is in the darker shade of the
+     body whole, its head included (the owner, 2026-11-21), as much room over its title as between
+     it and « From the author », 12 pixels; its title names what carries the note, its place first
+     in the weak grey (« Spark · Efficiency II »). Over the tree, its parts see-through at 10 %;
+     over rows, opaque. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { MarkupText } from '#lib/core.ts';
@@ -20,6 +24,8 @@
 
 	interface Props {
 		title: string;
+		/** Where what the title names is, before it in the weak grey; none without one. */
+		place?: string | undefined;
 		/** On one line under the title, none without one. */
 		subtitle?: string | undefined;
 		/** What lies under the card: rows, which it hides, or the tree, which shows through it. */
@@ -32,7 +38,7 @@
 		note?: MarkupText | undefined;
 	}
 
-	let { title, subtitle, over, art, body, note }: Props = $props();
+	let { title, place, subtitle, over, art, body, note }: Props = $props();
 
 	/** Gives a subtitle cut by its ellipsis its whole words as its tooltip, none when it fits. */
 	function titleIfCut(element: HTMLElement): void {
@@ -46,10 +52,19 @@
 	}
 </script>
 
-<div class={['hover-card', over === 'tree' && 'is-over-the-tree']}>
+<div
+	class={[
+		'hover-card',
+		over === 'tree' && 'is-over-the-tree',
+		body === undefined && 'is-note-alone'
+	]}
+>
 	<div class="head">
 		<div class="title">
-			<strong class="title-words">{title}</strong>
+			<strong class="title-words"
+				>{#if place !== undefined}<span class="place">{place}{t('cards-separator')}</span
+					>{/if}{title}</strong
+			>
 			{#if subtitle !== undefined && subtitle !== ''}
 				<div class="subtitle" {@attach titleIfCut}>{subtitle}</div>
 			{/if}
@@ -115,6 +130,11 @@
 		white-space: nowrap;
 	}
 
+	.place {
+		color: var(--on-band-weak);
+		font-weight: 400;
+	}
+
 	.subtitle {
 		overflow: hidden;
 		color: var(--on-band-weak);
@@ -146,6 +166,27 @@
 
 	.note {
 		background: color-mix(in srgb, var(--shade-deep) var(--card-alpha), transparent);
+	}
+
+	/* A card of a note alone: in the darker shade of the body whole; without art, its head no
+	   higher than its title, 12 pixels over it and between it and the note (the owner,
+	   2026-11-21, on a slider). */
+	.is-note-alone .head,
+	.is-note-alone .note {
+		background: color-mix(in srgb, var(--card-body) var(--card-alpha), transparent);
+	}
+
+	.is-note-alone .head {
+		min-height: 0;
+		padding-top: 12px;
+	}
+
+	.is-note-alone .title {
+		align-self: auto;
+	}
+
+	.is-note-alone .note {
+		padding-top: 12px;
 	}
 
 	/* The title of the note, the same in every card: the mark of a note before the words, in the

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { aboveSupport, besideColumn, besideGem, type Box } from './card-placement.ts';
+import {
+	aboveSupport,
+	besideColumn,
+	besideGem,
+	besideNoteMark,
+	type Box
+} from './card-placement.ts';
 
 const WINDOW = { width: 1280, height: 800 };
 const CARD = { width: 320, height: 150 };
@@ -68,5 +74,15 @@ describe('the card of a gem of the Skills tab', () => {
 		const justFits = box(820, 300, 120, 20);
 		expect(besideGem(justFits, CARD, WINDOW).left).toBe(940 + 12);
 		expect(besideGem(box(200, 300, 1000, 20), CARD, WINDOW).left).toBe(8);
+	});
+});
+
+describe('the card of the mark of a note of the Skills tab', () => {
+	it('lies 8 pixels right of the mark, centred on it, or 8 pixels left of it without room', () => {
+		expect(besideNoteMark(box(200, 300, 12, 12), CARD, WINDOW)).toEqual({
+			left: 212 + 8,
+			top: 306 - 75
+		});
+		expect(besideNoteMark(box(1000, 300, 12, 12), CARD, WINDOW).left).toBe(1000 - 320 - 8);
 	});
 });

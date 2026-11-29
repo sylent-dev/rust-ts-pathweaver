@@ -13,7 +13,7 @@ export interface Size {
 }
 
 /** Where the top left corner of a card lies, in pixels from the top left of the window. */
-export interface CardPlace {
+export interface CardPosition {
 	readonly left: number;
 	readonly top: number;
 }
@@ -26,6 +26,8 @@ const ROW_GAP_PIXELS = 6;
 const COLUMN_GAP_PIXELS = 8;
 /** How far right (or left) of a gem of the Skills tab its card lies. */
 const GEM_GAP_PIXELS = 12;
+/** How far right (or left) of the mark of a note of the Skills tab its card lies. */
+const NOTE_MARK_GAP_PIXELS = 8;
 
 /** The value between its bounds, the lower one first when they cross (a window too small). */
 function within(value: number, lowest: number, highest: number): number {
@@ -47,7 +49,7 @@ function centredOn(box: Box, card: Size, window: Size): number {
  * on the mark, so that the pointer goes from one support to the next without crossing it; under
  * the row when there is no room above.
  */
-export function aboveSupport(mark: Box, row: Box, card: Size, window: Size): CardPlace {
+export function aboveSupport(mark: Box, row: Box, card: Size, window: Size): CardPosition {
 	const above = row.top - card.height - ROW_GAP_PIXELS;
 	return {
 		left: within(
@@ -60,14 +62,27 @@ export function aboveSupport(mark: Box, row: Box, card: Size, window: Size): Car
 }
 
 /**
- * The card of a skill of the right column: just left of the column, over the tree, centred on its
- * row; right of the column when the window has no room on its left.
+ * The card of a skill of the right column, or of the mark of a note there: just left of the
+ * column, over the tree, centred on what it is about (the row of the skill, the mark); right of
+ * the column when the window has no room on its left.
  */
-export function besideColumn(column: Box, row: Box, card: Size, window: Size): CardPlace {
+export function besideColumn(column: Box, about: Box, card: Size, window: Size): CardPosition {
 	const left = column.left - card.width - COLUMN_GAP_PIXELS;
 	return {
 		left: left >= WINDOW_MARGIN_PIXELS ? left : column.right + COLUMN_GAP_PIXELS,
-		top: centredOn(row, card, window)
+		top: centredOn(about, card, window)
+	};
+}
+
+/** A card this far right of what carries it, centred on it; left of it without room on the right. */
+function beside(carrier: Box, gapPixels: number, card: Size, window: Size): CardPosition {
+	const right = carrier.right + gapPixels;
+	return {
+		left:
+			right + card.width <= window.width - WINDOW_MARGIN_PIXELS
+				? right
+				: Math.max(WINDOW_MARGIN_PIXELS, carrier.left - card.width - gapPixels),
+		top: centredOn(carrier, card, window)
 	};
 }
 
@@ -75,13 +90,11 @@ export function besideColumn(column: Box, row: Box, card: Size, window: Size): C
  * The card of a gem of the Skills tab: just right of what carries it (its badge, its mark or its
  * name), centred on it; left of it when there is no room on the right.
  */
-export function besideGem(gem: Box, card: Size, window: Size): CardPlace {
-	const right = gem.right + GEM_GAP_PIXELS;
-	return {
-		left:
-			right + card.width <= window.width - WINDOW_MARGIN_PIXELS
-				? right
-				: Math.max(WINDOW_MARGIN_PIXELS, gem.left - card.width - GEM_GAP_PIXELS),
-		top: centredOn(gem, card, window)
-	};
+export function besideGem(gem: Box, card: Size, window: Size): CardPosition {
+	return beside(gem, GEM_GAP_PIXELS, card, window);
+}
+
+/** The card of the mark of a note of the Skills tab: just right of it, or left without room. */
+export function besideNoteMark(mark: Box, card: Size, window: Size): CardPosition {
+	return beside(mark, NOTE_MARK_GAP_PIXELS, card, window);
 }

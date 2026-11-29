@@ -207,8 +207,12 @@ skills-new = New
 
 # The title of the note of the author in a card, after the mark of a note, in the weak grey.
 cards-from-the-author = From the author
-# Between two tags of a gem, in the subtitle of its card.
-cards-tag-separator = {" · "}
+# Between two tags of a gem in the subtitle of its card, and between what carries a note and
+# its place in the title of its card (« Spark · Efficiency II »).
+cards-separator = {" · "}
+# What a screen reader says of the mark of a note of the author, a speech bubble, whose card
+# shows the note on hover.
+cards-note-mark = A note of the author
 # The subtitle of the card of a gem the game data don't know, the kind its place in the file
 # gives it.
 cards-skill-gem = Skill gem

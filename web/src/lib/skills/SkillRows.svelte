@@ -11,17 +11,21 @@
      measured on rows that never move, and the link lies under the last one shown. On hover of
      the mark or the name of a skill, its card lies left of the column, over the tree, see-through;
      on hover of the mark of a support, just above its row, opaque, so that the pointer goes from
-     one support to the next (GemCard.svelte). -->
+     one support to the next (GemCard.svelte). The mark of the note of a skill after its name, its
+     card left of the column, centred on the mark (NoteCard.svelte). -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
 	import { aboveSupport, besideColumn } from '#lib/cards/card-placement.ts';
 	import PinnedCard from '#lib/cards/PinnedCard.svelte';
-	import type { ReadBuild } from '#lib/core.ts';
+	import type { MarkupText, ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { GemOfLine } from '#lib/level/change-lines.ts';
 	import { flash, LevelWatch, tokenAt } from '#lib/overview/flash.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
+	import NoteCard from '#lib/notes/NoteCard.svelte';
+	import NoteMark from '#lib/notes/NoteMark.svelte';
+	import type { NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount } from './folded-skills.ts';
 	import GemCard from './GemCard.svelte';
@@ -53,11 +57,12 @@
 		return litGem?.id === gemId && litGem.skillId === skillId;
 	}
 
-	const gemCard = new CardOnHover<GemOnHover>();
+	/** The card of a gem or of a note, one at a time. */
+	const rowCard = new CardOnHover<GemOnHover | NoteOnHover>();
 	// What carries the card may now be another gem, or gone: the card closes with the rows.
 	$effect(() => {
 		void rows;
-		untrack(() => gemCard.close());
+		untrack(() => rowCard.close());
 	});
 
 	/** Opens the card of a skill, or of the skill a spirit gem triggers, left of the column. */
@@ -65,11 +70,27 @@
 		const boxes = boxesUnderPointer(event, '.skill');
 		const columnBox = (column ?? room)?.getBoundingClientRect();
 		if (boxes === undefined || columnBox === undefined) return;
-		gemCard.open({
+		rowCard.open({
+			kind: 'gem',
 			gem,
 			listedAs,
 			over: 'tree',
-			place: (card, window) => besideColumn(columnBox, boxes.row, card, window)
+			position: (card, window) => besideColumn(columnBox, boxes.row, card, window)
+		});
+	}
+
+	/** Opens the card of the note of a gem just left of the column, centred on its mark. */
+	function openNoteCard(event: PointerEvent, gem: GemOfRow, note: MarkupText): void {
+		const boxes = boxesUnderPointer(event, '.skill');
+		const columnBox = (column ?? room)?.getBoundingClientRect();
+		if (boxes === undefined || columnBox === undefined) return;
+		rowCard.open({
+			kind: 'note',
+			head: gem.name,
+			place: undefined,
+			note,
+			over: 'tree',
+			position: (card, window) => besideColumn(columnBox, boxes.carrier, card, window)
 		});
 	}
 
@@ -77,11 +98,12 @@
 	function openSupportCard(event: PointerEvent, gem: GemOfRow): void {
 		const boxes = boxesUnderPointer(event, '.skill');
 		if (boxes === undefined) return;
-		gemCard.open({
+		rowCard.open({
+			kind: 'gem',
 			gem,
 			listedAs: 'support',
 			over: 'rows',
-			place: (card, window) => aboveSupport(boxes.carrier, boxes.row, card, window)
+			position: (card, window) => aboveSupport(boxes.carrier, boxes.row, card, window)
 		});
 	}
 
@@ -138,6 +160,16 @@
 	});
 </script>
 
+{#snippet noteMarkOf(gem: GemOfRow)}
+	{#if gem.note !== undefined}
+		{@const note = gem.note}
+		<NoteMark
+			onpointerenter={(event) => openNoteCard(event, gem, note)}
+			onpointerleave={() => rowCard.closeSoon()}
+		/>
+	{/if}
+{/snippet}
+
 <div class="room" bind:this={room} style:--row-height="{MORE_SKILLS_LINE_PIXELS}px">
 	<h2 class="title">
 		<button type="button" class="link" onclick={() => shownTab.show('skills')}>
@@ -153,7 +185,7 @@
 					class={['skill-gem', row.skill.isNew && 'is-new', isLit(skillId, skillId) && 'is-lit']}
 					role="presentation"
 					onpointerenter={(event) => openSkillCard(event, row.skill, 'skill')}
-					onpointerleave={() => gemCard.closeSoon()}
+					onpointerleave={() => rowCard.closeSoon()}
 				>
 					<GemMark gem={row.skill.gem} />
 				</span>
@@ -161,8 +193,9 @@
 					class="name"
 					role="presentation"
 					onpointerenter={(event) => openSkillCard(event, row.skill, 'skill')}
-					onpointerleave={() => gemCard.closeSoon()}>{row.skill.name}</span
+					onpointerleave={() => rowCard.closeSoon()}>{row.skill.name}</span
 				>
+				{@render noteMarkOf(row.skill)}
 				<span class="supports">
 					{#each row.supports as support, supportIndex (supportIndex)}
 						<span
@@ -174,7 +207,7 @@
 							role="img"
 							aria-label={support.name}
 							onpointerenter={(event) => openSupportCard(event, support)}
-							onpointerleave={() => gemCard.closeSoon()}
+							onpointerleave={() => rowCard.closeSoon()}
 						>
 							<GemMark gem={support.gem} />
 						</span>
@@ -192,7 +225,7 @@
 						]}
 						role="presentation"
 						onpointerenter={(event) => openSkillCard(event, triggered, 'support')}
-						onpointerleave={() => gemCard.closeSoon()}
+						onpointerleave={() => rowCard.closeSoon()}
 					>
 						<GemMark gem={triggered.gem} />
 					</span>
@@ -200,8 +233,9 @@
 						class="name"
 						role="presentation"
 						onpointerenter={(event) => openSkillCard(event, triggered, 'support')}
-						onpointerleave={() => gemCard.closeSoon()}>{triggered.name}</span
+						onpointerleave={() => rowCard.closeSoon()}>{triggered.name}</span
 					>
+					{@render noteMarkOf(triggered)}
 				</li>
 			{/each}
 		{/each}
@@ -215,9 +249,13 @@
 	{/if}
 </div>
 
-<PinnedCard card={gemCard}>
-	{#snippet children({ gem, listedAs, over })}
-		<GemCard {gem} {listedAs} {level} {over} />
+<PinnedCard card={rowCard}>
+	{#snippet children(content)}
+		{#if content.kind === 'gem'}
+			<GemCard gem={content.gem} listedAs={content.listedAs} {level} over={content.over} />
+		{:else}
+			<NoteCard card={content} />
+		{/if}
 	{/snippet}
 </PinnedCard>
 

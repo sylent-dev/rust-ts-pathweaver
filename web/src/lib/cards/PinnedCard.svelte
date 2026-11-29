@@ -1,6 +1,6 @@
 <!-- A card on hover fixed on the page (specs.md, Window layout, « The cards on hover »;
      openOnHover of js/hover-card.js and css/hover-card.css of the mock-up), never following the
-     pointer: what it shows from its state (card-on-hover.svelte.ts), at the place its content
+     pointer: what it shows from its state (card-on-hover.svelte.ts), at the position its content
      gives from its size once drawn. Moved to the end of the page, so that neither a box that cuts
      what overflows it nor a container of the layout holds it. It fades in and out in 120 ms, at
      once when the system asks for less motion; it stays open while the pointer is on it; a scroll
@@ -8,7 +8,7 @@
 <script lang="ts" generics="Content extends ContentOfCard">
 	import type { Snippet } from 'svelte';
 	import type { CardOnHover, ContentOfCard } from './card-on-hover.svelte.ts';
-	import type { CardPlace } from './card-placement.ts';
+	import type { CardPosition } from './card-placement.ts';
 
 	interface Props {
 		card: CardOnHover<Content>;
@@ -19,7 +19,7 @@
 	let { card, children }: Props = $props();
 
 	let element = $state<HTMLElement>();
-	let place = $state<CardPlace>({ left: 0, top: 0 });
+	let position = $state<CardPosition>({ left: 0, top: 0 });
 
 	/** Moves the card to the end of the page while it is there. */
 	function toEndOfPage(node: HTMLElement): () => void {
@@ -32,7 +32,7 @@
 		const content = card.content;
 		if (element === undefined || content === undefined || !card.isOpen) return;
 		const { clientWidth, clientHeight } = document.documentElement;
-		place = content.place(
+		position = content.position(
 			{ width: element.offsetWidth, height: element.offsetHeight },
 			{ width: clientWidth, height: clientHeight }
 		);
@@ -49,8 +49,8 @@
 
 <div
 	class={['pinned-card', card.isOpen && 'is-open']}
-	style:left="{place.left}px"
-	style:top="{place.top}px"
+	style:left="{position.left}px"
+	style:top="{position.top}px"
 	role="presentation"
 	onpointerenter={() => card.stay()}
 	onpointerleave={() => card.closeSoon()}
