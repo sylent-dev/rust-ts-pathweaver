@@ -9,7 +9,8 @@ const DATA: GameData = {
 	version: '0.5.5',
 	gem: () => undefined,
 	ascendancy: () => undefined,
-	portrait: () => undefined
+	portrait: () => undefined,
+	gemIcon: () => undefined
 };
 
 describe('the game data of the page', () => {

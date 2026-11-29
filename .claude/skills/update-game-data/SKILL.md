@@ -22,13 +22,13 @@ From `web/`, with ImageMagick 7 (`magick`) installed:
 npm run game-data -- --cache <a folder of the scratchpad>
 ```
 
-It writes `web/src/lib/game-data/<version>/`: `sources.json` (the versions read), `en/gems.json`, `en/ascendancies.json` and `portraits/`. It stops with the place of the value when a format changed (`ShapeError`): adapt the reading in `web/scripts/game-data/`, with its test, never by skipping the value. Give the same cache folder only for runs of one version: RePoE keeps the same names from one version to the next.
+It writes `web/src/lib/game-data/<version>/`: `sources.json` (the versions read), `en/gems.json`, `en/ascendancies.json` and `portraits/`; and the icons of the gems in `web/static/game-data/<version>/gem-icons/`, emptied first. It stops with the place of the value when a format changed (`ShapeError`): adapt the reading in `web/scripts/game-data/`, with its test, never by skipping the value. Give the same cache folder only for runs of one version: RePoE keeps the same names from one version to the next.
 
-Then delete the folder of the previous version, in the same commit: the page reads one version, and every folder under `web/src/lib/game-data/` goes into the build. Git keeps the old one.
+Then delete the folders of the previous version, in the same commit, under `web/src/lib/game-data/` and under `web/static/game-data/`: the page reads one version, and every folder there goes into the build. Git keeps the old ones.
 
 ## 3. The checks
 
-- **What the script prints**: the number of gems, of those without a description, of ascendancies and of portraits, against the previous version (`git diff --stat`, and the lines of `gems.json` that changed: one gem per line). A new ascendancy needs its portrait: open two or three of them.
+- **What the script prints**: the number of gems, of those without a description, of ascendancies, of portraits and of icons of gems (with the icons RePoE doesn't serve, each named), against the previous version (`git diff --stat`, and the lines of `gems.json` that changed: one gem per line). A new ascendancy needs its portrait: open two or three of them.
 - **The corpus**: `npm test -- game-data.corpus` (in `web/`) looks up every gem and ascendancy of `inputs/builds/`. An id that becomes unknown is listed by its file: a gem renamed or removed by the version (the page then shows it as unknown, `specs.md`, Unknown and invalid entries). Report the list to the owner, then update `MISSES` of the test with it.
 - **The gems of two attributes**: count them (`attributes` of two in `gems.json`) against `specs.md` (Skills); a large change means RePoE changed its colours.
 - The checks of `CLAUDE.md` (Development), the web ones at least.

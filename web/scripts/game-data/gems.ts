@@ -1,8 +1,9 @@
 // The gems of the game data, from RePoE (docs/game-data.md): `skill_gems.json` gives their names,
 // kinds, colours and tags, `skills.json` the description of the skill a gem grants, and
-// `gem_tags.json` the words of the game for each tag.
+// `gem_tags.json` the words of the game for each tag; the icons are copied apart (gem-icons.ts).
 
 import type { Attribute, Gem, GemAttributes, GemKind, Gems } from '#lib/game-data/format.ts';
+import { gemIconPath, GemIconSources } from './gem-icons.ts';
 import {
 	arrayAt,
 	numberAt,
@@ -135,11 +136,12 @@ function description(
 	return shownText(optionalStringAt(active.description, `skills.${id}.active_skill.description`));
 }
 
-/** One gem of `skill_gems.json`. */
+/** One gem of `skill_gems.json`, its icon added to `icons`. */
 function convertGem(
 	value: unknown,
 	skills: Readonly<Record<string, unknown>>,
 	tags: Readonly<Record<string, unknown>>,
+	icons: GemIconSources,
 	place: string
 ): Gem {
 	const entry = objectAt(value, place);
@@ -162,16 +164,28 @@ function convertGem(
 		tags: tagNames(entry.tags, tags, `${place}.tags`)
 	};
 	const text = description(entry, kind, skills, place);
-	return text === undefined ? gem : { ...gem, description: text };
+	if (text !== undefined) {
+		gem.description = text;
+	}
+	const iconPath = gemIconPath(entry.icon_dds_file, `${place}.icon_dds_file`);
+	if (iconPath !== undefined) {
+		gem.icon = icons.add(iconPath);
+	}
+	return gem;
 }
 
-/** Every gem of the game by its id, from the three files of RePoE. */
-export function convertGems(skillGems: unknown, skills: unknown, gemTags: unknown): Gems {
+/** Every gem of the game by its id, from the three files of RePoE, and the icons they name. */
+export function convertGems(
+	skillGems: unknown,
+	skills: unknown,
+	gemTags: unknown
+): { gems: Gems; icons: GemIconSources } {
 	const tags = objectAt(gemTags, 'gem_tags');
 	const skillTable = objectAt(skills, 'skills');
+	const icons = new GemIconSources();
 	const gems: Gems = {};
 	for (const [id, entry] of Object.entries(objectAt(skillGems, 'skill_gems'))) {
-		gems[id] = convertGem(entry, skillTable, tags, `skill_gems.${id}`);
+		gems[id] = convertGem(entry, skillTable, tags, icons, `skill_gems.${id}`);
 	}
-	return gems;
+	return { gems, icons };
 }

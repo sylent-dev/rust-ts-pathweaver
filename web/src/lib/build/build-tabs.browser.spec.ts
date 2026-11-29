@@ -73,6 +73,7 @@ describe('the tabs of a build', () => {
 			.element(tabs().getByRole('button', { name: 'Overview' }))
 			.toHaveAttribute('aria-current', 'false');
 		await expect.element(page.getByRole('region', { name: 'Skills' })).toBeInTheDocument();
+		expect(document.querySelector('#panel .skills-tab')).not.toBeNull();
 		const bar = document.querySelector('.bar');
 		if (bar === null) {
 			throw new Error('no bar');

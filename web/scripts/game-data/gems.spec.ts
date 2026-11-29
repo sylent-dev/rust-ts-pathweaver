@@ -14,6 +14,7 @@ function skillGem(overrides: Record<string, unknown> = {}): Record<string, unkno
 		color: 'b',
 		gem_type: 'active',
 		grants_skills: ['SparkPlayer'],
+		icon_dds_file: 'Art/2DArt/SkillIcons/4k/SorceressSpark.dds',
 		requirement_weights: weights(0, 0, 100),
 		tags: ['intelligence', 'spell', 'area'],
 		...overrides
@@ -100,7 +101,7 @@ describe('gemAttributes', () => {
 });
 
 describe('convertGems', () => {
-	it('keeps the name, kind, attributes, shown tags and description of each gem', () => {
+	it('keeps the name, kind, attributes, shown tags, description and icon of each gem', () => {
 		const support = skillGem({
 			base_item: { display_name: 'Arcane Tempo' },
 			color: 'w',
@@ -108,37 +109,64 @@ describe('convertGems', () => {
 			is_lineage: false,
 			requirement_weights: weights(0, 50, 50),
 			support_text: 'Supports [Spell|Spells] you cast.',
-			tags: ['support', 'spell']
+			tags: ['support', 'spell'],
+			icon_dds_file: 'Art/2DArt/SkillIcons/Support/4k/ArcaneTempoSupport.dds'
 		});
-		expect(
-			convertGems(
-				{
-					'Metadata/Items/Gem/SkillGemSpark': skillGem(),
-					'Metadata/Items/Gems/SupportGemArcaneTempo': support
-				},
-				SKILLS,
-				TAGS
-			)
-		).toEqual({
+		const { gems, icons } = convertGems(
+			{
+				'Metadata/Items/Gem/SkillGemSpark': skillGem(),
+				'Metadata/Items/Gems/SupportGemArcaneTempo': support
+			},
+			SKILLS,
+			TAGS
+		);
+		expect(gems).toEqual({
 			'Metadata/Items/Gem/SkillGemSpark': {
 				name: 'Spark',
 				kind: 'skill',
 				attributes: ['intelligence'],
 				tags: ['Spell', 'AoE'],
-				description: 'Launch a Lightning Projectile.'
+				description: 'Launch a Lightning Projectile.',
+				icon: '4k-sorceressspark.webp'
 			},
 			'Metadata/Items/Gems/SupportGemArcaneTempo': {
 				name: 'Arcane Tempo',
 				kind: 'support',
 				attributes: ['dexterity', 'intelligence'],
 				tags: ['Support', 'Spell'],
-				description: 'Supports Spells you cast.'
+				description: 'Supports Spells you cast.',
+				icon: 'support-4k-arcanetemposupport.webp'
 			}
 		});
+		expect(icons.entries()).toEqual([
+			['4k-sorceressspark.webp', 'Art/2DArt/SkillIcons/4k/SorceressSpark.webp'],
+			[
+				'support-4k-arcanetemposupport.webp',
+				'Art/2DArt/SkillIcons/Support/4k/ArcaneTempoSupport.webp'
+			]
+		]);
+	});
+
+	it('leaves out the icon of a gem without one, or with a path without a name', () => {
+		const { gems, icons } = convertGems(
+			{
+				missing: skillGem({ icon_dds_file: undefined }),
+				none: skillGem({ icon_dds_file: null }),
+				nameless: skillGem({ icon_dds_file: '4k/' })
+			},
+			SKILLS,
+			TAGS
+		);
+		expect(Object.values(gems).map((gem) => Object.hasOwn(gem, 'icon'))).toEqual([
+			false,
+			false,
+			false
+		]);
+		expect(icons.entries()).toEqual([]);
 	});
 
 	it('leaves out the description when the game data have none', () => {
-		const gems = convertGems(
+		const { gems } = convertGems(
 			{
 				granting: skillGem({ grants_skills: [] }),
 				undescribed: skillGem({ grants_skills: ['Plain'] }),
@@ -167,6 +195,21 @@ describe('convertGems', () => {
 	it('stops on a tag the words of the game do not name', () => {
 		expect(() => convertGems({ X: skillGem({ tags: ['spell', 'storm'] }) }, SKILLS, TAGS)).toThrow(
 			new ShapeError('gem_tags', 'a tag « storm », which skill_gems.X.tags names')
+		);
+	});
+
+	it('stops on an icon that is not the path of a .dds file, rather than leave its gem without one', () => {
+		expect(() =>
+			convertGems(
+				{ png: skillGem({ icon_dds_file: 'Art/2DArt/SkillIcons/4k/Spark.png' }) },
+				SKILLS,
+				TAGS
+			)
+		).toThrow(
+			new ShapeError(
+				'skill_gems.png.icon_dds_file',
+				'the path of a .dds file, or one ending in « / », not « Art/2DArt/SkillIcons/4k/Spark.png »'
+			)
 		);
 	});
 

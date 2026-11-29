@@ -3,14 +3,18 @@
 // again: the page keeps the ones it loaded (`page/game-data.svelte.ts`).
 //
 // Vite copies each file under a name made from its contents, which the browser keeps without
-// asking again (`static/_headers`), and loads a file only when the page asks for it.
+// asking again (`static/_headers`), and loads a file only when the page asks for it. The icons of
+// the gems are static files instead (`gemIconFolder`), too many for their addresses in the code.
 
+import { asset } from '$app/paths';
+import type { AssetPath } from '$app/types';
 import {
 	type Ascendancies,
 	type Ascendancy,
 	GAME_LANGUAGE,
 	GAME_VERSION,
 	type Gem,
+	gemIconFolder,
 	type Gems,
 	portraitFile,
 	type PortraitSide
@@ -37,6 +41,8 @@ export interface GameData {
 	ascendancy(id: string): Ascendancy | undefined;
 	/** The address of the portrait of an ascendancy, or `undefined` if it has none. */
 	portrait(ascendancyId: string, side: PortraitSide): string | undefined;
+	/** The address of the icon of a gem, or `undefined` if it has none or is unknown. */
+	gemIcon(gemId: string): string | undefined;
 }
 
 /**
@@ -81,7 +87,15 @@ export async function loadGameData(
 			portrait: (ascendancyId, side) =>
 				ascendancies.has(ascendancyId)
 					? portraitFiles[`./${version}/portraits/${portraitFile(ascendancyId, side)}`]
-					: undefined
+					: undefined,
+			gemIcon: (gemId) => {
+				const icon = gems.get(gemId)?.icon;
+				// Built from the game data, a name SvelteKit can't check against the files of
+				// `static/`, which the script writes with the same names (scripts/game-data/).
+				return icon === undefined
+					? undefined
+					: asset(`${gemIconFolder(version)}/${icon}` as AssetPath);
+			}
 		};
 	} catch (error) {
 		console.error('game data: the files could not load', error);
