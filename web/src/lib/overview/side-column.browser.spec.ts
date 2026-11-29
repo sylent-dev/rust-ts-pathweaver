@@ -279,7 +279,9 @@ describe('the right column of the Overview', () => {
 
 		const roomy = columnOfHeight(1000);
 		expect([shownRows(roomy), roomy.querySelector('.more')]).toEqual([12, null]);
-		void unmount(mountedColumn);
+		if (mountedColumn !== undefined) {
+			void unmount(mountedColumn);
+		}
 		roomy.remove();
 
 		const low = columnOfHeight(250);
