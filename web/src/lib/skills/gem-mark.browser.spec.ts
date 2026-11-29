@@ -17,8 +17,10 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-/** The mark of a gem of this kind and these attributes, none for a gem the game data don't know. */
-function markOf(gem: { kind: GemKind; attributes: GemAttributes } | undefined): HTMLElement {
+/** The mark of a gem of this kind and these attributes, or of one unknown or not looked up. */
+function markOf(
+	gem: { kind: GemKind; attributes: GemAttributes } | 'unknown' | 'not-looked-up'
+): HTMLElement {
 	const target = document.createElement('div');
 	document.body.append(target);
 	mountedMark = mount(GemMark, { target, props: { gem } });
@@ -65,9 +67,16 @@ describe('the mark of a gem', () => {
 	});
 
 	it("is the sticky note « ? » for a gem the game data don't know", () => {
-		const mark = markOf(undefined);
+		const mark = markOf('unknown');
 
 		expect(mark.querySelector('svg')).toBeNull();
 		expect(mark.textContent.trim()).toBe('?');
+	});
+
+	it('is an empty place of its size for a gem not looked up yet', () => {
+		const mark = markOf('not-looked-up');
+
+		const place = mark.querySelector('.gem-mark');
+		expect([place?.textContent, place?.getBoundingClientRect().width]).toEqual(['', 10]);
 	});
 });

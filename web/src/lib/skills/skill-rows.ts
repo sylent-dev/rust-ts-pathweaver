@@ -3,18 +3,18 @@
 // apart from its supports.
 
 import type { ShownSkills, ShownSupport } from '#lib/core.ts';
-import type { Gem } from '#lib/game-data/format.ts';
-import type { GameData } from '#lib/game-data/game-data.ts';
+import type { GameDataState } from '#lib/page/game-data.svelte.ts';
 import { idEnd } from '#lib/warnings/warning-lines.ts';
+import { knownGem, type LookedUpGem, lookUpGem } from './looked-up-gem.ts';
 
 /** A gem of a row: its entry, and what the game data say of it. */
 export interface GemOfRow {
 	/** The id of its gem, which tells it from the others of its row. */
 	readonly id: string;
-	/** Its name: the game's, or the end of its id when the game data don't know it. */
+	/** Its name: the game's, or the end of its id when the game data don't know it or aren't there. */
 	readonly name: string;
-	/** What the game data say of it, none when they don't know it. */
-	readonly gem: Gem | undefined;
+	/** What the game data say of it. */
+	readonly gem: LookedUpGem;
 	readonly isNew: boolean;
 	/** The note of its author, none without one. */
 	readonly note: string | undefined;
@@ -32,18 +32,15 @@ export interface SkillRow {
 	readonly triggered: readonly GemOfRow[];
 }
 
-/** The gems the game data name, none until they are loaded. */
-export type GemLookup = Pick<GameData, 'gem'> | undefined;
-
 /** A gem of an entry, named from the game data. */
 function gemOfRow(
 	entry: Pick<ShownSupport, 'id' | 'isNew' | 'note'>,
-	gameData: GemLookup
+	gameData: GameDataState
 ): GemOfRow {
-	const gem = gameData?.gem(entry.id);
+	const gem = lookUpGem(entry.id, gameData);
 	return {
 		id: entry.id,
-		name: gem?.name ?? idEnd(entry.id),
+		name: knownGem(gem)?.name ?? idEnd(entry.id),
 		gem,
 		isNew: entry.isNew,
 		note: entry.note
@@ -52,7 +49,7 @@ function gemOfRow(
 
 /** Whether a gem listed among the supports of a skill is a skill it triggers. */
 function isTriggeredSkill(listedGem: GemOfRow): boolean {
-	switch (listedGem.gem?.kind) {
+	switch (knownGem(listedGem.gem)?.kind) {
 		case 'skill':
 		case 'spirit':
 			return true;
@@ -64,7 +61,7 @@ function isTriggeredSkill(listedGem: GemOfRow): boolean {
 }
 
 /** The rows of the skills of a level, in the order of the file. */
-export function skillRows(shown: ShownSkills, gameData: GemLookup): SkillRow[] {
+export function skillRows(shown: ShownSkills, gameData: GameDataState): SkillRow[] {
 	return shown.skills.map((skill) => {
 		const gems = skill.supports.map((support) => gemOfRow(support, gameData));
 		return {

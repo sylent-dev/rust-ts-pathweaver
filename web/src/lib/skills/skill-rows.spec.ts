@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ShownSkill, ShownSupport } from '#lib/core.ts';
 import type { Gem, GemKind } from '#lib/game-data/format.ts';
-import { type GemLookup, skillRows } from './skill-rows.ts';
+import type { GameDataState } from '#lib/page/game-data.svelte.ts';
+import { skillRows } from './skill-rows.ts';
 
 const EVERY_LEVEL = { first: 1, last: 100 };
 
@@ -10,10 +11,18 @@ function gemOf(id: string, kind: GemKind): Gem {
 	return { name: `Name of ${id}`, kind, attributes: [], tags: [] };
 }
 
-/** Game data that know these gems. */
-function gameDataOf(...gems: [id: string, kind: GemKind][]): GemLookup {
+/** Game data loaded that know these gems. */
+function gameDataOf(...gems: [id: string, kind: GemKind][]): GameDataState {
 	const known = new Map(gems.map(([id, kind]) => [id, gemOf(id, kind)]));
-	return { gem: (id) => known.get(id) };
+	return {
+		kind: 'loaded',
+		gameData: {
+			version: '0.5.5',
+			gem: (id) => known.get(id),
+			ascendancy: () => undefined,
+			portrait: () => undefined
+		}
+	};
 }
 
 const support = (id: string, isNew = false): ShownSupport => ({
@@ -57,7 +66,7 @@ describe('the rows of the skills', () => {
 			{
 				id: 'Metadata/Items/Gems/SupportGemUnknown',
 				name: 'SupportGemUnknown',
-				gem: undefined,
+				gem: 'unknown',
 				isNew: true,
 				note: undefined
 			}
@@ -91,14 +100,19 @@ describe('the rows of the skills', () => {
 		expect(row?.triggered.map((gem) => gem.id)).toEqual(['Comet', 'Spark']);
 	});
 
-	it('name each gem by the end of its id until the game data are loaded', () => {
-		const rows = skillRows(
-			{ skills: [skill('Metadata/Items/Gems/SkillGemComet', [support('A/B')])] },
-			undefined
-		);
+	it('name each gem by the end of its id, not looked up, while the game data load or when they failed', () => {
+		for (const gameData of [{ kind: 'loading' }, { kind: 'failed' }] as const) {
+			const rows = skillRows(
+				{ skills: [skill('Metadata/Items/Gems/SkillGemComet', [support('A/B')])] },
+				gameData
+			);
 
-		expect(rows.map((row) => [row.skill.name, row.supports.map((gem) => gem.name)])).toEqual([
-			['SkillGemComet', ['B']]
-		]);
+			expect(
+				rows.map((row) => [
+					[row.skill.name, row.skill.gem],
+					row.supports.map((gem) => [gem.name, gem.gem])
+				])
+			).toEqual([[['SkillGemComet', 'not-looked-up'], [['B', 'not-looked-up']]]]);
+		}
 	});
 });

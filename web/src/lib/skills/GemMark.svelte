@@ -3,7 +3,8 @@
      gem-colours.ts, cut down the middle for a gem shared between two attributes, the lighter facet
      over both halves; 10 pixels (--gem-mark-size), under which its shape is lost. A gem the game
      data don't know gets the yellow sticky note « ? » in its place (2j3b), whose line says the
-     warning in words. Drawn only: the name beside it says the gem.
+     warning in words; a gem not looked up yet, its place left empty. Drawn only: the name beside
+     it says the gem.
 
      Its custom properties, which its place sets:
      - --gem-mark-top: how far down it sits against the letters beside it, -1px (1 pixel above the
@@ -19,8 +20,8 @@
 	import { gemColours, gemShape } from './gem-colours.ts';
 
 	interface Props {
-		/** The gem, none when the game data don't know its id. */
-		gem: Pick<Gem, 'kind' | 'attributes'> | undefined;
+		/** The gem as the game data say it, or that they don't know it, or nothing yet. */
+		gem: Pick<Gem, 'kind' | 'attributes'> | 'unknown' | 'not-looked-up';
 	}
 
 	let { gem }: Props = $props();
@@ -39,12 +40,15 @@
 	/** The top facet of a hexagon, lighter. */
 	const FACET = '8,0.5 14.5,4.25 8,8 1.5,4.25';
 
-	const shape = $derived(gem && gemShape(gem));
-	const colours = $derived(gem && gemColours(gem));
+	const known = $derived(typeof gem === 'string' ? undefined : gem);
+	const shape = $derived(known && gemShape(known));
+	const colours = $derived(known && gemColours(known));
 </script>
 
-{#if shape === undefined || colours === undefined}
+{#if gem === 'unknown'}
 	<span class="unknown-mark" aria-hidden="true">?</span>
+{:else if shape === undefined || colours === undefined}
+	<span class="gem-mark" aria-hidden="true"></span>
 {:else}
 	<svg class="gem-mark" viewBox="0 0 16 16" aria-hidden="true" data-shape={shape}>
 		{#if colours.length === 2}

@@ -24,10 +24,7 @@
 	// Apart from the rows, so that the game data, once there, name the gems without asking the
 	// core again.
 	const shown = $derived(build.kept.skillsAt(level));
-	const rows = $derived.by(() => {
-		const state = pageGameData.state;
-		return skillRows(shown, state.kind === 'loaded' ? state.gameData : undefined);
-	});
+	const rows = $derived(skillRows(shown, pageGameData.state));
 </script>
 
 <h2 class="title">
