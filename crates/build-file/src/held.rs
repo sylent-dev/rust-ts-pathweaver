@@ -19,7 +19,8 @@ pub struct Held<'a, T> {
 /// set it with different notes. Each note once; two levels compare them as a set, so that
 /// neither a note listed again nor the order of the entries is a change of note. Behind one
 /// pointer, none without a note: most things have none, and a build of 139,797 supports that
-/// turn holds each several times (`changes/large_files.rs`).
+/// turn holds each several times (`changes/large_files.rs`, before the limit of the entries of
+/// 4i2b).
 #[derive(Clone, Default)]
 pub struct Notes<'a>(Option<Box<NoteLists<'a>>>);
 
@@ -171,7 +172,9 @@ pub(crate) struct Setting<'a, T> {
 
 impl Build {
     /// What the build holds at a level: the things of its entries that apply there. A support
-    /// applies only where its skill does. Nothing at a level a character doesn't have.
+    /// applies only where its skill does. Nothing at a level a character doesn't have. The
+    /// reference of the tests and of the measures, which check the turns against it; the page
+    /// reads the turns (`turning.rs`).
     #[must_use]
     pub fn at_level(&self, level: u32) -> BuildAtLevel<'_> {
         BuildAtLevel {
@@ -292,7 +295,8 @@ fn held_at<'a, T: Ord + Copy>(
 
 /// Each thing once, in the order it first comes in, with the notes of all its entries. The place
 /// of each thing is kept in a sorted table: searching a list for every entry took 6 seconds for
-/// a file of 10,000 passives (`changes/large_files.rs`).
+/// a file of 10,000 passives (`changes/large_files.rs`, before the limit of the entries of
+/// 4i2b).
 fn held_once<'a, T: Ord + Copy>(
     entries: impl Iterator<Item = (T, Option<&'a str>)>,
 ) -> Vec<Held<'a, T>> {
