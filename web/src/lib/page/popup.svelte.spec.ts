@@ -42,6 +42,17 @@ describe('the window or the menu open over the page', () => {
 		popup.close();
 		expect(popup.openName).toBeUndefined();
 	});
+
+	// The trigger of one leaves the page: the other, open, stays open.
+	it('is closed by its name when it is the one open, the other one left open', () => {
+		const popup = new Popup();
+		popup.open('builds-menu');
+		popup.closeIfOpen('builds-menu');
+		expect(popup.openName).toBeUndefined();
+		popup.open('level-changes');
+		popup.closeIfOpen('builds-menu');
+		expect(popup.openName).toBe('level-changes');
+	});
 });
 
 // The page hears a click after the trigger it landed on: each case replays them in that order,

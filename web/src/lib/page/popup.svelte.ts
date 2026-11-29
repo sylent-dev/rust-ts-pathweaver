@@ -61,6 +61,13 @@ export class Popup {
 		this.#openName = undefined;
 	}
 
+	/** Closes this one when it is the one open, and leaves another one open: its trigger is gone. */
+	closeIfOpen(name: PopupName): void {
+		if (this.#openName === name) {
+			this.#openName = undefined;
+		}
+	}
+
 	/**
 	 * What a click anywhere on the page does: closes the one open, unless the click landed in
 	 * what belongs to it, the area named by `area` (none for a click elsewhere). The same

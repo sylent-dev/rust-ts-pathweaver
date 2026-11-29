@@ -39,11 +39,7 @@
 	}
 
 	// Its trigger gone, the menu would stay open with nothing to close it from.
-	onDestroy(() => {
-		if (popup.isOpen('builds-menu')) {
-			popup.close();
-		}
-	});
+	onDestroy(() => popup.closeIfOpen('builds-menu'));
 </script>
 
 <div class="more" {...popupArea('builds-menu')}>
