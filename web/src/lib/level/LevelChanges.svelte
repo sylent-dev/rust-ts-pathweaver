@@ -83,8 +83,8 @@
 					<ChangeSign {line} {noteMarkHover} />
 					<span class="category">{t(`changes-${line.category}`)}</span>
 					<ChangeName {line} {noteMarkHover} />
-					<!-- Where it leads first, never empty, gives the cell its baseline, which the empty
-					     detail of passives taken doesn't. -->
+					<!-- Where it leads first, never empty, gives the cell its baseline, which the detail,
+					     drawn empty when a line has none (passives taken), doesn't. -->
 					<span class="right">
 						<span class="leads" aria-hidden="true">{tabName(line.tab)}</span>
 						<span class="detail"><bdi>{line.detail}</bdi></span>

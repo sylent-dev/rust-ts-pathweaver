@@ -31,8 +31,8 @@ export interface ChangeLine {
 	nameEnd?: string;
 	/** Whether the item it names is a unique, said small after its name. */
 	isUnique?: boolean;
-	/** What it hangs on, at its right, in grey; empty for nothing. */
-	detail: string;
+	/** What it hangs on, at its right, in grey; none when it hangs on nothing. */
+	detail: string | undefined;
 	/** The gem it names, whose mark is before its name: a skill or a support that comes or goes. */
 	gem?: GemOfLine;
 	/** The notes of the author on the gem it names, which the card of its mark shows; none without one. */
@@ -81,14 +81,14 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 				...authorNotesOf(change.authorNotes, undefined),
 				detail:
 					change.supportCount === 0
-						? ''
+						? undefined
 						: t('changes-with-supports', { count: change.supportCount })
 			};
 		case 'skillRemoved':
 			return {
 				...gemLine('gone', 'skill', gemName(change.id)),
 				gem: skillGem(change.id),
-				detail: ''
+				detail: undefined
 			};
 		case 'supportAdded':
 			return {
@@ -107,7 +107,7 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 			return {
 				...passivesLine('added', change.passiveCount),
 				...nameEndOf(change.weaponSet),
-				detail: ''
+				detail: undefined
 			};
 		case 'passivesGivenBack':
 			return { ...passivesLine('gone', change.passiveCount), detail: t('changes-given-back') };

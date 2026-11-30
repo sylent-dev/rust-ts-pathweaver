@@ -319,7 +319,7 @@ describe('the notes of the author on the lines of the window', () => {
 					sign: 'added',
 					category: 'skill',
 					name: 'Metadata/Items/Gems/SkillGemOfAnotherVersionWithAVeryLongId',
-					detail: '',
+					detail: undefined,
 					authorNotes: { place: undefined, notes: [plainText('Main skill')], more: 0 },
 					tab: 'skills'
 				},
