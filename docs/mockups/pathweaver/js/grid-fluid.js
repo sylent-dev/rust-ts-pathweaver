@@ -63,6 +63,21 @@ function veinsOf(columns, rows) {
 }
 const fluids = new Map();   // the canvas of each host drawn, and its state
 
+// The continuation of the fluid of a page (4bis2, the owner, 2026-11-30: « the grid goes on, but the fluid stops
+// dead »): the canvas of the foot under it (.foot-bleed-fluid), over the paper of the page that runs on there. The page
+// and its foot share one fluid, its crossings running down into the foot, drawn in both canvases.
+const continuationOf = host => host.closest(".foot-stack")?.querySelector(":scope > .site-foot > .foot-bleed-fluid") ?? null;
+
+// A canvas at the scale of the screen, its context drawing in CSS pixels.
+function sizedContext(canvas, width, height) {
+  const ratio = Math.min(devicePixelRatio, 2);
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const context = canvas.getContext("2d");
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return context;
+}
+
 function fluidOf(host) {
   let canvas = host.querySelector(":scope > .home-fluid");
   if (!canvas) {
@@ -73,17 +88,16 @@ function fluidOf(host) {
   }
   const cell = parseFloat(getComputedStyle(host).getPropertyValue("--home-grid"));   // css/home-drop.css
   const width = canvas.clientWidth, height = canvas.clientHeight;
+  const more = continuationOf(host);
+  const moreHeight = more?.clientHeight ?? 0;
   let fluid = fluids.get(canvas);
-  if (!fluid || fluid.width !== width || fluid.height !== height) {
-    const ratio = Math.min(devicePixelRatio, 2);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    const context = canvas.getContext("2d");
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const columns = Math.ceil(width / cell) + 1, rows = Math.ceil(height / cell) + 1;
+  if (!fluid || fluid.width !== width || fluid.height !== height || fluid.moreHeight !== moreHeight) {
+    const context = sizedContext(canvas, width, height);
+    const columns = Math.ceil(width / cell) + 1, rows = Math.ceil((height + moreHeight) / cell) + 1;
     const ink = getComputedStyle(host).getPropertyValue("--home-fluid").trim();   // a #rrggbb
     const rgb = [1, 3, 5].map(i => parseInt(ink.slice(i, i + 2), 16)).join(" ");
     fluid = { canvas, context, cell, width, height, columns, rows, rgb, pointer: null, ...veinsOf(columns, rows),
+      more: more && moreHeight > 0 ? { canvas: more, context: sizedContext(more, more.clientWidth, moreHeight) } : null, moreHeight,
       energy: new Float32Array(columns * rows), next: new Float32Array(columns * rows), flow: new Float32Array(columns * rows) };
     fluids.set(canvas, fluid);
   }
@@ -106,7 +120,7 @@ addEventListener("pointermove", event => {
     const fluid = fluidOf(host);   // made again when the size changed
     const box = fluid.canvas.getBoundingClientRect();
     const x = event.clientX - box.left, y = event.clientY - box.top;
-    if (x < 0 || y < 0 || x > box.width || y > box.height) {
+    if (x < 0 || y < 0 || x > box.width || y > box.height + fluid.moreHeight) {   // the foot under it too
       fluid.pointer = null;
       continue;
     }
@@ -130,9 +144,9 @@ addEventListener("pointermove", event => {
   }
 });
 
-function fluidLine(fluid, x1, y1, x2, y2, a, b) {
+function fluidLine(fluid, context, x1, y1, x2, y2, a, b) {
   if (a + b < 0.02) return;
-  const { context, rgb } = fluid;
+  const { rgb } = fluid;
   const gradient = context.createLinearGradient(x1, y1, x2, y2);
   gradient.addColorStop(0, `rgb(${rgb} / ${Math.min(1, a * 1.3)})`);
   gradient.addColorStop(1, `rgb(${rgb} / ${Math.min(1, b * 1.3)})`);
@@ -152,7 +166,7 @@ function heartbeat(time) {
 
 function fluidStep(fluid) {
   if (fluids.get(fluid.canvas) !== fluid) return;   // replaced, or its window drawn again
-  const { columns, rows, cell, context } = fluid;
+  const { columns, rows, context } = fluid;
   // Spread: each crossing moves toward the weighted mean of its neighbours, then fades: in a vein
   // at the persistence, off the veins faster as the volatility grows, so that the fluid stays in
   // the veins.
@@ -198,8 +212,27 @@ function fluidStep(fluid) {
   for (let index = 0; index < next.length; index++) next[index] = Math.min(1, Math.max(0, next[index] + flow[index]));
   for (let index = 0; index < next.length; index++) total += next[index];
   [fluid.energy, fluid.next] = [fluid.next, fluid.energy];
-  context.clearRect(0, 0, fluid.width, fluid.height);
-  // A soft wide stroke for the glow, then the thin line itself.
+  drawFluid(fluid, context, pulse);
+  if (fluid.more) {   // the same crossings, shifted up by the height of the page, in the canvas of the foot
+    fluid.more.context.save();
+    fluid.more.context.translate(0, -fluid.height);
+    drawFluid(fluid, fluid.more.context, pulse);
+    fluid.more.context.restore();
+  }
+  // Stop once the fluid is gone: energy only comes with the pointer, which starts the loop again.
+  if (total > 0.01) requestAnimationFrame(() => fluidStep(fluid));
+  else {
+    fluid.running = false;
+    context.clearRect(0, 0, fluid.width, fluid.height);
+    fluid.more?.context.clearRect(0, 0, fluid.width, fluid.height + fluid.moreHeight);
+  }
+}
+
+// The lines of the fluid in a canvas: a soft wide stroke for the glow, then the thin line itself.
+function drawFluid(fluid, context, pulse) {
+  const { columns, rows, cell, onVein, down } = fluid;
+  const volatility = FLUID_VOLATILITY;
+  context.clearRect(0, 0, fluid.width, fluid.height + fluid.moreHeight);
   const swell = 1 + volatility * 0.6 * pulse;
   // A line that touches a vein without being one of its segments dims with the volatility, so
   // that the veins read as paths rather than as crosses.
@@ -213,20 +246,14 @@ function fluidStep(fluid) {
         const x = column * cell + 0.5, y = row * cell + 0.5;
         if (column < columns - 1) {
           const k = dim(index, index + 1);
-          fluidLine(fluid, x, y, x + cell, y, energy[index] * k, energy[index + 1] * k);
+          fluidLine(fluid, context, x, y, x + cell, y, energy[index] * k, energy[index + 1] * k);
         }
         if (row < rows - 1) {
           const k = dim(index, index + columns);
-          fluidLine(fluid, x, y, x, y + cell, energy[index] * k, energy[index + columns] * k);
+          fluidLine(fluid, context, x, y, x, y + cell, energy[index] * k, energy[index + columns] * k);
         }
       }
     }
   }
   context.globalAlpha = 1;
-  // Stop once the fluid is gone: energy only comes with the pointer, which starts the loop again.
-  if (total > 0.01) requestAnimationFrame(() => fluidStep(fluid));
-  else {
-    fluid.running = false;
-    context.clearRect(0, 0, fluid.width, fluid.height);
-  }
 }
