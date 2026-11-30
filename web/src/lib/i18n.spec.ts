@@ -61,17 +61,22 @@ const ID_TEMPLATES = [
 describe('the messages the code reads', () => {
 	// A typo in an id only shows on the page, as the id itself; a message no code reads any more
 	// shows nowhere.
-	// The ids written in the first argument of a call of `t`, `tAround` or `wordsAround` (the words
-	// of a warning around a name), whole or in a choice (`t(isPasting ? 'paste-back' :
-	// 'paste-json')`). Out of its reach, the ids of a list a component keeps (the steps of the level
-	// band, the counts of the Colophon, the notes of the plan): their component shows each one.
+	// The ids written in the first argument of a call of `t` or `tAround`, whole or in a choice
+	// (`t(isPasting ? 'paste-back' : 'paste-json')`), and those a constant names as its `messageId`
+	// (the words of a warning around a name). Out of its reach, the ids of a list a component keeps
+	// (the steps of the level band, the counts of the Colophon, the notes of the plan): their
+	// component shows each one.
 	it('are all in locales/en.ftl', () => {
-		const firstArguments = [...CODE.matchAll(/\b(?:t|tAround|wordsAround)\(([^,()]*)/g)].map(
+		const firstArguments = [...CODE.matchAll(/\b(?:t|tAround)\(([^,()]*)/g)].map(
 			([, argument]) => argument ?? ''
 		);
-		const idsWritten = firstArguments.flatMap((argument) =>
-			[...argument.matchAll(/'([^']+)'/g)].map(([, id]) => id ?? '')
-		);
+		const idsWritten = [
+			...firstArguments.flatMap((argument) =>
+				[...argument.matchAll(/'([^']+)'/g)].map(([, id]) => id ?? '')
+			),
+			...[...CODE.matchAll(/\bmessageId: '([^']+)'/g)].map(([, id]) => id ?? '')
+		];
+		expect(idsWritten).toEqual(expect.arrayContaining(['warnings-ignored-unique-on']));
 		expect(idsWritten.filter((id) => !MESSAGE_IDS.includes(id))).toEqual([]);
 	});
 
