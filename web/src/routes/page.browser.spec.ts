@@ -43,6 +43,23 @@ describe('Paste JSON', () => {
 		await expect.element(page.getByRole('button', { name: /Add your first build/ })).toBeVisible();
 	});
 
+	it('draws the field in the place and the size of the zone, 560 by 260 at 960 pixels', async () => {
+		await page.viewport(960, 900);
+		const zoneBox = page
+			.getByRole('button', { name: /Add your first build/ })
+			.element()
+			.getBoundingClientRect();
+
+		await page.getByRole('button', { name: 'Paste JSON' }).click();
+
+		const fieldBox = page.getByRole('textbox').element().getBoundingClientRect();
+		expect([fieldBox.toJSON(), zoneBox.width, zoneBox.height]).toEqual([
+			zoneBox.toJSON(),
+			560,
+			260
+		]);
+	});
+
 	it('gives the zone back on Esc, the keyboard on Paste JSON', async () => {
 		await page.getByRole('button', { name: 'Paste JSON' }).click();
 

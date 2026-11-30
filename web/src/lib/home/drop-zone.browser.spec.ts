@@ -12,15 +12,22 @@ import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import DropZone from './DropZone.svelte';
 
+/** The box the first visit gives the zone (ZoneBox), which the zone fills: 560 by 260 at 960 pixels. */
+let zoneBox: HTMLDivElement;
+
 beforeEach(async () => {
-	// The width of the zone follows that of the window.
 	await page.viewport(960, 900);
-	mountForTest(DropZone, { target: document.body });
+	zoneBox = document.createElement('div');
+	zoneBox.style.width = '560px';
+	zoneBox.style.height = '260px';
+	document.body.append(zoneBox);
+	mountForTest(DropZone, { target: zoneBox });
 	flushSync();
 });
 
 afterEach(async () => {
 	unmountEveryComponent();
+	zoneBox.remove();
 	await resetPageState();
 });
 

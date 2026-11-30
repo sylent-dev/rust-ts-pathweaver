@@ -8,6 +8,8 @@
 	import SiteLink from '#lib/site/SiteLink.svelte';
 	import DropZone from './DropZone.svelte';
 	import FirstVisit from './FirstVisit.svelte';
+	import PasteField from './PasteField.svelte';
+	import ZoneBox from './ZoneBox.svelte';
 
 	interface Props {
 		/** The core, loading: the page says when it can't load. */
@@ -38,7 +40,13 @@
 
 <FirstVisit>
 	{#snippet zone()}
-		<DropZone {isPasting} onback={backToFiles} />
+		<ZoneBox>
+			{#if isPasting}
+				<PasteField onback={backToFiles} />
+			{:else}
+				<DropZone />
+			{/if}
+		</ZoneBox>
 	{/snippet}
 	{#snippet below()}
 		<SiteLink
