@@ -14,7 +14,7 @@ import path from 'node:path';
 const webDirectory = path.resolve(import.meta.dirname, '..');
 const workspaceDirectory = path.resolve(webDirectory, '..');
 const outDirectory = path.join(webDirectory, 'src', 'lib', 'wasm');
-const release = process.argv.includes('--release');
+const isRelease = process.argv.includes('--release');
 
 /** Stops the script with a message, without the stack trace of an exception. */
 function fail(message: string): never {
@@ -73,19 +73,19 @@ if (installed !== expected) {
 	);
 }
 
-const profile = release ? 'release' : 'debug';
+const profile = isRelease ? 'release' : 'debug';
 run('cargo', [
 	'build',
 	'--package',
 	'pathweaver-wasm',
 	'--target',
 	'wasm32-unknown-unknown',
-	...(release ? ['--release'] : [])
+	...(isRelease ? ['--release'] : [])
 ]);
 run('wasm-bindgen', [
 	// The names of the functions, only read by a debugger, and the list of the tools that
 	// built the module: a third of its size, and of no use to the website.
-	...(release ? ['--remove-name-section', '--remove-producers-section'] : []),
+	...(isRelease ? ['--remove-name-section', '--remove-producers-section'] : []),
 	'--target',
 	'web',
 	'--out-dir',

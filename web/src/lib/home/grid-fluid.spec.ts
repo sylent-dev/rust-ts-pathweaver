@@ -1,21 +1,28 @@
 // The rules of the fluid of the graph paper, without a canvas.
 
 import { describe, expect, it } from 'vitest';
-import { FluidGrid, heartbeat, rgbChannels, seededRandom, veinsOf } from './grid-fluid.ts';
+import {
+	FluidGrid,
+	heartbeat,
+	MOST_ENERGY_OF_A_STILL_FLUID,
+	rgbChannels,
+	seededRandom,
+	veinsOf
+} from './grid-fluid.ts';
 
 /** A random that always gives the middle, so that the fluid is poured and spread evenly. */
 const even = () => 0.5;
 
 describe('the veins', () => {
 	it('are the same at each visit for the same window', () => {
-		expect(veinsOf(21, 19)).toEqual(veinsOf(21, 19));
+		expect(veinsOf({ columns: 21, rows: 19 })).toEqual(veinsOf({ columns: 21, rows: 19 }));
 		expect(seededRandom(7)()).toBe(seededRandom(7)());
 	});
 
 	it('run from a crossing to a neighbour along a line of the grid, never across a row', () => {
 		// The crossings of a window of 1,920 by 1,080 pixels.
 		const columns = 41;
-		const { downstream, isOnVein } = veinsOf(columns, 24);
+		const { downstream, isOnVein } = veinsOf({ columns, rows: 24 });
 		const segments = [...downstream].flatMap((to, from) => (to < 0 ? [] : [[from, to]]));
 
 		expect(segments.length).toBeGreaterThan(0);
@@ -28,7 +35,7 @@ describe('the veins', () => {
 	});
 
 	it('never run back to the crossing they came from', () => {
-		const { downstream } = veinsOf(41, 24);
+		const { downstream } = veinsOf({ columns: 41, rows: 24 });
 		downstream.forEach((to, from) => {
 			if (to >= 0) {
 				expect(downstream[to]).not.toBe(from);
@@ -48,8 +55,18 @@ describe('the heartbeat', () => {
 });
 
 describe('the fluid', () => {
+	it('lays a crossing on each edge of a surface wider than high, and its veins', () => {
+		const grid = new FluidGrid({ widthPixels: 960, heightPixels: 480, cellPixels: 48 });
+
+		expect([grid.columns, grid.rows, grid.veins]).toEqual([
+			21,
+			11,
+			veinsOf({ columns: 21, rows: 11 })
+		]);
+	});
+
 	it('is poured into the crossings around the pointer only', () => {
-		const grid = new FluidGrid(480, 480, 48);
+		const grid = new FluidGrid({ widthPixels: 480, heightPixels: 480, cellPixels: 48 });
 		grid.pour(240, 240, 0, even);
 
 		const at = (column: number, row: number) => grid.energy[row * grid.columns + column] ?? 0;
@@ -59,8 +76,8 @@ describe('the fluid', () => {
 	});
 
 	it('is poured more as the pointer moves faster, never past full', () => {
-		const slow = new FluidGrid(480, 480, 48);
-		const fast = new FluidGrid(480, 480, 48);
+		const slow = new FluidGrid({ widthPixels: 480, heightPixels: 480, cellPixels: 48 });
+		const fast = new FluidGrid({ widthPixels: 480, heightPixels: 480, cellPixels: 48 });
 		slow.pour(240, 240, 0, even);
 		fast.pour(240, 240, 120, even);
 		const middle = 5 * slow.columns + 5;
@@ -73,18 +90,18 @@ describe('the fluid', () => {
 	});
 
 	it('fades until it is gone, so that the canvas stops drawing', () => {
-		const grid = new FluidGrid(480, 480, 48);
+		const grid = new FluidGrid({ widthPixels: 480, heightPixels: 480, cellPixels: 48 });
 		grid.pour(240, 240, 60, even);
 		let left = Infinity;
-		for (let frames = 0; frames < 2000 && left > 0.01; frames++) {
+		for (let frames = 0; frames < 2000 && left > MOST_ENERGY_OF_A_STILL_FLUID; frames++) {
 			left = grid.step(0, even);
 		}
-		expect(left).toBeLessThanOrEqual(0.01);
+		expect(left).toBeLessThanOrEqual(MOST_ENERGY_OF_A_STILL_FLUID);
 	});
 
 	it('runs downstream along a vein, more at a beat', () => {
 		const flowOf = (pulse: number) => {
-			const grid = new FluidGrid(960, 960, 48);
+			const grid = new FluidGrid({ widthPixels: 960, heightPixels: 960, cellPixels: 48 });
 			const from = grid.veins.downstream.findIndex((to) => to >= 0);
 			const to = grid.veins.downstream[from] ?? -1;
 			grid.energy[from] = 1;
@@ -96,7 +113,7 @@ describe('the fluid', () => {
 	});
 
 	it('dims a line that touches a vein without running along it', () => {
-		const grid = new FluidGrid(960, 960, 48);
+		const grid = new FluidGrid({ widthPixels: 960, heightPixels: 960, cellPixels: 48 });
 		const { downstream, isOnVein } = grid.veins;
 		const from = downstream.findIndex((to) => to >= 0);
 		const to = downstream[from] ?? -1;

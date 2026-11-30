@@ -1,21 +1,13 @@
 <!-- The mark of Pathweaver, drawn by the owner (2026-11-17): two rings of a triangle pointing down,
      the outer one three bars in the accent, the inner one a P in the colour of the text around it.
      Its paths are those the mock-up builds from its rules (docs/mockups/pathweaver/js/logo-mark.js,
-     the weight 88 · Bold), written out once: the weight is decided, nothing here computes it. -->
-<script lang="ts">
-	interface Props {
-		/** The side of its square, in pixels. */
-		pixels: number;
-	}
-
-	let { pixels }: Props = $props();
-</script>
+     the weight 88 · Bold), written out once: the weight is decided, nothing here computes it. Its
+     parent sets the side of its square (--logo-mark-side, var(--brand-mark-size), as in the band
+     of the site). -->
 
 <svg
 	class="mark"
 	xmlns="http://www.w3.org/2000/svg"
-	width={pixels}
-	height={pixels}
 	viewBox="-119.22 -113.97 238.45 238.45"
 	aria-hidden="true"
 >
@@ -33,6 +25,8 @@
 	.mark {
 		flex: none;
 		display: block;
+		width: var(--logo-mark-side, var(--brand-mark-size));
+		height: var(--logo-mark-side, var(--brand-mark-size));
 	}
 
 	.frame {

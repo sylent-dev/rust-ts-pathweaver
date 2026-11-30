@@ -35,9 +35,24 @@ export function seededRandom(seed: number): Random {
 	};
 }
 
+/** The size of a grid, in crossings. */
+export interface GridSize {
+	columns: number;
+	rows: number;
+}
+
+/**
+ * The crossing downstream of a crossing off the veins or at the end of a vein: a sentinel, since
+ * an `Int32Array`, read at each frame, can't hold `undefined`.
+ */
+const NO_DOWNSTREAM = -1;
+
+/** The most energy left on the whole grid of a fluid that is still: its canvas stops drawing. */
+export const MOST_ENERGY_OF_A_STILL_FLUID = 0.01;
+
 /** The veins of a grid, by the index of each crossing (`row * columns + column`). */
 export interface Veins {
-	/** The crossing downstream of each crossing, -1 off the veins and at the end of a vein. */
+	/** The crossing downstream of each crossing, `NO_DOWNSTREAM` off the veins and at the end of a vein. */
 	downstream: Int32Array;
 	/** 1 for a crossing on a vein, 0 for the others. */
 	isOnVein: Uint8Array;
@@ -65,10 +80,10 @@ const MOVES = [
  * now and then, never back, and branching; a walk that meets a vein flows into it. The same for
  * the same size of grid.
  */
-export function veinsOf(columns: number, rows: number): Veins {
+export function veinsOf({ columns, rows }: GridSize): Veins {
 	const random = seededRandom(columns * 1000 + rows);
 	const veins: Veins = {
-		downstream: new Int32Array(columns * rows).fill(-1),
+		downstream: new Int32Array(columns * rows).fill(NO_DOWNSTREAM),
 		isOnVein: new Uint8Array(columns * rows)
 	};
 	const walks: Walk[] = [];
@@ -87,12 +102,7 @@ export function veinsOf(columns: number, rows: number): Veins {
 }
 
 /** Lays the vein of a walk, until it leaves the grid or meets a vein; gives its branches. */
-function layVein(
-	veins: Veins,
-	walk: Walk,
-	grid: { columns: number; rows: number },
-	random: Random
-): Walk[] {
+function layVein(veins: Veins, walk: Walk, grid: GridSize, random: Random): Walk[] {
 	const branches: Walk[] = [];
 	let { column, row, direction } = walk;
 	for (let steps = walk.steps; steps > 0; steps--) {
@@ -111,7 +121,7 @@ function layVein(
 		const from = row * grid.columns + column;
 		const to = toRow * grid.columns + toColumn;
 		// Never back, never two ways out of a crossing.
-		if (veins.downstream[to] === from || veins.downstream[from] !== -1) {
+		if (veins.downstream[to] === from || veins.downstream[from] !== NO_DOWNSTREAM) {
 			break;
 		}
 		veins.downstream[from] = to;
@@ -146,20 +156,27 @@ export function heartbeat(seconds: number): number {
 export class FluidGrid {
 	readonly columns: number;
 	readonly rows: number;
-	/** The side of a cell, in pixels. */
-	readonly cell: number;
+	readonly cellPixels: number;
 	readonly veins: Veins;
 	/** The energy of each crossing, from 0 to 1. */
 	energy: Float32Array;
 	#next: Float32Array;
 	#flow: Float32Array;
 
-	/** The grid of a surface of this size in pixels, a crossing on each of its edges. */
-	constructor(width: number, height: number, cell: number) {
-		this.cell = cell;
-		this.columns = Math.ceil(width / cell) + 1;
-		this.rows = Math.ceil(height / cell) + 1;
-		this.veins = veinsOf(this.columns, this.rows);
+	/** The grid of a surface of this size, its cells of this side, a crossing on each of its edges. */
+	constructor({
+		widthPixels,
+		heightPixels,
+		cellPixels
+	}: {
+		widthPixels: number;
+		heightPixels: number;
+		cellPixels: number;
+	}) {
+		this.cellPixels = cellPixels;
+		this.columns = Math.ceil(widthPixels / cellPixels) + 1;
+		this.rows = Math.ceil(heightPixels / cellPixels) + 1;
+		this.veins = veinsOf({ columns: this.columns, rows: this.rows });
 		this.energy = new Float32Array(this.columns * this.rows);
 		this.#next = new Float32Array(this.columns * this.rows);
 		this.#flow = new Float32Array(this.columns * this.rows);
@@ -170,18 +187,18 @@ export class FluidGrid {
 	 * since the last point (`movedPixels`), unevenly with the volatility.
 	 */
 	pour(x: number, y: number, movedPixels: number, random: Random = Math.random): void {
-		const { cell, columns, rows, energy } = this;
+		const { cellPixels, columns, rows, energy } = this;
 		const amount = Math.min(0.9, 0.12 + movedPixels / 60);
-		const reach = cell * POUR_REACH_CELLS;
-		const lastRow = Math.min(rows - 1, Math.ceil((y + reach) / cell));
-		const lastColumn = Math.min(columns - 1, Math.ceil((x + reach) / cell));
-		for (let row = Math.max(0, Math.floor((y - reach) / cell)); row <= lastRow; row++) {
+		const reach = cellPixels * POUR_REACH_CELLS;
+		const lastRow = Math.min(rows - 1, Math.ceil((y + reach) / cellPixels));
+		const lastColumn = Math.min(columns - 1, Math.ceil((x + reach) / cellPixels));
+		for (let row = Math.max(0, Math.floor((y - reach) / cellPixels)); row <= lastRow; row++) {
 			for (
-				let column = Math.max(0, Math.floor((x - reach) / cell));
+				let column = Math.max(0, Math.floor((x - reach) / cellPixels));
 				column <= lastColumn;
 				column++
 			) {
-				const distance = Math.hypot(column * cell - x, row * cell - y);
+				const distance = Math.hypot(column * cellPixels - x, row * cellPixels - y);
 				if (distance < reach) {
 					const uneven = 1 + VOLATILITY * (random() - 0.5) * 1.6;
 					const index = row * columns + column;
@@ -252,9 +269,9 @@ export class FluidGrid {
 		const { downstream } = this.veins;
 		flow.fill(0);
 		for (let index = 0; index < next.length; index++) {
-			const to = downstream[index] ?? -1;
+			const to = downstream[index] ?? NO_DOWNSTREAM;
 			const value = next[index] ?? 0;
-			if (value < 0.01 || to < 0) {
+			if (value < 0.01 || to === NO_DOWNSTREAM) {
 				continue;
 			}
 			const moved = value * VOLATILITY * (0.04 + 0.25 * pulse);
@@ -287,22 +304,22 @@ export class FluidGrid {
 
 	/** Draws each line of the grid once, at its strength. */
 	#drawLines(context: CanvasRenderingContext2D, rgb: string): void {
-		const { columns, rows, cell, energy } = this;
+		const { columns, rows, cellPixels, energy } = this;
 		for (let row = 0; row < rows; row++) {
 			for (let column = 0; column < columns; column++) {
 				const index = row * columns + column;
-				const x = column * cell + 0.5;
-				const y = row * cell + 0.5;
+				const x = column * cellPixels + 0.5;
+				const y = row * cellPixels + 0.5;
 				if (column < columns - 1) {
 					const strength = this.lineStrength(index, index + 1);
-					drawLine(context, rgb, { x, y, toX: x + cell, toY: y }, [
+					drawLine(context, rgb, { x, y, toX: x + cellPixels, toY: y }, [
 						(energy[index] ?? 0) * strength,
 						(energy[index + 1] ?? 0) * strength
 					]);
 				}
 				if (row < rows - 1) {
 					const strength = this.lineStrength(index, index + columns);
-					drawLine(context, rgb, { x, y, toX: x, toY: y + cell }, [
+					drawLine(context, rgb, { x, y, toX: x, toY: y + cellPixels }, [
 						(energy[index] ?? 0) * strength,
 						(energy[index + columns] ?? 0) * strength
 					]);

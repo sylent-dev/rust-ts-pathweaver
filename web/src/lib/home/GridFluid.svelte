@@ -5,7 +5,7 @@
      and its ink from the tokens (--accent). -->
 <script lang="ts">
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
-	import { FluidGrid, heartbeat, rgbChannels } from './grid-fluid.ts';
+	import { FluidGrid, heartbeat, rgbChannels, MOST_ENERGY_OF_A_STILL_FLUID } from './grid-fluid.ts';
 
 	/** The canvas, null while it isn't drawn: Svelte sets it back to null when it is taken away. */
 	let canvas = $state<HTMLCanvasElement | null>(null);
@@ -36,7 +36,11 @@
 			unreadInk = accent;
 			console.warn('grid-fluid: --accent is not written #rrggbb, the fluid is not drawn', accent);
 		}
-		grid = new FluidGrid(width, height, Number.parseFloat(style.getPropertyValue('--tile')));
+		grid = new FluidGrid({
+			widthPixels: width,
+			heightPixels: height,
+			cellPixels: Number.parseFloat(style.getPropertyValue('--tile'))
+		});
 	}
 
 	$effect(() => {
@@ -82,7 +86,7 @@
 		const pulse = heartbeat(performance.now() / 1000);
 		const left = grid.step(pulse);
 		context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-		if (left > 0.01) {
+		if (left > MOST_ENERGY_OF_A_STILL_FLUID) {
 			grid.draw(context, ink, pulse);
 			frame = requestAnimationFrame(run);
 		}

@@ -11,15 +11,15 @@ import { playwright } from '@vitest/browser-playwright';
 // SvelteKit refuses a value that doesn't start with `/` or ends with it.
 const base = (process.env.BASE_PATH ?? '') as '' | `/${string}`;
 
+/** The motion a page asks for: less (`reduce`), or that of the system. */
+export type Motion = 'reduce' | 'no-preference';
+
 /**
  * Asks the page of the browser tests for less motion, as the system of a user does, or gives it
  * back the motion of the system (`commands.setMotion` of `vitest/browser`, typed in
  * src/browser-commands.d.ts).
  */
-const setMotion: BrowserCommand<[motion: 'reduce' | 'no-preference']> = async (
-	{ page },
-	motion
-) => {
+const setMotion: BrowserCommand<[motion: Motion]> = async ({ page }, motion) => {
 	await page.emulateMedia({ reducedMotion: motion });
 };
 

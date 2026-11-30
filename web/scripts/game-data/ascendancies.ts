@@ -28,13 +28,13 @@ export interface ConvertedAscendancies {
 export function convertAscendancies(tree: unknown): ConvertedAscendancies {
 	const converted: ConvertedAscendancies = { ascendancies: {}, portraits: [] };
 	const classes = arrayAt(objectAt(tree, 'tree').classes, 'tree.classes');
-	classes.forEach((value, classIndex) => {
+	classes.forEach((classEntry, classIndex) => {
 		const place = `tree.classes[${classIndex}]`;
-		const characterClass = objectAt(value, place);
+		const characterClass = objectAt(classEntry, place);
 		const className = stringAt(characterClass.name, `${place}.name`);
-		const list = arrayAt(characterClass.ascendancies ?? [], `${place}.ascendancies`);
-		list.forEach((entry, index) => {
-			const ascendancy = objectAt(entry, `${place}.ascendancies[${index}]`);
+		const ascendancyEntries = arrayAt(characterClass.ascendancies ?? [], `${place}.ascendancies`);
+		ascendancyEntries.forEach((ascendancyEntry, index) => {
+			const ascendancy = objectAt(ascendancyEntry, `${place}.ascendancies[${index}]`);
 			const id = stringAt(ascendancy.id, `${place}.ascendancies[${index}].id`);
 			const name = optionalStringAt(ascendancy.name, `${place}.ascendancies[${index}].name`);
 			if (name === undefined) {
