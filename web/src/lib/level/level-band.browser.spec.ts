@@ -273,7 +273,7 @@ describe('the level band', () => {
 		openBuilds.open(openedBuild('Other'));
 		unmountEveryComponent();
 
-		expect([isDragged, openBuilds.shown?.contentKey, openBuilds.level]).toEqual([
+		expect([isDragged, openBuilds.current?.contentKey, openBuilds.level]).toEqual([
 			true,
 			'Other',
 			100

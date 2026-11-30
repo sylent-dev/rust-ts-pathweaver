@@ -53,7 +53,7 @@ describe('the field of Paste JSON', () => {
 	it('opens the build pasted at once, and shows it', async () => {
 		await paste('{ "name": "Pasted", "author": "Someone" }');
 
-		expect(openBuilds.shown?.name).toBe('Pasted');
+		expect(openBuilds.current?.name).toBe('Pasted');
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 	});
 
@@ -68,7 +68,7 @@ describe('the field of Paste JSON', () => {
 
 		await paste('{ "name": "Whole" }');
 
-		expect(openBuilds.shown?.name).toBe('Whole');
+		expect(openBuilds.current?.name).toBe('Whole');
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 	});
 

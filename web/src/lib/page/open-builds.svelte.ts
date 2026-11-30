@@ -31,7 +31,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	#builds = $state.raw<readonly Build[]>([]);
 	/** The level each open build is shown at, by the key of its content. */
 	#levels = $state<Record<string, number>>({});
-	#shownKey = $state<string>();
+	#currentKey = $state<string>();
 	/** The width of the band of the open builds, none until it is measured. */
 	#bandWidthPixels = $state<number>();
 
@@ -43,9 +43,9 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 		return this.#builds;
 	}
 
-	/** The build shown: none when no build is open, or while the library is shown. */
-	get shown(): Build | undefined {
-		return this.#builds.find((build) => build.contentKey === this.#shownKey);
+	/** The current build, the one shown: none when no build is open, or while the library is shown. */
+	get current(): Build | undefined {
+		return this.#builds.find((build) => build.contentKey === this.#currentKey);
 	}
 
 	/**
@@ -60,7 +60,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 
 	/** The level of the character the build shown is shown at, among those it covers. */
 	get level(): number | undefined {
-		return this.#shownKey === undefined ? undefined : this.#levels[this.#shownKey];
+		return this.#currentKey === undefined ? undefined : this.#levels[this.#currentKey];
 	}
 
 	/**
@@ -101,14 +101,14 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 			return;
 		}
 		this.#builds = added;
-		this.#shownKey = last.contentKey;
+		this.#currentKey = last.contentKey;
 		this.#keepShownInTabs();
 	}
 
 	/** Shows a build already open, at the level it was left at; a key of no open build changes nothing. */
 	show(contentKey: string): void {
 		if (this.#builds.some((build) => build.contentKey === contentKey)) {
-			this.#shownKey = contentKey;
+			this.#currentKey = contentKey;
 			this.#keepShownInTabs();
 		}
 	}
@@ -128,7 +128,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	 */
 	#keepShownInTabs(): void {
 		const tabCount = this.bandLayout?.tabCount;
-		const index = this.#builds.findIndex((build) => build.contentKey === this.#shownKey);
+		const index = this.#builds.findIndex((build) => build.contentKey === this.#currentKey);
 		const shown = this.#builds[index];
 		if (tabCount === undefined || shown === undefined || index < tabCount) {
 			return;
@@ -138,7 +138,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 
 	/** Shows no build, for the library: the open builds stay open, each at its level. */
 	showNone(): void {
-		this.#shownKey = undefined;
+		this.#currentKey = undefined;
 	}
 
 	/**
@@ -155,8 +155,8 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 		closed.kept.free();
 		this.#builds = this.#builds.toSpliced(index, 1);
 		delete this.#levels[contentKey];
-		if (this.#shownKey === contentKey) {
-			this.#shownKey = (this.#builds[index] ?? this.#builds.at(-1))?.contentKey;
+		if (this.#currentKey === contentKey) {
+			this.#currentKey = (this.#builds[index] ?? this.#builds.at(-1))?.contentKey;
 		}
 	}
 
@@ -165,7 +165,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	 * level that isn't a number (a track measured while it has no width) changes nothing.
 	 */
 	showLevel(level: number): void {
-		const build = this.shown;
+		const build = this.current;
 		if (build === undefined || !Number.isFinite(level)) {
 			return;
 		}
@@ -175,13 +175,13 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 
 	/** The level ◀ or ▶ goes to: the marker nearest to the level shown on a side, if any. */
 	markerBeside(side: MarkerSide): number | undefined {
-		const { shown, level } = this;
-		if (shown === undefined || level === undefined) {
+		const { current, level } = this;
+		if (current === undefined || level === undefined) {
 			return undefined;
 		}
 		return side === 'previous'
-			? shown.levels.markers.findLast((marker) => marker < level)
-			: shown.levels.markers.find((marker) => marker > level);
+			? current.levels.markers.findLast((marker) => marker < level)
+			: current.levels.markers.find((marker) => marker > level);
 	}
 
 	/** Goes to the marker nearest to the level shown on a side; stays without one. */

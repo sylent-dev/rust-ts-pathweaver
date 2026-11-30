@@ -37,7 +37,7 @@ describe('the files opened', () => {
 
 		await opening.open([NOT_TEXT_FILE, buildA]);
 
-		expect(openBuilds.shown?.name).toBe('A');
+		expect(openBuilds.current?.name).toBe('A');
 		expect(opening.refused).toEqual([
 			{ kind: 'refused', fileName: 'passive-tree.png', refusal: { reason: 'notText' } }
 		]);
@@ -95,7 +95,7 @@ describe('the files opened', () => {
 		expect(opening.refusedOnFirstVisit).toHaveLength(1);
 
 		expect(await opening.openText('{ "name": "Pasted" }')).toBeUndefined();
-		expect(openBuilds.shown?.name).toBe('Pasted');
+		expect(openBuilds.current?.name).toBe('Pasted');
 		expect(opening.refused).toEqual([]);
 		expect(opening.refusedOnFirstVisit).toEqual([]);
 	});
@@ -128,7 +128,7 @@ describe('the files opened', () => {
 		await Promise.all([first, second]);
 
 		expect(openBuilds.all.map((build) => build.name)).toEqual(['Slow', 'B']);
-		expect(openBuilds.shown?.name).toBe('B');
+		expect(openBuilds.current?.name).toBe('B');
 		expect(opening.refused).toEqual([]);
 	});
 
@@ -146,7 +146,7 @@ describe('the files opened', () => {
 		await opening.open([buildA]);
 
 		expect(error).toHaveBeenCalledWith('opening: the files could not be opened', expect.any(Error));
-		expect(openBuilds.shown?.name).toBe('A');
+		expect(openBuilds.current?.name).toBe('A');
 	});
 
 	it('open the next files after a failure while the files before opened', async () => {
@@ -159,6 +159,6 @@ describe('the files opened', () => {
 		await opening.open([buildA]);
 		await opening.open([buildB]);
 
-		expect(openBuilds.shown?.name).toBe('B');
+		expect(openBuilds.current?.name).toBe('B');
 	});
 });

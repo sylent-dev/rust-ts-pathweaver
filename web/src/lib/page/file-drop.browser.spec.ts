@@ -146,6 +146,6 @@ describe('files dropped', () => {
 		expect(dropped.defaultPrevented).toBe(true);
 		expect(drop.isOver).toBe(false);
 		await expect.poll(() => openBuilds.all.map((build) => build.name)).toEqual(['A', 'B']);
-		expect(openBuilds.shown?.name).toBe('B');
+		expect(openBuilds.current?.name).toBe('B');
 	});
 });
