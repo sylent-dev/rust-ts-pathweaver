@@ -65,6 +65,25 @@
 	}
 }
 
+/* A window or a menu over the page, which a component takes by setting the class on its root,
+   keeping its side, its width, its background and the corner it grows from: under its trigger,
+   its corners a little round, a light shadow under it, over what is under the band; it pops open,
+   at once when the system asks for less motion. */
+:where(.popover) {
+	position: absolute;
+	z-index: 5;
+	top: calc(100% + var(--popover-gap));
+	border-radius: var(--popover-radius);
+	box-shadow: var(--popover-shadow);
+	animation: reveal-pop 280ms var(--ease-overshoot) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:where(.popover) {
+		animation: none;
+	}
+}
+
 /* The mark of a button that grows a little on its hover and goes a little past its size before it
    settles (--ease-overshoot), without turning: the + of the band of the open builds, the × of a
    notice (the owner, 2026-11-18); at once when the system asks for less motion. */
