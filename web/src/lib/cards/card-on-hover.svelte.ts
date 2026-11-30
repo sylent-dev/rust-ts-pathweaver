@@ -11,6 +11,9 @@ import type { CardPosition, Size } from './card-placement.ts';
 /** How long the pointer has to reach a card, or to come back to what carries it (the mock-up). */
 export const CARD_GRACE_MS = 200;
 
+/** What lies under a card: rows, which it hides, or the tree, which shows through it. */
+export type CoveredByCard = 'rows' | 'tree';
+
 /** What a card shows: its position, given its size once drawn, and what it says. */
 export interface ContentOfCard {
 	/** Where the card lies, from its size, measured once it is drawn, and that of the window. */

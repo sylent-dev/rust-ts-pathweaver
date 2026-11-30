@@ -14,7 +14,7 @@ export interface GemOfRow {
 	/** Its name: the game's, or the end of its id when the game data don't know it or aren't there. */
 	readonly name: string;
 	/** What the game data say of it. */
-	readonly gem: LookedUpGem;
+	readonly lookedUp: LookedUpGem;
 	/** The address of its icon, none without game data or when they give none. */
 	readonly icon: string | undefined;
 	/** Since when and until when it is held around the level: the words of its card. */
@@ -43,7 +43,7 @@ export function gemOfRow(entry: ShownSupport, gameData: GameDataState): GemOfRow
 	return {
 		id: entry.id,
 		name: gemName(entry.id, loaded),
-		gem: lookUpGem(entry.id, gameData),
+		lookedUp: lookUpGem(entry.id, gameData),
 		icon: loaded?.gemIcon(entry.id),
 		held: entry.held,
 		isNew: entry.isNew,
@@ -53,7 +53,7 @@ export function gemOfRow(entry: ShownSupport, gameData: GameDataState): GemOfRow
 
 /** Whether a gem listed among the supports of a skill is a skill it triggers. */
 function isTriggeredSkill(listedGem: GemOfRow): boolean {
-	switch (knownGem(listedGem.gem)?.kind) {
+	switch (knownGem(listedGem.lookedUp)?.kind) {
 		case 'skill':
 		case 'spirit':
 			return true;

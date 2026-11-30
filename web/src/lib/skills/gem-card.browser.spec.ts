@@ -4,6 +4,7 @@
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { CoveredByCard } from '#lib/cards/card-on-hover.svelte.ts';
 import { loadCore, type MarkupText } from '#lib/core.ts';
 import { PLAIN_STYLE } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -11,6 +12,7 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import GemCard from './GemCard.svelte';
+import type { GemListing } from './gem-on-hover.ts';
 import { shownSupport } from './shown-skills.test-helper.ts';
 import { gemOfRow, type GemOfRow } from './skill-rows.ts';
 
@@ -36,14 +38,11 @@ function gemOf(id: string, changes: Partial<GemOfRow> = {}): GemOfRow {
 /** The card of a gem at level 30, alone on the page. */
 function cardOf(
 	gem: GemOfRow,
-	{
-		listedAs = 'skill',
-		over = 'rows'
-	}: { listedAs?: 'skill' | 'support'; over?: 'rows' | 'tree' } = {}
+	{ listedAs = 'skill', over = 'rows' }: { listedAs?: GemListing; over?: CoveredByCard } = {}
 ): HTMLElement {
 	const target = document.createElement('div');
 	document.body.append(target);
-	mountForTest(GemCard, { target, props: { gem, listedAs, level: 30, over } });
+	mountForTest(GemCard, { target, props: { card: { gem, listedAs, level: 30, over } } });
 	flushSync();
 	const card = target.querySelector<HTMLElement>('.hover-card');
 	if (card === null) throw new Error('no card');
@@ -127,7 +126,7 @@ describe('the card of a gem', () => {
 		const card = cardOf({
 			...gemOf(COMET_ID),
 			name: 'SkillGemComet',
-			gem: 'not-looked-up',
+			lookedUp: 'not-looked-up',
 			icon: undefined
 		});
 

@@ -17,20 +17,15 @@
 	import { t } from '#lib/i18n.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import WarningMark from '#lib/warnings/WarningMark.svelte';
+	import type { GemOnHover } from './gem-on-hover.ts';
 	import { knownGem } from './looked-up-gem.ts';
-	import type { GemOfRow } from './skill-rows.ts';
 
 	interface Props {
-		gem: GemOfRow;
-		/** Where the file lists it: as a skill, or among the supports of one. */
-		listedAs: 'skill' | 'support';
-		/** The level shown. */
-		level: number;
-		/** What lies under the card. */
-		over: 'rows' | 'tree';
+		card: Omit<GemOnHover, 'position'>;
 	}
 
-	let { gem, listedAs, level, over }: Props = $props();
+	let { card }: Props = $props();
+	const { gem, listedAs, level, over } = $derived(card);
 
 	/** Whether the icon of a gem of this kind is a disc, cut to a square in the card. */
 	function hasRoundIcon(kind: GemKind): boolean {
@@ -44,12 +39,12 @@
 		}
 	}
 
-	const known = $derived(knownGem(gem.gem));
+	const known = $derived(knownGem(gem.lookedUp));
 	const subtitle = $derived.by(() => {
 		if (known !== undefined) {
 			return known.tags.join(t('cards-separator'));
 		}
-		if (gem.gem === 'unknown') {
+		if (gem.lookedUp === 'unknown') {
 			return listedAs === 'skill' ? t('cards-skill-gem') : t('cards-support-gem');
 		}
 		return undefined;
@@ -60,7 +55,7 @@
 </script>
 
 {#snippet icon()}
-	{#if gem.gem === 'unknown'}
+	{#if gem.lookedUp === 'unknown'}
 		<WarningMark explanation={notInGameData} />
 	{:else if gem.icon !== undefined}
 		<img
@@ -72,7 +67,7 @@
 {/snippet}
 
 {#snippet body()}
-	{#if gem.gem === 'unknown'}
+	{#if gem.lookedUp === 'unknown'}
 		<p class="unknown">{notInGameData}</p>
 	{:else if known?.description !== undefined}
 		<p class="description">{known.description}</p>
@@ -84,7 +79,7 @@
 	title={gem.name}
 	{subtitle}
 	{over}
-	art={gem.gem === 'unknown' || gem.icon !== undefined ? icon : undefined}
+	art={gem.lookedUp === 'unknown' || gem.icon !== undefined ? icon : undefined}
 	{body}
 	notes={gem.note === undefined ? [] : [gem.note]}
 />

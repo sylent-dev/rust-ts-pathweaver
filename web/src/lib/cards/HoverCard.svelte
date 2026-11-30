@@ -23,6 +23,7 @@
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import AuthorText from '#lib/markup/AuthorText.svelte';
+	import type { CoveredByCard } from './card-on-hover.svelte.ts';
 
 	interface Props {
 		title: string;
@@ -30,8 +31,7 @@
 		place?: string | undefined;
 		/** On one line under the title, none without one. */
 		subtitle?: string | undefined;
-		/** What lies under the card: rows, which it hides, or the tree, which shows through it. */
-		over: 'rows' | 'tree';
+		over: CoveredByCard;
 		/** The square at the right of the head, none without art. */
 		art?: Snippet | undefined;
 		/** What the card says, none for a card of a note alone. */

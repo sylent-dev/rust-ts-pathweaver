@@ -29,7 +29,7 @@
 	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount, skillBottoms } from './folded-skills.ts';
 	import type { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
-	import { notesOfGem } from './gem-on-hover.ts';
+	import { type GemListing, notesOfGem } from './gem-on-hover.ts';
 	import { type GemOfRow, skillRows } from './skill-rows.ts';
 
 	interface Props {
@@ -65,7 +65,7 @@
 	untrack(() => cards).closeWhenChanged(() => rows);
 
 	/** Opens the card of a skill, or of the skill a spirit gem triggers, left of the column. */
-	function openSkillCard(event: PointerEvent, gem: GemOfRow, listedAs: 'skill' | 'support'): void {
+	function openSkillCard(event: PointerEvent, gem: GemOfRow, listedAs: GemListing): void {
 		const boxes = carrierAndRowBoxes(event, '.skill');
 		const columnBox = column?.getBoundingClientRect();
 		if (boxes === undefined || columnBox === undefined) return;
@@ -147,7 +147,7 @@
 <!-- The mark of a skill, or of the skill a spirit gem triggers, its name and the mark of its note:
      its card on hover of the mark or the name, lit from its line of « New at N » in the row of
      `skillId`. -->
-{#snippet gemAndName(gem: GemOfRow, listedAs: 'skill' | 'support', skillId: string)}
+{#snippet gemAndName(gem: GemOfRow, listedAs: GemListing, skillId: string)}
 	{@const cardOnHover = {
 		onpointerenter: (event: PointerEvent) => openSkillCard(event, gem, listedAs),
 		onpointerleave: () => cards.gem.closeSoon()
@@ -157,7 +157,7 @@
 		role="presentation"
 		{...cardOnHover}
 	>
-		<GemMark gem={gem.gem} />
+		<GemMark gem={gem.lookedUp} />
 	</span>
 	<span class="name" role="presentation" {...cardOnHover}>{gem.name}</span>
 	{#if gem.note !== undefined}
@@ -190,7 +190,7 @@
 							onpointerenter={(event) => openSupportCard(event, support)}
 							onpointerleave={() => cards.gem.closeSoon()}
 						>
-							<GemMark gem={support.gem} />
+							<GemMark gem={support.lookedUp} />
 						</span>
 					{/each}
 				</span>

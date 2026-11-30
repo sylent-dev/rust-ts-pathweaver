@@ -47,7 +47,7 @@ describe('the rows of the skills', () => {
 		expect(row?.skill).toEqual({
 			id: 'Metadata/Items/Gems/SkillGemComet',
 			name: 'Name of Metadata/Items/Gems/SkillGemComet',
-			gem: gemOf('Metadata/Items/Gems/SkillGemComet', 'skill'),
+			lookedUp: gemOf('Metadata/Items/Gems/SkillGemComet', 'skill'),
 			icon: '/icons/Metadata/Items/Gems/SkillGemComet.webp',
 			held: FROM_THE_START,
 			isNew: false,
@@ -57,7 +57,7 @@ describe('the rows of the skills', () => {
 			{
 				id: 'Metadata/Items/Gems/SupportGemUnknown',
 				name: 'SupportGemUnknown',
-				gem: 'unknown',
+				lookedUp: 'unknown',
 				icon: undefined,
 				held: FROM_THE_START,
 				isNew: true,
@@ -102,8 +102,8 @@ describe('the rows of the skills', () => {
 
 			expect(
 				rows.map((row) => [
-					[row.skill.name, row.skill.gem, row.skill.icon],
-					row.supports.map((gem) => [gem.name, gem.gem, gem.icon])
+					[row.skill.name, row.skill.lookedUp, row.skill.icon],
+					row.supports.map((gem) => [gem.name, gem.lookedUp, gem.icon])
 				])
 			).toEqual([
 				[['SkillGemComet', 'not-looked-up', undefined], [['B', 'not-looked-up', undefined]]]
