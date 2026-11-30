@@ -26,7 +26,7 @@
 	import NoteMark from '#lib/notes/NoteMark.svelte';
 	import { noteCardBesideColumn, noteMarkHover } from '#lib/notes/note-on-hover.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
-	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount } from './folded-skills.ts';
+	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount, skillBottoms } from './folded-skills.ts';
 	import type { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
 	import { notesOfGem } from './gem-on-hover.ts';
@@ -105,20 +105,17 @@
 	/** Folds the skills that don't fit in the room, from where their rows end. */
 	function fold(roomElement: HTMLElement, listElement: HTMLElement): void {
 		const top = roomElement.getBoundingClientRect().top;
-		const skillBottoms: number[] = [];
-		for (const row of listElement.children) {
-			const bottom = row.getBoundingClientRect().bottom - top;
-			if (row instanceof HTMLElement && row.dataset.triggered === undefined) {
-				skillBottoms.push(bottom);
-			} else if (skillBottoms.length > 0) {
-				skillBottoms[skillBottoms.length - 1] = bottom;
-			}
-		}
+		const bottoms = skillBottoms(
+			[...listElement.children].map((row) => ({
+				bottomPixels: row.getBoundingClientRect().bottom - top,
+				isTriggered: row.hasAttribute('data-triggered')
+			}))
+		);
 		// Read from a constant, not from the state just written, which the effect that calls it
 		// would then depend on.
-		const count = shownSkillCount(skillBottoms, roomElement.clientHeight);
+		const count = shownSkillCount(bottoms, roomElement.clientHeight);
 		shownCount = count;
-		moreTop = skillBottoms[count - 1] ?? 0;
+		moreTop = bottoms[count - 1] ?? 0;
 	}
 
 	// Measured again when the rows change, and when the room does: « New at N » above it changes
