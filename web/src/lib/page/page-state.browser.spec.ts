@@ -45,4 +45,13 @@ describe('the state of the page put back', () => {
 			[[], false, 0, undefined, 'overview']
 		]);
 	});
+
+	it('waits for the files still being read, which open and are refused after it otherwise', async () => {
+		const reading = opening.open([NOT_TEXT_FILE, new File(['{ "name": "Late" }'], 'late.build')]);
+
+		await resetPageState();
+		await reading;
+
+		expect([opening.refused, openBuilds.all.length]).toEqual([[], 0]);
+	});
 });
