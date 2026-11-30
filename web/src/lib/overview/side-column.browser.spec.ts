@@ -422,31 +422,31 @@ describe('the right column of the Overview', () => {
 			flushSync();
 			return target;
 		};
-		const shownRows = (column: HTMLElement): number =>
+		const unfoldedRows = (column: HTMLElement): number =>
 			[...column.querySelectorAll('.skills li')].filter(
 				(row) => getComputedStyle(row).visibility === 'visible'
 			).length;
 
 		const roomy = columnOfHeight(1000);
-		expect([shownRows(roomy), roomy.querySelector('.more')]).toEqual([12, null]);
+		expect([unfoldedRows(roomy), roomy.querySelector('.more')]).toEqual([12, null]);
 		unmountEveryComponent();
 		roomy.remove();
 
 		const low = columnOfHeight(250);
 		const more = low.querySelector<HTMLButtonElement>('.more');
-		const shown = shownRows(low);
-		// 11 skills, the rows shown holding that of Comet besides theirs.
-		const shownSkills = shown - 1;
-		expect(more?.textContent.trim()).toBe(`and ${11 - shownSkills} more skills`);
-		const lastShownRow = [...low.querySelectorAll('.skills li')][shown - 1];
+		const unfolded = unfoldedRows(low);
+		// 11 skills, the rows unfolded holding that of Comet besides theirs.
+		const unfoldedSkills = unfolded - 1;
+		expect(more?.textContent.trim()).toBe(`and ${11 - unfoldedSkills} more skills`);
+		const lastUnfoldedRow = [...low.querySelectorAll('.skills li')][unfolded - 1];
 		expect(more?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-			lastShownRow?.getBoundingClientRect().bottom ?? Infinity
+			lastUnfoldedRow?.getBoundingClientRect().bottom ?? Infinity
 		);
 		// The room of the rows, under « New at N » and above the padding of the column.
 		const roomBottom = low.querySelector('.room')?.getBoundingClientRect().bottom ?? 0;
 		expect(more?.getBoundingClientRect().bottom).toBeLessThanOrEqual(roomBottom);
 		// As many as the room holds: the first row folded wouldn't have fit above the link.
-		const firstFoldedRow = [...low.querySelectorAll('.skills li')][shown];
+		const firstFoldedRow = [...low.querySelectorAll('.skills li')][unfolded];
 		expect(
 			(firstFoldedRow?.getBoundingClientRect().bottom ?? 0) + MORE_SKILLS_LINE_PIXELS
 		).toBeGreaterThan(roomBottom);
