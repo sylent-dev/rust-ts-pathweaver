@@ -26,7 +26,7 @@
 	import NoteMark from '#lib/notes/NoteMark.svelte';
 	import { noteCardBesideColumn, noteMarkHover } from '#lib/notes/note-on-hover.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
-	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount, skillBottoms } from './folded-skills.ts';
+	import { MORE_SKILLS_LINE_PIXELS, unfoldedSkillCount, skillBottoms } from './folded-skills.ts';
 	import type { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
 	import { type GemListing, notesOfGem } from './gem-on-hover.ts';
@@ -96,11 +96,11 @@
 
 	let room = $state<HTMLElement>();
 	let list = $state<HTMLElement>();
-	/** How many skills are shown, those after them folded; all of them until measured. */
-	let shownCount = $state(Infinity);
+	/** How many skills are unfolded, those after them folded; all of them until measured. */
+	let unfoldedCount = $state(Infinity);
 	/** Where the line of « and N more skills » lies, in pixels from the top of the room. */
 	let moreTop = $state(0);
-	const foldedCount = $derived(Math.max(rows.length - shownCount, 0));
+	const foldedCount = $derived(Math.max(rows.length - unfoldedCount, 0));
 
 	/** Folds the skills that don't fit in the room, from where their rows end. */
 	function fold(roomElement: HTMLElement, listElement: HTMLElement): void {
@@ -113,8 +113,8 @@
 		);
 		// Read from a constant, not from the state just written, which the effect that calls it
 		// would then depend on.
-		const count = shownSkillCount(bottoms, roomElement.clientHeight);
-		shownCount = count;
+		const count = unfoldedSkillCount(bottoms, roomElement.clientHeight);
+		unfoldedCount = count;
 		moreTop = bottoms[count - 1] ?? 0;
 	}
 
@@ -174,7 +174,7 @@
 	<ul class="skills" bind:this={list}>
 		{#each rows as row, index (index)}
 			{@const skillId = row.skill.id}
-			{@const isFolded = index >= shownCount}
+			{@const isFolded = index >= unfoldedCount}
 			<li class={['skill', isFolded && 'is-folded']}>
 				{@render gemAndName(row.skill, 'skill', skillId)}
 				<span class="supports">

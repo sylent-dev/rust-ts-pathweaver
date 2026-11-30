@@ -6,11 +6,12 @@
 export const MORE_SKILLS_LINE_PIXELS = 22;
 
 /**
- * How many skills the column shows, from where the rows of each end (`skillBottoms`, in pixels
- * from the top of the room, a skill with the rows it triggers): all of them when they fit in the
- * room; else as many as fit with the line of « and N more skills » under them, one at least.
+ * How many skills the column shows unfolded, from where the rows of each end (`skillBottoms`, in
+ * pixels from the top of the room, a skill with the rows it triggers): all of them when they fit
+ * in the room; else as many as fit with the line of « and N more skills » under them, one at
+ * least.
  */
-export function shownSkillCount(skillBottoms: readonly number[], roomPixels: number): number {
+export function unfoldedSkillCount(skillBottoms: readonly number[], roomPixels: number): number {
 	const lastBottom = skillBottoms.at(-1);
 	if (lastBottom === undefined || lastBottom <= roomPixels) {
 		return skillBottoms.length;
@@ -29,7 +30,7 @@ export interface RowBottom {
 }
 
 /**
- * Where each skill ends, in pixels from the top of the room, as `shownSkillCount` reads it: a
+ * Where each skill ends, in pixels from the top of the room, as `unfoldedSkillCount` reads it: a
  * skill with the rows it triggers under it, from where each row of the column ends, in their
  * order; a triggered row above every skill belongs to none, and counts for none.
  */
