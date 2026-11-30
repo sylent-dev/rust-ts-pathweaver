@@ -4,7 +4,7 @@
      files are over the page, the zone lit then and saying « Let go to open it ». When no file of
      a drop opens, it says why, without its icon, a thin line in the red around it, its call at
      its foot, until the next files. It fills its box (ZoneBox), which Paste JSON gives to a field
-     (PasteField). -->
+     (PasteField), and takes from it the looks of its title, its call and its refusal. -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import { fileDrop } from '#lib/page/file-drop.svelte.ts';
@@ -14,12 +14,17 @@
 
 	let chooser: FileChooser;
 
-	/** What the line under the title says: the call, or how many files are over the page. */
+	/**
+	 * What the line under the title says: the call, or how many files are over the page; nothing
+	 * when the browser doesn't tell.
+	 */
 	const call = $derived.by(() => {
 		if (!fileDrop.isOver) {
 			return t('drop-zone-call');
 		}
-		return fileDrop.fileCount > 0 ? t('drop-zone-files-over', { count: fileDrop.fileCount }) : '';
+		return fileDrop.fileCount > 0
+			? t('drop-zone-files-over', { count: fileDrop.fileCount })
+			: undefined;
 	});
 
 	/** Whether the zone says why the files of the last drop were refused: not while files are over. */
@@ -56,7 +61,7 @@
 		<!-- The same elements, their words changed in place: an element taken away under the files
 		     would be left unheard, its dragleave never reaching the page (file-drop.svelte.ts). -->
 		<strong>{t(fileDrop.isOver ? 'drop-zone-let-go' : 'drop-zone-title')}</strong>
-		<span hidden={call === ''}>{call}</span>
+		<span hidden={call === undefined}>{call ?? ''}</span>
 	</button>
 	<!-- Over the button, which it lets the clicks and the files through to, faded while files are
 	     over the page; drawn again for each drop refused, so that a screen reader says it again. -->
@@ -107,14 +112,14 @@
 	}
 
 	strong {
-		font-size: 22px;
-		font-weight: 600;
-		letter-spacing: -0.01em;
+		font-size: var(--zone-title-size);
+		font-weight: var(--zone-title-weight);
+		letter-spacing: var(--zone-title-spacing);
 	}
 
 	span {
 		color: var(--weak);
-		font-size: 13.5px;
+		font-size: var(--zone-call-size);
 	}
 
 	/* Each corner along its diagonal, in units of the icon (24 a side). */
@@ -141,7 +146,7 @@
 
 	/* Refusing: the icon and the title give way to the reasons, the call goes to the foot. */
 	.is-refusing {
-		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--error) 70%, transparent);
+		box-shadow: var(--zone-refused-ring);
 	}
 
 	.is-refusing .mark,

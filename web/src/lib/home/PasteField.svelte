@@ -2,7 +2,8 @@
      its black, the caret in it, a thin line in the accent around it while the caret is there. A
      paste opens the build at once, without a button: the field takes the paste of the keyboard,
      so the browser asks no permission, as reading the clipboard would. A text refused stays in it,
-     its reason in the red at its foot, until the next paste; Esc gives the zone back. -->
+     its reason in the red at its foot, until the next paste; Esc gives the zone back. It takes
+     from its box (ZoneBox) the looks of its title, its call and its refusal. -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import { opening } from '#lib/page/opening.svelte.ts';
@@ -82,7 +83,7 @@
 	}
 
 	.is-refused {
-		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--error) 70%, transparent);
+		box-shadow: var(--zone-refused-ring);
 	}
 
 	textarea {
@@ -122,14 +123,14 @@
 	}
 
 	strong {
-		font-size: 22px;
-		font-weight: 600;
-		letter-spacing: -0.01em;
+		font-size: var(--zone-title-size);
+		font-weight: var(--zone-title-weight);
+		letter-spacing: var(--zone-title-spacing);
 	}
 
 	span {
 		color: var(--weak);
-		font-size: 13.5px;
+		font-size: var(--zone-call-size);
 	}
 
 	/* At the foot of the field, on its black, without a fade (the owner, 2026-11-18). */
