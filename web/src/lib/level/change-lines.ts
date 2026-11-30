@@ -76,8 +76,8 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 	switch (change.kind) {
 		case 'skillAdded':
 			return {
-				...gem('added', 'skill', gemName(change.id)),
-				gem: { id: change.id, skillId: change.id },
+				...gemLine('added', 'skill', gemName(change.id)),
+				gem: skillGem(change.id),
 				...authorNotesOf(change.authorNotes, undefined),
 				detail:
 					change.supportCount === 0
@@ -86,52 +86,52 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 			};
 		case 'skillRemoved':
 			return {
-				...gem('gone', 'skill', gemName(change.id)),
-				gem: { id: change.id, skillId: change.id },
+				...gemLine('gone', 'skill', gemName(change.id)),
+				gem: skillGem(change.id),
 				detail: ''
 			};
 		case 'supportAdded':
 			return {
-				...gem('added', 'support', gemName(change.id)),
+				...gemLine('added', 'support', gemName(change.id)),
 				gem: { id: change.id, skillId: change.skill },
 				...authorNotesOf(change.authorNotes, gemName(change.skill)),
 				detail: t('changes-on-skill', { skill: gemName(change.skill) })
 			};
 		case 'supportRemoved':
 			return {
-				...gem('gone', 'support', gemName(change.id)),
+				...gemLine('gone', 'support', gemName(change.id)),
 				gem: { id: change.id, skillId: change.skill },
 				detail: t('changes-off-skill', { skill: gemName(change.skill) })
 			};
 		case 'passivesTaken':
 			return {
-				...passives('added', change.passiveCount),
+				...passivesLine('added', change.passiveCount),
 				...nameEndOf(change.weaponSet),
 				detail: ''
 			};
 		case 'passivesGivenBack':
-			return { ...passives('gone', change.passiveCount), detail: t('changes-given-back') };
+			return { ...passivesLine('gone', change.passiveCount), detail: t('changes-given-back') };
 		case 'hintAdded':
-			return { ...hint('added', change.hint), detail: slotName(change.hint.slot) };
+			return { ...hintLine('added', change.hint), detail: slotName(change.hint.slot) };
 		case 'hintReplaced':
 			return {
-				...hint('replaced', change.hint),
+				...hintLine('replaced', change.hint),
 				detail: t('changes-for-item', {
 					slot: slotName(change.hint.slot),
 					item: itemName(change.before)
 				})
 			};
 		case 'hintRemoved':
-			return { ...hint('gone', change.hint), detail: slotName(change.hint.slot) };
+			return { ...hintLine('gone', change.hint), detail: slotName(change.hint.slot) };
 		case 'skillNoteChanged':
 			return {
-				...gem('note', 'note', gemName(change.id)),
+				...gemLine('note', 'note', gemName(change.id)),
 				...authorNotesOf(change.authorNotes, undefined),
 				detail: t('changes-new-note')
 			};
 		case 'supportNoteChanged':
 			return {
-				...gem('note', 'note', gemName(change.id)),
+				...gemLine('note', 'note', gemName(change.id)),
 				...authorNotesOf(change.authorNotes, gemName(change.skill)),
 				detail: t('changes-new-note-on-skill', { skill: gemName(change.skill) })
 			};
@@ -147,8 +147,17 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 }
 
 /** A line of a gem, or of its note, which the Skills tab shows. */
-function gem(sign: ChangeSign, category: ChangeCategory, name: string): Omit<ChangeLine, 'detail'> {
+function gemLine(
+	sign: ChangeSign,
+	category: ChangeCategory,
+	name: string
+): Omit<ChangeLine, 'detail'> {
 	return { sign, category, name, tab: 'skills' };
+}
+
+/** The gem of a line of a skill, in its own row. */
+function skillGem(id: string): GemOfLine {
+	return { id, skillId: id };
 }
 
 /** The notes of the author on a gem at `place`, nothing without one. */
@@ -160,7 +169,7 @@ function authorNotesOf(
 }
 
 /** A line of passives, which the tree shows. */
-function passives(sign: ChangeSign, count: number): Omit<ChangeLine, 'detail'> {
+function passivesLine(sign: ChangeSign, count: number): Omit<ChangeLine, 'detail'> {
 	return { sign, category: 'passive', name: t('changes-passives', { count }), tab: 'tree' };
 }
 
@@ -177,7 +186,7 @@ function nameEndOf(weaponSet: PassivesWeaponSet): Pick<ChangeLine, 'nameEnd'> {
 }
 
 /** A line of a hint, or of its text, which the Inventory tab shows. */
-function hint(sign: ChangeSign, { item }: SlotHint): Omit<ChangeLine, 'detail'> {
+function hintLine(sign: ChangeSign, { item }: SlotHint): Omit<ChangeLine, 'detail'> {
 	return {
 		sign,
 		category: 'gear',

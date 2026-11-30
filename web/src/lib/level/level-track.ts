@@ -59,6 +59,6 @@ export function covers(cursor: Box, words: Box): boolean {
 }
 
 /** How many changes a level has, 0 where nothing changes. */
-export function changesAt(level: number, levels: Pick<TrackLevels, 'changeCounts'>): number {
+export function changeCountAt(level: number, levels: Pick<TrackLevels, 'changeCounts'>): number {
 	return levels.changeCounts.find((count) => count.level === level)?.changeCount ?? 0;
 }

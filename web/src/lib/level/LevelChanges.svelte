@@ -5,17 +5,17 @@
      after the mark of its gem for a skill or a support (ChangeSign, ChangeName), the mark of the
      notes of its gem after it, whose card lies just right of the window, opaque (NoteCard.svelte),
      what it hangs on at the right, where it leads in its place on hover: a line shows the tab of
-     its change, and closes the window, which would hide it. It pops open once, then its lines are replaced at once as the
-     level moves under it; at a level where nothing changes it stays open, unseen, until the next
-     one that does. It scrolls past 460 pixels. It draws the first 200 lines of a level, the core
-     counting the others, « and N more changes » under them. -->
+     its change, and closes the window, which would hide it. It pops open once, then its lines are
+     replaced at once as the level moves under it; at a level where nothing changes it stays open,
+     unseen, until the next one that does. It scrolls past 460 pixels. It draws the first 200
+     lines of a level, the core counting the others, « and N more changes » under them. -->
 <script lang="ts">
 	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
 	import { besideChangesWindow } from '#lib/cards/card-placement.ts';
 	import PinnedCard from '#lib/cards/PinnedCard.svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
-	import { type BuildTab, shownTab } from '#lib/page/build-tab.svelte.ts';
+	import { type BuildTab, shownTab, tabName } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import NoteCard from '#lib/notes/NoteCard.svelte';
 	import type { NoteCardPlacing, NoteOnHover } from '#lib/notes/note-on-hover.ts';
@@ -38,8 +38,8 @@
 	const gemName = $derived(gemNameIn(pageGameData.state));
 	// Apart from the lines, so that the game data, once there, name the gems without asking the
 	// core again.
-	const shown = $derived(build.kept.changesAt(level));
-	const lines = $derived(changeLines(shown.changes, gemName));
+	const shownChanges = $derived(build.kept.changesAt(level));
+	const lines = $derived(changeLines(shownChanges.changes, gemName));
 
 	let changesWindow = $state<HTMLElement>();
 	const noteCard = new CardOnHover<NoteOnHover>();
@@ -73,7 +73,7 @@
 	bind:this={changesWindow}
 >
 	<p id="level-changes-title" class="title caption">
-		{t('changes-title', { count: lines.length + shown.more, level })}
+		{t('changes-title', { count: lines.length + shownChanges.more, level })}
 	</p>
 	<ul class="lines">
 		{#each lines as line, index (index)}
@@ -86,15 +86,15 @@
 					<!-- Where it leads first, never empty, gives the cell its baseline, which the empty
 					     detail of passives taken doesn't. -->
 					<span class="right">
-						<span class="leads" aria-hidden="true">{t(`tab-${line.tab}`)}</span>
+						<span class="leads" aria-hidden="true">{tabName(line.tab)}</span>
 						<span class="detail"><bdi>{line.detail}</bdi></span>
 					</span>
 				</button>
 			</li>
 		{/each}
 	</ul>
-	{#if shown.more > 0}
-		<p class="more">{t('changes-more', { count: shown.more })}</p>
+	{#if shownChanges.more > 0}
+		<p class="more">{t('changes-more', { count: shownChanges.more })}</p>
 	{/if}
 </div>
 <PinnedCard card={noteCard}>

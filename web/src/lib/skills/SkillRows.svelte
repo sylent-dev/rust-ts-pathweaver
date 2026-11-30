@@ -22,7 +22,7 @@
 	import { t } from '#lib/i18n.ts';
 	import type { GemOfLine } from '#lib/level/change-lines.ts';
 	import { flash, LevelWatch, tokenAt } from '#lib/overview/flash.ts';
-	import { shownTab } from '#lib/page/build-tab.svelte.ts';
+	import { shownTab, tabName } from '#lib/page/build-tab.svelte.ts';
 	import NoteMark from '#lib/notes/NoteMark.svelte';
 	import { noteCardBesideColumn, noteMarkHover } from '#lib/notes/note-on-hover.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -168,7 +168,7 @@
 <div class="room" bind:this={room} style:--row-height="{MORE_SKILLS_LINE_PIXELS}px">
 	<h2 class="title">
 		<button type="button" class="link" onclick={() => shownTab.show('skills')}>
-			<span class="link-words">{t('tab-skills')}</span>
+			<span class="link-words">{tabName('skills')}</span>
 		</button>
 	</h2>
 	<ul class="skills" bind:this={list}>

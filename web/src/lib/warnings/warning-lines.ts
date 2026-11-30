@@ -182,14 +182,23 @@ function unknownIdLinesOf(
 		ascendancy:
 			unknownAscendancyId === undefined
 				? []
-				: [unknownIdLine(unknownAscendancyId, undefined, undefined, notInGameData)],
+				: [
+						unknownIdLine(
+							unknownAscendancyId,
+							{ whatCarriesIt: undefined, levelsOrCountWords: undefined },
+							notInGameData
+						)
+					],
 		gems: unknownGemEntries.map(({ id, supportedSkillId, ownLevels }) =>
 			unknownIdLine(
 				id,
-				supportedSkillId === undefined
-					? undefined
-					: wordsAround('warnings-on-skill', 'skill', gemName(supportedSkillId, gameData)),
-				ownLevels === undefined ? undefined : levelRangeWords(ownLevels),
+				{
+					whatCarriesIt:
+						supportedSkillId === undefined
+							? undefined
+							: wordsAround(ON_SKILL, gemName(supportedSkillId, gameData)),
+					levelsOrCountWords: ownLevels === undefined ? undefined : levelRangeWords(ownLevels)
+				},
 				notInGameData
 			)
 		)
@@ -217,14 +226,40 @@ function introOf(
 		: t('warnings-intro-unknown-ids', { version });
 }
 
+/** A message around a name, and the variable of the message that the name fills. */
+interface MessageAroundName {
+	readonly messageId: string;
+	readonly nameVariable: string;
+}
+
+/** The skill a support is on. */
+const ON_SKILL: MessageAroundName = { messageId: 'warnings-on-skill', nameVariable: 'skill' };
+
+/** The skill a support is on, with the levels of the skill. */
+const ON_SKILL_AT: MessageAroundName = { messageId: 'warnings-on-skill-at', nameVariable: 'skill' };
+
+/** The slot a hint is for. */
+const ON_SLOT: MessageAroundName = { messageId: 'warnings-on-slot', nameVariable: 'slot' };
+
+/** What an ignored support is: a support on its skill. */
+const IGNORED_SUPPORT_ON: MessageAroundName = {
+	messageId: 'warnings-ignored-support-on',
+	nameVariable: 'skill'
+};
+
+/** What an ignored unique is: a unique on its slot. */
+const IGNORED_UNIQUE_ON: MessageAroundName = {
+	messageId: 'warnings-ignored-unique-on',
+	nameVariable: 'slot'
+};
+
 /** The words of a message around a name from the build or the game. */
 function wordsAround(
-	messageId: string,
-	variable: string,
+	{ messageId, nameVariable }: MessageAroundName,
 	nameFromBuildOrGame: string,
 	otherArguments: Record<string, number> = {}
 ): WordsAroundName {
-	return { ...tAround(messageId, variable, otherArguments), nameFromBuildOrGame };
+	return { ...tAround(messageId, nameVariable, otherArguments), nameFromBuildOrGame };
 }
 
 /** The words of a message without a name. */
@@ -262,21 +297,19 @@ function reasonAndMarkExplanationOf(reasonKind: WarningReasonKind): {
 }
 
 /**
- * A line of an id the game data don't know, named by the end of its id, without a reason, its
- * sticky note saying the version of the game data.
+ * A line of an id the game data don't know, named by the end of its id, what carries it and its
+ * own levels as given, without a reason, its sticky note saying the version of the game data.
  */
 function unknownIdLine(
 	id: string,
-	whatCarriesIt: WordsAroundName | undefined,
-	ownLevelsWords: string | undefined,
+	carrierAndLevels: Pick<NamedWarningLine, 'whatCarriesIt' | 'levelsOrCountWords'>,
 	notInGameData: string
 ): NamedWarningLine {
 	return {
 		kind: 'named',
 		name: idEnd(id),
 		wholeIdOfName: id,
-		whatCarriesIt,
-		levelsOrCountWords: ownLevelsWords,
+		...carrierAndLevels,
 		reason: undefined,
 		markExplanation: notInGameData
 	};
@@ -300,7 +333,7 @@ function entryNameAndWhatCarriesIt(
 			return {
 				name: gemName(entry.id, gameData),
 				wholeIdOfName: entry.id,
-				whatCarriesIt: wordsAround('warnings-on-skill', 'skill', gemName(entry.skill, gameData))
+				whatCarriesIt: wordsAround(ON_SKILL, gemName(entry.skill, gameData))
 			};
 		case 'hint': {
 			const { slot, item } = entry.hint;
@@ -309,7 +342,7 @@ function entryNameAndWhatCarriesIt(
 				: {
 						name: item.name,
 						wholeIdOfName: item.name,
-						whatCarriesIt: wordsAround('warnings-on-slot', 'slot', slot)
+						whatCarriesIt: wordsAround(ON_SLOT, slot)
 					};
 		}
 	}
@@ -337,7 +370,7 @@ function supportOutsideItsSkillLine(
 		kind: 'named',
 		name: gemName(id, gameData),
 		wholeIdOfName: id,
-		whatCarriesIt: wordsAround('warnings-on-skill-at', 'skill', gemName(skill, gameData), {
+		whatCarriesIt: wordsAround(ON_SKILL_AT, gemName(skill, gameData), {
 			first: skillLevels.first,
 			last: skillLevels.last
 		}),
@@ -377,15 +410,11 @@ function whatAnIgnoredEntryIs(
 		case 'skill':
 			return wordsAlone(t('warnings-ignored-skill', { count: entryKind.supportCount }));
 		case 'support':
-			return wordsAround(
-				'warnings-ignored-support-on',
-				'skill',
-				gemName(entryKind.skill, gameData)
-			);
+			return wordsAround(IGNORED_SUPPORT_ON, gemName(entryKind.skill, gameData));
 		case 'slot':
 			return wordsAlone(t('warnings-ignored-slot'));
 		case 'unique':
-			return wordsAround('warnings-ignored-unique-on', 'slot', entryKind.slot);
+			return wordsAround(IGNORED_UNIQUE_ON, entryKind.slot);
 	}
 }
 

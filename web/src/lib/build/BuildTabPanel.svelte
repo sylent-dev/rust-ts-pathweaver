@@ -6,9 +6,8 @@
 	import type { ReadBuild } from '#lib/core.ts';
 	import OverviewTab from '#lib/overview/OverviewTab.svelte';
 	import SkillsTab from '#lib/skills/SkillsTab.svelte';
-	import { shownTab } from '#lib/page/build-tab.svelte.ts';
+	import { shownTab, tabName } from '#lib/page/build-tab.svelte.ts';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-	import { t } from '#lib/i18n.ts';
 
 	interface Props {
 		/** Its id, which the tabs name as what they show. */
@@ -22,7 +21,7 @@
 	const level = $derived(openBuilds.levelOf(build));
 </script>
 
-<section {id} class="panel" aria-label={t(`tab-${shownTab.current}`)}>
+<section {id} class="panel" aria-label={tabName(shownTab.current)}>
 	{#if shownTab.current === 'overview'}
 		<!-- Drawn again for each build shown, so that the flash of what is new at a level never
 		     lights up when another build is shown at another level. -->

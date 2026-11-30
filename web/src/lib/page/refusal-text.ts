@@ -1,7 +1,6 @@
 // What the page says of the files refused (specs.md, Opening builds, Window layout): the reason of
 // each, written after its name, the title of the zone that refuses them, and the few listed of
-// many. Read by the drop zone of the first
-// visit, and by the notice of the page of a build (4f).
+// many. Read by the drop zone of the first visit, and by the notice of the page of a build (4f).
 
 import { t } from '#lib/i18n.ts';
 import type { RefusedRead } from './opening.svelte.ts';
