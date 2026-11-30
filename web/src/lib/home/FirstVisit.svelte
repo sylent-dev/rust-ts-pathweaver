@@ -49,10 +49,10 @@
 	<div class="top">
 		<!-- The name larger, a little further from the mark, on its middle (2l, the mock-up). -->
 		<Brand
-			--brand-mark-side="26px"
-			--brand-name-size="22px"
-			--brand-name-gap="10px"
-			--brand-name-top="0"
+			--brand-mark-size="26px"
+			--brand-size="22px"
+			--brand-gap="10px"
+			--brand-name-offset="0"
 		/>
 		<nav class="links">
 			<SiteLink href={REPORT_BUG_URL} label={t('site-report-bug')} />

@@ -39,7 +39,7 @@
 		grid = new FluidGrid({
 			widthPixels: width,
 			heightPixels: height,
-			cellPixels: Number.parseFloat(style.getPropertyValue('--tile'))
+			cellSidePixels: Number.parseFloat(style.getPropertyValue('--tile'))
 		});
 	}
 

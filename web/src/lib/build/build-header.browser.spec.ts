@@ -65,7 +65,8 @@ describe('the header of a build', () => {
 	it('keeps its square empty for a build without an ascendancy', async () => {
 		const headerElement = await header({ author: 'Lolcohol' });
 		const square = headerElement.firstElementChild;
-		expect([square?.tagName, square?.className.includes('portrait')]).toEqual(['SPAN', true]);
+		const box = square?.getBoundingClientRect();
+		expect([square?.tagName, box?.width, box?.height]).toEqual(['SPAN', 66, 66]);
 	});
 
 	it('names no ascendancy and draws no portrait while the game data load', async () => {

@@ -1,7 +1,8 @@
 <!-- What the drop zone of the first visit says when no file of a drop opens (specs.md, Window
      layout): what went wrong, then the file and its reason in the red, or a line each of several
      files, four at most, from five the first three and « and N more »; its title as that of the
-     zone, from the box of the zone (ZoneBox). -->
+     zone, read from the box of the zone (ZoneBox) without a default (--zone-title-size,
+     --zone-title-weight, --zone-title-spacing). -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import type { RefusedRead } from '#lib/page/opening.svelte.ts';

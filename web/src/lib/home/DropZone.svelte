@@ -4,7 +4,9 @@
      files are over the page, the zone lit then and saying « Let go to open it ». When no file of
      a drop opens, it says why, without its icon, a thin line in the red around it, its call at
      its foot, until the next files. It fills its box (ZoneBox), which Paste JSON gives to a field
-     (PasteField), and takes from it the looks of its title, its call and its refusal. -->
+     (PasteField), and reads from it, without a default, the looks of its title (--zone-title-size,
+     --zone-title-weight, --zone-title-spacing), its call (--zone-call-size) and its refusal
+     (--zone-refused-ring). -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import { fileDrop } from '#lib/page/file-drop.svelte.ts';

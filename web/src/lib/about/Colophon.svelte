@@ -6,7 +6,7 @@
 <script lang="ts">
 	import BuildByline from '#lib/build/BuildByline.svelte';
 	import BuildName from '#lib/build/BuildName.svelte';
-	import { pageAscendancy, portraitOf } from '#lib/build/named-ascendancy.ts';
+	import { LARGE_PORTRAIT_SIDE, pageAscendancy, portraitOf } from '#lib/build/named-ascendancy.ts';
 	import type { ShownBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -21,7 +21,7 @@
 	// The game data of the page: without them, the ascendancy is named by its id.
 	pageGameData.startLoad();
 
-	const ascendancy = $derived(pageAscendancy(build.ascendancy, 520));
+	const ascendancy = $derived(pageAscendancy(build.ascendancy, LARGE_PORTRAIT_SIDE));
 	const portrait = $derived(portraitOf(ascendancy));
 	const levels = $derived(
 		build.levels.isSnapshot

@@ -1,13 +1,14 @@
 <!-- The portrait of the ascendancy of a build, square, the full height of its parent, which marks
-     the build in its tab and its header (specs.md, Window layout); the square kept empty when the
-     build has no ascendancy, or one the game data don't know, or while they load. Its parent sets
+     the build in its tab, its row of « +N ▾ » and its header (specs.md, Window layout); the square
+     kept empty when the build has no ascendancy, or one the game data don't know or know without
+     a portrait, or while they load. Its parent sets
      the filter and the opacity of the portrait (--portrait-filter, none; --portrait-opacity, 1),
      which follow its hover. -->
 <script lang="ts">
 	import { type NamedAscendancy, portraitOf } from './named-ascendancy.ts';
 
 	interface Props {
-		/** The ascendancy of the build, named with the portraits of SQUARE_PORTRAIT_SIDE. */
+		/** The ascendancy of the build, named with the portraits of SMALL_PORTRAIT_SIDE. */
 		ascendancy: NamedAscendancy | undefined;
 		/** The side of the square drawn, in pixels. */
 		sidePixels: number;

@@ -18,7 +18,7 @@
 	import BuildByline from './BuildByline.svelte';
 	import BuildName from './BuildName.svelte';
 	import BuildPortrait from './BuildPortrait.svelte';
-	import { pageAscendancy, SQUARE_PORTRAIT_SIDE } from './named-ascendancy.ts';
+	import { pageAscendancy, SMALL_PORTRAIT_SIDE } from './named-ascendancy.ts';
 
 	interface Props {
 		build: ShownBuild;
@@ -29,7 +29,7 @@
 	// The game data of the page: without them, the ascendancy is named by its id.
 	pageGameData.startLoad();
 
-	const ascendancy = $derived(pageAscendancy(build.ascendancy, SQUARE_PORTRAIT_SIDE));
+	const ascendancy = $derived(pageAscendancy(build.ascendancy, SMALL_PORTRAIT_SIDE));
 	// The count of the panel of the About tab, read from the same lines.
 	const warningCount = $derived(pageWarningsPanelContent(build).warningCount);
 

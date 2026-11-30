@@ -2,8 +2,10 @@
      its black, the caret in it, a thin line in the accent around it while the caret is there. A
      paste opens the build at once, without a button: the field takes the paste of the keyboard,
      so the browser asks no permission, as reading the clipboard would. A text refused stays in it,
-     its reason in the red at its foot, until the next paste; Esc gives the zone back. It takes
-     from its box (ZoneBox) the looks of its title, its call and its refusal. -->
+     its reason in the red at its foot, until the next paste; Esc gives the zone back. It reads
+     from its box (ZoneBox), without a default, the looks of its title (--zone-title-size,
+     --zone-title-weight, --zone-title-spacing), its call (--zone-call-size) and its refusal
+     (--zone-refused-ring). -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import { opening } from '#lib/page/opening.svelte.ts';

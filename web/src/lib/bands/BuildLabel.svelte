@@ -10,7 +10,7 @@
 	import BuildName from '#lib/build/BuildName.svelte';
 	import { plainName } from '#lib/build/build-name.ts';
 	import BuildPortrait from '#lib/build/BuildPortrait.svelte';
-	import { pageAscendancy, SQUARE_PORTRAIT_SIDE } from '#lib/build/named-ascendancy.ts';
+	import { pageAscendancy, SMALL_PORTRAIT_SIDE } from '#lib/build/named-ascendancy.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 
 	interface Props {
@@ -22,7 +22,7 @@
 	// The game data of the page: without them, the ascendancy is named by its id.
 	pageGameData.startLoad();
 
-	const ascendancy = $derived(pageAscendancy(build.ascendancy, SQUARE_PORTRAIT_SIDE));
+	const ascendancy = $derived(pageAscendancy(build.ascendancy, SMALL_PORTRAIT_SIDE));
 	const ascendancyName = $derived(ascendancy?.kind === 'known' ? ascendancy.name : ascendancy?.id);
 </script>
 

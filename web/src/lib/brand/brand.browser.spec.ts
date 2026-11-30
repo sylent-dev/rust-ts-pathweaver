@@ -19,7 +19,8 @@ afterEach(async () => {
 
 /** How the brand is drawn, measured on the page. */
 interface BrandLooks {
-	markSidePixels: number;
+	/** The width and the height of the mark. */
+	markPixels: [number, number];
 	nameSize: string;
 	gapPixels: number;
 	/**
@@ -47,7 +48,7 @@ function brandDrawnBy<Props extends Record<string, unknown>>(
 	const markBox = mark.getBoundingClientRect();
 	const middle = (box: DOMRect): number => (box.top + box.bottom) / 2;
 	return {
-		markSidePixels: markBox.width === markBox.height ? markBox.width : Number.NaN,
+		markPixels: [markBox.width, markBox.height],
 		nameSize: getComputedStyle(name).fontSize,
 		gapPixels: nameBox.left - markBox.right,
 		// + 0 turns the -0 of a name a hundredth above the middle into 0.
@@ -58,7 +59,7 @@ function brandDrawnBy<Props extends Record<string, unknown>>(
 describe('the brand', () => {
 	it('is drawn in the band of the site, its name 1 pixel below the middle of its mark', () => {
 		expect(brandDrawnBy(SiteBand, {})).toEqual({
-			markSidePixels: 24,
+			markPixels: [24, 24],
 			nameSize: '16px',
 			gapPixels: 8,
 			nameBelowMiddlePixels: 1
@@ -67,21 +68,21 @@ describe('the brand', () => {
 
 	it('is drawn at the top of the phone page smaller, its name on the middle of its mark', () => {
 		expect(brandDrawnBy(PhonePage, {})).toEqual({
-			markSidePixels: 22,
+			markPixels: [22, 22],
 			nameSize: '16px',
 			gapPixels: 8,
 			nameBelowMiddlePixels: 0
 		});
 	});
 
-	it('is drawn larger over the first visit, its name further from its mark', () => {
+	it('is drawn larger over the first visit, its name further from its mark, its mark large behind', () => {
 		const zone = createRawSnippet(() => ({ render: () => '<div></div>' }));
+		const brand = brandDrawnBy(FirstVisit, { zone });
+		const watermark = document.querySelector('.watermark svg')?.getBoundingClientRect();
 
-		expect(brandDrawnBy(FirstVisit, { zone })).toEqual({
-			markSidePixels: 26,
-			nameSize: '22px',
-			gapPixels: 10,
-			nameBelowMiddlePixels: 0
-		});
+		expect([brand, watermark && [watermark.width, watermark.height]]).toEqual([
+			{ markPixels: [26, 26], nameSize: '22px', gapPixels: 10, nameBelowMiddlePixels: 0 },
+			[620, 620]
+		]);
 	});
 });

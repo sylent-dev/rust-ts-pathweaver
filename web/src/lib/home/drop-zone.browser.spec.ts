@@ -12,7 +12,10 @@ import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import DropZone from './DropZone.svelte';
 
-/** The box the first visit gives the zone (ZoneBox), which the zone fills: 560 by 260 at 960 pixels. */
+/**
+ * A box of the size the first visit gives the zone (ZoneBox), 560 by 260 at 960 pixels, which the
+ * zone fills; without the looks ZoneBox sets, which no test here reads.
+ */
 let zoneBox: HTMLDivElement;
 
 beforeEach(async () => {

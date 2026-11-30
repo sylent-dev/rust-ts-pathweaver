@@ -2,8 +2,8 @@
      the outer one three bars in the accent, the inner one a P in the colour of the text around it.
      Its paths are those the mock-up builds from its rules (docs/mockups/pathweaver/js/logo-mark.js,
      the weight 88 · Bold), written out once: the weight is decided, nothing here computes it. Its
-     parent sets the side of its square (--logo-mark-side, var(--brand-mark-size), as in the band
-     of the site). -->
+     parent sets the side of its square (--logo-mark-side, var(--brand-mark-size): the side of the
+     mark of the brand). -->
 
 <svg
 	class="mark"

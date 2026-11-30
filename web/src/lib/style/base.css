@@ -65,8 +65,9 @@
 	}
 }
 
-/* A window or a menu over the page, which a component takes by setting the class on its root,
-   keeping its side, its width, its background and the corner it grows from: under its trigger,
+/* A window or a menu over the page, which a component takes by setting the class on the element
+   that hangs, inside a positioned box around its trigger, whose bottom its top is measured from;
+   it keeps its side, its width, its background and the corner it grows from: under its trigger,
    its corners a little round, a light shadow under it, over what is under the band; it pops open,
    at once when the system asks for less motion. */
 :where(.popover) {
