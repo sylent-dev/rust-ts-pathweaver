@@ -6,14 +6,14 @@
      the gap (--label-gap, 8px), the filter and the opacity of the portrait (--portrait-filter,
      none; --portrait-opacity, 1). -->
 <script lang="ts">
-	import type { OpenedBuild } from '#lib/core.ts';
+	import type { ShownBuild } from '#lib/core.ts';
 	import BuildName from '#lib/build/BuildName.svelte';
 	import { plainName } from '#lib/build/build-name.ts';
 	import { pageAscendancy } from '#lib/build/named-ascendancy.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 
 	interface Props {
-		build: OpenedBuild;
+		build: ShownBuild;
 	}
 
 	let { build }: Props = $props();

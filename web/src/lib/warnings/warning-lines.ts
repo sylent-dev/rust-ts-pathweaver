@@ -8,7 +8,7 @@ import type {
 	IgnoredEntryWarning,
 	InvalidIntervalWarning,
 	LevelChangeCount,
-	OpenedBuild,
+	ShownBuild,
 	SupportOutsideItsSkillWarning,
 	WarnedEntry,
 	WrittenInterval
@@ -29,7 +29,7 @@ const PARTS_IN_PANEL_ORDER = ['ascendancy', 'gems', 'levels', 'changes', 'ignore
 export type WarningPart = (typeof PARTS_IN_PANEL_ORDER)[number];
 
 /** What a build tells of its warnings: its ascendancy and gems, looked up, and the core's. */
-export type WarnedBuild = Pick<OpenedBuild, 'ascendancy' | 'gemEntries' | 'warnings'>;
+export type WarnedBuild = Pick<ShownBuild, 'ascendancy' | 'gemEntries' | 'warnings'>;
 
 /** Words around a name, which the page isolates from their direction. */
 export interface WordsAroundName {

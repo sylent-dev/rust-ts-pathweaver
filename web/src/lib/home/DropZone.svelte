@@ -32,7 +32,7 @@
 	});
 
 	/** Whether the zone says why the files of the last drop were refused: not while files are over. */
-	const isRefusing = $derived(opening.refusedAll.length > 0 && !fileDrop.isOver);
+	const isRefusing = $derived(opening.refusedOnFirstVisit.length > 0 && !fileDrop.isOver);
 </script>
 
 <div class="zone">
@@ -72,10 +72,10 @@
 		</button>
 		<!-- Over the button, which it lets the clicks and the files through to, faded while files are
      over the page; drawn again for each drop refused, so that a screen reader says it again. -->
-		{#if opening.refusedAll.length > 0}
-			{#key opening.refusedAll}
+		{#if opening.refusedOnFirstVisit.length > 0}
+			{#key opening.refusedOnFirstVisit}
 				<div class="reasons" class:is-faded={fileDrop.isOver} role="alert">
-					<DropZoneRefusal refused={opening.refusedAll} />
+					<DropZoneRefusal refused={opening.refusedOnFirstVisit} />
 				</div>
 			{/key}
 		{/if}

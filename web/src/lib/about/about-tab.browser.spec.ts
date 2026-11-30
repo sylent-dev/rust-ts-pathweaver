@@ -3,7 +3,7 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
-import type { OpenedBuild } from '#lib/core.ts';
+import type { ShownBuild } from '#lib/core.ts';
 import { PLAIN_STYLE } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
@@ -17,7 +17,7 @@ afterEach(async () => {
 });
 
 /** The panel of the tabs of a build, the About tab shown. */
-function aboutTab(build: Partial<OpenedBuild>): HTMLElement {
+function aboutTab(build: Partial<ShownBuild>): HTMLElement {
 	shownTab.show('about');
 	mountForTest(BuildTabPanel, {
 		target: document.body,

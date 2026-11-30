@@ -3,12 +3,12 @@ use crate::levels::{FirstAndLastLevels, LevelChangeCount};
 use crate::markup::{MarkupColour, MarkupColourName, MarkupPiece, MarkupSize, MarkupStyle};
 
 /// What the page shows of the build of a file, or why it is refused.
-fn shown(bytes: &[u8]) -> Result<OpenedBuild, RefusedFile> {
+fn shown(bytes: &[u8]) -> Result<ShownBuild, RefusedFile> {
     read_file(bytes).map(|build| build.shown_build().clone())
 }
 
 /// What the page shows of the build of a text that is one.
-fn opened(text: &str) -> OpenedBuild {
+fn opened(text: &str) -> ShownBuild {
     let Ok(build) = shown(text.as_bytes()) else {
         panic!("the text is a build");
     };
@@ -47,7 +47,7 @@ fn a_build_gives_its_key_and_what_the_page_shows_of_it() {
 
     assert_eq!(
         shown(text.as_bytes()),
-        Ok(OpenedBuild {
+        Ok(ShownBuild {
             content_key: Build::read(text).unwrap().content_key(),
             name: Some("Every Field".to_owned()),
             author: Some("Pathweaver".to_owned()),

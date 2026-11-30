@@ -4,14 +4,14 @@
 // (docs/technical-choices.md, State of the interface).
 
 import { type BandLayout, bandLayout } from '#lib/bands/band-layout.ts';
-import type { KeptBuild, OpenedBuild, ReadBuild } from '#lib/core.ts';
+import type { KeptBuild, ShownBuild, ReadBuild } from '#lib/core.ts';
 
 /**
  * A build open in the page: what the state reads of a build the core has read from its file, the
  * key of its content and the levels the page moves among, and the build kept in the core, let go
  * once it closes.
  */
-export type OpenBuild = Pick<OpenedBuild, 'contentKey' | 'levels'> & {
+export type OpenBuild = Pick<ShownBuild, 'contentKey' | 'levels'> & {
 	readonly kept: Pick<KeptBuild, 'free'>;
 };
 

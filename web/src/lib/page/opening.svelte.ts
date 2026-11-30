@@ -32,7 +32,7 @@ export class Opening {
 	 * opened, which its drop zone says; none when one of them opened or a build was open, which the
 	 * notice of the page of a build says.
 	 */
-	get refusedAll(): readonly RefusedRead[] {
+	get refusedOnFirstVisit(): readonly RefusedRead[] {
 		return this.#isOnFirstVisit ? this.#refused : [];
 	}
 

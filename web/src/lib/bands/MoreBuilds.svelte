@@ -5,7 +5,7 @@
      the page and closes its menu. -->
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import type { OpenedBuild } from '#lib/core.ts';
+	import type { ShownBuild } from '#lib/core.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { t } from '#lib/i18n.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
@@ -13,7 +13,7 @@
 
 	interface Props {
 		/** The builds without a tab, in the order of the band. */
-		builds: readonly OpenedBuild[];
+		builds: readonly ShownBuild[];
 		/** Shows a build chosen in the menu. */
 		onshow: (contentKey: string) => void;
 	}

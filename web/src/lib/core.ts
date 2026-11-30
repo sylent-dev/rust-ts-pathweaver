@@ -1,7 +1,7 @@
 // The core of Pathweaver, compiled to WebAssembly by `npm run wasm` (see
 // scripts/build-wasm.ts).
 
-import init, { type KeptBuild, type OpenedBuild } from '#lib/wasm/pathweaver.js';
+import init, { type KeptBuild, type ShownBuild } from '#lib/wasm/pathweaver.js';
 
 /**
  * Loads the WebAssembly module, fetched once whatever the number of calls. A failure is written
@@ -48,7 +48,7 @@ export {
 	type MarkupPiece,
 	type MarkupStyle,
 	type MarkupText,
-	type OpenedBuild,
+	type ShownBuild,
 	type RefusedFile,
 	type SlotHint,
 	type SupportOutsideItsSkillWarning,
@@ -60,6 +60,6 @@ export {
  * A build the core has read: what the page shows of it, and the build kept in the core, asked for
  * a level (`changesAt`, `skillsAt`) and let go once it closes (`free`).
  */
-export type ReadBuild = OpenedBuild & {
+export type ReadBuild = ShownBuild & {
 	readonly kept: Pick<KeptBuild, 'changesAt' | 'skillsAt' | 'free'>;
 };

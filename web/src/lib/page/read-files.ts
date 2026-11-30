@@ -36,8 +36,8 @@ export async function readFiles(files: Iterable<File>): Promise<ReadFile[]> {
 	return read;
 }
 
-/** What a text pasted gives: its build, or why it is refused. */
-export type ReadText =
+/** What the bytes of a file or of a text pasted give: their build, or why they are refused. */
+export type ReadBytes =
 	{ kind: 'build'; build: ReadBuild } | { kind: 'refused'; refusal: RefusedFile };
 
 /**
@@ -45,7 +45,7 @@ export type ReadText =
  * a file, so that the same rules hold for both, its size included. Rejects only when the core
  * can't load.
  */
-export async function readText(text: string): Promise<ReadText> {
+export async function readText(text: string): Promise<ReadBytes> {
 	await loadCore();
 	return readBytes(new TextEncoder().encode(text));
 }
@@ -68,7 +68,7 @@ async function readFile(file: File): Promise<ReadFile> {
 }
 
 /** The build of the bytes of a file, kept in the core, or why it is refused. */
-function readBytes(bytes: Uint8Array): ReadText {
+function readBytes(bytes: Uint8Array): ReadBytes {
 	const read = readBuildFile(bytes);
 	return read instanceof KeptBuild
 		? { kind: 'build', build: { ...read.shown, kept: read } }

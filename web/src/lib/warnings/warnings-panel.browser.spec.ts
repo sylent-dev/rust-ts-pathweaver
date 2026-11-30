@@ -4,7 +4,7 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import AboutTab from '#lib/about/AboutTab.svelte';
-import type { GemEntry, OpenedBuild } from '#lib/core.ts';
+import type { GemEntry, ShownBuild } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import {
@@ -29,7 +29,7 @@ afterEach(() => {
  * `window` of the page, whose width the layout reads), the game data of the page loaded.
  */
 async function windowWithAboutTabOf(
-	build: OpenedBuild,
+	build: ShownBuild,
 	windowWidthInPixels = 1280
 ): Promise<HTMLElement> {
 	await pageGameData.load();

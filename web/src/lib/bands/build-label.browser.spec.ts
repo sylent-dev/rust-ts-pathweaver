@@ -3,7 +3,7 @@
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { OpenedBuild } from '#lib/core.ts';
+import type { ShownBuild } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
@@ -16,14 +16,14 @@ afterEach(() => {
 /** What a label shows of a build of this ascendancy, once the game data have named it. */
 async function label(
 	ascendancy: string | undefined,
-	build: Partial<OpenedBuild> = {}
+	build: Partial<ShownBuild> = {}
 ): Promise<{
 	texts: string[];
 	portrait: string | null | undefined;
 	hover: string | null | undefined;
 }> {
 	await pageGameData.load();
-	const shownBuild: OpenedBuild = {
+	const shownBuild: ShownBuild = {
 		...openedBuild('key'),
 		name: 'Spark Stormweaver',
 		ascendancy,

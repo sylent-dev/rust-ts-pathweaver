@@ -3,7 +3,7 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
-import type { OpenedBuild, ReadBuild } from '#lib/core.ts';
+import type { ShownBuild, ReadBuild } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -27,7 +27,7 @@ afterEach(async () => {
 });
 
 /** The header of a build, once the game data have named its ascendancy. */
-async function header(build: Partial<OpenedBuild>): Promise<HTMLElement> {
+async function header(build: Partial<ShownBuild>): Promise<HTMLElement> {
 	await pageGameData.load();
 	mountForTest(BuildHeader, {
 		target: document.body,

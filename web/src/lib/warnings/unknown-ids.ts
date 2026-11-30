@@ -3,7 +3,7 @@
 // the uniques and the slots with their game data (5, 6). A file made for another version of the
 // game is the usual cause.
 
-import type { GemEntry, OpenedBuild } from '#lib/core.ts';
+import type { GemEntry, ShownBuild } from '#lib/core.ts';
 import type { GameData } from '#lib/game-data/game-data.ts';
 
 /** The ids of a build the game data don't know, each list in the order of the file. */
@@ -26,7 +26,7 @@ export interface UnknownIds {
  * counted as unknown.
  */
 export function unknownIdsOf(
-	build: Pick<OpenedBuild, 'ascendancy' | 'gemEntries'>,
+	build: Pick<ShownBuild, 'ascendancy' | 'gemEntries'>,
 	gameData: GameData
 ): UnknownIds {
 	const { ascendancy: ascendancyId } = build;

@@ -2,10 +2,10 @@
 // the lowest level its entries cover, at the left end, to the highest, at the right end.
 
 import type { Box } from '#lib/cards/card-placement.ts';
-import type { OpenedBuild } from '#lib/core.ts';
+import type { ShownBuild } from '#lib/core.ts';
 
 /** The levels of a build, as the band reads them. */
-export type TrackLevels = OpenedBuild['levels'];
+export type TrackLevels = ShownBuild['levels'];
 
 /**
  * Where a level sits on the track, in percent of its length from the left end: a build that

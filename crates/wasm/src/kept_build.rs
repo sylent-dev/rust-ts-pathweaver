@@ -8,7 +8,7 @@ use tsify::Ts;
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
 use crate::changes::{LevelChange, ShownChanges};
-use crate::read::OpenedBuild;
+use crate::read::ShownBuild;
 use crate::skills::{ShownSkill, ShownSkills};
 
 /// A build open in the page, kept in the module of the core: a handle in JavaScript, whose
@@ -18,19 +18,19 @@ use crate::skills::{ShownSkill, ShownSkills};
 #[derive(Debug)]
 pub struct KeptBuild {
     build: Build,
-    shown: OpenedBuild,
+    shown: ShownBuild,
 }
 
 impl KeptBuild {
     /// The build of a file and what the page shows of it.
     pub(crate) fn new(build: Build) -> Self {
-        let shown = OpenedBuild::of(&build);
+        let shown = ShownBuild::of(&build);
         Self { build, shown }
     }
 
     /// What the page shows of the build, in plain Rust for `cargo test`.
     #[must_use]
-    pub fn shown_build(&self) -> &OpenedBuild {
+    pub fn shown_build(&self) -> &ShownBuild {
         &self.shown
     }
 
@@ -63,7 +63,7 @@ impl KeptBuild {
     ///
     /// When the result can't be made a JavaScript object, which it never is.
     #[wasm_bindgen(getter)]
-    pub fn shown(&self) -> Result<Ts<OpenedBuild>, JsError> {
+    pub fn shown(&self) -> Result<Ts<ShownBuild>, JsError> {
         Ok(Ts::from_rust(&self.shown)?)
     }
 

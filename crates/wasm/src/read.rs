@@ -14,10 +14,10 @@ use crate::levels::BuildLevels;
 use crate::markup::{BuildGuide, MarkupText};
 use crate::warnings::BuildWarnings;
 
-/// A build as the page opens it.
+/// A build as the page shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub struct OpenedBuild {
+pub struct ShownBuild {
     /// The key of its content: two files of the same build have the same key.
     pub content_key: String,
     /// Its name, without the characters that move the text around it, nor the spaces around it;
@@ -142,7 +142,7 @@ pub fn refused_by_size_of_file(bytes: u64) -> Result<Option<Ts<RefusedFile>>, Js
         .transpose()?)
 }
 
-impl OpenedBuild {
+impl ShownBuild {
     /// What the page shows of a build.
     pub(crate) fn of(build: &Build) -> Self {
         let description = build.description_markup();
