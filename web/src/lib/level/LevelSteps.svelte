@@ -8,7 +8,7 @@
 	import { t } from '#lib/i18n.ts';
 	import type { MarkerSide } from '#lib/page/open-builds.svelte.ts';
 	import { popup } from '#lib/page/popup.svelte.ts';
-	import { changesAt, type TrackLevels } from './level-track.ts';
+	import { changeCountAt, type TrackLevels } from './level-track.ts';
 
 	interface Props {
 		levels: TrackLevels;
@@ -31,17 +31,17 @@
 	/** The most changes « N changes » writes whole in its block. */
 	const MOST_CHANGES_WRITTEN_WHOLE = 9999;
 
-	const changes = $derived(changesAt(level, levels));
+	const changeCount = $derived(changeCountAt(level, levels));
 	const isOpen = $derived(popup.isOpen('level-changes'));
 	/** The words of « N changes », whole: a description for a screen reader past 9,999. */
-	const changesWords = $derived(t('level-changes', { count: changes }));
+	const changesWords = $derived(t('level-changes', { count: changeCount }));
 	/**
 	 * The words it shows: past 9,999, in thousands, so that they fit its block of 84 pixels
 	 * (« 10,000 changes » would take 88).
 	 */
 	const shownChangesWords = $derived(
-		changes > MOST_CHANGES_WRITTEN_WHOLE
-			? t('level-changes-thousands', { thousands: Math.round(changes / 1000) })
+		changeCount > MOST_CHANGES_WRITTEN_WHOLE
+			? t('level-changes-thousands', { thousands: Math.round(changeCount / 1000) })
 			: changesWords
 	);
 
@@ -74,7 +74,7 @@
 <div class={['steps', isStale && 'is-stale']}>
 	{@render step('previous', previous)}
 	{#if !levels.isSnapshot}
-		{#if changes === 0}
+		{#if changeCount === 0}
 			<span class="block here is-none">{changesWords}</span>
 		{:else}
 			<button

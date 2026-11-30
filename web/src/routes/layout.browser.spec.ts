@@ -65,7 +65,7 @@ describe('the layout', () => {
 		document.querySelector('p')?.dispatchEvent(drop);
 
 		expect(drop.defaultPrevented).toBe(true);
-		await expect.poll(() => openBuilds.shown?.name).toBe('Dropped');
+		await expect.poll(() => openBuilds.current?.name).toBe('Dropped');
 	});
 
 	it('hears the keys anywhere on the page', async () => {

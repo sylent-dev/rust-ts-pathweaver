@@ -70,7 +70,7 @@
 		{#each tabBuilds as build (build.contentKey)}
 			<OpenBuildTab
 				{build}
-				isCurrent={build.contentKey === openBuilds.shown?.contentKey}
+				isCurrent={build.contentKey === openBuilds.current?.contentKey}
 				onshow={() => openBuilds.show(build.contentKey)}
 				onclose={() => close(build.contentKey)}
 			/>

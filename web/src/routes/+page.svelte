@@ -28,7 +28,7 @@
 	<title>{t('app-page-title')}</title>
 </svelte:head>
 
-{#if openBuilds.shown}
+{#if openBuilds.current}
 	<div class="build-view">
 		<SiteBand />
 		<!-- Drawn again for each drop that refuses files, so that a screen reader says it again; under the
@@ -39,7 +39,7 @@
 			{/key}
 		{/if}
 		<OpenBuildsBand bind:this={buildsBand} />
-		<BuildPage build={openBuilds.shown} />
+		<BuildPage build={openBuilds.current} />
 	</div>
 {:else}
 	<FirstVisitPage {core} />

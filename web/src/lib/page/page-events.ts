@@ -36,7 +36,7 @@ export function hearKey(event: KeyboardEvent): void {
 			return;
 		case 'show-marker':
 			// With no build shown, the arrows stay the browser's: they scroll a narrow window.
-			if (openBuilds.shown !== undefined) {
+			if (openBuilds.current !== undefined) {
 				event.preventDefault();
 				openBuilds.showMarker(command.side);
 			}

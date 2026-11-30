@@ -45,7 +45,7 @@ describe('the band of the open builds', () => {
 	it('shows the build of a tab clicked', async () => {
 		await page.getByRole('button', { name: 'Frost', exact: true }).click();
 
-		expect([openBuilds.shown?.contentKey, tabNames()]).toEqual([
+		expect([openBuilds.current?.contentKey, tabNames()]).toEqual([
 			'Frost',
 			['Ember', 'Frost*', 'Storm']
 		]);

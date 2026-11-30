@@ -4,14 +4,14 @@
 // (docs/technical-choices.md, State of the interface).
 
 import { type BandLayout, bandLayout } from '#lib/bands/band-layout.ts';
-import type { KeptBuild, OpenedBuild, ReadBuild } from '#lib/core.ts';
+import type { KeptBuild, ShownBuild, ReadBuild } from '#lib/core.ts';
 
 /**
  * A build open in the page: what the state reads of a build the core has read from its file, the
  * key of its content and the levels the page moves among, and the build kept in the core, let go
  * once it closes.
  */
-export type OpenBuild = Pick<OpenedBuild, 'contentKey' | 'levels'> & {
+export type OpenBuild = Pick<ShownBuild, 'contentKey' | 'levels'> & {
 	readonly kept: Pick<KeptBuild, 'free'>;
 };
 
@@ -31,7 +31,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	#builds = $state.raw<readonly Build[]>([]);
 	/** The level each open build is shown at, by the key of its content. */
 	#levels = $state<Record<string, number>>({});
-	#shownKey = $state<string>();
+	#currentKey = $state<string>();
 	/** The width of the band of the open builds, none until it is measured. */
 	#bandWidthPixels = $state<number>();
 
@@ -43,9 +43,9 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 		return this.#builds;
 	}
 
-	/** The build shown: none when no build is open, or while the library is shown. */
-	get shown(): Build | undefined {
-		return this.#builds.find((build) => build.contentKey === this.#shownKey);
+	/** The current build, the one shown: none when no build is open, or while the library is shown. */
+	get current(): Build | undefined {
+		return this.#builds.find((build) => build.contentKey === this.#currentKey);
 	}
 
 	/**
@@ -60,7 +60,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 
 	/** The level of the character the build shown is shown at, among those it covers. */
 	get level(): number | undefined {
-		return this.#shownKey === undefined ? undefined : this.#levels[this.#shownKey];
+		return this.#currentKey === undefined ? undefined : this.#levels[this.#currentKey];
 	}
 
 	/**
@@ -101,15 +101,15 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 			return;
 		}
 		this.#builds = added;
-		this.#shownKey = last.contentKey;
-		this.#keepShownInTabs();
+		this.#currentKey = last.contentKey;
+		this.#keepCurrentInTabs();
 	}
 
 	/** Shows a build already open, at the level it was left at; a key of no open build changes nothing. */
 	show(contentKey: string): void {
 		if (this.#builds.some((build) => build.contentKey === contentKey)) {
-			this.#shownKey = contentKey;
-			this.#keepShownInTabs();
+			this.#currentKey = contentKey;
+			this.#keepCurrentInTabs();
 		}
 	}
 
@@ -119,26 +119,26 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	 */
 	measureBand(widthPixels: number): void {
 		this.#bandWidthPixels = widthPixels;
-		this.#keepShownInTabs();
+		this.#keepCurrentInTabs();
 	}
 
 	/**
 	 * The build shown always has a tab (specs.md, Window layout): when it has none, it moves to the
 	 * place of the last tab, whose build goes to « +N ▾ », and keeps that place in the list.
 	 */
-	#keepShownInTabs(): void {
+	#keepCurrentInTabs(): void {
 		const tabCount = this.bandLayout?.tabCount;
-		const index = this.#builds.findIndex((build) => build.contentKey === this.#shownKey);
-		const shown = this.#builds[index];
-		if (tabCount === undefined || shown === undefined || index < tabCount) {
+		const index = this.#builds.findIndex((build) => build.contentKey === this.#currentKey);
+		const current = this.#builds[index];
+		if (tabCount === undefined || current === undefined || index < tabCount) {
 			return;
 		}
-		this.#builds = this.#builds.toSpliced(index, 1).toSpliced(tabCount - 1, 0, shown);
+		this.#builds = this.#builds.toSpliced(index, 1).toSpliced(tabCount - 1, 0, current);
 	}
 
 	/** Shows no build, for the library: the open builds stay open, each at its level. */
 	showNone(): void {
-		this.#shownKey = undefined;
+		this.#currentKey = undefined;
 	}
 
 	/**
@@ -155,8 +155,8 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 		closed.kept.free();
 		this.#builds = this.#builds.toSpliced(index, 1);
 		delete this.#levels[contentKey];
-		if (this.#shownKey === contentKey) {
-			this.#shownKey = (this.#builds[index] ?? this.#builds.at(-1))?.contentKey;
+		if (this.#currentKey === contentKey) {
+			this.#currentKey = (this.#builds[index] ?? this.#builds.at(-1))?.contentKey;
 		}
 	}
 
@@ -165,7 +165,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	 * level that isn't a number (a track measured while it has no width) changes nothing.
 	 */
 	showLevel(level: number): void {
-		const build = this.shown;
+		const build = this.current;
 		if (build === undefined || !Number.isFinite(level)) {
 			return;
 		}
@@ -175,13 +175,13 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 
 	/** The level ◀ or ▶ goes to: the marker nearest to the level shown on a side, if any. */
 	markerBeside(side: MarkerSide): number | undefined {
-		const { shown, level } = this;
-		if (shown === undefined || level === undefined) {
+		const { current, level } = this;
+		if (current === undefined || level === undefined) {
 			return undefined;
 		}
 		return side === 'previous'
-			? shown.levels.markers.findLast((marker) => marker < level)
-			: shown.levels.markers.find((marker) => marker > level);
+			? current.levels.markers.findLast((marker) => marker < level)
+			: current.levels.markers.find((marker) => marker > level);
 	}
 
 	/** Goes to the marker nearest to the level shown on a side; stays without one. */

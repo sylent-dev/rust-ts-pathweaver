@@ -57,7 +57,7 @@ describe('the Overview of the build shown', () => {
 			props: {
 				id: 'panel',
 				get build() {
-					return openBuilds.shown ?? first;
+					return openBuilds.current ?? first;
 				}
 			}
 		});

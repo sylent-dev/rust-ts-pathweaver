@@ -37,7 +37,7 @@ describe('the files opened', () => {
 
 		await opening.open([NOT_TEXT_FILE, buildA]);
 
-		expect(openBuilds.shown?.name).toBe('A');
+		expect(openBuilds.current?.name).toBe('A');
 		expect(opening.refused).toEqual([
 			{ kind: 'refused', fileName: 'passive-tree.png', refusal: { reason: 'notText' } }
 		]);
@@ -49,7 +49,7 @@ describe('the files opened', () => {
 
 		opening.dismissRefused();
 
-		expect([opening.refused, opening.refusedAll]).toEqual([[], []]);
+		expect([opening.refused, opening.refusedOnFirstVisit]).toEqual([[], []]);
 	});
 
 	it('say the files refused all refused only when none of them opened, no build open', async () => {
@@ -57,12 +57,12 @@ describe('the files opened', () => {
 		const notJson = fileOf('notes.txt', 'Act 1');
 
 		await opening.open([NOT_TEXT_FILE, notJson]);
-		const onFirstVisit = opening.refusedAll;
+		const onFirstVisit = opening.refusedOnFirstVisit;
 		await opening.open([NOT_TEXT_FILE, buildA]);
-		const withABuild = opening.refusedAll;
+		const withABuild = opening.refusedOnFirstVisit;
 		await opening.open([notJson]);
 
-		expect([onFirstVisit, withABuild, opening.refusedAll, opening.refused]).toEqual([
+		expect([onFirstVisit, withABuild, opening.refusedOnFirstVisit, opening.refused]).toEqual([
 			[
 				{ kind: 'refused', fileName: 'passive-tree.png', refusal: { reason: 'notText' } },
 				{
@@ -92,12 +92,12 @@ describe('the files opened', () => {
 			line: 1,
 			excerpt: '{ "name": "Not'
 		});
-		expect(opening.refusedAll).toHaveLength(1);
+		expect(opening.refusedOnFirstVisit).toHaveLength(1);
 
 		expect(await opening.openText('{ "name": "Pasted" }')).toBeUndefined();
-		expect(openBuilds.shown?.name).toBe('Pasted');
+		expect(openBuilds.current?.name).toBe('Pasted');
 		expect(opening.refused).toEqual([]);
-		expect(opening.refusedAll).toEqual([]);
+		expect(opening.refusedOnFirstVisit).toEqual([]);
 	});
 
 	it('forget the files refused before them', async () => {
@@ -107,7 +107,7 @@ describe('the files opened', () => {
 		await opening.open([buildA]);
 
 		expect(opening.refused).toEqual([]);
-		expect(opening.refusedAll).toEqual([]);
+		expect(opening.refusedOnFirstVisit).toEqual([]);
 	});
 
 	it('open after the files given before them, however long those take to read', async () => {
@@ -128,7 +128,7 @@ describe('the files opened', () => {
 		await Promise.all([first, second]);
 
 		expect(openBuilds.all.map((build) => build.name)).toEqual(['Slow', 'B']);
-		expect(openBuilds.shown?.name).toBe('B');
+		expect(openBuilds.current?.name).toBe('B');
 		expect(opening.refused).toEqual([]);
 	});
 
@@ -146,7 +146,7 @@ describe('the files opened', () => {
 		await opening.open([buildA]);
 
 		expect(error).toHaveBeenCalledWith('opening: the files could not be opened', expect.any(Error));
-		expect(openBuilds.shown?.name).toBe('A');
+		expect(openBuilds.current?.name).toBe('A');
 	});
 
 	it('open the next files after a failure while the files before opened', async () => {
@@ -159,6 +159,6 @@ describe('the files opened', () => {
 		await opening.open([buildA]);
 		await opening.open([buildB]);
 
-		expect(openBuilds.shown?.name).toBe('B');
+		expect(openBuilds.current?.name).toBe('B');
 	});
 });

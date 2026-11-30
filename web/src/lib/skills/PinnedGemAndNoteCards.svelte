@@ -16,8 +16,8 @@
 </script>
 
 <PinnedCard card={cards.gem}>
-	{#snippet children({ gem, listedAs, level, over })}
-		<GemCard {gem} {listedAs} {level} {over} />
+	{#snippet children(gemOnHover)}
+		<GemCard card={gemOnHover} />
 	{/snippet}
 </PinnedCard>
 <PinnedCard card={cards.note}>

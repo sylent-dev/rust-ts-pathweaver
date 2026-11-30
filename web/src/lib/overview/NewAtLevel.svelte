@@ -44,9 +44,9 @@
 	const gemName = $derived(gemNameIn(pageGameData.state));
 	// Apart from the lines, so that the game data, once there, name the gems without asking the
 	// core again.
-	const shown = $derived(build.kept.changesAt(level));
-	const lines = $derived(changeLines(shown.changes.slice(0, LINES_SHOWN), gemName));
-	const changeCount = $derived(shown.changes.length + shown.more);
+	const shownChanges = $derived(build.kept.changesAt(level));
+	const lines = $derived(changeLines(shownChanges.changes.slice(0, LINES_SHOWN), gemName));
+	const changeCount = $derived(shownChanges.changes.length + shownChanges.more);
 
 	// The card of the column, the same for its whole life: read once.
 	untrack(() => noteCard).closeWhenChanged(() => lines);

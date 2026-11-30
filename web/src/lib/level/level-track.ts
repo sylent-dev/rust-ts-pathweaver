@@ -1,10 +1,11 @@
 // Where the levels of a build sit on the track of the level band (specs.md, Window layout): from
 // the lowest level its entries cover, at the left end, to the highest, at the right end.
 
-import type { OpenedBuild } from '#lib/core.ts';
+import type { Box } from '#lib/cards/card-placement.ts';
+import type { ShownBuild } from '#lib/core.ts';
 
 /** The levels of a build, as the band reads them. */
-export type TrackLevels = OpenedBuild['levels'];
+export type TrackLevels = ShownBuild['levels'];
 
 /**
  * Where a level sits on the track, in percent of its length from the left end: a build that
@@ -44,9 +45,6 @@ export function tailStart(fromPercent: number, toPercent: number, trackPixels: n
 	return toPercent - Math.sign(step) * Math.min(longest, Math.abs(step) * 3);
 }
 
-/** A box drawn on the page, in pixels, as `getBoundingClientRect` gives it. */
-export type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
-
 /**
  * Whether the cursor covers words of the track (the level at an end, the words of a snapshot),
  * or touches them: the cursor at rest, a pixel over the levels at the ends, covers neither.
@@ -61,6 +59,6 @@ export function covers(cursor: Box, words: Box): boolean {
 }
 
 /** How many changes a level has, 0 where nothing changes. */
-export function changesAt(level: number, levels: Pick<TrackLevels, 'changeCounts'>): number {
+export function changeCountAt(level: number, levels: Pick<TrackLevels, 'changeCounts'>): number {
 	return levels.changeCounts.find((count) => count.level === level)?.changeCount ?? 0;
 }

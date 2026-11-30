@@ -3,13 +3,13 @@ use crate::levels::{FirstAndLastLevels, LevelChangeCount};
 use crate::markup::{MarkupColour, MarkupColourName, MarkupPiece, MarkupSize, MarkupStyle};
 
 /// What the page shows of the build of a file, or why it is refused.
-fn shown(bytes: &[u8]) -> Result<OpenedBuild, RefusedFile> {
+fn shown_or_refused(bytes: &[u8]) -> Result<ShownBuild, RefusedFile> {
     read_file(bytes).map(|build| build.shown_build().clone())
 }
 
 /// What the page shows of the build of a text that is one.
-fn opened(text: &str) -> OpenedBuild {
-    let Ok(build) = shown(text.as_bytes()) else {
+fn shown_build_of(text: &str) -> ShownBuild {
+    let Ok(build) = shown_or_refused(text.as_bytes()) else {
         panic!("the text is a build");
     };
     build
@@ -46,8 +46,8 @@ fn a_build_gives_its_key_and_what_the_page_shows_of_it() {
     let description = "A build written for the tests: every field of version 1 of the format, in both of its forms.";
 
     assert_eq!(
-        shown(text.as_bytes()),
-        Ok(OpenedBuild {
+        shown_or_refused(text.as_bytes()),
+        Ok(ShownBuild {
             content_key: Build::read(text).unwrap().content_key(),
             name: Some("Every Field".to_owned()),
             author: Some("Pathweaver".to_owned()),
@@ -108,7 +108,7 @@ fn a_description_crosses_with_its_styles_and_its_links_and_gives_the_guide() {
     let text = r#"{ "name": "Amazon", "link": "",
         "description": "<b>{<rgb(134, 189, 163)>{Guide}}:\r\nhttps://maxroll.gg/a." }"#;
 
-    let build = opened(text);
+    let build = shown_build_of(text);
     let green = MarkupStyle {
         is_bold: true,
         colour: Some(MarkupColour::Rgb {
@@ -156,7 +156,7 @@ fn a_description_cut_by_the_core_crosses_cut() {
         "x\\n".repeat(501)
     );
 
-    let build = opened(&text);
+    let build = shown_build_of(&text);
     let step = [
         MarkupPiece::Text {
             text: "x".to_owned(),
@@ -179,7 +179,7 @@ fn each_style_and_colour_crosses_as_the_core_read_it() {
     let text = r#"{ "name": "Styles", "description":
         "<i>{<u>{<s>{a}<m>{b}<l>{c}}}<gold>{d}<gray>{e}<unique>{f}" }"#;
 
-    let build = opened(text);
+    let build = shown_build_of(text);
     let italic_underlined = |size| MarkupStyle {
         is_italic: true,
         is_underlined: true,
@@ -220,7 +220,7 @@ fn each_named_colour_crosses_under_the_name_of_its_tag() {
         .chain([("gray", "grey")])
     {
         let text = format!(r#"{{ "name": "Colours", "description": "<{written}>{{x}}" }}"#);
-        let build = opened(&text);
+        let build = shown_build_of(&text);
         let Some([MarkupPiece::Text { style, .. }]) = build
             .description
             .as_ref()
@@ -241,7 +241,7 @@ fn each_guide_crosses_as_the_core_read_it() {
     let guide_of = |link: &str, description: &str| {
         let text =
             format!(r#"{{ "name": "Guide", "link": "{link}", "description": "{description}" }}"#);
-        let build = opened(&text);
+        let build = shown_build_of(&text);
         serde_json::to_value(build.guide).unwrap()
     };
     assert_eq!(
@@ -264,7 +264,7 @@ fn the_name_the_author_and_a_link_of_text_cross_without_what_moves_the_text_arou
     let text = r#"{ "name": "\u202bIce Shot\u2069", "author": "\u202e ",
         "link": "my \u2066guide" }"#;
 
-    let build = opened(text);
+    let build = shown_build_of(text);
     assert_eq!(
         (build.name.as_deref(), build.author, build.guide),
         (
@@ -284,7 +284,7 @@ fn a_build_gives_the_levels_it_covers_its_markers_and_the_count_of_their_changes
         { "id": "Comet", "level_interval": [90, 100] }
     ], "passives": [{ "id": "melee17", "level_interval": [70, 100] }] }"#;
 
-    let build = opened(guide_of_the_maps);
+    let build = shown_build_of(guide_of_the_maps);
     assert_eq!(
         build.levels,
         BuildLevels {
@@ -310,7 +310,7 @@ fn a_build_gives_the_levels_it_covers_its_markers_and_the_count_of_their_changes
 fn a_snapshot_crosses_the_bridge_as_a_snapshot() {
     let snapshot = r#"{ "name": "Ninja", "skills": [{ "id": "Spark" }] }"#;
 
-    let build = opened(snapshot);
+    let build = shown_build_of(snapshot);
     assert_eq!(
         build.levels,
         BuildLevels {
@@ -368,7 +368,7 @@ fn each_error_of_the_core_crosses_with_its_values() {
     ];
 
     for (bytes, error) in cases {
-        assert_eq!(shown(bytes), Err(error));
+        assert_eq!(shown_or_refused(bytes), Err(error));
     }
 }
 

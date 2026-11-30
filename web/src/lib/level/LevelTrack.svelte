@@ -12,7 +12,7 @@
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
 	import {
-		changesAt,
+		changeCountAt,
 		covers,
 		levelAtRatio,
 		levelPercent,
@@ -163,7 +163,7 @@
 		<span
 			class="marker"
 			style:left={markerLeft(marker)}
-			title={t('level-marker', { level: marker, count: changesAt(marker, levels) })}
+			title={t('level-marker', { level: marker, count: changeCountAt(marker, levels) })}
 		></span>
 	{/each}
 	{#if drag !== undefined}

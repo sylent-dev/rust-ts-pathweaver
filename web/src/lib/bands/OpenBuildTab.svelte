@@ -5,14 +5,14 @@
      button marked current, as the tabs of the page: ← and → stay the level's (the owner,
      2026-11-19). -->
 <script lang="ts">
-	import type { OpenedBuild } from '#lib/core.ts';
+	import type { ShownBuild } from '#lib/core.ts';
 	import { plainName } from '#lib/build/build-name.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { t } from '#lib/i18n.ts';
 	import BuildLabel from './BuildLabel.svelte';
 
 	interface Props {
-		build: OpenedBuild;
+		build: ShownBuild;
 		/** Whether it is the build shown. */
 		isCurrent: boolean;
 		onshow: () => void;

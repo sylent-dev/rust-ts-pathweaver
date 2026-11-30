@@ -46,12 +46,12 @@ describe('a line of the window of « N changes »', () => {
 				authorNotes: { notes: [], more: 0 }
 			})
 		).toMatchObject({
-			detail: ''
+			detail: undefined
 		});
 		expect(lineOf({ kind: 'skillRemoved', id: 'Unknown/Gem' })).toMatchObject({
 			sign: 'gone',
 			name: 'Unknown/Gem',
-			detail: ''
+			detail: undefined
 		});
 	});
 
@@ -109,7 +109,7 @@ describe('a line of the window of « N changes »', () => {
 			sign: 'added',
 			category: 'passive',
 			name: '12 passives',
-			detail: '',
+			detail: undefined,
 			tab: undefined
 		});
 		expect(taken('first', 1)).toMatchObject({ name: '1 passive', nameEnd: 'of set I' });

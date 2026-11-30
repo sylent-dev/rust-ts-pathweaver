@@ -56,14 +56,14 @@ describe('opening a build', () => {
 	it('shows nothing while no build is open', () => {
 		const openBuilds = new OpenBuilds();
 		expect(openBuilds.all).toEqual([]);
-		expect(openBuilds.shown).toBeUndefined();
+		expect(openBuilds.current).toBeUndefined();
 	});
 
 	it('adds it to the list and shows it at the highest level it covers', () => {
 		const maps = mapsGuide(90);
 		const openBuilds = opened(build('a'), maps);
 		expect(keys(openBuilds)).toEqual(['a', 'maps']);
-		expect(openBuilds.shown).toBe(maps);
+		expect(openBuilds.current).toBe(maps);
 		expect(openBuilds.level).toBe(90);
 	});
 
@@ -74,7 +74,7 @@ describe('opening a build', () => {
 		openBuilds.show('b');
 		openBuilds.open(build('a'));
 		expect(keys(openBuilds)).toEqual(['a', 'b']);
-		expect(openBuilds.shown?.contentKey).toBe('a');
+		expect(openBuilds.current?.contentKey).toBe('a');
 		expect(openBuilds.level).toBe(20);
 	});
 });
@@ -107,7 +107,7 @@ describe('showing an open build', () => {
 	it('changes nothing for a key of no open build', () => {
 		const openBuilds = opened(build('a'), build('b'));
 		openBuilds.show('c');
-		expect(openBuilds.shown?.contentKey).toBe('b');
+		expect(openBuilds.current?.contentKey).toBe('b');
 	});
 });
 
@@ -116,7 +116,7 @@ describe('showing no build, for the library', () => {
 		const openBuilds = opened(build('a'), build('b'));
 		openBuilds.showNone();
 		expect(keys(openBuilds)).toEqual(['a', 'b']);
-		expect(openBuilds.shown).toBeUndefined();
+		expect(openBuilds.current).toBeUndefined();
 		expect(openBuilds.level).toBeUndefined();
 	});
 
@@ -136,7 +136,7 @@ describe('showing no build, for the library', () => {
 		openBuilds.showNone();
 		openBuilds.close('b');
 		expect(keys(openBuilds)).toEqual(['a']);
-		expect(openBuilds.shown).toBeUndefined();
+		expect(openBuilds.current).toBeUndefined();
 	});
 });
 
@@ -145,7 +145,7 @@ describe('closing a build', () => {
 		const openBuilds = opened(build('a'), build('b'), build('c'));
 		openBuilds.close('a');
 		expect(keys(openBuilds)).toEqual(['b', 'c']);
-		expect(openBuilds.shown?.contentKey).toBe('c');
+		expect(openBuilds.current?.contentKey).toBe('c');
 	});
 
 	it('shows the build after the one shown', () => {
@@ -153,27 +153,27 @@ describe('closing a build', () => {
 		openBuilds.show('b');
 		openBuilds.close('b');
 		expect(keys(openBuilds)).toEqual(['a', 'c']);
-		expect(openBuilds.shown?.contentKey).toBe('c');
+		expect(openBuilds.current?.contentKey).toBe('c');
 	});
 
 	it('shows the build before the one shown when it was the last', () => {
 		const openBuilds = opened(build('a'), build('b'), build('c'));
 		openBuilds.close('c');
-		expect(openBuilds.shown?.contentKey).toBe('b');
+		expect(openBuilds.current?.contentKey).toBe('b');
 	});
 
 	it('shows nothing once the only build is closed', () => {
 		const openBuilds = opened(build('a'));
 		openBuilds.close('a');
 		expect(openBuilds.all).toEqual([]);
-		expect(openBuilds.shown).toBeUndefined();
+		expect(openBuilds.current).toBeUndefined();
 	});
 
 	it('changes nothing for a key of no open build', () => {
 		const openBuilds = opened(build('a'), build('b'));
 		openBuilds.close('c');
 		expect(keys(openBuilds)).toEqual(['a', 'b']);
-		expect(openBuilds.shown?.contentKey).toBe('b');
+		expect(openBuilds.current?.contentKey).toBe('b');
 	});
 });
 
@@ -237,7 +237,7 @@ describe('the level of the build shown', () => {
 		const openBuilds = new OpenBuilds();
 		openBuilds.showLevel(7);
 		openBuilds.showMarker('next');
-		expect(openBuilds.shown).toBeUndefined();
+		expect(openBuilds.current).toBeUndefined();
 		expect(openBuilds.level).toBeUndefined();
 	});
 });
@@ -304,7 +304,7 @@ describe('whoever reads the open builds', () => {
 
 	it('is told when another build is shown, or none', () => {
 		const openBuilds = opened(build('a'), build('b'));
-		const seen = seenBy(openBuilds, (builds) => builds.shown?.contentKey);
+		const seen = seenBy(openBuilds, (builds) => builds.current?.contentKey);
 		openBuilds.show('a');
 		flushSync();
 		openBuilds.showNone();
@@ -354,7 +354,7 @@ describe('the build shown in the band', () => {
 	it('gives a tab to a build opened again while in « +N ▾ »', () => {
 		const openBuilds = inNarrowBand('a', 'b', 'c', 'd', 'e', 'f');
 		openBuilds.open(build('e'));
-		expect([keys(openBuilds), openBuilds.shown?.contentKey]).toEqual([
+		expect([keys(openBuilds), openBuilds.current?.contentKey]).toEqual([
 			['a', 'b', 'c', 'e', 'd', 'f'],
 			'e'
 		]);
@@ -376,7 +376,7 @@ describe('the build shown in the band', () => {
 		const openBuilds = inNarrowBand('a', 'b', 'c', 'd', 'e', 'f');
 		openBuilds.show('f');
 		openBuilds.close('f');
-		expect(openBuilds.shown?.contentKey).toBe('d');
+		expect(openBuilds.current?.contentKey).toBe('d');
 	});
 
 	it('moves nothing before the band is measured', () => {
@@ -398,7 +398,7 @@ describe('builds opened together', () => {
 		const openBuilds = opened(build('x'));
 		openBuilds.measureBand(900);
 		openBuilds.openAll(builds('a', 'b', 'c', 'd', 'e', 'f'));
-		expect([keys(openBuilds), openBuilds.shown?.contentKey]).toEqual([
+		expect([keys(openBuilds), openBuilds.current?.contentKey]).toEqual([
 			['x', 'a', 'b', 'f', 'c', 'd', 'e'],
 			'f'
 		]);
@@ -415,6 +415,6 @@ describe('builds opened together', () => {
 		const openBuilds = opened(build('a'));
 		openBuilds.openAll(builds('b', 'a', 'b'));
 		openBuilds.openAll([]);
-		expect([keys(openBuilds), openBuilds.shown?.contentKey]).toEqual([['a', 'b'], 'b']);
+		expect([keys(openBuilds), openBuilds.current?.contentKey]).toEqual([['a', 'b'], 'b']);
 	});
 });

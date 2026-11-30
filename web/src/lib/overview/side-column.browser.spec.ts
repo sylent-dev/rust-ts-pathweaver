@@ -36,7 +36,8 @@ afterEach(async () => {
 
 /**
  * The skills of the build at each level: Boneshatter alone before 59, its note « Main skill »,
- * then Cast on Critical too, both with Brutality, new on Boneshatter at 61.
+ * then Cast on Critical too, both with Brutality, new on Boneshatter at 61; Comet, which Cast on
+ * Critical triggers, new under it at 62.
  */
 function skillsAt(level: number): ShownSkills {
 	const boneshatter = shownSkill(
@@ -46,7 +47,7 @@ function skillsAt(level: number): ShownSkills {
 	);
 	const castOnCritical = shownSkill(
 		CAST_ON_CRITICAL_ID,
-		[shownSupport(COMET_ID), shownSupport(BRUTALITY_ID)],
+		[shownSupport(COMET_ID, { isNew: level === 62 }), shownSupport(BRUTALITY_ID)],
 		{ isNew: level === 59 }
 	);
 	return { skills: level < 59 ? [boneshatter] : [boneshatter, castOnCritical] };
@@ -56,7 +57,7 @@ function skillsAt(level: number): ShownSkills {
  * What changes at each level: Cast on Critical comes at 59 with its two supports and a note of its
  * author, « Big hits »; Brutality comes
  * onto Boneshatter at 30 beside 7 passives taken, and at 61, where Cast on Critical has a
- * Brutality of its own; nothing else.
+ * Brutality of its own; Comet comes alone onto Cast on Critical at 62; nothing else.
  */
 function changesAt(level: number): ShownChanges {
 	const passives = (count: number): LevelChange => ({
@@ -84,6 +85,18 @@ function changesAt(level: number): ShownChanges {
 						kind: 'supportAdded',
 						id: BRUTALITY_ID,
 						skill: BONESHATTER_ID,
+						authorNotes: { notes: [], more: 0 }
+					}
+				],
+				more: 0
+			};
+		case 62:
+			return {
+				changes: [
+					{
+						kind: 'supportAdded',
+						id: COMET_ID,
+						skill: CAST_ON_CRITICAL_ID,
 						authorNotes: { notes: [], more: 0 }
 					}
 				],
@@ -347,6 +360,29 @@ describe('the right column of the Overview', () => {
 		expect(moving(column).sort()).toEqual(['support-gem is-new', 'title']);
 	});
 
+	it('lights up the skill a spirit gem triggers when it comes alone under its skill', async () => {
+		const column = await columnOfTheBuildShownAt(61);
+
+		openBuilds.showLevel(62);
+		flushSync();
+
+		expect(moving(column).sort()).toEqual(['skill-gem is-new', 'title']);
+		expect(column.querySelector('.is-new')?.closest('li')?.classList).toContain('is-triggered');
+	});
+
+	it('lights the skill a spirit gem triggers in its row while the pointer is on its line', async () => {
+		const column = await columnAt(62);
+		const line = column.querySelector('.lines li');
+
+		line?.dispatchEvent(new PointerEvent('pointerenter'));
+		flushSync();
+
+		const litRows = [...column.querySelectorAll('.skills li')].map(
+			(row) => row.querySelectorAll('.is-lit').length
+		);
+		expect(litRows).toEqual([0, 0, 1]);
+	});
+
 	it('lights up nothing when the level changes to one where nothing is new', async () => {
 		const column = await columnOfTheBuildShownAt(59);
 
@@ -386,31 +422,31 @@ describe('the right column of the Overview', () => {
 			flushSync();
 			return target;
 		};
-		const shownRows = (column: HTMLElement): number =>
+		const unfoldedRows = (column: HTMLElement): number =>
 			[...column.querySelectorAll('.skills li')].filter(
 				(row) => getComputedStyle(row).visibility === 'visible'
 			).length;
 
 		const roomy = columnOfHeight(1000);
-		expect([shownRows(roomy), roomy.querySelector('.more')]).toEqual([12, null]);
+		expect([unfoldedRows(roomy), roomy.querySelector('.more')]).toEqual([12, null]);
 		unmountEveryComponent();
 		roomy.remove();
 
 		const low = columnOfHeight(250);
 		const more = low.querySelector<HTMLButtonElement>('.more');
-		const shown = shownRows(low);
-		// 11 skills, the rows shown holding that of Comet besides theirs.
-		const shownSkills = shown - 1;
-		expect(more?.textContent.trim()).toBe(`and ${11 - shownSkills} more skills`);
-		const lastShownRow = [...low.querySelectorAll('.skills li')][shown - 1];
+		const unfolded = unfoldedRows(low);
+		// 11 skills, the rows unfolded holding that of Comet besides theirs.
+		const unfoldedSkills = unfolded - 1;
+		expect(more?.textContent.trim()).toBe(`and ${11 - unfoldedSkills} more skills`);
+		const lastUnfoldedRow = [...low.querySelectorAll('.skills li')][unfolded - 1];
 		expect(more?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-			lastShownRow?.getBoundingClientRect().bottom ?? Infinity
+			lastUnfoldedRow?.getBoundingClientRect().bottom ?? Infinity
 		);
 		// The room of the rows, under « New at N » and above the padding of the column.
 		const roomBottom = low.querySelector('.room')?.getBoundingClientRect().bottom ?? 0;
 		expect(more?.getBoundingClientRect().bottom).toBeLessThanOrEqual(roomBottom);
 		// As many as the room holds: the first row folded wouldn't have fit above the link.
-		const firstFoldedRow = [...low.querySelectorAll('.skills li')][shown];
+		const firstFoldedRow = [...low.querySelectorAll('.skills li')][unfolded];
 		expect(
 			(firstFoldedRow?.getBoundingClientRect().bottom ?? 0) + MORE_SKILLS_LINE_PIXELS
 		).toBeGreaterThan(roomBottom);

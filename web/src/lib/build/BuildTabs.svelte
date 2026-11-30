@@ -4,8 +4,7 @@
      one shown marked current: ← and → stay the level's wherever the focus is (the owner,
      2026-11-19), where the tabs of a `tablist` would take them. -->
 <script lang="ts">
-	import { BUILD_TABS, type BuildTab, shownTab } from '#lib/page/build-tab.svelte.ts';
-	import { t } from '#lib/i18n.ts';
+	import { BUILD_TABS, type BuildTab, shownTab, tabName } from '#lib/page/build-tab.svelte.ts';
 
 	interface Props {
 		/** The id of the panel the tabs show, for a screen reader. */
@@ -62,7 +61,7 @@
 			aria-controls={panelId}
 			onclick={() => shownTab.show(tab)}
 		>
-			{t(`tab-${tab}`)}
+			{tabName(tab)}
 		</button>
 	{/each}
 	{#if barPixels !== undefined}

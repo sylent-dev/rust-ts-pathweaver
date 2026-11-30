@@ -19,7 +19,7 @@
 	import { type NoteCardPlacing, noteMarkHover } from '#lib/notes/note-on-hover.ts';
 	import type { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
-	import { notesOfGem } from './gem-on-hover.ts';
+	import { type GemListing, notesOfGem } from './gem-on-hover.ts';
 	import type { GemOfRow, SkillRow } from './skill-rows.ts';
 
 	interface Props {
@@ -39,7 +39,7 @@
 	 * The handlers that open the card of a gem just right of its badge, its mark or its name, and
 	 * close it, to spread on them.
 	 */
-	function gemCardHandlers(gem: GemOfRow, listedAs: 'skill' | 'support') {
+	function gemCardHandlers(gem: GemOfRow, listedAs: GemListing) {
 		return {
 			onpointerenter: (event: PointerEvent) => {
 				const carrier = carrierBox(event);
@@ -80,7 +80,7 @@
 		{@render noteMarkOf(skill)}
 		{#if skill.icon === undefined}
 			<span class="badge-mark" {...gemCardHandlers(skill, 'skill')}>
-				<GemMark gem={skill.gem} />
+				<GemMark gem={skill.lookedUp} />
 			</span>
 		{:else}
 			<img class="badge" src={skill.icon} alt="" {...gemCardHandlers(skill, 'skill')} />
@@ -93,7 +93,7 @@
 					{#each row.supports as support, supportIndex (supportIndex)}
 						<li class="line">
 							<span class="mark" {...gemCardHandlers(support, 'support')}>
-								<GemMark gem={support.gem} />
+								<GemMark gem={support.lookedUp} />
 							</span>
 							<span class="name" {...gemCardHandlers(support, 'support')}>{support.name}</span>
 							{@render noteMarkOf(support, skill.name)}
@@ -108,7 +108,7 @@
 				<div class="line triggered">
 					<span class="hook" aria-hidden="true">↳</span>
 					<span class="mark" {...gemCardHandlers(triggered, 'support')}>
-						<GemMark gem={triggered.gem} />
+						<GemMark gem={triggered.lookedUp} />
 					</span>
 					<span class="name skill-name" {...gemCardHandlers(triggered, 'support')}
 						>{triggered.name}</span

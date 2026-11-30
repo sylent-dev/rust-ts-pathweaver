@@ -1,7 +1,7 @@
 // Where the levels of a build sit on the track of the level band.
 
 import { describe, expect, it } from 'vitest';
-import { changesAt, covers, levelAtRatio, levelPercent, tailStart } from './level-track.ts';
+import { changeCountAt, covers, levelAtRatio, levelPercent, tailStart } from './level-track.ts';
 
 const guideOfTheMaps = { lowest: 65, highest: 100 };
 
@@ -53,6 +53,6 @@ describe('the track of the level band', () => {
 			{ level: 10, changeCount: 2 },
 			{ level: 40, changeCount: 3 }
 		];
-		expect([10, 11, 40].map((level) => changesAt(level, { changeCounts }))).toEqual([2, 0, 3]);
+		expect([10, 11, 40].map((level) => changeCountAt(level, { changeCounts }))).toEqual([2, 0, 3]);
 	});
 });

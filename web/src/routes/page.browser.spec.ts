@@ -121,7 +121,7 @@ describe('the bands of the page of a build', () => {
 			new File(['{ "name": "Ember" }'], 'ember.build'),
 			new File(['{ "name": "Frost" }'], 'frost.build')
 		]);
-		const frost = openBuilds.shown?.contentKey;
+		const frost = openBuilds.current?.contentKey;
 		const ember = openBuilds.all.find((build) => build.contentKey !== frost)?.contentKey;
 		if (frost === undefined || ember === undefined) {
 			throw new Error('two builds open');
@@ -206,10 +206,10 @@ describe('the notice of the files refused', () => {
 		await expect.element(page.getByRole('dialog')).toHaveTextContent(/1 change at 100/i);
 
 		// Closed by the state, as the close button would without its click outside the band.
-		openBuilds.close(openBuilds.shown?.contentKey ?? '');
+		openBuilds.close(openBuilds.current?.contentKey ?? '');
 		flushSync();
 
-		expect(openBuilds.shown?.name).toBe('Ember');
+		expect(openBuilds.current?.name).toBe('Ember');
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 	});
 

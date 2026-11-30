@@ -2,7 +2,7 @@
 // note does, wherever it is: the rows of the skills, the cards of the Skills tab, the lines of
 // « New at N » and of the window of « N changes », each placing the card its own way.
 
-import type { CardOnHover, ContentOfCard } from '#lib/cards/card-on-hover.svelte.ts';
+import type { CardOnHover, ContentOfCard, CoveredByCard } from '#lib/cards/card-on-hover.svelte.ts';
 import { besideColumn, type Box, type CardPosition, type Size } from '#lib/cards/card-placement.ts';
 import { carrierBox } from '#lib/cards/carrier-box.ts';
 import type { MarkupText } from '#lib/core.ts';
@@ -20,7 +20,7 @@ export interface NoteOnHover extends ContentOfCard {
 	readonly notes: readonly MarkupText[];
 	/** How many notes come after them, which the core didn't send. */
 	readonly moreNotes: number;
-	readonly over: 'rows' | 'tree';
+	readonly over: CoveredByCard;
 }
 
 /** What the mark of a note does on hover (NoteMark.svelte). */
@@ -36,8 +36,7 @@ export type NotesOfCarrier = Pick<NoteOnHover, 'carrierName' | 'place' | 'notes'
 
 /** Where the card of a note lies, and over what. */
 export interface NoteCardPlacing {
-	/** What lies under the card: rows, which it hides, or the tree, which shows through it. */
-	readonly over: NoteOnHover['over'];
+	readonly over: CoveredByCard;
 	/**
 	 * Its position, from the box of the mark, its size and that of the window; none while what it
 	 * lies beside (the window of « N changes », the column) isn't drawn.

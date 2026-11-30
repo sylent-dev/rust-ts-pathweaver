@@ -1,6 +1,6 @@
 // The builds and gem entries the tests of the warnings share.
 
-import type { BuildWarnings, FirstAndLastLevels, GemEntry, OpenedBuild } from '#lib/core.ts';
+import type { BuildWarnings, FirstAndLastLevels, GemEntry, ShownBuild } from '#lib/core.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import type { WarnedBuild } from './warning-lines.ts';
 
@@ -46,7 +46,7 @@ export function supportGemEntry(
 export function buildWithWarnings(
 	gemEntries: GemEntry[],
 	warningsOfTheCore: Partial<BuildWarnings> = {}
-): OpenedBuild {
+): ShownBuild {
 	const build = openedBuild('key');
 	return { ...build, gemEntries, warnings: { ...build.warnings, ...warningsOfTheCore } };
 }
