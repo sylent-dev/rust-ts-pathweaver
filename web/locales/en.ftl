@@ -123,8 +123,8 @@ refused-more = and { $count } more
 # One file, which isn't text.
 refused-title-not-a-build-file = That isn't a .build file
 # One file, for any other reason.
-refused-title-one-file = That build can't be read
-refused-title-several-files = These files can't be read
+refused-title-cannot-read-build = That build can't be read
+refused-title-cannot-read-files = These files can't be read
 
 core-load-failed = The core of Pathweaver could not load.
 

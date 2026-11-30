@@ -5,8 +5,8 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import type { LevelChange } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import { passivesTaken } from '#lib/level/level-changes.test-helper.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
@@ -41,13 +41,8 @@ function styleOf(element: Element, properties: readonly string[]): Record<string
  */
 async function crowdedColumn(): Promise<HTMLElement> {
 	await pageGameData.load();
-	const passives = (count: number): LevelChange => ({
-		kind: 'passivesTaken',
-		weaponSet: 'shared',
-		passiveCount: count
-	});
 	const kept = keptInTests(
-		() => ({ changes: [1, 2, 3, 4, 5, 6, 7, 8].map(passives), more: 0 }),
+		() => ({ changes: [1, 2, 3, 4, 5, 6, 7, 8].map(passivesTaken), more: 0 }),
 		() => ({ skills: Array.from({ length: 11 }, () => shownSkill(BONESHATTER_ID)) })
 	);
 	const target = document.createElement('div');

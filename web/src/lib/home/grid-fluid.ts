@@ -42,7 +42,7 @@ export interface GridSize {
 }
 
 /** The size of a surface and the side of the cells of its grid, in pixels. */
-export interface SurfaceSize {
+export interface GridSurface {
 	widthPixels: number;
 	heightPixels: number;
 	cellSidePixels: number;
@@ -171,7 +171,7 @@ export class FluidGrid {
 	#flow: Float32Array;
 
 	/** The grid of a surface of this size, its cells of this side, a crossing on each of its edges. */
-	constructor({ widthPixels, heightPixels, cellSidePixels }: SurfaceSize) {
+	constructor({ widthPixels, heightPixels, cellSidePixels }: GridSurface) {
 		this.cellSidePixels = cellSidePixels;
 		this.columns = Math.ceil(widthPixels / cellSidePixels) + 1;
 		this.rows = Math.ceil(heightPixels / cellSidePixels) + 1;

@@ -19,8 +19,7 @@ afterEach(async () => {
 
 /** How the brand is drawn, measured on the page. */
 interface BrandLooks {
-	/** The width and the height of the mark. */
-	markPixels: [number, number];
+	markWidthAndHeightPixels: [number, number];
 	nameSize: string;
 	gapPixels: number;
 	/**
@@ -48,7 +47,7 @@ function brandDrawnBy<Props extends Record<string, unknown>>(
 	const markBox = mark.getBoundingClientRect();
 	const middle = (box: DOMRect): number => (box.top + box.bottom) / 2;
 	return {
-		markPixels: [markBox.width, markBox.height],
+		markWidthAndHeightPixels: [markBox.width, markBox.height],
 		nameSize: getComputedStyle(name).fontSize,
 		gapPixels: nameBox.left - markBox.right,
 		// + 0 turns the -0 of a name a hundredth above the middle into 0.
@@ -59,7 +58,7 @@ function brandDrawnBy<Props extends Record<string, unknown>>(
 describe('the brand', () => {
 	it('is drawn in the band of the site, its name 1 pixel below the middle of its mark', () => {
 		expect(brandDrawnBy(SiteBand, {})).toEqual({
-			markPixels: [24, 24],
+			markWidthAndHeightPixels: [24, 24],
 			nameSize: '16px',
 			gapPixels: 8,
 			nameBelowMiddlePixels: 1
@@ -68,7 +67,7 @@ describe('the brand', () => {
 
 	it('is drawn at the top of the phone page smaller, its name on the middle of its mark', () => {
 		expect(brandDrawnBy(PhonePage, {})).toEqual({
-			markPixels: [22, 22],
+			markWidthAndHeightPixels: [22, 22],
 			nameSize: '16px',
 			gapPixels: 8,
 			nameBelowMiddlePixels: 0
@@ -81,7 +80,12 @@ describe('the brand', () => {
 		const watermark = document.querySelector('.watermark svg')?.getBoundingClientRect();
 
 		expect([brand, watermark && [watermark.width, watermark.height]]).toEqual([
-			{ markPixels: [26, 26], nameSize: '22px', gapPixels: 10, nameBelowMiddlePixels: 0 },
+			{
+				markWidthAndHeightPixels: [26, 26],
+				nameSize: '22px',
+				gapPixels: 10,
+				nameBelowMiddlePixels: 0
+			},
 			[620, 620]
 		]);
 	});
