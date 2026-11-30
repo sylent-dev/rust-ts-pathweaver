@@ -45,7 +45,7 @@
 	{#if portrait !== undefined}
 		<img class="portrait" src={portrait} width="260" height="260" alt="" />
 	{/if}
-	<h2 class="name"><BuildName name={build.name} /></h2>
+	<h2 class="name title-font"><BuildName name={build.name} /></h2>
 	<p class="by"><BuildByline author={build.author} {ascendancy} /></p>
 	<dl class="facts">
 		<dt>{t('about-levels')}</dt>
@@ -89,12 +89,8 @@
 	.name {
 		margin: 0;
 		overflow-wrap: anywhere;
-		font-family: var(--font-title);
 		font-size: 17px;
-		font-weight: var(--title-weight);
 		line-height: 1.25;
-		letter-spacing: var(--title-spacing);
-		text-transform: var(--title-transform);
 	}
 
 	.by {

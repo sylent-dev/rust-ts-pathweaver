@@ -65,7 +65,7 @@
 <header class="header graph-paper">
 	<BuildPortrait {ascendancy} sidePixels={66} />
 	<div class="text">
-		<h1 class="name"><BuildName name={build.name} /></h1>
+		<h1 class="name title-font"><BuildName name={build.name} /></h1>
 		<p class="by"><BuildByline author={build.author} {ascendancy} /></p>
 	</div>
 	{#if warningCount > 0}
@@ -96,12 +96,8 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-family: var(--font-title);
 		font-size: var(--title-size);
-		font-weight: var(--title-weight);
 		line-height: 1.25;
-		letter-spacing: var(--title-spacing);
-		text-transform: var(--title-transform);
 	}
 
 	/* « 18 warnings » in words in the yellow of the sticky note, on that yellow at 12 % (20 % on

@@ -166,7 +166,7 @@
 {/snippet}
 
 <div class="room" bind:this={room} style:--row-height="{MORE_SKILLS_LINE_PIXELS}px">
-	<h2 class="title">
+	<h2 class="title title-font">
 		<button type="button" class="link" onclick={() => shownTab.show('skills')}>
 			<span class="link-words">{tabName('skills')}</span>
 		</button>
@@ -205,7 +205,7 @@
 	</ul>
 	{#if foldedCount > 0}
 		<p class="more-skills" style:top="{moreTop}px">
-			<button type="button" class="more" onclick={() => shownTab.show('skills')}>
+			<button type="button" class="more more-link" onclick={() => shownTab.show('skills')}>
 				{t('more-skills-folded', { count: foldedCount })}
 			</button>
 		</p>
@@ -221,11 +221,7 @@
 
 	.title {
 		margin: 16px 0 8px 4px;
-		font-family: var(--font-title);
 		font-size: 15px;
-		font-weight: var(--title-weight);
-		letter-spacing: var(--title-spacing);
-		text-transform: var(--title-transform);
 	}
 
 	/* A link of the column to a tab of the build (the owner, 2026-11-20): in the colour of its
@@ -360,18 +356,6 @@
 
 	.more {
 		margin: 0 0 0 18px;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--accent);
-		font: inherit;
-		font-size: 12px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.more:hover {
-		color: var(--text);
 	}
 
 	/* The skill a spirit gem triggers, indented under it. */

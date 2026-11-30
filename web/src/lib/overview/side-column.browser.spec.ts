@@ -332,7 +332,10 @@ describe('the right column of the Overview', () => {
 		openBuilds.showLevel(59);
 		flushSync();
 
-		expect([atFirst, moving(column).sort()]).toEqual([[], ['skill-gem is-new', 'title']]);
+		expect([atFirst, moving(column).sort()]).toEqual([
+			[],
+			['skill-gem is-new', 'title title-font']
+		]);
 	});
 
 	it('lights the support of a line on the skill it comes onto only, the same support on another skill dark', async () => {
@@ -357,7 +360,7 @@ describe('the right column of the Overview', () => {
 		openBuilds.showLevel(61);
 		flushSync();
 
-		expect(moving(column).sort()).toEqual(['support-gem is-new', 'title']);
+		expect(moving(column).sort()).toEqual(['support-gem is-new', 'title title-font']);
 	});
 
 	it('lights up the skill a spirit gem triggers when it comes alone under its skill', async () => {
@@ -366,7 +369,7 @@ describe('the right column of the Overview', () => {
 		openBuilds.showLevel(62);
 		flushSync();
 
-		expect(moving(column).sort()).toEqual(['skill-gem is-new', 'title']);
+		expect(moving(column).sort()).toEqual(['skill-gem is-new', 'title title-font']);
 		expect(column.querySelector('.is-new')?.closest('li')?.classList).toContain('is-triggered');
 	});
 

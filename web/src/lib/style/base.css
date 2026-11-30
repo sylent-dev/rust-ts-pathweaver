@@ -102,6 +102,33 @@
 	}
 }
 
+/* The font of a title, as the mock-up's .app-title (the backlog, the review of 4g4b): the name of a
+   build in its header and its colophon, the titles of the right column, of the warnings and of an
+   update of What's next; each component keeps its size, its line height and its margins. */
+:where(.title-font) {
+	font-family: var(--font-title);
+	font-weight: var(--title-weight);
+	letter-spacing: var(--title-spacing);
+	text-transform: var(--title-transform);
+}
+
+/* A link of the right column to what it leaves out, a button in the accent, the colour of the
+   text on hover: « and N more changes », « and N more skills ». Each keeps its place. */
+:where(.more-link) {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--accent);
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+:where(.more-link:hover) {
+	color: var(--text);
+}
+
 /* A caption in small capitals over what it names, in the weak grey of a band (the backlog, the
    review of the style sheets of 2n2): « LEVEL » over the number of the level band. */
 :where(.caption) {

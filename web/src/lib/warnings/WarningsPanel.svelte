@@ -47,7 +47,7 @@
 	tabindex="-1"
 >
 	{#if hasWarnings}
-		<h3 id="warnings-title" class="title">
+		<h3 id="warnings-title" class="title title-font">
 			{t('warnings-title', { count: content.warningCount })}
 		</h3>
 	{/if}
@@ -92,11 +92,7 @@
 	.title {
 		margin: 0 0 8px;
 		color: var(--unknown-note);
-		font-family: var(--font-title);
 		font-size: 14px;
-		font-weight: var(--title-weight);
-		letter-spacing: var(--title-spacing);
-		text-transform: var(--title-transform);
 	}
 
 	.intro {
