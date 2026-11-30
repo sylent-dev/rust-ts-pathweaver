@@ -22,6 +22,9 @@ const VARIANTS = {
   // fluid on its graph paper.
   footHeading: { label: "Foot headings", options: { 1: "1 · Small capitals", 2: "2 · Blade", 3: "3 · Plan note", 4: "4 · Title font" }, fallback: "1" },
   footFluid: { label: "Foot fluid", options: { off: "Off", on: "On" }, fallback: "off" },
+  // The top of the pages of text (the FAQ, the legal notice): the brand floating as on the first visit, or the
+  // band of the site.
+  textTop: { label: "Text page top", options: { 5: "5 · Brand floating", 6: "6 · Band of the site" }, fallback: "5" },
 };
 
 const SECTIONS = [];
