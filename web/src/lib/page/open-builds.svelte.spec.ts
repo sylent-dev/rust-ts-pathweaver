@@ -339,7 +339,7 @@ describe('the build shown in the band', () => {
 		const openBuilds = inNarrowBand('a', 'b', 'c', 'd', 'e', 'f');
 		openBuilds.show('f');
 		openBuilds.show('b');
-		expect([keys(openBuilds), openBuilds.bandLayout?.tabCount]).toEqual([
+		expect([keys(openBuilds), openBuilds.bandLayout.tabCount]).toEqual([
 			['a', 'b', 'c', 'f', 'd', 'e'],
 			4
 		]);
@@ -379,11 +379,11 @@ describe('the build shown in the band', () => {
 		expect(openBuilds.current?.contentKey).toBe('d');
 	});
 
-	it('moves nothing before the band is measured', () => {
+	it('gives every build a tab, moving none, before the band is measured', () => {
 		const openBuilds = opened(...['a', 'b', 'c', 'd', 'e', 'f'].map((key) => build(key)));
 		expect([keys(openBuilds), openBuilds.bandLayout]).toEqual([
 			['a', 'b', 'c', 'd', 'e', 'f'],
-			undefined
+			{ tabCount: 6, tabWidthPixels: 184 }
 		]);
 	});
 });

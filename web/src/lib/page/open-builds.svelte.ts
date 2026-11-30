@@ -3,7 +3,7 @@
 // source of what the band of the open builds, the level band, the tabs and the tree all read
 // (docs/technical-choices.md, State of the interface).
 
-import { type BandLayout, bandLayout } from '#lib/bands/band-layout.ts';
+import { type BandLayout, bandLayout, unmeasuredBandLayout } from '#lib/bands/band-layout.ts';
 import type { KeptBuild, ShownBuild, ReadBuild } from '#lib/core.ts';
 
 /**
@@ -50,11 +50,11 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 
 	/**
 	 * How the open builds share the band: the first of the list have a tab, the others are in
-	 * « +N ▾ »; none until the band is measured.
+	 * « +N ▾ »; each with a tab until the band is measured.
 	 */
-	get bandLayout(): BandLayout | undefined {
+	get bandLayout(): BandLayout {
 		return this.#bandWidthPixels === undefined
-			? undefined
+			? unmeasuredBandLayout(this.#builds.length)
 			: bandLayout(this.#builds.length, this.#bandWidthPixels);
 	}
 
@@ -127,10 +127,10 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	 * place of the last tab, whose build goes to « +N ▾ », and keeps that place in the list.
 	 */
 	#keepCurrentInTabs(): void {
-		const tabCount = this.bandLayout?.tabCount;
+		const { tabCount } = this.bandLayout;
 		const index = this.#builds.findIndex((build) => build.contentKey === this.#currentKey);
 		const current = this.#builds[index];
-		if (tabCount === undefined || current === undefined || index < tabCount) {
+		if (current === undefined || index < tabCount) {
 			return;
 		}
 		this.#builds = this.#builds.toSpliced(index, 1).toSpliced(tabCount - 1, 0, current);

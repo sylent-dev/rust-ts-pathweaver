@@ -22,6 +22,11 @@ export interface BandLayout {
 	tabWidthPixels: number;
 }
 
+/** Every build has a tab until the band is measured: none goes to « +N ▾ » before. */
+export function unmeasuredBandLayout(buildCount: number): BandLayout {
+	return { tabCount: buildCount, tabWidthPixels: TAB_WIDTH_PIXELS };
+}
+
 /** How the tabs of so many builds share a band so wide. */
 export function bandLayout(buildCount: number, bandWidthPixels: number): BandLayout {
 	const roomForAll = bandWidthPixels - END_PIXELS;
