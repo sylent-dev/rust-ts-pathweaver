@@ -55,3 +55,7 @@
 .home-drop-zone.is-strip.is-drag .drop-mark-corner { transform: translate(2.4px, 2.4px); }
 
 .home-drop-sources { position: absolute; left: 0; right: 0; bottom: 22px; color: var(--weak); font-size: 12.5px; text-align: center; }
+
+/* With the foot of the site under the page (4bis2): « Your builds stay in this browser » under Paste JSON, in place of
+   the line of sources. */
+.home-drop-local { margin: -6px 0 0; color: var(--weak); font-size: 12.5px; }

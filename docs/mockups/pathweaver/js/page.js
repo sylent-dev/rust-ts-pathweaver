@@ -18,6 +18,10 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
+  // The foot of the site (4bis2): the look of its headings, numbered once across the series of step 4 bis, and the
+  // fluid on its graph paper.
+  footHeading: { label: "Foot headings", options: { 1: "1 · Small capitals", 2: "2 · Blade", 3: "3 · Plan note", 4: "4 · Title font" }, fallback: "1" },
+  footFluid: { label: "Foot fluid", options: { off: "Off", on: "On" }, fallback: "off" },
 };
 
 const SECTIONS = [];

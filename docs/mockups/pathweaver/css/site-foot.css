@@ -1,0 +1,58 @@
+/* The foot of the site (js/site-foot.js): under every page, on the graph paper of the blocks, its
+   four columns side by side from the left margin of the brand, then the notice and the brand. */
+
+.site-foot { padding: 40px 28px 28px; background: var(--page); color: var(--weak); font-size: 13px; }
+.foot-columns { display: grid; grid-template-columns: repeat(4, max-content); gap: 24px 80px; margin-bottom: 44px; }
+.foot-column ul { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.foot-column li { display: grid; gap: 2px; }
+
+/* The links: blue, as every link of the site, the colour of the text under the pointer. */
+.foot-link { justify-self: start; color: var(--accent); text-decoration: none; font-weight: 600; transition: color var(--hover-fade); }
+.foot-link:is(:hover, :focus-visible) { color: var(--text); }
+.foot-note { color: var(--weak); font-size: 12px; }
+
+/* The last row: the notice on the left, the brand over « by Sylent » on the right. */
+.foot-end { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 40px; }
+.foot-notice { max-width: 360px; margin: 0; font-size: 12px; line-height: 1.5; }
+.foot-brand { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin: 0; }
+.foot-name { display: inline-flex; align-items: center; gap: var(--brand-gap); color: var(--text); }
+.foot-name .logo-name { font-size: 18px; }
+.foot-by { color: var(--weak); text-decoration: none; font-size: 12px; transition: color var(--hover-fade); }
+.foot-by:is(:hover, :focus-visible) { color: var(--text); }
+
+/* The fluid (footFluid): its canvas over the main lines of the paper of the blocks, shifted as the paper is
+   (css/textures.css), a line every tile. */
+.site-foot[data-home-fluid] { --home-fluid: var(--accent); --home-grid: var(--texture-size); }
+.site-foot > .home-fluid { position: absolute; inset: calc(var(--texture-size) / 8) 0 0 calc(var(--texture-size) / 8);
+  z-index: -1; width: calc(100% - var(--texture-size) / 8); height: calc(100% - var(--texture-size) / 8); pointer-events: none; opacity: 80%; }
+
+/* The headings, one look per proposal (footHeading). */
+.foot-heading { margin: 0; font-size: 12px; font-weight: 400; line-height: 1; }
+
+/* 1 · Small capitals: as « Path of Exile 2 » over the title of the first visit, in the weak grey. */
+[data-heading="1"] .foot-heading { color: var(--weak); font-family: var(--font-number); letter-spacing: .1em; text-transform: uppercase; }
+
+/* 2 · A blade, after the foot of Exile Market, in the blue: white capitals on a blade of a deep blue, its corner
+   cut, the outline of the same blade behind, right and down. */
+[data-heading="2"] .foot-heading { --cut: 10px; --offset: 5px; position: relative; isolation: isolate; display: inline-block; padding: 7px 22px 7px 10px;
+  color: var(--highlight); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+[data-heading="2"] .foot-heading::before, [data-heading="2"] .foot-heading::after { content: ""; position: absolute; inset: 0; }
+[data-heading="2"] .foot-heading::before { z-index: -1; background: color-mix(in srgb, var(--accent) 38%, var(--page));
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
+[data-heading="2"] .foot-heading::after { z-index: -2; background: color-mix(in srgb, var(--accent) 45%, transparent); transform: translate(var(--offset), var(--offset));
+  clip-path: polygon(evenodd, 0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%, 0 0, 1px 1px, 1px calc(100% - 1px),
+    calc(100% - var(--cut) - .7px) calc(100% - 1px), calc(100% - 1.4px) 1px, 1px 1px); }
+
+/* 3 · A note of the plan, as the notes around the zone of the first visit: white, a dot before it, the links hanging
+   from a thin line that drops from the dot. */
+[data-heading="3"] .foot-heading { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 13px; }
+[data-heading="3"] .foot-heading::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--text) 14%, transparent); }
+[data-heading="3"] .foot-column ul { margin-left: 3px; padding-left: 14px; border-left: 1px solid var(--divider); }
+
+/* 4 · The font of the title, small: Archivo 800, white, a thin line under it the width of its column. */
+[data-heading="4"] .foot-heading { padding-bottom: 10px; border-bottom: 1px solid var(--divider); color: var(--text);
+  font-family: var(--brand-font); font-weight: 800; font-size: 16px; letter-spacing: -.04em; }
+
+/* The mock-up alone: a window and its foot drawn as one, the window of the page without its own shadow. */
+.foot-stack > .app-window { box-shadow: none; }

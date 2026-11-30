@@ -22,7 +22,8 @@ const homeWindow = (variant, page, { band = true } = {}) =>
 
 // The brand, larger, and the links of the band of the site, floating over the first visit.
 const homeBrand = (size = 28, extra = "") => `<span class="home-brand ${extra}">${logoMark(size)}<span class="logo-name">Pathweaver</span></span>`;
-const homeLinks = (extra = "") => `<nav class="home-links ${extra}">
+const homeLinks = (extra = "", { faq = false } = {}) => `<nav class="home-links ${extra}">
+  <a class="app-site-link is-on-page ${faq ? "is-current" : ""}" href="#" ${faq ? 'aria-current="page"' : ""}><span class="app-site-label">FAQ</span></a>
   <a class="app-site-link is-on-page" href="${REPORT_BUG_URL}" target="_blank" rel="noopener"><span class="app-site-label">Report a bug</span></a>
   <a class="app-site-link is-on-page" href="#" role="button"><span class="app-site-label">What's next</span></a>
 </nav>`;
