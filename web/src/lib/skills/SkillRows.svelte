@@ -206,7 +206,7 @@
 	{#if foldedCount > 0}
 		<p class="more-skills" style:top="{moreTop}px">
 			<button type="button" class="more" onclick={() => shownTab.show('skills')}>
-				{t('side-more-skills', { count: foldedCount })}
+				{t('more-skills-folded', { count: foldedCount })}
 			</button>
 		</p>
 	{/if}

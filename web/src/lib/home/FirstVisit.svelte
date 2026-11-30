@@ -61,7 +61,7 @@
 		</div>
 		{@render below?.()}
 	</div>
-	<p class="foot">{t('first-visit-foot')}</p>
+	<p class="foot">{t('first-visit-sources-and-privacy')}</p>
 </main>
 
 <style>

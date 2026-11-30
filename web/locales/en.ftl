@@ -28,7 +28,7 @@ first-visit-shows-gear = The gear
 # The sites and the tools the .build files come from: brand names, never translated.
 first-visit-sources = From Mobalytics · Maxroll · poe.ninja · Path of Building
 first-visit-stays = Your builds stay in this browser. Nothing is sent anywhere.
-first-visit-foot = { first-visit-sources } · { first-visit-stays }
+first-visit-sources-and-privacy = { first-visit-sources } · { first-visit-stays }
 
 ## The drop zone: a click chooses the files, the files dropped anywhere on the page open.
 
@@ -121,10 +121,10 @@ refused-more = and { $count } more
 ## files refused and their reasons.
 
 # One file, which isn't text.
-refused-zone-not-a-build-file = That isn't a .build file
+refused-title-not-a-build-file = That isn't a .build file
 # One file, for any other reason.
-refused-zone-unreadable = That build can't be read
-refused-zone-several = These files can't be read
+refused-title-one-file = That build can't be read
+refused-title-several-files = These files can't be read
 
 core-load-failed = The core of Pathweaver could not load.
 
@@ -192,7 +192,7 @@ new-at-nothing = Nothing new at { $level }
 
 # Under the last skill the right column has room for, a link to the Skills tab, which lists
 # them all. $count (Number): the skills folded, from 1.
-side-more-skills = { $count ->
+more-skills-folded = { $count ->
     [one] and { $count } more skill
    *[other] and { $count } more skills
 }
