@@ -40,4 +40,14 @@ describe('the game data of the page', () => {
 		expect(gameData.state).toEqual({ kind: 'loaded', gameData: DATA });
 		expect(loadGameData).toHaveBeenCalledTimes(2);
 	});
+
+	it('start loading for a part of the page that reads their state, a failure left in it', async () => {
+		loadGameData.mockRejectedValueOnce(new Error('offline'));
+		const gameData = new PageGameData();
+		gameData.startLoad();
+		expect(gameData.state).toEqual({ kind: 'loading' });
+		await vi.waitFor(() => {
+			expect(gameData.state).toEqual({ kind: 'failed' });
+		});
+	});
 });

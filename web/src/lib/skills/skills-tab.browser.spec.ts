@@ -2,14 +2,16 @@
 // icon as its badge, its supports written out, the skill a spirit gem triggers after « ↳ », what is
 // new at the level, and its columns.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands } from 'vitest/browser';
-import type { ShownSkills, ShownSupport, GemHeldLevels } from '#lib/core.ts';
+import type { ShownSkills } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
+import { shownSkill, shownSupport } from './shown-skills.test-helper.ts';
 import SkillsTab from './SkillsTab.svelte';
 
 const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
@@ -17,37 +19,16 @@ const BRUTALITY_ID = 'Metadata/Items/Gems/SupportGemBrutality';
 const CAST_ON_CRITICAL_ID = 'Metadata/Items/Gems/SkillGemCastOnCritical';
 const COMET_ID = 'Metadata/Items/Gems/SkillGemComet';
 const UNKNOWN_SKILL_ID = 'Metadata/Items/Gems/SkillGemOfAnotherVersion';
-/** Held from the start to the last level, as most gems of these tests. */
-const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
-
-let mountedTab: ReturnType<typeof mount> | undefined;
 
 /** Takes the tab mounted off the page. */
 function unmountTab(): void {
-	if (mountedTab !== undefined) {
-		void unmount(mountedTab);
-		mountedTab = undefined;
-	}
+	unmountEveryComponent();
 	document.body.replaceChildren();
 }
 
 afterEach(async () => {
 	await commands.setMotion('no-preference');
 	unmountTab();
-});
-
-const support = (id: string, isNew = false): ShownSupport => ({
-	id,
-	held: FROM_THE_START,
-	note: undefined,
-	isNew
-});
-const skill = (id: string, supports: ShownSupport[], isNew = false) => ({
-	id,
-	held: FROM_THE_START,
-	note: undefined,
-	isNew,
-	supports
 });
 
 /**
@@ -58,13 +39,16 @@ const skill = (id: string, supports: ShownSupport[], isNew = false) => ({
 function skillsAt(level: number): ShownSkills {
 	return {
 		skills: [
-			skill(BONESHATTER_ID, [support(BRUTALITY_ID, level === 61)]),
-			skill(
+			shownSkill(BONESHATTER_ID, [shownSupport(BRUTALITY_ID, { isNew: level === 61 })]),
+			shownSkill(
 				CAST_ON_CRITICAL_ID,
-				[support(COMET_ID, level === 59), support(BRUTALITY_ID, level === 59)],
-				level === 59
+				[
+					shownSupport(COMET_ID, { isNew: level === 59 }),
+					shownSupport(BRUTALITY_ID, { isNew: level === 59 })
+				],
+				{ isNew: level === 59 }
 			),
-			skill(UNKNOWN_SKILL_ID, [])
+			shownSkill(UNKNOWN_SKILL_ID)
 		]
 	};
 }
@@ -80,7 +64,7 @@ async function tabAt(level: number, windowWidth = 960): Promise<HTMLElement> {
 	target.style.container = 'window / inline-size';
 	target.style.width = `${windowWidth}px`;
 	document.body.append(target);
-	mountedTab = mount(SkillsTab, {
+	mountForTest(SkillsTab, {
 		target,
 		props: { build: { kept: keptInTests(undefined, skillsAt) }, level }
 	});

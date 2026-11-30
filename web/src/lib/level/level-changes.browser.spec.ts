@@ -1,7 +1,7 @@
 // The window of « N changes » in a real browser: opened from the level band, its lines read from
 // the build kept in the core, replaced as the level moves under it.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import type { LevelChange, ReadBuild } from '#lib/core.ts';
@@ -10,27 +10,21 @@ import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import ChangeName from './ChangeName.svelte';
 import ChangeSign from './ChangeSign.svelte';
 import LevelBand from './LevelBand.svelte';
 
-let shown: ReturnType<typeof mount> | undefined;
-
 afterEach(async () => {
 	await commands.setMotion('no-preference');
 	await userEvent.unhover(document.body);
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
-	popup.close();
-	shownTab.show('overview');
+	unmountEveryComponent();
+	await resetPageState();
 	document.removeEventListener('click', hearClick);
 });
 
@@ -87,7 +81,7 @@ async function bandAt(level: number): Promise<void> {
 	const build = changingBuild();
 	openBuilds.open(build);
 	openBuilds.showLevel(level);
-	shown = mount(LevelBand, { target: document.body, props: { build } });
+	mountForTest(LevelBand, { target: document.body, props: { build } });
 	flushSync();
 }
 
@@ -110,18 +104,8 @@ async function largeBandAt(count: number): Promise<void> {
 	};
 	openBuilds.open(build);
 	openBuilds.showLevel(2);
-	shown = mount(LevelBand, { target: document.body, props: { build } });
+	mountForTest(LevelBand, { target: document.body, props: { build } });
 	flushSync();
-}
-
-/** The colour of a token of the style, as the browser computes it. */
-function tokenColour(token: string): string {
-	const probe = document.createElement('div');
-	probe.style.backgroundColor = `var(${token})`;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).backgroundColor;
-	probe.remove();
-	return colour;
 }
 
 /** The window, none while it is closed. */
@@ -281,10 +265,7 @@ describe('the window of « N changes »', () => {
 					null,
 				String((button?.scrollWidth ?? Infinity) <= (button?.clientWidth ?? 0))
 			]);
-			if (shown !== undefined) {
-				void unmount(shown);
-				shown = undefined;
-			}
+			unmountEveryComponent();
 			openBuilds.close('Large');
 		}
 
@@ -331,7 +312,7 @@ describe('the notes of the author on the lines of the window', () => {
 		const line = document.createElement('div');
 		line.style.cssText = 'display: flex; width: 160px';
 		document.body.append(line);
-		shown = mount(ChangeName, {
+		mountForTest(ChangeName, {
 			target: line,
 			props: {
 				line: {
@@ -358,7 +339,7 @@ describe('the notes of the author on the lines of the window', () => {
 
 	it('draws the sign of a note taken off a gem as the mark of a note that opens nothing', () => {
 		const opened: string[] = [];
-		shown = mount(ChangeSign, {
+		mountForTest(ChangeSign, {
 			target: document.body,
 			props: {
 				line: { sign: 'note' },

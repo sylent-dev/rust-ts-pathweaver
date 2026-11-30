@@ -1,11 +1,12 @@
 // The warnings panel of the About tab in a real browser: its lines, the names of strangers
 // isolated from their direction, its place over the description or in a column of its own.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import AboutTab from '#lib/about/AboutTab.svelte';
 import type { GemEntry, OpenedBuild } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import {
 	BONESHATTER_ID,
 	BRINK_OF_ANOTHER_FOLDER_ID,
@@ -14,15 +15,11 @@ import {
 	supportGemEntry
 } from './warned-build.test-helper.ts';
 
-let mountedAboutTab: ReturnType<typeof mount> | undefined;
 /** The window a test adds to the page, removed after it. */
 let windowToRemove: HTMLElement | undefined;
 
 afterEach(() => {
-	if (mountedAboutTab !== undefined) {
-		void unmount(mountedAboutTab);
-		mountedAboutTab = undefined;
-	}
+	unmountEveryComponent();
 	windowToRemove?.remove();
 	windowToRemove = undefined;
 });
@@ -40,7 +37,7 @@ async function windowWithAboutTabOf(
 	windowToRemove = windowOfTheTab;
 	windowOfTheTab.style.cssText = `container: window / inline-size; width: ${windowWidthInPixels}px`;
 	document.body.append(windowOfTheTab);
-	mountedAboutTab = mount(AboutTab, { target: windowOfTheTab, props: { build } });
+	mountForTest(AboutTab, { target: windowOfTheTab, props: { build } });
 	flushSync();
 	return windowOfTheTab;
 }

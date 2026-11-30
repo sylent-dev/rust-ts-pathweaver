@@ -28,11 +28,7 @@
 	let draggedLevel = $state<number>();
 
 	// Its band gone, the window of « N changes » would stay open with nothing to close it from.
-	onDestroy(() => {
-		if (popup.isOpen('level-changes')) {
-			popup.close();
-		}
-	});
+	onDestroy(() => popup.closeIfOpen('level-changes'));
 </script>
 
 <!-- The window of « N changes » belongs to the whole band: ◀ ▶ and the track move the level under

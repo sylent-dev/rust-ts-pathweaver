@@ -1,50 +1,28 @@
 // The drop zone of the first visit in a real browser: a click chooses the files, the files over
 // the page light it, and it says why when none of the files opens.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { filesTransfer, NOT_TEXT_FILE } from '#lib/page/dropped-files.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import DropZone from './DropZone.svelte';
-
-let shown: ReturnType<typeof mount> | undefined;
 
 beforeEach(async () => {
 	// The width of the zone follows that of the window.
 	await page.viewport(960, 900);
-	shown = mount(DropZone, { target: document.body });
+	mountForTest(DropZone, { target: document.body });
 	flushSync();
 });
 
 afterEach(async () => {
-	// A build opened, then closed, so that the zone of the next test refuses nothing.
-	await opening.open([new File(['{ "name": "Next" }'], 'next.build')]);
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
-	// Files that leave the window leave the page dark for the next test.
-	fileDrop.leave(
-		new DragEvent('dragleave', { dataTransfer: filesTransfer([new File([''], 'a.build')]) })
-	);
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+	unmountEveryComponent();
+	await resetPageState();
 });
-
-/** What a drag of these files carries. */
-function filesTransfer(files: File[]): DataTransfer {
-	const dataTransfer = new DataTransfer();
-	for (const file of files) {
-		dataTransfer.items.add(file);
-	}
-	return dataTransfer;
-}
-
-/** An image, which isn't text. */
-const image = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'passive-tree.png');
 
 /** Chooses these files, as the chooser of the system gives them, and waits for them to open. */
 async function choose(files: File[]): Promise<void> {
@@ -112,7 +90,7 @@ describe('the drop zone', () => {
 
 describe('the drop zone that refuses', () => {
 	it('says a file that isn’t text isn’t a .build file, its call at its foot', async () => {
-		await choose([image]);
+		await choose([NOT_TEXT_FILE]);
 
 		await expect
 			.element(page.getByRole('alert'))
@@ -163,14 +141,14 @@ describe('the drop zone that refuses', () => {
 	});
 
 	it('refuses nothing when a build of the files opens', async () => {
-		await choose([image, new File(['{ "name": "A" }'], 'a.build')]);
+		await choose([NOT_TEXT_FILE, new File(['{ "name": "A" }'], 'a.build')]);
 
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 		await expect.element(page.getByText('Add your first build')).toBeVisible();
 	});
 
 	it('opens the chooser on a click over its reasons', async () => {
-		await choose([image]);
+		await choose([NOT_TEXT_FILE]);
 		const click = vi.spyOn(chooser(), 'click').mockImplementation(() => {});
 
 		await page.getByText("That isn't a .build file").click({ force: true });
@@ -179,7 +157,7 @@ describe('the drop zone that refuses', () => {
 	});
 
 	it('gives way to the files over the page, its reasons faded', async () => {
-		await choose([image]);
+		await choose([NOT_TEXT_FILE]);
 		fileDrop.enter(
 			new DragEvent('dragenter', { dataTransfer: filesTransfer([new File([''], 'a.build')]) })
 		);

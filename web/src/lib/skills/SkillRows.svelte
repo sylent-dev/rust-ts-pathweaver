@@ -17,17 +17,19 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { aboveSupport, besideColumn } from '#lib/cards/card-placement.ts';
-	import type { MarkupText, ReadBuild } from '#lib/core.ts';
+	import { carrierAndRowBoxes } from '#lib/cards/carrier-box.ts';
+	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { GemOfLine } from '#lib/level/change-lines.ts';
 	import { flash, LevelWatch, tokenAt } from '#lib/overview/flash.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
 	import NoteMark from '#lib/notes/NoteMark.svelte';
+	import { noteCardBesideColumn, noteMarkHover } from '#lib/notes/note-on-hover.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { MORE_SKILLS_LINE_PIXELS, shownSkillCount } from './folded-skills.ts';
 	import type { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 	import GemMark from './GemMark.svelte';
-	import { carrierAndRowBoxes } from './gem-on-hover.ts';
+	import { notesOfGem } from './gem-on-hover.ts';
 	import { type GemOfRow, skillRows } from './skill-rows.ts';
 
 	interface Props {
@@ -47,7 +49,7 @@
 
 	let { build, level, litGem, column, cards }: Props = $props();
 
-	pageGameData.load().catch(() => undefined);
+	pageGameData.startLoad();
 
 	// Apart from the rows, so that the game data, once there, name the gems without asking the
 	// core again.
@@ -62,10 +64,13 @@
 	// The cards of the column, the same for its whole life: read once.
 	untrack(() => cards).closeWhenChanged(() => rows);
 
+	/** The column the cards of a skill and of a note lie beside: its room until it is given. */
+	const currentColumn = (): HTMLElement | undefined => column ?? room;
+
 	/** Opens the card of a skill, or of the skill a spirit gem triggers, left of the column. */
 	function openSkillCard(event: PointerEvent, gem: GemOfRow, listedAs: 'skill' | 'support'): void {
 		const boxes = carrierAndRowBoxes(event, '.skill');
-		const columnBox = (column ?? room)?.getBoundingClientRect();
+		const columnBox = currentColumn()?.getBoundingClientRect();
 		if (boxes === undefined || columnBox === undefined) return;
 		cards.gem.open({
 			gem,
@@ -76,20 +81,8 @@
 		});
 	}
 
-	/** Opens the card of the note of a gem just left of the column, centred on its mark. */
-	function openNoteCard(event: PointerEvent, gem: GemOfRow, note: MarkupText): void {
-		const boxes = carrierAndRowBoxes(event, '.skill');
-		const columnBox = (column ?? room)?.getBoundingClientRect();
-		if (boxes === undefined || columnBox === undefined) return;
-		cards.note.open({
-			carrierName: gem.name,
-			place: undefined,
-			notes: [note],
-			moreNotes: 0,
-			over: 'tree',
-			position: (card, window) => besideColumn(columnBox, boxes.carrier, card, window)
-		});
-	}
+	/** The card of the note of a gem: just left of the column, centred on its mark. */
+	const besideTheColumn = noteCardBesideColumn(currentColumn);
 
 	/** Opens the card of a support just above its row, its right edge on its mark. */
 	function openSupportCard(event: PointerEvent, gem: GemOfRow): void {
@@ -159,11 +152,7 @@
 
 {#snippet noteMarkOf(gem: GemOfRow)}
 	{#if gem.note !== undefined}
-		{@const note = gem.note}
-		<NoteMark
-			onpointerenter={(event) => openNoteCard(event, gem, note)}
-			onpointerleave={() => cards.note.closeSoon()}
-		/>
+		<NoteMark {...noteMarkHover(cards.note, notesOfGem(gem), besideTheColumn)} />
 	{/if}
 {/snippet}
 

@@ -7,21 +7,18 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import {
-	loadCore,
-	type MarkupText,
-	type ShownSkills,
-	type ShownSupport,
-	type GemHeldLevels
-} from '#lib/core.ts';
+import { loadCore, type ShownSkills } from '#lib/core.ts';
 import { CARD_GRACE_MS } from '#lib/cards/card-on-hover.svelte.ts';
+import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { GemAndNoteCards } from './gem-and-note-cards.svelte.ts';
 import PinnedGemAndNoteCards from './PinnedGemAndNoteCards.svelte';
+import { FROM_THE_START, shownSkill, shownSupport } from './shown-skills.test-helper.ts';
 import SkillRows from './SkillRows.svelte';
 import SkillsTab from './SkillsTab.svelte';
 
@@ -30,8 +27,6 @@ const BRUTALITY_ID = 'Metadata/Items/Gems/SupportGemBrutality';
 const CAST_ON_CRITICAL_ID = 'Metadata/Items/Gems/SkillGemCastOnCritical';
 const COMET_ID = 'Metadata/Items/Gems/SkillGemComet';
 const UNKNOWN_SUPPORT_ID = 'Metadata/Items/Gems/SupportGemOfAnotherVersion';
-/** Held from the start to the last level, as most gems of these tests. */
-const FROM_THE_START: GemHeldLevels = { since: { kind: 'theStart' }, until: undefined };
 const WINDOW = { width: 1280, height: 800 };
 
 let mounted: ReturnType<typeof mount> | undefined;
@@ -58,36 +53,9 @@ function unmountAll(): void {
 
 afterEach(async () => {
 	await commands.setMotion('no-preference');
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
 	await userEvent.unhover(document.body);
 	unmountAll();
-});
-
-/** A note of one text without a style. */
-const noteOf = (text: string): MarkupText => ({
-	pieces: [
-		{
-			kind: 'text',
-			text,
-			style: {
-				isBold: false,
-				isItalic: false,
-				isUnderlined: false,
-				size: undefined,
-				colour: undefined
-			}
-		}
-	],
-	isCut: false
-});
-
-const support = (id: string, note?: string): ShownSupport => ({
-	id,
-	held: FROM_THE_START,
-	note: note === undefined ? undefined : noteOf(note),
-	isNew: false
+	await resetPageState();
 });
 
 /**
@@ -96,28 +64,24 @@ const support = (id: string, note?: string): ShownSupport => ({
  * Brutality.
  */
 function skillsAt(level: number): ShownSkills {
-	const skill = (id: string, supports: ShownSupport[], note?: string) => ({
-		id,
-		held: FROM_THE_START,
-		note: note === undefined ? undefined : noteOf(note),
-		isNew: false,
-		supports
-	});
 	return {
 		skills: [
-			skill(
+			shownSkill(
 				BONESHATTER_ID,
 				[
 					{
-						...support(BRUTALITY_ID, 'Swap at 40'),
+						...shownSupport(BRUTALITY_ID, { note: plainText('Swap at 40') }),
 						held:
 							level === 40 ? { since: { kind: 'comesAtLevel' }, until: undefined } : FROM_THE_START
 					},
-					support(UNKNOWN_SUPPORT_ID)
+					shownSupport(UNKNOWN_SUPPORT_ID)
 				],
-				'Main skill'
+				{ note: plainText('Main skill') }
 			),
-			skill(CAST_ON_CRITICAL_ID, [support(COMET_ID, 'Big hits'), support(BRUTALITY_ID)])
+			shownSkill(CAST_ON_CRITICAL_ID, [
+				shownSupport(COMET_ID, { note: plainText('Big hits') }),
+				shownSupport(BRUTALITY_ID)
+			])
 		]
 	};
 }

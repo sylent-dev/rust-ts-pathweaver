@@ -1,41 +1,38 @@
 // The header of a build in a real browser, with the game data of the page.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 import type { OpenedBuild, ReadBuild } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
+import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import BuildHeader from './BuildHeader.svelte';
 import BuildTabPanel from './BuildTabPanel.svelte';
 
-let mountedComponents: ReturnType<typeof mount>[] = [];
 /** The elements a test adds to the page, removed after it. */
 let elementsAddedToThePage: HTMLElement[] = [];
 
 afterEach(async () => {
 	await commands.setMotion('no-preference');
-	for (const component of mountedComponents) {
-		void unmount(component);
-	}
-	mountedComponents = [];
+	unmountEveryComponent();
 	for (const element of elementsAddedToThePage) {
 		element.remove();
 	}
 	elementsAddedToThePage = [];
-	shownTab.show('overview');
+	await resetPageState();
 });
 
 /** The header of a build, once the game data have named its ascendancy. */
 async function header(build: Partial<OpenedBuild>): Promise<HTMLElement> {
 	await pageGameData.load();
-	mountedComponents.push(
-		mount(BuildHeader, {
-			target: document.body,
-			props: { build: { ...openedBuild('key'), name: 'Spark Stormweaver', ...build } }
-		})
-	);
+	mountForTest(BuildHeader, {
+		target: document.body,
+		props: { build: { ...openedBuild('key'), name: 'Spark Stormweaver', ...build } }
+	});
 	flushSync();
 	const headerElement = document.querySelector('header');
 	if (headerElement === null) {
@@ -108,31 +105,14 @@ describe('the header of a build', () => {
 		const build: ReadBuild = {
 			...openedBuild('key'),
 			ascendancy: 'Ranger2',
-			description: {
-				pieces: [
-					{
-						kind: 'text',
-						text: longDescription,
-						style: {
-							isBold: false,
-							isItalic: false,
-							isUnderlined: false,
-							size: undefined,
-							colour: undefined
-						}
-					}
-				],
-				isCut: false
-			}
+			description: plainText(longDescription)
 		};
 		const pageWithTheTabs = document.createElement('div');
 		elementsAddedToThePage.push(pageWithTheTabs);
 		pageWithTheTabs.style.setProperty('--build-tab-height', '300px');
 		document.body.append(pageWithTheTabs);
-		mountedComponents.push(mount(BuildHeader, { target: pageWithTheTabs, props: { build } }));
-		mountedComponents.push(
-			mount(BuildTabPanel, { target: pageWithTheTabs, props: { id: 'panel', build } })
-		);
+		mountForTest(BuildHeader, { target: pageWithTheTabs, props: { build } });
+		mountForTest(BuildTabPanel, { target: pageWithTheTabs, props: { id: 'panel', build } });
 		const restOfAHighPage = document.createElement('div');
 		restOfAHighPage.style.height = '3000px';
 		pageWithTheTabs.append(restOfAHighPage);

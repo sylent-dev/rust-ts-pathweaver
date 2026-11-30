@@ -11,14 +11,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
-	import { besideColumn } from '#lib/cards/card-placement.ts';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { changeLines, type GemOfLine, gemNameIn } from '#lib/level/change-lines.ts';
-	import { lineNoteMarkHover, type LineNotesCardPlacing } from '#lib/level/line-notes-card.ts';
+	import { lineNoteMarkHover } from '#lib/level/line-notes-card.ts';
 	import ChangeName from '#lib/level/ChangeName.svelte';
 	import ChangeSign from '#lib/level/ChangeSign.svelte';
-	import type { NoteOnHover } from '#lib/notes/note-on-hover.ts';
+	import { noteCardBesideColumn, type NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
 	import { flash, LevelWatch, tokenAt } from './flash.ts';
@@ -40,7 +39,7 @@
 	/** The lines it draws at most, the others in the window (the owner, 2026-11-20). */
 	const LINES_SHOWN = 6;
 
-	pageGameData.load().catch(() => undefined);
+	pageGameData.startLoad();
 
 	const gemName = $derived(gemNameIn(pageGameData.state));
 	// Apart from the lines, so that the game data, once there, name the gems without asking the
@@ -53,13 +52,7 @@
 	untrack(() => noteCard).closeWhenChanged(() => lines);
 
 	/** The card of the notes of a line: just left of the column, see-through, centred on their mark. */
-	const besideTheColumn: LineNotesCardPlacing = {
-		over: 'tree',
-		positionBeside: (mark) => {
-			const columnBox = column?.getBoundingClientRect();
-			return columnBox && ((card, window) => besideColumn(columnBox, mark, card, window));
-		}
-	};
+	const besideTheColumn = noteCardBesideColumn(() => column);
 
 	let title = $state<HTMLElement>();
 	const levelWatch = new LevelWatch();

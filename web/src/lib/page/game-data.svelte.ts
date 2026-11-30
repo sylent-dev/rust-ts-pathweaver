@@ -47,6 +47,14 @@ export class PageGameData {
 		}
 		return this.#loading;
 	}
+
+	/**
+	 * Starts the load without waiting for it, for a part of the page that reads `state`: a
+	 * failure is in `state` and in the console (`loadGameData`), never a rejection left unhandled.
+	 */
+	startLoad(): void {
+		this.load().catch(() => undefined);
+	}
 }
 
 /** The game data of the page. */

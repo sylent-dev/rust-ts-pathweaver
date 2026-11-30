@@ -1,27 +1,23 @@
 // The Overview of the build shown in a real browser: drawn again for each build, so that nothing
 // of one is carried to another.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
 import type { ReadBuild, ShownChanges, ShownSkills } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { shownSkill } from '#lib/skills/shown-skills.test-helper.ts';
 import '#lib/style/tokens.css';
 
 const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
 
-let mountedPanel: ReturnType<typeof mount> | undefined;
-
-afterEach(() => {
-	if (mountedPanel !== undefined) {
-		void unmount(mountedPanel);
-		mountedPanel = undefined;
-	}
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+afterEach(async () => {
+	unmountEveryComponent();
+	await resetPageState();
 	document.body.replaceChildren();
 });
 
@@ -39,15 +35,7 @@ function buildOfKey(contentKey: string): ReadBuild {
 		more: 0
 	});
 	const skillsAt = (): ShownSkills => ({
-		skills: [
-			{
-				id: BONESHATTER_ID,
-				held: { since: { kind: 'theStart' }, until: undefined },
-				note: undefined,
-				isNew: true,
-				supports: []
-			}
-		]
+		skills: [shownSkill(BONESHATTER_ID, [], { isNew: true })]
 	});
 	return { ...openedBuild(contentKey), kept: keptInTests(changesAt, skillsAt) };
 }
@@ -64,7 +52,7 @@ describe('the Overview of the build shown', () => {
 		openBuilds.open(first);
 		openBuilds.showLevel(59);
 		openBuilds.open(second);
-		mountedPanel = mount(BuildTabPanel, {
+		mountForTest(BuildTabPanel, {
 			target: document.body,
 			props: {
 				id: 'panel',

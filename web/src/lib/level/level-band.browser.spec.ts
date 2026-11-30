@@ -1,28 +1,23 @@
 // The level band in a real browser: the level shown, ◀ and ▶ with the markers they go to,
 // « N changes », the track and its markers, a click on it, the keys, and a snapshot.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import type { ReadBuild } from '#lib/core.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { hearKey } from '#lib/page/page-events.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import LevelBand from './LevelBand.svelte';
 
-let shown: ReturnType<typeof mount> | undefined;
-
 afterEach(async () => {
 	await commands.setMotion('no-preference');
-	if (shown !== undefined) {
-		void unmount(shown);
-		shown = undefined;
-	}
-	for (const build of openBuilds.all) {
-		openBuilds.close(build.contentKey);
-	}
+	unmountEveryComponent();
+	await resetPageState();
 });
 
 /** A guide of the maps, from 65 to 100, that changes at 70 (passives alone), 80 and 90. */
@@ -47,7 +42,7 @@ function guideOfTheMaps(): ReadBuild {
 async function band(build: ReadBuild): Promise<HTMLElement> {
 	await page.viewport(960, 400);
 	openBuilds.open(build);
-	shown = mount(LevelBand, { target: document.body, props: { build } });
+	mountForTest(LevelBand, { target: document.body, props: { build } });
 	flushSync();
 	const element = document.querySelector<HTMLElement>('.band');
 	if (element === null) {
@@ -276,10 +271,7 @@ describe('the level band', () => {
 		const isDragged = cursor().classList.contains('is-dragged');
 		// A second finger opens another build, which the page shows instead.
 		openBuilds.open(openedBuild('Other'));
-		if (shown !== undefined) {
-			void unmount(shown);
-			shown = undefined;
-		}
+		unmountEveryComponent();
 
 		expect([isDragged, openBuilds.shown?.contentKey, openBuilds.level]).toEqual([
 			true,

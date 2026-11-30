@@ -1,23 +1,20 @@
 // The card of a note of the author in a real browser: what carries it, its place in the weak
 // grey, the notes under « From the author », the whole card in the darker shade of the body.
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MarkupText } from '#lib/core.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import NoteCard from './NoteCard.svelte';
 
 const NOTE = plainText('Swap at 40');
 
-let mountedCard: ReturnType<typeof mount> | undefined;
-
 afterEach(() => {
-	if (mountedCard !== undefined) {
-		void unmount(mountedCard);
-		mountedCard = undefined;
-	}
+	unmountEveryComponent();
 	document.body.replaceChildren();
 });
 
@@ -33,7 +30,7 @@ function cardOf(
 ): HTMLElement {
 	const target = document.createElement('div');
 	document.body.append(target);
-	mountedCard = mount(NoteCard, {
+	mountForTest(NoteCard, {
 		target,
 		props: { card: { carrierName, place, notes, moreNotes, over: 'rows' } }
 	});
@@ -41,16 +38,6 @@ function cardOf(
 	const card = target.querySelector<HTMLElement>('.hover-card');
 	if (card === null) throw new Error('no card');
 	return card;
-}
-
-/** The colour of a token of the style, as the browser computes it. */
-function tokenColour(token: string): string {
-	const probe = document.createElement('div');
-	probe.style.color = `var(${token})`;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).color;
-	probe.remove();
-	return colour;
 }
 
 /** The background of a part of the card. */
