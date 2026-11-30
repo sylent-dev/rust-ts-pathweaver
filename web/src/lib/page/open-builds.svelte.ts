@@ -102,14 +102,14 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 		}
 		this.#builds = added;
 		this.#currentKey = last.contentKey;
-		this.#keepShownInTabs();
+		this.#keepCurrentInTabs();
 	}
 
 	/** Shows a build already open, at the level it was left at; a key of no open build changes nothing. */
 	show(contentKey: string): void {
 		if (this.#builds.some((build) => build.contentKey === contentKey)) {
 			this.#currentKey = contentKey;
-			this.#keepShownInTabs();
+			this.#keepCurrentInTabs();
 		}
 	}
 
@@ -119,21 +119,21 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	 */
 	measureBand(widthPixels: number): void {
 		this.#bandWidthPixels = widthPixels;
-		this.#keepShownInTabs();
+		this.#keepCurrentInTabs();
 	}
 
 	/**
 	 * The build shown always has a tab (specs.md, Window layout): when it has none, it moves to the
 	 * place of the last tab, whose build goes to « +N ▾ », and keeps that place in the list.
 	 */
-	#keepShownInTabs(): void {
+	#keepCurrentInTabs(): void {
 		const tabCount = this.bandLayout?.tabCount;
 		const index = this.#builds.findIndex((build) => build.contentKey === this.#currentKey);
-		const shown = this.#builds[index];
-		if (tabCount === undefined || shown === undefined || index < tabCount) {
+		const current = this.#builds[index];
+		if (tabCount === undefined || current === undefined || index < tabCount) {
 			return;
 		}
-		this.#builds = this.#builds.toSpliced(index, 1).toSpliced(tabCount - 1, 0, shown);
+		this.#builds = this.#builds.toSpliced(index, 1).toSpliced(tabCount - 1, 0, current);
 	}
 
 	/** Shows no build, for the library: the open builds stay open, each at its level. */
