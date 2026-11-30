@@ -76,6 +76,8 @@ describe('the messages the code reads', () => {
 			),
 			...[...CODE.matchAll(/\bmessageId: '([^']+)'/g)].map(([, id]) => id ?? '')
 		];
+		// Written only as the `messageId` of a constant on several lines: fails if the constants
+		// are no longer read.
 		expect(idsWritten).toEqual(expect.arrayContaining(['warnings-ignored-unique-on']));
 		expect(idsWritten.filter((id) => !MESSAGE_IDS.includes(id))).toEqual([]);
 	});
