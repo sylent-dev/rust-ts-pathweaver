@@ -1,5 +1,5 @@
-/* The pages of text (js/text-pages.js): the FAQ and the legal notice, a column of text in the middle of the graph
-   paper of the blocks, the foot under it. */
+/* The pages of text (js/text-pages.js): the FAQ and the legal notice, a column of text in the middle of the paper of
+   the first visit (.site-paper, css/home-drop.css), the foot under it. */
 
 .text-top { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 12px 0 28px; }
 .text-page { padding: 48px 28px 72px; }

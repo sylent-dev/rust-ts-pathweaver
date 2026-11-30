@@ -1,8 +1,10 @@
 // The pages of text (4bis2; the owner, 2026-11-30: lead A, pages of their own, two of them): the FAQ,
 // at /faq, one anchor a question (/faq#where-build-file) to link from #pw-help, and the legal notice,
 // at /legal, as that of Exile Market. Their texts are drafts of Claude Code, which the owner corrects.
-// Open decision: their top (textTop), the brand floating as on the first visit (5), or the band of the
-// site (6); the brand leads back to the home page, the builds open staying open.
+// On the paper of the first visit and its fluid, running on over their foot (the owner, 2026-11-30: one paper for the
+// pages of the site); their top, the brand and the links floating as on the first visit (5; the owner, 2026-11-30: the
+// band of the site, 6, set aside: « My library » there is strange to one who never dropped a build). The brand leads
+// back to the home page, the library of one who has builds, the builds open staying open.
 
 const FAQ = [
   ["where-build-file", "Where do I find a .build file?", [
@@ -33,10 +35,8 @@ const LEGAL = [
   ]],
 ];
 
-// The top of a page of text: the brand and the links floating over the page (5), or the band of the site (6).
-const textTop = faq => chosen.textTop === "6"
-  ? siteBand({ faq })
-  : `<div class="text-top">${homeBrand(26)}${homeLinks("", { faq })}</div>`;
+// The top of a page of text: the brand and the links floating over the page.
+const textTop = faq => `<div class="text-top">${homeBrand(26)}${homeLinks("", { faq })}</div>`;
 
 const faqArticle = () => `<h1 class="text-title">Questions</h1>
   <p class="text-lead">Yours isn't here? Ask on <a href="${DISCORD_URL}" target="_blank" rel="noopener">Discord, in #pw-help</a>.</p>
@@ -50,8 +50,10 @@ const legalArticle = () => `<h1 class="text-title">Legal notice</h1>
     <h2>${heading}</h2>${lines.map(line => `<p>${line}</p>`).join("")}
   </section>`).join("")}`;
 
-const textWindow = (faq, article) => `<div class="app-window text-window" style="width:${homeWidth()}px">
-  ${textTop(faq)}
-  <main class="text-page graph-paper"><article class="text-article">${article}</article></main>
-  ${siteFoot()}
+const textWindow = (faq, article) => `<div class="app-window text-window foot-stack" style="width:${homeWidth()}px">
+  <div class="text-body site-paper" data-home-fluid>
+    ${textTop(faq)}
+    <main class="text-page"><article class="text-article">${article}</article></main>
+  </div>
+  ${siteFoot({ bleed: true })}
 </div>`;

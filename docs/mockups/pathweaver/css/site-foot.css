@@ -1,58 +1,136 @@
-/* The foot of the site (js/site-foot.js): under every page, on the graph paper of the blocks, its
-   four columns side by side from the left margin of the brand, then the notice and the brand. */
+/* The foot of the site (js/site-foot.js), after the foot of Exile Market: under every page, on a shade darker than
+   the page, its graph paper and the fluid over it, the mark in a watermark cut by the edge; its four columns under
+   their blades from the left margin of the brand, then the notice on one line, the brand and the way back to the top.
+   Every value of the panel « Foot » is a variable set by its slider (js/page.js), or an attribute set by its tabs. */
 
-.site-foot { padding: 40px 28px 28px; background: var(--page); color: var(--weak); font-size: 13px; }
-.foot-columns { display: grid; grid-template-columns: repeat(4, max-content); gap: 24px 80px; margin-bottom: 44px; }
-.foot-column ul { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
-.foot-column li { display: grid; gap: 2px; }
+.site-foot {
+  --foot-bg: color-mix(in srgb, #000 var(--foot-shade), var(--page));
+  --foot-space: calc(var(--foot-spacing) / 100);   /* the spacing of its slider, 100: the values below */
+  position: relative; overflow: hidden; container-type: inline-size; padding: calc(32px * var(--foot-space)) 28px calc(24px * var(--foot-space));
+  background: linear-gradient(var(--page), var(--foot-bg) var(--foot-fade)); color: var(--weak); font-size: 13px;
+  display: grid; grid-template-columns: 1fr auto; column-gap: 24px;
+}
+/* Two rows on the left, the four columns then the notice; on the right, the brand over « by Sylent », across both
+   rows, « by Sylent » on the line of the notice (the owner, 2026-11-30), so that the brand adds no height (the owner,
+   2026-11-30: the foot too high). The gaps between the columns follow the width of the foot (cqi), so that the row
+   holds at 900 px. */
+.foot-row { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(4, max-content); column-gap: clamp(40px, 5.5cqi, 80px);
+  margin-bottom: calc(32px * var(--foot-space)); }
+.foot-column ul { display: grid; gap: calc(7px * var(--foot-space)); margin: calc(14px * var(--foot-space)) 0 0; padding: 0; list-style: none; }
+.foot-column li { display: grid; }
 
 /* The links: blue, as every link of the site, the colour of the text under the pointer. */
 .foot-link { justify-self: start; color: var(--accent); text-decoration: none; font-weight: 600; transition: color var(--hover-fade); }
 .foot-link:is(:hover, :focus-visible) { color: var(--text); }
-.foot-note { color: var(--weak); font-size: 12px; }
 
-/* The last row: the notice on the left, the brand over « by Sylent » on the right. */
-.foot-end { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 40px; }
-.foot-notice { max-width: 360px; margin: 0; font-size: 12px; line-height: 1.5; }
-.foot-brand { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin: 0; }
+/* The notice on one line (the owner, 2026-11-30); the last baselines of the notice and of the brand line up. */
+.site-foot > .foot-notice { grid-area: 2 / 1; align-self: last baseline; }
+.foot-notice { margin: 0; font-size: 12.5px; line-height: 1.5; white-space: nowrap; }
+.foot-brand { grid-area: 1 / 2 / 3; align-self: last baseline; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin: 0; }
 .foot-name { display: inline-flex; align-items: center; gap: var(--brand-gap); color: var(--text); }
 .foot-name .logo-name { font-size: 18px; }
+[data-brand="29"] .foot-name .logo-mark { display: none; }
 .foot-by { color: var(--weak); text-decoration: none; font-size: 12px; transition: color var(--hover-fade); }
 .foot-by:is(:hover, :focus-visible) { color: var(--text); }
 
-/* The fluid (footFluid): its canvas over the main lines of the paper of the blocks, shifted as the paper is
-   (css/textures.css), a line every tile. */
-.site-foot[data-home-fluid] { --home-fluid: var(--accent); --home-grid: var(--texture-size); }
-.site-foot > .home-fluid { position: absolute; inset: calc(var(--texture-size) / 8) 0 0 calc(var(--texture-size) / 8);
-  z-index: -1; width: calc(100% - var(--texture-size) / 8); height: calc(100% - var(--texture-size) / 8); pointer-events: none; opacity: 80%; }
+/* The top edge, between the page and its foot: 25 a line of the dividers, 26 a line of light in the blue, fading at
+   both ends, 27 none, the shade alone. */
+[data-edge="25"] { box-shadow: inset 0 1px 0 var(--divider); }
+[data-edge="26"]::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 75%, transparent), transparent);
+  box-shadow: 0 0 14px 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 
-/* The headings, one look per proposal (footHeading). */
-.foot-heading { margin: 0; font-size: 12px; font-weight: 400; line-height: 1; }
+/* The grid: its pattern (11 to 16), its tile, its opacity, and a fade from the top, over the height where the paper of
+   the page fades out, so that one paper gives way to the other without an edge; shifted by an eighth of a tile,
+   so that no line falls on an edge. The dots and the crosses are drawn in the middle of their tile, shifted back by
+   half a tile, so that they sit on the crossings the fluid runs along. The triangles take the 60° of the mark, a row of
+   them starting on the top edge, so that none is cut there (the owner, 2026-11-30). */
+.site-foot {
+  --foot-tile-h: var(--foot-grid-size);
+  --foot-shift: calc(var(--foot-grid-size) / 8);
+  --foot-shift-y: var(--foot-shift);
+  --foot-centred: 0;
+}
+/* .graph-paper too, to weigh more than the paper of the blocks (css/textures.css), loaded after this sheet. */
+.site-foot.graph-paper::before {
+  z-index: -2; opacity: var(--foot-grid-opacity);
+  mask-image: var(--foot-texture), linear-gradient(to bottom, rgb(0 0 0 / calc(100% - var(--foot-grid-fade))), #000 max(var(--foot-bleed), 96px));
+  mask-size: var(--foot-grid-size) var(--foot-tile-h), 100% 100%;
+  mask-repeat: repeat, no-repeat;
+  mask-position: calc(var(--foot-shift) - var(--foot-centred) * var(--foot-grid-size) / 2) calc(var(--foot-shift-y) - var(--foot-centred) * var(--foot-tile-h) / 2), 0 0;
+  mask-composite: intersect;
+}
+[data-grid="11"] { --foot-texture: var(--texture); }
+[data-grid="12"] { --foot-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' preserveAspectRatio='none'%3E%3Cpath d='M0 0H40M0 40H40M0 0V40M40 0V40' fill='none' stroke='black' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
+[data-grid="13"] { --foot-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50' preserveAspectRatio='none'%3E%3Cpath d='M0 0H50M0 50H50M0 0V50M50 0V50' fill='none' stroke='black' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M0 10H50M0 20H50M0 30H50M0 40H50M10 0V50M20 0V50M30 0V50M40 0V50' fill='none' stroke='black' stroke-opacity='.3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
+[data-grid="14"] { --foot-centred: 1; --foot-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='1.6' fill='black'/%3E%3C/svg%3E"); }
+[data-grid="15"] { --foot-centred: 1; --foot-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' preserveAspectRatio='none'%3E%3Cpath d='M15 20H25M20 15V25' fill='none' stroke='black' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
+[data-grid="16"] { --foot-shift-y: 0px; --foot-tile-h: calc(var(--foot-grid-size) * 1.7320508); --foot-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 69.282' preserveAspectRatio='none'%3E%3Cpath d='M0 0H40M0 34.641H40M0 69.282H40M0 0L40 69.282M40 0L0 69.282' fill='none' stroke='black' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
 
-/* 1 · Small capitals: as « Path of Exile 2 » over the title of the first visit, in the weak grey. */
-[data-heading="1"] .foot-heading { color: var(--weak); font-family: var(--font-number); letter-spacing: .1em; text-transform: uppercase; }
+/* The paper of the page above running on over the top of the foot (bleed), at its tile and in its phase, so that its
+   lines go on, and fading out over --foot-bleed: two papers there, for a softer edge (the owner, 2026-11-30); with the
+   fade of the background from the page to the shade over --foot-fade. */
+.foot-bleed { position: absolute; inset: 0 0 auto; z-index: -2; height: var(--foot-bleed); pointer-events: none;
+  background: var(--texture-colour); opacity: var(--texture-opacity);
+  mask-image: var(--texture), linear-gradient(#000, transparent);
+  mask-size: var(--bleed-tile) var(--bleed-tile), 100% 100%; mask-repeat: repeat, no-repeat;
+  mask-position: 0 var(--bleed-phase), 0 0; mask-composite: intersect; }
 
-/* 2 · A blade, after the foot of Exile Market, in the blue: white capitals on a blade of a deep blue, its corner
-   cut, the outline of the same blade behind, right and down. */
-[data-heading="2"] .foot-heading { --cut: 10px; --offset: 5px; position: relative; isolation: isolate; display: inline-block; padding: 7px 22px 7px 10px;
-  color: var(--highlight); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-[data-heading="2"] .foot-heading::before, [data-heading="2"] .foot-heading::after { content: ""; position: absolute; inset: 0; }
-[data-heading="2"] .foot-heading::before { z-index: -1; background: color-mix(in srgb, var(--accent) 38%, var(--page));
+/* The fluid of the page running on over the paper of the page (js/grid-fluid.js, continuationOf), fading out with it,
+   under the links of the foot. */
+.foot-bleed-fluid { position: absolute; inset: 0 0 auto; z-index: -1; width: 100%; height: var(--foot-bleed); pointer-events: none; opacity: 80%;
+  mask-image: linear-gradient(#000, transparent); }
+
+/* The fluid: its canvas over the crossings of the grid, a line every tile, at the opacity of its slider. */
+.site-foot[data-home-fluid] { --home-fluid: var(--accent); --home-grid: var(--foot-grid-size); }
+.site-foot > .home-fluid { position: absolute; inset: var(--foot-shift) 0 0 var(--foot-shift); z-index: -1;
+  width: calc(100% - var(--foot-shift)); height: calc(100% - var(--foot-shift)); pointer-events: none; opacity: var(--foot-fluid-opacity); }
+
+/* The watermark: the mark, large, cut by the bottom edge; under the grid or over it, under the fluid. Its ink:
+   21 the blue mixed into the shade, 22 the frame so and the P in the text so, 23 its outline alone, 24 cut into
+   the shade, darker, its outline in the blue. */
+.foot-mark { --mark-ink: color-mix(in srgb, var(--accent) var(--mark-colour), var(--foot-bg));
+  position: absolute; left: var(--mark-x); bottom: 0; z-index: -3; width: var(--mark-size); height: var(--mark-size);
+  translate: -50% var(--mark-drop); rotate: var(--mark-turn); opacity: var(--mark-opacity); pointer-events: none;
+  filter: drop-shadow(0 0 var(--mark-glow) color-mix(in srgb, var(--accent) calc(var(--mark-colour) * .8), transparent)); }
+[data-mark-layer="over"] .foot-mark { z-index: -2; }
+.foot-mark .logo-mark { display: block; width: 100%; height: 100%; animation: foot-spin var(--mark-spin) linear infinite; }
+.foot-mark path { fill: var(--mark-ink); }
+[data-mark-ink="22"] .foot-mark .logo-p { fill: color-mix(in srgb, var(--text) calc(var(--mark-colour) * .45), var(--foot-bg)); }
+[data-mark-ink="23"] .foot-mark path { fill: none; stroke: var(--mark-ink); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+[data-mark-ink="24"] .foot-mark path { fill: color-mix(in srgb, #000 55%, var(--foot-bg)); stroke: var(--mark-ink); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+@keyframes foot-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .foot-mark .logo-mark { animation: none; } }
+
+/* The blades of the headings, after Exile Market: white capitals on a blade of the blue mixed into the shade, its
+   corner cut, the outline of the same blade behind, right and down. 17 so, 18 without the outline, 19 slanted on both
+   sides, 20 a ghost: a faint blade, its outline around it. */
+.foot-heading { --cut: var(--blade-cut); --offset: var(--blade-offset); position: relative; isolation: isolate; display: inline-block;
+  margin: 0; padding: 7px calc(12px + var(--cut)) 7px 10px; color: var(--highlight); font-size: 12px; font-weight: 800; line-height: 1;
+  letter-spacing: .1em; text-transform: uppercase; }
+.foot-heading::before, .foot-heading::after { content: ""; position: absolute; inset: 0; }
+.foot-heading::before { z-index: -1; background: color-mix(in srgb, var(--accent) var(--blade-fill), var(--foot-bg));
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
-[data-heading="2"] .foot-heading::after { z-index: -2; background: color-mix(in srgb, var(--accent) 45%, transparent); transform: translate(var(--offset), var(--offset));
+.foot-heading::after { z-index: -2; background: color-mix(in srgb, var(--accent) var(--blade-outline), transparent); transform: translate(var(--offset), var(--offset));
   clip-path: polygon(evenodd, 0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%, 0 0, 1px 1px, 1px calc(100% - 1px),
     calc(100% - var(--cut) - .7px) calc(100% - 1px), calc(100% - 1.4px) 1px, 1px 1px); }
+[data-blade="18"] .foot-heading::after { display: none; }
+[data-blade="19"] .foot-heading { padding-left: calc(10px + var(--cut)); }
+[data-blade="19"] .foot-heading::before { clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
+[data-blade="19"] .foot-heading::after { clip-path: polygon(evenodd, var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%, var(--cut) 0,
+  calc(var(--cut) + .7px) 1px, 1.4px calc(100% - 1px), calc(100% - var(--cut) - .7px) calc(100% - 1px), calc(100% - 1.4px) 1px, calc(var(--cut) + .7px) 1px); }
+[data-blade="20"] .foot-heading::before { background: color-mix(in srgb, var(--accent) calc(var(--blade-fill) / 4), transparent); }
+[data-blade="20"] .foot-heading::after { z-index: 0; transform: none; }
 
-/* 3 · A note of the plan, as the notes around the zone of the first visit: white, a dot before it, the links hanging
-   from a thin line that drops from the dot. */
-[data-heading="3"] .foot-heading { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 13px; }
-[data-heading="3"] .foot-heading::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--text) 14%, transparent); }
-[data-heading="3"] .foot-column ul { margin-left: 3px; padding-left: 14px; border-left: 1px solid var(--divider); }
-
-/* 4 · The font of the title, small: Archivo 800, white, a thin line under it the width of its column. */
-[data-heading="4"] .foot-heading { padding-bottom: 10px; border-bottom: 1px solid var(--divider); color: var(--text);
-  font-family: var(--brand-font); font-weight: 800; font-size: 16px; letter-spacing: -.04em; }
+/* The thin foot under the page of a build (thinFoot): one line on the shade of the page, a divider over it, the notice
+   on the left, the legal notice and the signature on the right. */
+.site-foot-thin { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 12px 28px;
+  border-top: 1px solid var(--divider); background: var(--page); color: var(--weak); font-size: 12px; }
+.site-foot-thin .foot-notice { font-size: 12px; }
+.site-foot-thin .foot-link { font-weight: 500; }
+.thin-end { display: flex; align-items: center; gap: 10px; margin: 0; white-space: nowrap; }
+.thin-sign { display: inline-flex; align-items: center; gap: 6px; }
+.thin-sign .logo-name { color: var(--text); font-size: 13px; }
 
 /* The mock-up alone: a window and its foot drawn as one, the window of the page without its own shadow. */
 .foot-stack > .app-window { box-shadow: none; }
