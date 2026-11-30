@@ -22,20 +22,24 @@ const BLACK: Rgb = { red: 0, green: 0, blue: 0 };
 type Move = 'lighten' | 'darken';
 
 /** A channel of 0 to 255 as light, from 0 to 1 (the relative luminance of WCAG 2). */
-function linear(channel: number): number {
-	const value = channel / 255;
-	return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+function linearLight(channel: number): number {
+	const fraction = channel / 255;
+	return fraction <= 0.04045 ? fraction / 12.92 : ((fraction + 0.055) / 1.055) ** 2.4;
 }
 
 /** How light a colour is, from 0 (black) to 1 (white), as WCAG 2 measures it. */
 function luminance({ red, green, blue }: Rgb): number {
-	return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+	return 0.2126 * linearLight(red) + 0.7152 * linearLight(green) + 0.0722 * linearLight(blue);
 }
 
 /** The contrast of two colours, from 1 to 21, whichever is the lighter. */
-export function contrastRatio(one: Rgb, other: Rgb): number {
-	const [first, second] = [luminance(one), luminance(other)];
-	return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+export function contrastRatio(colour: Rgb, otherColour: Rgb): number {
+	const [colourLuminance, otherLuminance] = [luminance(colour), luminance(otherColour)];
+	const [lighter, darker] = [
+		Math.max(colourLuminance, otherLuminance),
+		Math.min(colourLuminance, otherLuminance)
+	];
+	return (lighter + 0.05) / (darker + 0.05);
 }
 
 /**

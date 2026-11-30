@@ -8,10 +8,10 @@ import type { Rgb } from './readable-colour.ts';
 const COMPUTED_RGB = /^rgb\((\d+), (\d+), (\d+)\)$/;
 
 /** The surface once read, for the page: Frost Night is its only style until version 1. */
-let read: { surface: Rgb | undefined } | undefined;
+let surfaceRead: { surface: Rgb | undefined } | undefined;
 
 /** Whether the console already says the token is missing: once, not once per colour. */
-let isMissingSaid = false;
+let hasSaidTokenMissing = false;
 
 /** A colour the browser computed, when it is opaque and in `rgb()`. */
 export function rgbOf(computed: string): Rgb | undefined {
@@ -30,15 +30,15 @@ export function rgbOf(computed: string): Rgb | undefined {
  * give the colour the probe inherits, read as a surface.
  */
 export function markupSurface(): Rgb | undefined {
-	if (read !== undefined) {
-		return read.surface;
+	if (surfaceRead !== undefined) {
+		return surfaceRead.surface;
 	}
 	if (
 		getComputedStyle(document.documentElement).getPropertyValue('--markup-surface').trim() === ''
 	) {
-		if (!isMissingSaid) {
+		if (!hasSaidTokenMissing) {
 			console.error("The surface of the author's texts has no token yet");
-			isMissingSaid = true;
+			hasSaidTokenMissing = true;
 		}
 		return undefined;
 	}
@@ -47,9 +47,9 @@ export function markupSurface(): Rgb | undefined {
 	document.body.append(probe);
 	const computed = getComputedStyle(probe).color;
 	probe.remove();
-	read = { surface: rgbOf(computed) };
-	if (read.surface === undefined) {
+	surfaceRead = { surface: rgbOf(computed) };
+	if (surfaceRead.surface === undefined) {
 		console.error(`The surface of the author's texts is unread: ${computed}`);
 	}
-	return read.surface;
+	return surfaceRead.surface;
 }
