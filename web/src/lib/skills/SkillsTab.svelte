@@ -25,8 +25,8 @@
 
 	// Apart from the rows, so that the game data, once there, name the gems without asking the
 	// core again.
-	const shown = $derived(build.kept.skillsAt(level));
-	const rows = $derived(skillRows(shown, pageGameData.state));
+	const shownSkills = $derived(build.kept.skillsAt(level));
+	const rows = $derived(skillRows(shownSkills, pageGameData.state));
 
 	const cards = new GemAndNoteCards();
 	cards.closeWhenChanged(() => rows);
