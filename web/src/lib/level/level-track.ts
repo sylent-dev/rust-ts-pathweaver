@@ -1,6 +1,7 @@
 // Where the levels of a build sit on the track of the level band (specs.md, Window layout): from
 // the lowest level its entries cover, at the left end, to the highest, at the right end.
 
+import type { Box } from '#lib/cards/card-placement.ts';
 import type { OpenedBuild } from '#lib/core.ts';
 
 /** The levels of a build, as the band reads them. */
@@ -43,9 +44,6 @@ export function tailStart(fromPercent: number, toPercent: number, trackPixels: n
 	const longest = (LONGEST_TAIL_PIXELS / Math.max(1, trackPixels)) * 100;
 	return toPercent - Math.sign(step) * Math.min(longest, Math.abs(step) * 3);
 }
-
-/** A box drawn on the page, in pixels, as `getBoundingClientRect` gives it. */
-export type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 
 /**
  * Whether the cursor covers words of the track (the level at an end, the words of a snapshot),

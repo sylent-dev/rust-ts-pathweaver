@@ -119,12 +119,6 @@ export interface WarningsPanelContent {
 }
 
 /**
- * The id of the warnings panel in the page, where « N warnings » of the header leads, so that it
- * scrolls the About tab to it.
- */
-export const WARNINGS_PANEL_ID = 'warnings';
-
-/**
  * What the panel shows of the warnings of a build: those of the core, with the ids the game
  * data don't know once they have loaded; while they load, those of the core alone, the gems
  * named by the end of their id.

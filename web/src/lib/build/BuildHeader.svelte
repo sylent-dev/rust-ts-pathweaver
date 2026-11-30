@@ -13,7 +13,8 @@
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
-	import { pageWarningsPanelContent, WARNINGS_PANEL_ID } from '#lib/warnings/warning-lines.ts';
+	import { pageWarningsPanelContent } from '#lib/warnings/warning-lines.ts';
+	import { WARNINGS_PANEL_ID } from '#lib/warnings/WarningsPanel.svelte';
 	import BuildByline from './BuildByline.svelte';
 	import BuildName from './BuildName.svelte';
 	import { pageAscendancy } from './named-ascendancy.ts';

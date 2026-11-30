@@ -9,14 +9,18 @@
      warning, or when the game data couldn't load: then without a title when the file has no
      warning, its sentence alone (« 0 warnings » over it read as a contradiction). It takes the
      focus when « N warnings » of the header leads to it. -->
+<script lang="ts" module>
+	/**
+	 * The id of the warnings panel in the page, where « N warnings » of the header leads, so that it
+	 * scrolls the About tab to it.
+	 */
+	export const WARNINGS_PANEL_ID = 'warnings';
+</script>
+
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import WarningMark from './WarningMark.svelte';
-	import {
-		WARNINGS_PANEL_ID,
-		type WarningsPanelContent,
-		type WordsAroundName
-	} from './warning-lines.ts';
+	import type { WarningsPanelContent, WordsAroundName } from './warning-lines.ts';
 
 	interface Props {
 		/**
