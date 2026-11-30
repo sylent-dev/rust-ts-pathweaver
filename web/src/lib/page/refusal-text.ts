@@ -49,11 +49,11 @@ export function refusalReason(refusal: FileRefusal): string {
 export function refusalTitle(refused: readonly RefusedRead[]): string {
 	const [first, ...others] = refused;
 	if (first === undefined || others.length > 0) {
-		return t('refused-zone-several');
+		return t('refused-title-cannot-read-files');
 	}
 	switch (first.refusal.reason) {
 		case 'notText':
-			return t('refused-zone-not-a-build-file');
+			return t('refused-title-not-a-build-file');
 		case 'tooLarge':
 		case 'tooManyEntries':
 		case 'notJson':
@@ -61,7 +61,7 @@ export function refusalTitle(refused: readonly RefusedRead[]): string {
 		case 'wrongValue':
 		case 'missingField':
 		case 'unreadable':
-			return t('refused-zone-unreadable');
+			return t('refused-title-cannot-read-build');
 	}
 }
 

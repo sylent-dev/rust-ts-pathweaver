@@ -12,7 +12,7 @@
 </script>
 
 <header class="band graph-paper">
-	<Brand markPixels={24} place="band" />
+	<Brand />
 	<nav class="links" aria-label={t('site-band')}>
 		<SiteLink href={REPORT_BUG_URL} label={t('site-report-bug')} />
 		<WhatsNext />

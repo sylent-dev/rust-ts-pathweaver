@@ -4,7 +4,9 @@
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
+import '#lib/style/tokens.css';
+import '#lib/style/base.css';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
 import { hearKey } from '#lib/page/page-events.ts';
@@ -25,6 +27,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+	await commands.setMotion('no-preference');
 	unmountEveryComponent();
 	await resetPageState();
 });
@@ -111,6 +114,20 @@ describe('« +N ▾ »', () => {
 			'aria-expanded',
 			'true'
 		);
+	});
+
+	it('hangs its menu 3 pixels under « +N ▾ », at its right edge, 300 pixels wide', async () => {
+		// Without its pop, which grows it from a smaller size.
+		await commands.setMotion('reduce');
+		await sixInNarrowWindow();
+		const trigger = page.getByRole('button', { name: '+2 more builds' });
+		await trigger.click();
+		const triggerBox = trigger.element().getBoundingClientRect();
+		const menu = page.getByRole('list').element().getBoundingClientRect();
+
+		expect([menu.top - triggerBox.bottom, triggerBox.right - menu.right, menu.width]).toEqual([
+			3, 0, 300
+		]);
 	});
 
 	it('gives a build chosen the place of the last tab, the keyboard on it, the menu closed', async () => {

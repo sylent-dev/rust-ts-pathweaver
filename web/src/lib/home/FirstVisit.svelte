@@ -44,10 +44,16 @@
 	style:--y={pointer.y}
 	ondragover={follow}
 >
-	<div class="watermark" aria-hidden="true"><LogoMark pixels={620} /></div>
+	<div class="watermark" aria-hidden="true"><LogoMark --logo-mark-side="620px" /></div>
 	<GridFluid />
 	<div class="top">
-		<Brand markPixels={26} place="first-visit" />
+		<!-- The name larger, a little further from the mark, on its middle (2l, the mock-up). -->
+		<Brand
+			--brand-mark-size="26px"
+			--brand-size="22px"
+			--brand-gap="10px"
+			--brand-name-offset="0"
+		/>
 		<nav class="links">
 			<SiteLink href={REPORT_BUG_URL} label={t('site-report-bug')} />
 			<WhatsNext />
@@ -61,7 +67,7 @@
 		</div>
 		{@render below?.()}
 	</div>
-	<p class="foot">{t('first-visit-foot')}</p>
+	<p class="foot">{t('first-visit-sources-and-privacy')}</p>
 </main>
 
 <style>

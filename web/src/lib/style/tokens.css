@@ -28,8 +28,9 @@
 	--brand-font: 'Archivo', sans-serif;
 	--brand-weight: 700;
 	--brand-spacing: -0.06em;
-	--brand-mark-size: 24px; /* the mark in the band of the site */
-	--brand-size: 16px; /* the name in the band of the site */
+	/* The next four as in the band of the site, which a parent of the brand sets again for it (Brand). */
+	--brand-mark-size: 24px; /* the side of the mark */
+	--brand-size: 16px; /* the name */
 	--brand-gap: 8px; /* between the mark and the name */
 	--brand-name-offset: 1px; /* the name 1 px below the middle of the mark, by eye (the owner, 2026-11-17) */
 	--site-link-font: var(--font-text);

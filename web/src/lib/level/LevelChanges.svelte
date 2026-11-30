@@ -67,7 +67,7 @@
 </script>
 
 <div
-	class={['window', lines.length === 0 && 'is-empty']}
+	class={['window popover', lines.length === 0 && 'is-empty']}
 	role="dialog"
 	aria-labelledby="level-changes-title"
 	bind:this={changesWindow}
@@ -104,30 +104,18 @@
 </PinnedCard>
 
 <style>
-	/* Its corners a little round, a light shadow under it, over what is under the band. */
+	/* A window over the page (popover, base.css), 440 pixels wide. */
 	.window {
-		position: absolute;
-		z-index: 5;
-		top: calc(100% + var(--popover-gap));
 		left: 124px;
 		width: 440px;
 		max-height: 460px;
 		overflow-y: auto;
 		padding: 10px 0 12px;
-		border-radius: var(--popover-radius);
 		background: var(--band-image), var(--shade-deep);
 		color: var(--on-band);
-		box-shadow: var(--popover-shadow);
 		font-size: 12px;
 		transform-origin: top left;
 		--change-weak: var(--on-band-weak);
-		animation: reveal-pop 280ms var(--ease-overshoot) both;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.window {
-			animation: none;
-		}
 	}
 
 	/* Unseen, which keeps it open without popping it again, and lets a click through. */

@@ -69,9 +69,9 @@
 </script>
 
 {#if changeCount === 0}
-	<h2 class="title is-empty">{t('new-at-nothing', { level })}</h2>
+	<h2 class="title title-font is-empty">{t('new-at-nothing', { level })}</h2>
 {:else}
-	<h2 class="title" bind:this={title}>{t('new-at-title', { level })}</h2>
+	<h2 class="title title-font" bind:this={title}>{t('new-at-title', { level })}</h2>
 	<ul class="lines">
 		{#each lines as line, index (index)}
 			{@const noteMarkHover = lineNoteMarkHover(noteCard, line, besideTheColumn)}
@@ -90,7 +90,7 @@
 	{#if changeCount > LINES_SHOWN}
 		<button
 			type="button"
-			class="more"
+			class="more more-link"
 			{...popupArea('level-changes')}
 			onclick={() => popup.open('level-changes')}
 		>
@@ -102,11 +102,7 @@
 <style>
 	.title {
 		margin: 0 0 8px 4px;
-		font-family: var(--font-title);
 		font-size: 15px;
-		font-weight: var(--title-weight);
-		letter-spacing: var(--title-spacing);
-		text-transform: var(--title-transform);
 		color: var(--accent);
 	}
 
@@ -144,17 +140,5 @@
 	.more {
 		display: block;
 		margin: 4px 0 0 14px;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--accent);
-		font: inherit;
-		font-size: 12px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.more:hover {
-		color: var(--text);
 	}
 </style>

@@ -5,13 +5,14 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import type { LevelChange, ShownChanges, ShownSkills } from '#lib/core.ts';
+import type { ShownChanges, ShownSkills } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
+import { passivesTaken } from '#lib/level/level-changes.test-helper.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import '#lib/style/tokens.css';
@@ -60,11 +61,6 @@ function skillsAt(level: number): ShownSkills {
  * Brutality of its own; Comet comes alone onto Cast on Critical at 62; nothing else.
  */
 function changesAt(level: number): ShownChanges {
-	const passives = (count: number): LevelChange => ({
-		kind: 'passivesTaken',
-		weaponSet: 'shared',
-		passiveCount: count
-	});
 	switch (level) {
 		case 59:
 			return {
@@ -111,8 +107,8 @@ function changesAt(level: number): ShownChanges {
 						skill: BONESHATTER_ID,
 						authorNotes: { notes: [], more: 0 }
 					},
-					...[1, 2, 3, 4, 5].map(passives),
-					passives(6)
+					...[1, 2, 3, 4, 5].map(passivesTaken),
+					passivesTaken(6)
 				],
 				more: 1
 			};
@@ -332,7 +328,10 @@ describe('the right column of the Overview', () => {
 		openBuilds.showLevel(59);
 		flushSync();
 
-		expect([atFirst, moving(column).sort()]).toEqual([[], ['skill-gem is-new', 'title']]);
+		expect([atFirst, moving(column).sort()]).toEqual([
+			[],
+			['skill-gem is-new', 'title title-font']
+		]);
 	});
 
 	it('lights the support of a line on the skill it comes onto only, the same support on another skill dark', async () => {
@@ -357,7 +356,7 @@ describe('the right column of the Overview', () => {
 		openBuilds.showLevel(61);
 		flushSync();
 
-		expect(moving(column).sort()).toEqual(['support-gem is-new', 'title']);
+		expect(moving(column).sort()).toEqual(['support-gem is-new', 'title title-font']);
 	});
 
 	it('lights up the skill a spirit gem triggers when it comes alone under its skill', async () => {
@@ -366,7 +365,7 @@ describe('the right column of the Overview', () => {
 		openBuilds.showLevel(62);
 		flushSync();
 
-		expect(moving(column).sort()).toEqual(['skill-gem is-new', 'title']);
+		expect(moving(column).sort()).toEqual(['skill-gem is-new', 'title title-font']);
 		expect(column.querySelector('.is-new')?.closest('li')?.classList).toContain('is-triggered');
 	});
 

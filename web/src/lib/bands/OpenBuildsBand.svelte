@@ -9,7 +9,7 @@
 	import { t } from '#lib/i18n.ts';
 	import FileChooser from '#lib/page/FileChooser.svelte';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-	import { ADD_WIDTH_PIXELS, END_PADDING_PIXELS, TAB_WIDTH_PIXELS } from './band-layout.ts';
+	import { ADD_WIDTH_PIXELS, END_PADDING_PIXELS } from './band-layout.ts';
 	import MoreBuilds from './MoreBuilds.svelte';
 	import OpenBuildTab from './OpenBuildTab.svelte';
 
@@ -17,13 +17,7 @@
 	/** None once the band leaves the page, its last build closed. */
 	let band: HTMLElement | null = $state(null);
 
-	/** Every build has a tab until the band is measured. */
-	const layout = $derived(
-		openBuilds.bandLayout ?? {
-			tabCount: openBuilds.all.length,
-			tabWidthPixels: TAB_WIDTH_PIXELS
-		}
-	);
+	const layout = $derived(openBuilds.bandLayout);
 	const tabBuilds = $derived(openBuilds.all.slice(0, layout.tabCount));
 	const menuBuilds = $derived(openBuilds.all.slice(layout.tabCount));
 

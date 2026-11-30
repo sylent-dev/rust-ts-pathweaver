@@ -6,7 +6,7 @@
 <script lang="ts">
 	import BuildByline from '#lib/build/BuildByline.svelte';
 	import BuildName from '#lib/build/BuildName.svelte';
-	import { pageAscendancy } from '#lib/build/named-ascendancy.ts';
+	import { LARGE_PORTRAIT_SIDE, pageAscendancy, portraitOf } from '#lib/build/named-ascendancy.ts';
 	import type { ShownBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -21,8 +21,8 @@
 	// The game data of the page: without them, the ascendancy is named by its id.
 	pageGameData.startLoad();
 
-	const ascendancy = $derived(pageAscendancy(build.ascendancy, 520));
-	const portrait = $derived(ascendancy?.kind === 'known' ? ascendancy.portrait : undefined);
+	const ascendancy = $derived(pageAscendancy(build.ascendancy, LARGE_PORTRAIT_SIDE));
+	const portrait = $derived(portraitOf(ascendancy));
 	const levels = $derived(
 		build.levels.isSnapshot
 			? t('about-snapshot')
@@ -45,7 +45,7 @@
 	{#if portrait !== undefined}
 		<img class="portrait" src={portrait} width="260" height="260" alt="" />
 	{/if}
-	<h2 class="name"><BuildName name={build.name} /></h2>
+	<h2 class="name title-font"><BuildName name={build.name} /></h2>
 	<p class="by"><BuildByline author={build.author} {ascendancy} /></p>
 	<dl class="facts">
 		<dt>{t('about-levels')}</dt>
@@ -89,12 +89,8 @@
 	.name {
 		margin: 0;
 		overflow-wrap: anywhere;
-		font-family: var(--font-title);
 		font-size: 17px;
-		font-weight: var(--title-weight);
 		line-height: 1.25;
-		letter-spacing: var(--title-spacing);
-		text-transform: var(--title-transform);
 	}
 
 	.by {

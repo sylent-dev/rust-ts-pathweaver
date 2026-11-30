@@ -1,10 +1,12 @@
-// The home page in a real browser: Paste JSON turns the drop zone into a field and back, the page
-// given back once every build is closed, the two bands of the page of a build and the notice of the
-// files refused between them.
+// The home page in a real browser: Paste JSON turns the drop zone into a field and back, the two
+// drawn alike, the page given back once every build is closed, the two bands of the page of a build
+// and the notice of the files refused between them.
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import '#lib/style/tokens.css';
+import '#lib/style/base.css';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
@@ -42,6 +44,29 @@ describe('Paste JSON', () => {
 		await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: /Add your first build/ })).toBeVisible();
 	});
+
+	it.each([
+		[960, 560],
+		[900, 500]
+	])(
+		'draws the field in the place and the size of the zone, at %i pixels %i by 260',
+		async (windowWidth, zoneWidth) => {
+			await page.viewport(windowWidth, 900);
+			const zoneBox = page
+				.getByRole('button', { name: /Add your first build/ })
+				.element()
+				.getBoundingClientRect();
+
+			await page.getByRole('button', { name: 'Paste JSON' }).click();
+
+			const fieldBox = page.getByRole('textbox').element().getBoundingClientRect();
+			expect([fieldBox.toJSON(), zoneBox.width, zoneBox.height]).toEqual([
+				zoneBox.toJSON(),
+				zoneWidth,
+				260
+			]);
+		}
+	);
 
 	it('gives the zone back on Esc, the keyboard on Paste JSON', async () => {
 		await page.getByRole('button', { name: 'Paste JSON' }).click();
@@ -84,6 +109,61 @@ describe('Paste JSON', () => {
 
 		await expect.element(page.getByRole('button', { name: /Add your first build/ })).toBeVisible();
 		await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
+	});
+});
+
+describe('the drop zone and the field of Paste JSON', () => {
+	/** These properties of the computed style of an element. */
+	function styleOf(element: Element, properties: readonly string[]): Record<string, string> {
+		const style = getComputedStyle(element);
+		return Object.fromEntries(properties.map((name) => [name, style.getPropertyValue(name)]));
+	}
+
+	const TITLE_PROPERTIES = ['font-size', 'font-weight', 'letter-spacing'];
+	const CALL_PROPERTIES = ['color', 'font-size'];
+	/** The thin line in the red around a refusal. */
+	const REFUSED_RING = {
+		'box-shadow': 'color(srgb 0.937255 0.266667 0.266667 / 0.7) 0px 0px 0px 1.5px inset'
+	};
+
+	it('draw their titles, their calls and the ring of a refusal alike', async () => {
+		const zoneTitle = styleOf(page.getByText('Add your first build').element(), TITLE_PROPERTIES);
+		const zoneCall = styleOf(
+			page.getByText(/^Drop a \.build file here/).element(),
+			CALL_PROPERTIES
+		);
+		drop([NOT_TEXT_FILE]);
+		await opening.open([]);
+		const refusalTitle = styleOf(
+			page.getByText("That isn't a .build file").element(),
+			TITLE_PROPERTIES
+		);
+		const zoneButton = page.getByRole('button', { name: /^Drop a \.build file here/ }).element();
+		// Once its ring has come in.
+		await expect.poll(() => styleOf(zoneButton, ['box-shadow'])).toEqual(REFUSED_RING);
+		const zoneRing = styleOf(zoneButton, ['box-shadow']);
+		await page.getByRole('button', { name: 'Paste JSON' }).click();
+		const fieldTitle = styleOf(
+			page.getByText('Paste the JSON of a build').element(),
+			TITLE_PROPERTIES
+		);
+		const fieldCall = styleOf(page.getByText(/^Ctrl\+V/).element(), CALL_PROPERTIES);
+		const field = page.getByRole('textbox').element();
+		field.dispatchEvent(pasteEvent('{ not json'));
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		const fieldRing = styleOf(field.parentElement ?? field, ['box-shadow']);
+
+		const titleLooks = { 'font-size': '22px', 'font-weight': '600', 'letter-spacing': '-0.22px' };
+		const callLooks = { color: 'rgb(131, 147, 173)', 'font-size': '13.5px' };
+		expect({
+			titles: [zoneTitle, refusalTitle, fieldTitle],
+			calls: [zoneCall, fieldCall],
+			rings: [zoneRing, fieldRing]
+		}).toEqual({
+			titles: [titleLooks, titleLooks, titleLooks],
+			calls: [callLooks, callLooks],
+			rings: [REFUSED_RING, REFUSED_RING]
+		});
 	});
 });
 

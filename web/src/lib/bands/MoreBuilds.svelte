@@ -55,7 +55,7 @@
 		+{builds.length}<Icon name="down" size={12} />
 	</button>
 	{#if isOpen}
-		<ul class="menu">
+		<ul class="menu popover">
 			{#each builds as build (build.contentKey)}
 				<li>
 					<button
@@ -99,28 +99,16 @@
 		color: var(--on-top-band);
 	}
 
-	/* 300 pixels, its corners rounded as the window of what changes, over what is under the band. */
+	/* A menu over the page (popover, base.css), 300 pixels wide. */
 	.menu {
-		position: absolute;
-		z-index: 5;
-		top: calc(100% + var(--popover-gap));
 		right: 0;
 		width: 300px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 		overflow: hidden;
-		border-radius: var(--popover-radius);
 		background: var(--top-band-image), var(--builds-band);
-		box-shadow: var(--popover-shadow);
 		transform-origin: top right;
-		animation: reveal-pop 280ms var(--ease-overshoot) both;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.menu {
-			animation: none;
-		}
 	}
 
 	/* A row of 44 pixels, its label in a weaker text, the colour of the text on hover. */

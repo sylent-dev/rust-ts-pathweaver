@@ -17,7 +17,8 @@
 	import { WARNINGS_PANEL_ID } from '#lib/warnings/WarningsPanel.svelte';
 	import BuildByline from './BuildByline.svelte';
 	import BuildName from './BuildName.svelte';
-	import { pageAscendancy } from './named-ascendancy.ts';
+	import BuildPortrait from './BuildPortrait.svelte';
+	import { pageAscendancy, SMALL_PORTRAIT_SIDE } from './named-ascendancy.ts';
 
 	interface Props {
 		build: ShownBuild;
@@ -28,8 +29,7 @@
 	// The game data of the page: without them, the ascendancy is named by its id.
 	pageGameData.startLoad();
 
-	const ascendancy = $derived(pageAscendancy(build.ascendancy, 88));
-	const portrait = $derived(ascendancy?.kind === 'known' ? ascendancy.portrait : undefined);
+	const ascendancy = $derived(pageAscendancy(build.ascendancy, SMALL_PORTRAIT_SIDE));
 	// The count of the panel of the About tab, read from the same lines.
 	const warningCount = $derived(pageWarningsPanelContent(build).warningCount);
 
@@ -63,13 +63,9 @@
 </script>
 
 <header class="header graph-paper">
-	{#if portrait === undefined}
-		<span class="portrait"></span>
-	{:else}
-		<img class="portrait" src={portrait} width="66" height="66" alt="" />
-	{/if}
+	<BuildPortrait {ascendancy} sidePixels={66} />
 	<div class="text">
-		<h1 class="name"><BuildName name={build.name} /></h1>
+		<h1 class="name title-font"><BuildName name={build.name} /></h1>
 		<p class="by"><BuildByline author={build.author} {ascendancy} /></p>
 	</div>
 	{#if warningCount > 0}
@@ -90,16 +86,6 @@
 		border-bottom: var(--border-width) solid var(--divider);
 	}
 
-	/* Square, the full height of the header; the place kept when it has no portrait. */
-	.portrait {
-		flex: none;
-		display: block;
-		height: 100%;
-		aspect-ratio: 1;
-		object-fit: cover;
-		background: var(--shade-deep);
-	}
-
 	.text {
 		flex: 1;
 		min-width: 0;
@@ -110,12 +96,8 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-family: var(--font-title);
 		font-size: var(--title-size);
-		font-weight: var(--title-weight);
 		line-height: 1.25;
-		letter-spacing: var(--title-spacing);
-		text-transform: var(--title-transform);
 	}
 
 	/* « 18 warnings » in words in the yellow of the sticky note, on that yellow at 12 % (20 % on

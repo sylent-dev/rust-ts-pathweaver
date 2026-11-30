@@ -12,15 +12,25 @@ import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import DropZone from './DropZone.svelte';
 
+/**
+ * A box of the size the first visit gives the zone (ZoneBox), 560 by 260 at 960 pixels, which the
+ * zone fills; without the looks ZoneBox sets, which no test here reads.
+ */
+let zoneBox: HTMLDivElement;
+
 beforeEach(async () => {
-	// The width of the zone follows that of the window.
 	await page.viewport(960, 900);
-	mountForTest(DropZone, { target: document.body });
+	zoneBox = document.createElement('div');
+	zoneBox.style.width = '560px';
+	zoneBox.style.height = '260px';
+	document.body.append(zoneBox);
+	mountForTest(DropZone, { target: zoneBox });
 	flushSync();
 });
 
 afterEach(async () => {
 	unmountEveryComponent();
+	zoneBox.remove();
 	await resetPageState();
 });
 
@@ -85,6 +95,23 @@ describe('the drop zone', () => {
 			.element(page.getByRole('button', { name: /Let go to open it/ }))
 			.toHaveTextContent('2 files over the page');
 		expect(document.querySelector('.zone strong')).toBe(title);
+	});
+
+	it('says only to let go when the browser tells no count of the files over the page', async () => {
+		const call = document.querySelector('.zone span');
+		// A DataTransfer of Chromium always counts its files: a drag that doesn't, built by hand.
+		const dragWithoutCount = {
+			dataTransfer: { types: ['Files'], items: [] },
+			target: document.body,
+			preventDefault: () => undefined
+		} as unknown as DragEvent;
+		fileDrop.enter(dragWithoutCount);
+
+		await expect.element(page.getByRole('button')).toHaveAccessibleName('Let go to open it');
+		expect([document.querySelector('.zone span'), call?.hasAttribute('hidden')]).toEqual([
+			call,
+			true
+		]);
 	});
 });
 

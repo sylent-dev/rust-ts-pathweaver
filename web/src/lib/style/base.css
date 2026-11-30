@@ -65,6 +65,26 @@
 	}
 }
 
+/* A window or a menu over the page, which a component takes by setting the class on the element
+   that hangs, inside a positioned box around its trigger, whose bottom its top is measured from;
+   it keeps its side, its width, its background and the corner it grows from: under its trigger,
+   its corners a little round, a light shadow under it, over what is under the band; it pops open,
+   at once when the system asks for less motion. */
+:where(.popover) {
+	position: absolute;
+	z-index: 5;
+	top: calc(100% + var(--popover-gap));
+	border-radius: var(--popover-radius);
+	box-shadow: var(--popover-shadow);
+	animation: reveal-pop 280ms var(--ease-overshoot) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:where(.popover) {
+		animation: none;
+	}
+}
+
 /* The mark of a button that grows a little on its hover and goes a little past its size before it
    settles (--ease-overshoot), without turning: the + of the band of the open builds, the × of a
    notice (the owner, 2026-11-18); at once when the system asks for less motion. */
@@ -81,6 +101,33 @@
 	:where(.grows-on-hover) {
 		transition: none;
 	}
+}
+
+/* The font of a title, as the mock-up's .app-title (the backlog, the review of 4g4b): the name of a
+   build in its header and its colophon, the titles of the right column, of the warnings and of an
+   update of What's next; each component keeps its size, its line height and its margins. */
+:where(.title-font) {
+	font-family: var(--font-title);
+	font-weight: var(--title-weight);
+	letter-spacing: var(--title-spacing);
+	text-transform: var(--title-transform);
+}
+
+/* A link of the right column to what it leaves out, a button in the accent, the colour of the
+   text on hover: « and N more changes », « and N more skills ». Each keeps its place. */
+:where(.more-link) {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--accent);
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+:where(.more-link:hover) {
+	color: var(--text);
 }
 
 /* A caption in small capitals over what it names, in the weak grey of a band (the backlog, the

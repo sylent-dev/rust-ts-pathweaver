@@ -32,7 +32,7 @@
 	</div>
 	<div class="body">
 		<p class="version">{t('next-version', { version: update.version })}</p>
-		<h2 class="name">{t(`${update.messages}-name`)}</h2>
+		<h2 class="name title-font">{t(`${update.messages}-name`)}</h2>
 		<p class="line">{t(`${update.messages}-line`)}</p>
 		<ul class="items">
 			{#each update.items as item (item)}
@@ -87,12 +87,8 @@
 
 	.name {
 		margin: 5px 0 2px;
-		font-family: var(--font-title);
-		font-weight: var(--title-weight);
 		font-size: 18px;
 		line-height: 1.2;
-		letter-spacing: var(--title-spacing);
-		text-transform: var(--title-transform);
 	}
 
 	.line {
