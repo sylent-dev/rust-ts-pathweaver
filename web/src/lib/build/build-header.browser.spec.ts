@@ -62,6 +62,28 @@ describe('the header of a build', () => {
 		]);
 	});
 
+	it('keeps its square empty for a build without an ascendancy', async () => {
+		const headerElement = await header({ author: 'Lolcohol' });
+		const square = headerElement.firstElementChild;
+		expect([square?.tagName, square?.className.includes('portrait')]).toEqual(['SPAN', true]);
+	});
+
+	it('names no ascendancy and draws no portrait while the game data load', async () => {
+		vi.spyOn(pageGameData, 'state', 'get').mockReturnValue({ kind: 'loading' });
+		mountForTest(BuildHeader, {
+			target: document.body,
+			props: { build: { ...openedBuild('key'), author: 'Lolcohol', ascendancy: 'Sorceress1' } }
+		});
+		flushSync();
+		const headerElement = document.querySelector('header');
+
+		expect([
+			headerElement && byLine(headerElement),
+			headerElement?.querySelector('img'),
+			headerElement?.firstElementChild?.tagName
+		]).toEqual(['by Lolcohol', null, 'SPAN']);
+	});
+
 	it('writes the author alone without the mark that would part it from the ascendancy', async () => {
 		const headerElement = await header({ author: 'Lolcohol' });
 		expect(byLine(headerElement)).toBe('by Lolcohol');

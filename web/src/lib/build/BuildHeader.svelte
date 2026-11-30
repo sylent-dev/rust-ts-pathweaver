@@ -17,7 +17,8 @@
 	import { WARNINGS_PANEL_ID } from '#lib/warnings/WarningsPanel.svelte';
 	import BuildByline from './BuildByline.svelte';
 	import BuildName from './BuildName.svelte';
-	import { pageAscendancy } from './named-ascendancy.ts';
+	import BuildPortrait from './BuildPortrait.svelte';
+	import { pageAscendancy, SQUARE_PORTRAIT_SIDE } from './named-ascendancy.ts';
 
 	interface Props {
 		build: ShownBuild;
@@ -28,8 +29,7 @@
 	// The game data of the page: without them, the ascendancy is named by its id.
 	pageGameData.startLoad();
 
-	const ascendancy = $derived(pageAscendancy(build.ascendancy, 88));
-	const portrait = $derived(ascendancy?.kind === 'known' ? ascendancy.portrait : undefined);
+	const ascendancy = $derived(pageAscendancy(build.ascendancy, SQUARE_PORTRAIT_SIDE));
 	// The count of the panel of the About tab, read from the same lines.
 	const warningCount = $derived(pageWarningsPanelContent(build).warningCount);
 
@@ -63,11 +63,7 @@
 </script>
 
 <header class="header graph-paper">
-	{#if portrait === undefined}
-		<span class="portrait"></span>
-	{:else}
-		<img class="portrait" src={portrait} width="66" height="66" alt="" />
-	{/if}
+	<BuildPortrait {ascendancy} sidePixels={66} />
 	<div class="text">
 		<h1 class="name"><BuildName name={build.name} /></h1>
 		<p class="by"><BuildByline author={build.author} {ascendancy} /></p>
@@ -88,16 +84,6 @@
 		height: 66px;
 		padding: 0 16px 0 0;
 		border-bottom: var(--border-width) solid var(--divider);
-	}
-
-	/* Square, the full height of the header; the place kept when it has no portrait. */
-	.portrait {
-		flex: none;
-		display: block;
-		height: 100%;
-		aspect-ratio: 1;
-		object-fit: cover;
-		background: var(--shade-deep);
 	}
 
 	.text {
