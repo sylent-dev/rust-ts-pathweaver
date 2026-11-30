@@ -66,8 +66,7 @@ const fluids = new Map();   // the canvas of each host drawn, and its state
 // The continuation of the fluid of a page (4bis2, the owner, 2026-11-30: « the grid goes on, but the fluid stops
 // dead »): the canvas of the foot under it (.foot-bleed-fluid), over the paper of the page that runs on there. The page
 // and its foot share one fluid, its crossings running down into the foot, drawn in both canvases.
-const continuationOf = host => host.matches(".site-foot")
-  ? null : host.closest(".foot-stack")?.querySelector(":scope > .site-foot > .foot-bleed-fluid") ?? null;
+const continuationOf = host => host.closest(".foot-stack")?.querySelector(":scope > .site-foot > .foot-bleed-fluid") ?? null;
 
 // A canvas at the scale of the screen, its context drawing in CSS pixels.
 function sizedContext(canvas, width, height) {
@@ -92,7 +91,7 @@ function fluidOf(host) {
   const more = continuationOf(host);
   const moreHeight = more?.clientHeight ?? 0;
   let fluid = fluids.get(canvas);
-  if (!fluid || fluid.width !== width || fluid.height !== height || fluid.cell !== cell || fluid.moreHeight !== moreHeight) {   // the size of the grid may move on a slider
+  if (!fluid || fluid.width !== width || fluid.height !== height || fluid.moreHeight !== moreHeight) {
     const context = sizedContext(canvas, width, height);
     const columns = Math.ceil(width / cell) + 1, rows = Math.ceil((height + moreHeight) / cell) + 1;
     const ink = getComputedStyle(host).getPropertyValue("--home-fluid").trim();   // a #rrggbb

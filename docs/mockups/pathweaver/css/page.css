@@ -19,20 +19,3 @@ body { margin: 0; background: #2a2d31; color: #e9ecef; font: 14px/1.4 system-ui,
 .page-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .page-slot > span { display: block; margin-bottom: 6px; color: #adb5bd; font-size: 12px; }
 .page-warning { margin: 0; padding: 10px 16px; background: #8a6a10; color: #fff; }
-/* A panel of controls (VARIANTS, `panel`): its name a button at the right end of the bar, its controls in a column
-   over the right of the page, so that a window stays in sight while they move. */
-.page-panel { margin-left: auto; }
-.page-panel > summary { padding: 4px 12px; border: 1px solid #3a3f45; border-radius: 4px; background: #24272b; color: #dee2e6; cursor: pointer; list-style: none; }
-.page-panel > summary::before { content: "▸ "; }
-.page-panel[open] > summary { background: #e9ecef; color: #1b1d20; }
-.page-panel[open] > summary::before { content: "▾ "; }
-.page-panel-body { position: absolute; top: calc(100% + 8px); right: 16px; display: grid; gap: 10px; width: 330px; max-height: calc(100vh - 90px);
-  overflow-y: auto; padding: 12px 14px 16px; border: 1px solid #3a3f45; border-radius: 6px; background: rgb(27 29 32 / 94%); box-shadow: 0 12px 40px rgb(0 0 0 / 50%); }
-.page-panel-body h3 { margin: 8px 0 -2px; color: #e9ecef; font-size: 13px; }
-.page-panel-body h3:first-of-type { margin-top: 12px; }
-.page-panel-body .group { flex-wrap: wrap; gap: 4px; }
-.page-panel-body .group > span { flex-basis: 100%; }
-.page-panel-body input[type="range"] { flex: 1; width: auto; }
-.page-panel-body output { min-width: 6ch; text-align: right; }
-.page-panel-body button { padding: 3px 8px; font-size: 12.5px; }
-.page-panel-body .page-reset { justify-self: start; }
