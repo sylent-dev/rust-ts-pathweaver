@@ -102,6 +102,11 @@
 	--drop-zone: rgb(0 0 0 / 50%);
 	--drop-zone-hover: rgb(0 0 0 / 65%);
 	--veil: rgb(0 0 0 / 50%);
+	--site-foot: color-mix(
+		in srgb,
+		#000 50%,
+		var(--page)
+	); /* the shade of the foot of the site, half black in the page (the owner, 2026-11-30) */
 	--row: rgb(255 255 255 / 5%);
 	--row-even: rgb(255 255 255 / 1.5%);
 	--row-hover: rgb(255 255 255 / 9%);

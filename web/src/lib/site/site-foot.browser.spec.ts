@@ -1,0 +1,120 @@
+// The foot of the site in a real browser: its links under four headings, each site of its own in a
+// new tab; the notice of Grinding Gear Games on one line, and the name of the site over « by
+// Sylent », on the line of the notice.
+
+import { flushSync } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import SiteFoot from './SiteFoot.svelte';
+
+beforeEach(async () => {
+	// The narrowest window of the page (specs.md, Screens), where the foot holds on its rows.
+	await page.viewport(900, 700);
+	mountForTest(SiteFoot, { target: document.body });
+	flushSync();
+});
+
+afterEach(async () => {
+	unmountEveryComponent();
+	await resetPageState();
+});
+
+const foot = page.getByRole('contentinfo');
+
+describe('the foot of the site', () => {
+	it('sorts its links under four headings, each site of its own in a new tab', () => {
+		const columns = [...foot.element().querySelectorAll('h2')].map((heading) => [
+			heading.textContent,
+			[...(heading.nextElementSibling?.querySelectorAll('a, button') ?? [])].map((link) =>
+				link instanceof HTMLAnchorElement
+					? [link.textContent, link.href, link.target, link.getAttribute('aria-label')]
+					: [link.textContent, 'a button']
+			)
+		]);
+
+		expect(columns).toEqual([
+			[
+				'Help',
+				[
+					[
+						'Report a bug',
+						'https://github.com/sylent-dev/rust-ts-pathweaver/issues/new',
+						'_blank',
+						'Report a bug (opens in a new tab)'
+					],
+					[
+						'Join us on Discord',
+						'https://discord.gg/Jau2K9Fu8C',
+						'_blank',
+						'Join us on Discord (opens in a new tab)'
+					]
+				]
+			],
+			[
+				'Legal',
+				[
+					[
+						'License Apache 2.0',
+						'https://github.com/sylent-dev/rust-ts-pathweaver/blob/main/LICENSE-APACHE',
+						'_blank',
+						'License Apache 2.0 (opens in a new tab)'
+					]
+				]
+			],
+			[
+				'Project',
+				[
+					[
+						'Source code',
+						'https://github.com/sylent-dev/rust-ts-pathweaver',
+						'_blank',
+						'Source code (opens in a new tab)'
+					],
+					["What's next", 'a button']
+				]
+			],
+			[
+				'Other tools',
+				[
+					[
+						'Exile Market',
+						'https://exile-market.sylent.tools/',
+						'_blank',
+						'Exile Market (opens in a new tab)'
+					]
+				]
+			]
+		]);
+	});
+
+	it("opens the box of What's next from its link", async () => {
+		await foot.getByRole('button', { name: "What's next" }).click();
+
+		await expect.element(page.getByRole('dialog', { name: "What's next" })).toBeVisible();
+	});
+
+	it('says the notice of Grinding Gear Games on one line, the name of the site and its author on its right', async () => {
+		const notice = foot.getByText(
+			"This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
+		);
+		const author = foot.getByRole('link', { name: 'by Sylent (opens in a new tab)' });
+
+		await expect.element(notice).toBeVisible();
+		await expect.element(author).toHaveAttribute('href', 'https://sylent.art');
+		const noticeBox = notice.element().getBoundingClientRect();
+		const authorBox = author.element().getBoundingClientRect();
+		const nameBox = foot.getByText('Pathweaver').element().getBoundingClientRect();
+		expect(noticeBox.height).toBeLessThan(25);
+		expect(authorBox.left).toBeGreaterThan(noticeBox.right);
+		expect(nameBox.bottom).toBeLessThanOrEqual(authorBox.top);
+		expect(Math.abs(authorBox.bottom - noticeBox.bottom)).toBeLessThan(3);
+	});
+
+	it('holds its four columns, its notice and its name in the narrowest window, without overflowing', () => {
+		const element = foot.element();
+
+		expect(element.scrollWidth).toBe(element.clientWidth);
+	});
+});

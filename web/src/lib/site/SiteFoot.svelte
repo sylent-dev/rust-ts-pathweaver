@@ -1,0 +1,202 @@
+<!-- The foot of the site (specs.md, Window layout; the mock-up, js/site-foot.js, is its reference),
+     under the home page and the pages of text, at the bottom of their scroll; none under the page of
+     a build. On a shade darker than the page, which the page fades into: its links under four
+     headings on blades, then the notice of Grinding Gear Games on one line, and on its right the
+     name of the site over « by Sylent ». -->
+<script lang="ts">
+	import { t } from '#lib/i18n.ts';
+	import WhatsNext from '#lib/whats-next/WhatsNext.svelte';
+	import FootLink from './FootLink.svelte';
+	import {
+		DISCORD_URL,
+		EXILE_MARKET_URL,
+		LICENSE_URL,
+		REPORT_BUG_URL,
+		REPOSITORY_URL,
+		SYLENT_URL
+	} from './site-links.ts';
+</script>
+
+<footer class="site-foot">
+	<div class="columns">
+		<div class="column">
+			<h2 class="heading">{t('foot-help')}</h2>
+			<ul>
+				<li><FootLink href={REPORT_BUG_URL} label={t('site-report-bug')} /></li>
+				<li><FootLink href={DISCORD_URL} label={t('foot-discord')} /></li>
+			</ul>
+		</div>
+		<div class="column">
+			<h2 class="heading">{t('foot-legal')}</h2>
+			<ul>
+				<li><FootLink href={LICENSE_URL} label={t('foot-license')} /></li>
+			</ul>
+		</div>
+		<div class="column">
+			<h2 class="heading">{t('foot-project')}</h2>
+			<ul>
+				<li><FootLink href={REPOSITORY_URL} label={t('foot-source-code')} /></li>
+				<li><WhatsNext place="foot" /></li>
+			</ul>
+		</div>
+		<div class="column">
+			<h2 class="heading">{t('foot-other-tools')}</h2>
+			<ul>
+				<li><FootLink href={EXILE_MARKET_URL} label={t('foot-exile-market')} /></li>
+			</ul>
+		</div>
+	</div>
+	<p class="brand">
+		<span class="name">{t('app-name')}</span>
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- an address outside the website, which resolve() would put under its path -->
+		<a
+			class="by"
+			href={SYLENT_URL}
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label={t('site-link-new-tab', { label: t('foot-by-sylent') })}>{t('foot-by-sylent')}</a
+		>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+	</p>
+	<p class="notice">{t('foot-notice')}</p>
+</footer>
+
+<style>
+	/* The shade, which the page fades into over --fade, eased at both ends so that the fade reads
+	   diffuse (the owner, 2026-11-30: no sharp edge). */
+	.site-foot {
+		--fade: 160px;
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		display: grid;
+		grid-template-columns: 1fr auto;
+		column-gap: 24px;
+		padding: 32px 28px 24px;
+		background: linear-gradient(
+			var(--page),
+			color-mix(in srgb, var(--site-foot) 10%, var(--page)) calc(var(--fade) * 0.25),
+			color-mix(in srgb, var(--site-foot) 50%, var(--page)) calc(var(--fade) * 0.5),
+			color-mix(in srgb, var(--site-foot) 90%, var(--page)) calc(var(--fade) * 0.75),
+			var(--site-foot) var(--fade)
+		);
+		color: var(--weak);
+		font-size: 13px;
+	}
+
+	/* Two rows on the left, the four columns then the notice; on the right, the name over « by
+	   Sylent », across both rows, « by Sylent » on the line of the notice, so that the name adds no
+	   height. The gaps between the columns follow the width of the window. */
+	.columns {
+		grid-area: 1 / 1;
+		display: grid;
+		grid-template-columns: repeat(4, max-content);
+		column-gap: clamp(40px, 5.5cqi, 80px);
+		margin-bottom: 32px;
+	}
+
+	ul {
+		display: grid;
+		gap: 7px;
+		margin: 14px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		display: grid;
+		justify-items: start;
+	}
+
+	/* The headings on blades, after Exile Market: white capitals on a blade of the accent at 75 % in
+	   the shade, its bottom right corner cut by 10 px; the outline of the same blade behind it,
+	   5 px right and down, the accent at 20 %. */
+	.heading {
+		--cut: 10px;
+		--offset: 5px;
+		position: relative;
+		isolation: isolate;
+		display: inline-block;
+		margin: 0;
+		padding: 7px calc(12px + var(--cut)) 7px 10px;
+		color: var(--highlight);
+		font-size: 12px;
+		font-weight: 800;
+		line-height: 1;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.heading::before,
+	.heading::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+
+	.heading::before {
+		z-index: -1;
+		background: color-mix(in srgb, var(--accent) 75%, var(--site-foot));
+		clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+	}
+
+	.heading::after {
+		z-index: -2;
+		background: color-mix(in srgb, var(--accent) 20%, transparent);
+		transform: translate(var(--offset), var(--offset));
+		clip-path: polygon(
+			evenodd,
+			0 0,
+			100% 0,
+			calc(100% - var(--cut)) 100%,
+			0 100%,
+			0 0,
+			1px 1px,
+			1px calc(100% - 1px),
+			calc(100% - var(--cut) - 0.7px) calc(100% - 1px),
+			calc(100% - 1.4px) 1px,
+			1px 1px
+		);
+	}
+
+	/* The notice on one line; its last baseline and that of « by Sylent » line up. */
+	.notice {
+		grid-area: 2 / 1;
+		align-self: last baseline;
+		margin: 0;
+		font-size: 12.5px;
+		line-height: 1.5;
+		white-space: nowrap;
+	}
+
+	.brand {
+		grid-area: 1 / 2 / 3;
+		align-self: last baseline;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 4px;
+		margin: 0;
+	}
+
+	.name {
+		color: var(--text);
+		font-family: var(--brand-font);
+		font-weight: var(--brand-weight);
+		font-size: 18px;
+		line-height: 1.15;
+		letter-spacing: var(--brand-spacing);
+		white-space: nowrap;
+	}
+
+	.by {
+		color: var(--weak);
+		font-size: 12px;
+		text-decoration: none;
+		transition: color var(--hover-fade);
+	}
+
+	.by:is(:hover, :focus-visible) {
+		color: var(--text);
+	}
+</style>

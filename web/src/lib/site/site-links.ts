@@ -1,4 +1,19 @@
 // The addresses the links of the site lead to, outside the website.
 
+/** The repository of Pathweaver, for Source code in the foot of the site (specs.md, Window layout). */
+export const REPOSITORY_URL = 'https://github.com/sylent-dev/rust-ts-pathweaver';
+
 /** A new issue on the repository of Pathweaver, for Report a bug (specs.md, Window layout). */
-export const REPORT_BUG_URL = 'https://github.com/sylent-dev/rust-ts-pathweaver/issues/new';
+export const REPORT_BUG_URL = `${REPOSITORY_URL}/issues/new`;
+
+/** The text of the Apache license of the repository, for its link in the foot of the site. */
+export const LICENSE_URL = `${REPOSITORY_URL}/blob/main/LICENSE-APACHE`;
+
+/** The Discord server of Sylent, whose channel #pw-help answers about Pathweaver. */
+export const DISCORD_URL = 'https://discord.gg/Jau2K9Fu8C';
+
+/** Exile Market, the other tool for Path of Exile 2 by the same author. */
+export const EXILE_MARKET_URL = 'https://exile-market.sylent.tools/';
+
+/** The site of Sylent, the author, for « by Sylent » in the foot of the site. */
+export const SYLENT_URL = 'https://sylent.art';

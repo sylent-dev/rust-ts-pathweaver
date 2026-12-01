@@ -16,6 +16,23 @@ site-whats-next = What's next
 # The name a screen reader gives a link of the site, which opens in a new tab. $label (String): its words.
 site-link-new-tab = { $label } (opens in a new tab)
 
+## The foot of the site, under the home page and the pages of text: its links under four headings,
+## the notice of Grinding Gear Games and the name of the author.
+
+foot-help = Help
+foot-legal = Legal
+foot-project = Project
+foot-other-tools = Other tools
+foot-discord = Join us on Discord
+foot-license = License Apache 2.0
+foot-source-code = Source code
+# The name of the other tool of the author: a brand name, never translated.
+foot-exile-market = Exile Market
+# Under the name of the site, linking the site of its author.
+foot-by-sylent = by Sylent
+# The notice the developer docs of Grinding Gear Games ask every public application to show.
+foot-notice = This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+
 ## The home page at the first visit.
 
 # The game, small, in capitals, over the title.
