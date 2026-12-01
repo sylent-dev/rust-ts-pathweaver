@@ -6,6 +6,7 @@
      mark, and the mark in a watermark cut by the bottom edge, laid on the lines of the paper
      (foot-mark.ts). -->
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import LogoMark from '#lib/brand/LogoMark.svelte';
 	import { t } from '#lib/i18n.ts';
 	import WhatsNext from '#lib/whats-next/WhatsNext.svelte';
@@ -73,6 +74,7 @@
 		<div class="column">
 			<h2 class="heading">{t('foot-legal')}</h2>
 			<ul>
+				<li><FootLink page={resolve('/legal')} label={t('legal-title')} /></li>
 				<li><FootLink href={LICENSE_URL} label={t('foot-license')} /></li>
 			</ul>
 		</div>

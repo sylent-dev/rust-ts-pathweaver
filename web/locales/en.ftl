@@ -33,6 +33,39 @@ foot-by-sylent = by Sylent
 # The notice the developer docs of Grinding Gear Games ask every public application to show.
 foot-notice = This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
+## The pages of text: the legal notice, and the way back to the home page under them.
+
+# The way back to the home page, at the end of a page of text.
+text-back-home = Back to the home page
+# The title of the page of the legal notice in the browser.
+legal-page-title = Legal notice · { app-name }
+legal-title = Legal notice
+legal-publisher = Publisher
+legal-publisher-who = Sylent, a natural person, publishes this site on a non-professional basis.
+legal-publisher-identity = As article 1-1, II of the law of 21 June 2004 (LCEN) allows, the publisher doesn’t show their identity here: the host named below holds it, through the publisher’s account.
+# $link (String): legal-publisher-contact-link, a link to the issues of the repository.
+legal-publisher-contact = To contact the publisher: { $link }.
+legal-publisher-contact-link = open an issue on GitHub
+legal-host = Host
+# The host as Cloudflare names itself in its Terms of Use: never translated.
+legal-host-name = Cloudflare, Inc.
+legal-host-address = 101 Townsend Street, San Francisco, CA 94107, United States
+legal-host-phone = +1 650 319 8930
+legal-data = Personal data
+legal-data-kept = Pathweaver reads your .build files in your browser and keeps your builds there: nothing is sent anywhere. It has no account, no form, no cookie and no statistics.
+# $link (String): legal-data-host-link, a link to the privacy policy of Cloudflare.
+legal-data-host = Cloudflare, which serves the site, sees the address of each visit to deliver its pages: { $link }.
+legal-data-host-link = its privacy policy
+legal-credits = Credits
+legal-credits-fonts = Manrope and Archivo, under the SIL Open Font License.
+legal-credits-tree = The passive tree from the data export of Grinding Gear Games.
+# $link (String): legal-credits-mit, a link to the license of RePoE.
+legal-credits-repoe = RePoE, © 2016 brather1ng, under the { $link }.
+# $link (String): legal-credits-mit, a link to the license of Path of Building Community.
+legal-credits-path-of-building = Path of Building Community, © 2016 David Gowor, under the { $link }.
+legal-credits-mit = MIT License
+legal-credits-game = Path of Exile and its images belong to Grinding Gear Games.
+
 ## The home page at the first visit.
 
 # The game, small, in capitals, over the title.

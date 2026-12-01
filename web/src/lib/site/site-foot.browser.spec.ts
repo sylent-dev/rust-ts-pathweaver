@@ -56,6 +56,7 @@ describe('the foot of the site', () => {
 			[
 				'Legal',
 				[
+					['Legal notice', `${location.origin}/legal`, '', null],
 					[
 						'License MIT or Apache 2.0',
 						'https://github.com/sylent-dev/rust-ts-pathweaver#license',
