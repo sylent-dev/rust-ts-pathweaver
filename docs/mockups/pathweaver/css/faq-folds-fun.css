@@ -1,0 +1,62 @@
+/* The FAQ folded, for fun (js/faq-folds.js): F1 Notes, F2 Passives, F3 Dialogue. */
+
+/* F1 Notes: notes pinned on the paper, two a row, each turned a little, a strip of tape of the blue at its top, a light
+   shadow; under the pointer, it straightens; open, it spans the row, straight and lifted, the others closing in around
+   it. */
+.faq.is-f1 { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: dense; gap: 22px 20px; margin-top: 32px; }
+.is-f1 .faq-q { position: relative; padding: 0; background: color-mix(in srgb, var(--shade-deep) 70%, var(--page));
+  box-shadow: 0 3px 8px var(--shadow-colour); rotate: -1.2deg; transition: rotate var(--hover-fade), box-shadow var(--hover-fade); }
+.is-f1 .faq-q:nth-child(3n + 2) { rotate: .9deg; }
+.is-f1 .faq-q:nth-child(3n) { rotate: -.4deg; }
+.is-f1 .faq-q::before { content: ""; position: absolute; z-index: 1; left: 50%; top: -7px; width: 56px; height: 14px; translate: -50% 0; rotate: -3deg;
+  background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.is-f1 .faq-q:hover { rotate: 0deg; }
+.is-f1 .faq-q[open] { grid-column: 1 / -1; rotate: 0deg; box-shadow: 0 10px 28px var(--shadow-colour); }
+.is-f1 summary { min-height: 86px; box-sizing: border-box; padding: 20px 22px 16px; }
+.is-f1 .faq-body { padding: 0 22px 10px; }
+
+/* F2 Passives: the questions as passives on a path down the left, from a start; a closed one a node unallocated, an
+   open one allocated, lit in the blue with its glow, the path lit from the start down to the last one allocated; the
+   points allocated counted under the lead. */
+.faq-points { margin: 16px 0 0; color: var(--weak); font-size: .9em; }
+.faq-points b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.faq.is-f2 { position: relative; margin-top: 22px; padding: 30px 0 0 44px; }
+.is-f2::before { content: ""; position: absolute; left: 7px; top: 0; width: 18px; height: 18px; rotate: 45deg;
+  background: color-mix(in srgb, var(--accent) 40%, var(--page)); }
+.is-f2 .faq-q { position: relative; padding: 9px 0; }
+.is-f2 .faq-q::before { content: ""; position: absolute; left: -29px; top: 20px; bottom: -20px; width: 2px; background: color-mix(in srgb, var(--weak) 28%, transparent);
+  transition: background .4s; }
+.is-f2 .faq-q:first-child::after { content: ""; position: absolute; left: -29px; top: -16px; height: 36px; width: 2px; background: color-mix(in srgb, var(--weak) 28%, transparent); transition: background .4s; }
+.is-f2 .faq-q:last-child::before { display: none; }
+.is-f2 .faq-q:has(~ .faq-q[open])::before, .is-f2:has(.faq-q[open]) .faq-q:first-child::after { background: var(--accent); }
+.is-f2 .faq-sign { display: block; position: absolute; left: -36px; top: 4px; width: 16px; height: 16px; border-radius: 50%;
+  background: color-mix(in srgb, var(--weak) 22%, var(--page)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--weak) 55%, transparent);
+  transition: background .4s, box-shadow .4s, scale var(--hover-fade); }
+.is-f2 summary:hover .faq-sign { scale: 1.15; }
+.is-f2 [open] .faq-sign { background: var(--accent); box-shadow: inset 0 0 0 2px var(--highlight), 0 0 14px var(--accent); }
+.is-f2 h2 { color: color-mix(in srgb, var(--text) 86%, var(--weak)); }
+.is-f2 [open] h2 { color: var(--text); }
+.is-f2 .faq-body { padding: 6px 0 4px; }
+
+/* F3 Dialogue: the questions as the messages of the reader, on the right, on a shade of the blue, their corner cut; a
+   closed one in the weak grey, as a reply to choose; open, Pathweaver answers on the left, its mark beside a message of
+   the deep shade, typing three dots a moment first. */
+.faq.is-f3 { display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
+.is-f3 .faq-q { display: flex; flex-direction: column; gap: 10px; }
+.is-f3 summary { align-self: flex-end; max-width: 80%; padding: 10px 16px; background: var(--inset);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px)); transition: background var(--hover-fade); }
+.is-f3 summary:hover { background: color-mix(in srgb, var(--accent) 14%, var(--page)); }
+.is-f3 [open] summary { background: color-mix(in srgb, var(--accent) 30%, var(--page)); }
+.is-f3 h2 { color: var(--weak); font-weight: 600; font-size: 1em; }
+.is-f3 summary:hover h2, .is-f3 [open] h2 { color: var(--text); }
+.is-f3 .faq-body { display: flex; align-items: flex-start; gap: 10px; max-width: 85%; }
+.is-f3 .faq-avatar { display: flex; flex: none; margin-top: 4px; }
+.is-f3 .faq-said { padding: 12px 16px 2px; background: color-mix(in srgb, var(--shade-deep) 80%, var(--page));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); animation: faq-said-in .3s ease-out; }
+.is-f3 .is-typing .faq-said { display: none; }
+.is-f3 .is-typing .faq-dots { display: flex; gap: 5px; padding: 14px 16px; background: color-mix(in srgb, var(--shade-deep) 80%, var(--page)); }
+.faq-dots i { width: 6px; height: 6px; background: var(--weak); animation: faq-dot 900ms ease-in-out infinite; }
+.faq-dots i:nth-child(2) { animation-delay: 150ms; }
+.faq-dots i:nth-child(3) { animation-delay: 300ms; }
+@keyframes faq-dot { 50% { translate: 0 -4px; background: var(--accent); } }
+@keyframes faq-said-in { from { opacity: 0; translate: 0 6px; } }

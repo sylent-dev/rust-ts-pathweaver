@@ -1,0 +1,36 @@
+/* The FAQ folded, at a normal temperature (js/faq-folds.js): N1 Rows, N2 Bare, N3 Numbered. */
+
+/* N1 Rows (and the list of X3): a shade a question, two pixels between them, darker under the pointer; « + » at its
+   right, « − » in the blue once open. */
+.faq.is-rows { display: flex; flex-direction: column; gap: 2px; }
+.is-rows .faq-q { background: var(--inset); }
+.is-rows summary { display: flex; align-items: center; gap: 16px; padding: 14px 20px; transition: background var(--hover-fade); }
+.is-rows summary:hover { background: var(--inset); }
+.is-rows .faq-sign { display: block; margin-left: auto; color: var(--weak); font-size: 1.3em; line-height: 1; }
+.is-rows .faq-sign::before { content: "+"; }
+.is-rows [open] .faq-sign { color: var(--accent); }
+.is-rows [open] .faq-sign::before { content: "\2212"; }
+.is-rows h2 { flex: 1; }
+.is-rows .faq-body { padding: 0 20px 6px; }
+
+/* N2 Bare: on the paper itself, no shade; a chevron on the left that turns down as the question opens, the question
+   in the blue while it is open, its answer under its words. */
+.faq.is-n2 summary { display: flex; align-items: baseline; gap: 14px; padding: 10px 0; }
+.is-n2 .faq-sign { display: block; order: -1; flex: none; width: 7px; height: 7px; border: solid var(--weak); border-width: 0 2px 2px 0;
+  rotate: -45deg; translate: 0 -2px; transition: rotate var(--hover-fade), border-color var(--hover-fade); }
+.is-n2 [open] .faq-sign { rotate: 45deg; translate: 0 -4px; border-color: var(--accent); }
+.is-n2 h2 { color: color-mix(in srgb, var(--text) 86%, var(--weak)); }
+.is-n2 summary:hover h2 { color: var(--text); }
+.is-n2 [open] h2 { color: var(--accent); }
+.is-n2 .faq-body { padding: 2px 0 8px 21px; }
+
+/* N3 Numbered: the number of each question in the font of the name, in the weak grey, in a column of its own; the open
+   question on a shade, its number in the blue; the others bare, a shade under the pointer. */
+.faq.is-n3 { display: flex; flex-direction: column; gap: 2px; }
+.is-n3 summary { display: grid; grid-template-columns: 44px 1fr; align-items: baseline; padding: 12px 16px; transition: background var(--hover-fade); }
+.is-n3 summary:hover, .is-n3 [open] { background: var(--inset); }
+.is-n3 [open] summary { background: none; }
+.is-n3 .faq-num { display: block; color: var(--weak); font-family: var(--brand-font); font-weight: 800; font-size: 1.15em; letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums; transition: color var(--hover-fade); }
+.is-n3 [open] .faq-num { color: var(--accent); }
+.is-n3 .faq-body { padding: 0 16px 6px 60px; }

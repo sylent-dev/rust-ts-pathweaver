@@ -18,6 +18,18 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
+  // The pages of text (4bis3; the owner, 2026-12-01: the questions folded, the text on the paper, the sheet, the veil,
+  // the contents and the answers all open set aside): twelve ways to fold the questions, three at each temperature
+  // (normal, high, explosive, for fun; js/faq-folds.js); the width of their column and the size of their text. Two
+  // questions for now, the later steps adding theirs (the owner, 2026-12-01).
+  faqFold: { label: "FAQ · fold", options: {
+    n1: "N1 Rows", n2: "N2 Bare", n3: "N3 Numbered",
+    h1: "H1 Lattice", h2: "H2 Blades", h3: "H3 Headlines",
+    x1: "X1 Two panes", x2: "X2 Lit paper", x3: "X3 Search",
+    f1: "F1 Notes", f2: "F2 Passives", f3: "F3 Dialogue",
+  }, fallback: "n1" },
+  textColumn: { label: "Text · column", range: { min: 520, max: 760, step: 20 }, variable: "--text-column", unit: "px", fallback: "640" },
+  textSize: { label: "Text · size", range: { min: 13, max: 16, step: 0.5 }, variable: "--text-size", unit: "px", fallback: "14" },
 };
 
 const SECTIONS = [];

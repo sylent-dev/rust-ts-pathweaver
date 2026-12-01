@@ -38,12 +38,11 @@ const LEGAL = [
 // The top of a page of text: the brand and the links floating over the page.
 const textTop = faq => `<div class="text-top">${homeBrand(26)}${homeLinks("", { faq })}</div>`;
 
+// The FAQ, its questions folded (the owner, 2026-12-01), the one of the anchor in the address open (the first, here),
+// in the variant of « FAQ · fold » (js/faq-folds.js).
 const faqArticle = () => `<h1 class="text-title">Questions</h1>
   <p class="text-lead">Yours isn't here? Ask on <a href="${DISCORD_URL}" target="_blank" rel="noopener">Discord, in #pw-help</a>.</p>
-  ${FAQ.map(([id, question, answer], index) => `<section class="text-section ${index === 0 ? "is-hover" : ""}" id="${id}">
-    <h2><a class="text-anchor" href="#${id}" aria-label="Link to this question">#</a>${question}</h2>
-    ${answer.map(line => `<p>${line}</p>`).join("")}
-  </section>`).join("")}`;
+  ${faqFolds(FAQ)}`;
 
 const legalArticle = () => `<h1 class="text-title">Legal notice</h1>
   ${LEGAL.map(([heading, lines]) => `<section class="text-section">
