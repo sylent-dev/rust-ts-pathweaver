@@ -57,10 +57,10 @@ describe('the foot of the site', () => {
 				'Legal',
 				[
 					[
-						'License Apache 2.0',
-						'https://github.com/sylent-dev/rust-ts-pathweaver/blob/main/LICENSE-APACHE',
+						'License MIT or Apache 2.0',
+						'https://github.com/sylent-dev/rust-ts-pathweaver#license',
 						'_blank',
-						'License Apache 2.0 (opens in a new tab)'
+						'License MIT or Apache 2.0 (opens in a new tab)'
 					]
 				]
 			],

@@ -6,8 +6,11 @@ export const REPOSITORY_URL = 'https://github.com/sylent-dev/rust-ts-pathweaver'
 /** A new issue on the repository of Pathweaver, for Report a bug (specs.md, Window layout). */
 export const REPORT_BUG_URL = `${REPOSITORY_URL}/issues/new`;
 
-/** The text of the Apache license of the repository, for its link in the foot of the site. */
-export const LICENSE_URL = `${REPOSITORY_URL}/blob/main/LICENSE-APACHE`;
+/**
+ * The section License of the README of the repository, which names its two licenses, MIT or
+ * Apache 2.0, and links their texts: for its link in the foot of the site.
+ */
+export const LICENSE_URL = `${REPOSITORY_URL}#license`;
 
 /** The Discord server of Sylent, whose channel #pw-help answers about Pathweaver. */
 export const DISCORD_URL = 'https://discord.gg/Jau2K9Fu8C';
