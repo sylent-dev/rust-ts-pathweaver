@@ -102,6 +102,10 @@
 	--drop-zone: rgb(0 0 0 / 50%);
 	--drop-zone-hover: rgb(0 0 0 / 65%);
 	--veil: rgb(0 0 0 / 50%);
+	/* The foot of the site: its shade, half black in the page, and the height over which the page
+     fades into it, its paper and its fluid running on (the owner, 2026-11-30, on sliders). */
+	--site-foot: color-mix(in srgb, #000 50%, var(--page));
+	--site-foot-fade: 160px;
 	--row: rgb(255 255 255 / 5%);
 	--row-even: rgb(255 255 255 / 1.5%);
 	--row-hover: rgb(255 255 255 / 9%);

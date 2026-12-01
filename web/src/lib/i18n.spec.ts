@@ -131,7 +131,7 @@ describe('the messages the code reads', () => {
 
 	// A message is read when the code quotes its id (in a call, or in the data that a call reads:
 	// the ids of the Colophon, the steps of the level), when another message places it
-	// (`{ first-visit-stays }`), or when a template gives it from a value the code quotes
+	// (`{ app-name }`), or when a template gives it from a value the code quotes
 	// (`tab-*` and the tab `'about'`).
 	it('are every message of locales/en.ftl', () => {
 		const quoted = new Set(

@@ -1,6 +1,6 @@
 // The home page in a real browser: Paste JSON turns the drop zone into a field and back, the two
 // drawn alike, the page given back once every build is closed, the two bands of the page of a build
-// and the notice of the files refused between them.
+// and the notice of the files refused between them, the foot of the site under the first visit only.
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -173,6 +173,15 @@ describe('the bands of the page of a build', () => {
 		await expect
 			.element(page.getByRole('navigation', { name: 'Open builds' }))
 			.not.toBeInTheDocument();
+	});
+
+	it('draws the foot of the site under the first visit, and none under the page of a build', async () => {
+		await expect.element(page.getByRole('contentinfo')).toBeInTheDocument();
+
+		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
+
+		await expect.element(page.getByRole('banner')).toBeVisible();
+		await expect.element(page.getByRole('contentinfo')).not.toBeInTheDocument();
 	});
 
 	it('draws the band of the site over the band of the open builds once a build opens', async () => {

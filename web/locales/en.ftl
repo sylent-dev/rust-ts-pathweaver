@@ -16,6 +16,56 @@ site-whats-next = What's next
 # The name a screen reader gives a link of the site, which opens in a new tab. $label (String): its words.
 site-link-new-tab = { $label } (opens in a new tab)
 
+## The foot of the site, under the home page and the pages of text: its links under four headings,
+## the notice of Grinding Gear Games and the name of the author.
+
+foot-help = Help
+foot-legal = Legal
+foot-project = Project
+foot-other-tools = Other tools
+foot-discord = Join us on Discord
+foot-license = License MIT or Apache 2.0
+foot-source-code = Source code
+# The name of the other tool of the author: a brand name, never translated.
+foot-exile-market = Exile Market
+# Under the name of the site, linking the site of its author.
+foot-by-sylent = by Sylent
+# The notice the developer docs of Grinding Gear Games ask every public application to show.
+foot-notice = This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+
+## The pages of text: the legal notice, and the way back to the home page under them.
+
+# The way back to the home page, at the end of a page of text.
+text-back-home = Back to the home page
+# The title of the page of the legal notice in the browser.
+legal-page-title = { legal-title } · { app-name }
+legal-title = Legal notice
+legal-publisher = Publisher
+legal-publisher-who = Sylent, a natural person, publishes this site on a non-professional basis.
+legal-publisher-identity = As article 1-1, II of the law of 21 June 2004 (LCEN) allows, the publisher doesn't show their identity here: the host named below holds it, through the publisher's account.
+# $link (String): legal-publisher-contact-link, a link to the issues of the repository.
+legal-publisher-contact = To contact the publisher: { $link }.
+legal-publisher-contact-link = open an issue on GitHub
+legal-host = Host
+# The host as Cloudflare names itself in its Terms of Use: never translated.
+legal-host-name = Cloudflare, Inc.
+legal-host-address = 101 Townsend Street, San Francisco, CA 94107, United States
+legal-host-phone = +1 650 319 8930
+legal-data = Personal data
+legal-data-kept = Pathweaver reads your .build files in your browser and keeps your builds there: nothing is sent anywhere. It has no account, no form, no cookie and no statistics.
+# $link (String): legal-data-host-link, a link to the privacy policy of Cloudflare.
+legal-data-host = Cloudflare, which serves the site, sees the address of each visit to deliver its pages: { $link }.
+legal-data-host-link = its privacy policy
+legal-credits = Credits
+legal-credits-fonts = Manrope and Archivo, under the SIL Open Font License.
+legal-credits-tree = The passive tree from the data export of Grinding Gear Games.
+# $link (String): legal-credits-mit, a link to the license of RePoE.
+legal-credits-repoe = RePoE, © 2016 brather1ng, under the { $link }.
+# $link (String): legal-credits-mit, a link to the license of Path of Building Community.
+legal-credits-path-of-building = Path of Building Community, © 2016 David Gowor, under the { $link }.
+legal-credits-mit = MIT License
+legal-credits-game = Path of Exile and its images belong to Grinding Gear Games.
+
 ## The home page at the first visit.
 
 # The game, small, in capitals, over the title.
@@ -25,10 +75,8 @@ first-visit-title = Weave your path to level 100
 first-visit-shows-tree = The passive tree
 first-visit-shows-skills = The skills
 first-visit-shows-gear = The gear
-# The sites and the tools the .build files come from: brand names, never translated.
-first-visit-sources = From Mobalytics · Maxroll · poe.ninja · Path of Building
+# Under the drop zone and Paste JSON.
 first-visit-stays = Your builds stay in this browser. Nothing is sent anywhere.
-first-visit-sources-and-privacy = { first-visit-sources } · { first-visit-stays }
 
 ## The drop zone: a click chooses the files, the files dropped anywhere on the page open.
 
