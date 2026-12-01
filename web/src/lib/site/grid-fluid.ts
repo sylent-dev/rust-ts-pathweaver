@@ -1,6 +1,6 @@
-// The fluid of the graph paper of the first visit (specs.md, Window layout; the owner, 2026-11-18,
-// after sylent.art), its rules apart from its canvas (GridFluid.svelte), ported from the mock-up
-// (docs/mockups/pathweaver/js/grid-fluid.js).
+// The fluid of the graph paper of the pages of the site (specs.md, Window layout; the owner,
+// 2026-11-18, after sylent.art), its rules apart from its canvas (GridFluid.svelte), ported from
+// the mock-up (docs/mockups/pathweaver/js/grid-fluid.js).
 //
 // Under the pointer, a fluid runs along the main lines of the grid. Each crossing holds some
 // energy: the pointer pours energy into the crossings around it as it moves, the energy spreads

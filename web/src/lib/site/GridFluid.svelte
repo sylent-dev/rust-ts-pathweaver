@@ -1,5 +1,5 @@
-<!-- The fluid of the graph paper of the first visit (specs.md, Window layout): a canvas over the
-     grid of its parent, where a fluid in the accent, at 80 %, runs along the main lines under the
+<!-- The fluid of the graph paper of the pages of the site (specs.md, Window layout): a canvas over
+     the grid of its parent, where a fluid in the accent, at 80 %, runs along the main lines under the
      pointer (the owner, 2026-11-23: discreet), its rules in grid-fluid.ts. Still,
      and not drawn, when the system asks for less motion. It reads the tile of its parent (--tile)
      and its ink from the tokens (--accent). Its parent may set how far it runs on under its bottom
