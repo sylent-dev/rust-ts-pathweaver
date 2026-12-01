@@ -76,6 +76,20 @@ describe('the first visit', () => {
 		]).toEqual([900, 900]);
 	});
 
+	it('centres its title and its zone in the height its foot leaves it, under its top', () => {
+		const title = main.element().querySelector('h1');
+		const middle = [...main.element().children].find((child) => title && child.contains(title));
+		const [first, last] = [middle?.firstElementChild, middle?.lastElementChild];
+		if (!first || !last) {
+			throw new Error('the first visit has no title and zone');
+		}
+		const blockMiddle =
+			(first.getBoundingClientRect().top + last.getBoundingClientRect().bottom) / 2;
+
+		// Between its top, 64 pixels, and the gap of 64 pixels over its foot: the middle of the page.
+		expect(blockMiddle).toBeCloseTo(main.element().getBoundingClientRect().height / 2, 0);
+	});
+
 	it('runs its paper and its fluid on over the fade at the top of the foot', () => {
 		const pageBox = main.element().getBoundingClientRect();
 		const paper = getComputedStyle(main.element(), '::before');

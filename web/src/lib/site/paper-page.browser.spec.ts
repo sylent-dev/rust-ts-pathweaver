@@ -13,16 +13,16 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import PaperPage from './PaperPage.svelte';
 
-/** The page under the top, a heading that names itself. */
-const children = createRawSnippet(() => ({ render: () => '<h1>The page</h1>' }));
+/** A page shorter than the window, a heading that names itself. */
+const shortPage = createRawSnippet(() => ({ render: () => '<h1>The page</h1>' }));
 
 /** A page longer than the window. */
-const longChildren = createRawSnippet(() => ({
+const longPage = createRawSnippet(() => ({
 	render: () => '<h1 style="height: 2000px">The long page</h1>'
 }));
 
-function mountPage(brand: 'home-name' | 'link-home', page = children): void {
-	mountForTest(PaperPage, { target: document.body, props: { brand, children: page } });
+function mountPage(brand: 'home-name' | 'link-home', content = shortPage): void {
+	mountForTest(PaperPage, { target: document.body, props: { brand, children: content } });
 	flushSync();
 }
 
@@ -60,7 +60,7 @@ describe('a page on the paper of the site', () => {
 
 	it('lays its foot under the page, at the bottom of its scroll, when the page is long', async () => {
 		await page.viewport(1000, 800);
-		mountPage('link-home', longChildren);
+		mountPage('link-home', longPage);
 		const foot = page.getByRole('contentinfo');
 
 		await expect.element(foot).not.toBeInViewport();
@@ -86,7 +86,7 @@ describe('a page on the paper of the site', () => {
 
 	it('lights its paper around the files dragged over it, from its corner, scrolled to its foot', async () => {
 		await page.viewport(1000, 600);
-		mountPage('link-home', longChildren);
+		mountPage('link-home', longPage);
 		const element = main.element();
 		window.scrollTo(0, document.documentElement.scrollHeight);
 		const files = new DataTransfer();

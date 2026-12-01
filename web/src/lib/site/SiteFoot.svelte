@@ -1,6 +1,6 @@
 <!-- The foot of the site (specs.md, Window layout; the mock-up, js/site-foot.js, is its reference),
-     under the home page and the pages of text, at the bottom of their scroll; none under the page of
-     a build. On a shade darker than the page, which the page fades into: its links under four
+     under the home page and the pages of text, at the bottom of the window when the page is short,
+     of its scroll when it is long (PaperPage.svelte); none under the page of a build. On a shade darker than the page, which the page fades into: its links under four
      headings on blades, then the notice of Grinding Gear Games on one line, and on its right the
      name of the site over « by Sylent »; under them, its own paper of triangles at the 60° of the
      mark, and the mark in a watermark cut by the bottom edge, laid on the lines of the paper

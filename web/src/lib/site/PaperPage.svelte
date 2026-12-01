@@ -5,8 +5,8 @@
      the page, the whole paper lit around them; the foot of the site under the page, the page and its
      foot filling the window together (the foot at the bottom of the window when the page is short,
      at the bottom of its scroll when it is long), the paper and the fluid running on over its top
-     as the page fades into it. The
-     brand leads to the home page, but on the home page itself (`brand`). -->
+     as the page fades into it. The brand leads to the home page, but on the home page itself
+     (`brand`). -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
