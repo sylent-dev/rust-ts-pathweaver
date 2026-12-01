@@ -2,11 +2,20 @@
      under the home page and the pages of text, at the bottom of their scroll; none under the page of
      a build. On a shade darker than the page, which the page fades into: its links under four
      headings on blades, then the notice of Grinding Gear Games on one line, and on its right the
-     name of the site over « by Sylent ». -->
+     name of the site over « by Sylent »; under them, its own paper of triangles at the 60° of the
+     mark, and the mark in a watermark cut by the bottom edge, laid on the lines of the paper
+     (foot-mark.ts). -->
 <script lang="ts">
+	import LogoMark from '#lib/brand/LogoMark.svelte';
 	import { t } from '#lib/i18n.ts';
 	import WhatsNext from '#lib/whats-next/WhatsNext.svelte';
 	import FootLink from './FootLink.svelte';
+	import {
+		markOnPaper,
+		PAPER_LEFT_PIXELS,
+		PAPER_TRIANGLE_PIXELS,
+		type MarkPlace
+	} from './foot-mark.ts';
 	import {
 		DISCORD_URL,
 		EXILE_MARKET_URL,
@@ -15,9 +24,44 @@
 		REPOSITORY_URL,
 		SYLENT_URL
 	} from './site-links.ts';
+
+	let foot: HTMLElement | undefined = $state();
+
+	/** Where the mark lies, measured with the foot once drawn and again when its size changes. */
+	let markPlace: MarkPlace | undefined = $state();
+
+	$effect(() => {
+		const element = foot;
+		if (element === undefined) {
+			return;
+		}
+		const observer = new ResizeObserver(() => {
+			markPlace = markOnPaper({
+				widthPixels: element.clientWidth,
+				heightPixels: element.clientHeight
+			});
+		});
+		observer.observe(element);
+		return () => observer.disconnect();
+	});
 </script>
 
-<footer class="site-foot">
+<footer
+	class="site-foot"
+	bind:this={foot}
+	style:--paper-triangle="{PAPER_TRIANGLE_PIXELS}px"
+	style:--paper-left="{PAPER_LEFT_PIXELS}px"
+>
+	{#if markPlace !== undefined}
+		<div
+			class="mark"
+			aria-hidden="true"
+			style:left="{markPlace.leftPixels}px"
+			style:top="{markPlace.topPixels}px"
+		>
+			<LogoMark --logo-mark-side="{markPlace.sidePixels}px" --logo-mark-frame="currentColor" />
+		</div>
+	{/if}
 	<div class="columns">
 		<div class="column">
 			<h2 class="heading">{t('foot-help')}</h2>
@@ -82,6 +126,38 @@
 		);
 		color: var(--weak);
 		font-size: 13px;
+	}
+
+	/* Its paper: triangles at the 60° of the mark, a row of them starting on the top edge so that
+	   none is cut there, at 4 %, coming in from nothing over the fade, where the paper of the page
+	   above fades out. */
+	.site-foot::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		pointer-events: none;
+		background: var(--texture-colour);
+		opacity: 4%;
+		mask-image:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 69.282' preserveAspectRatio='none'%3E%3Cpath d='M0 0H40M0 34.641H40M0 69.282H40M0 0L40 69.282M40 0L0 69.282' fill='none' stroke='black' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"),
+			linear-gradient(transparent, #000 var(--fade));
+		mask-size:
+			var(--paper-triangle) calc(var(--paper-triangle) * 1.7320508),
+			100% 100%;
+		mask-repeat: repeat, no-repeat;
+		mask-position:
+			var(--paper-left) 0,
+			0 0;
+		mask-composite: intersect;
+	}
+
+	/* The mark in a watermark, under the paper, in the accent at 11 % in the shade, both its rings. */
+	.mark {
+		position: absolute;
+		z-index: -3;
+		pointer-events: none;
+		color: color-mix(in srgb, var(--accent) 11%, var(--site-foot));
 	}
 
 	/* Two rows on the left, the four columns then the notice; on the right, the name over « by

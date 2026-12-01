@@ -1,12 +1,13 @@
 // The foot of the site in a real browser: its links under four headings, each site of its own in a
 // new tab; the notice of Grinding Gear Games on one line, and the name of the site over « by
-// Sylent », on the line of the notice.
+// Sylent », on the line of the notice; the mark in a watermark, laid by its rule (foot-mark.ts).
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { markOnPaper } from './foot-mark.ts';
 import SiteFoot from './SiteFoot.svelte';
 
 beforeEach(async () => {
@@ -116,5 +117,24 @@ describe('the foot of the site', () => {
 		const element = foot.element();
 
 		expect(element.scrollWidth).toBe(element.clientWidth);
+	});
+
+	it('draws the mark in a watermark where its rule lays it, cut by the bottom edge', async () => {
+		const element = foot.element();
+		// Drawn once the foot is measured.
+		await expect.poll(() => element.querySelector('svg')).not.toBeNull();
+		const mark = element.querySelector('svg');
+		const footBox = element.getBoundingClientRect();
+		const markBox = mark?.getBoundingClientRect();
+		const place = markOnPaper({
+			widthPixels: element.clientWidth,
+			heightPixels: element.clientHeight
+		});
+		expect(
+			markBox && [markBox.left - footBox.left, markBox.top - footBox.top, markBox.width]
+		).toEqual(
+			[place.leftPixels, place.topPixels, place.sidePixels].map((value) => expect.closeTo(value, 1))
+		);
+		expect(markBox?.bottom).toBeGreaterThan(footBox.bottom);
 	});
 });

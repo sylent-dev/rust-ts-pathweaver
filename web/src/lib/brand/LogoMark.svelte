@@ -3,12 +3,16 @@
      Its paths are those the mock-up builds from its rules (docs/mockups/pathweaver/js/logo-mark.js,
      the weight 88 · Bold), written out once: the weight is decided, nothing here computes it. Its
      parent sets the side of its square (--logo-mark-side, var(--brand-mark-size): the side of the
-     mark of the brand). -->
+     mark of the brand) and the ink of its outer ring (--logo-mark-frame, the accent by default); its P
+     is in the colour of the text around it. -->
+<script lang="ts">
+	import { LOGO_MARK_VIEW_BOX } from './logo-mark.ts';
+</script>
 
 <svg
 	class="mark"
 	xmlns="http://www.w3.org/2000/svg"
-	viewBox="-119.22 -113.97 238.45 238.45"
+	viewBox={LOGO_MARK_VIEW_BOX}
 	aria-hidden="true"
 >
 	<path
@@ -30,7 +34,7 @@
 	}
 
 	.frame {
-		fill: var(--accent);
+		fill: var(--logo-mark-frame, var(--accent));
 	}
 
 	.p {
