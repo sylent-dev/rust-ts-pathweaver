@@ -12,11 +12,12 @@ const HOME_TEXT = {
 const SOURCES = ["Mobalytics", "Maxroll", "poe.ninja", "Path of Building"];
 
 // The window of the home page: Frost Night, at the width chosen with « Home width », 900 px high
-// (the frame of the wireframe); `band` keeps the band of the site.
+// (the frame of the wireframe); `band` keeps the band of the site; `fill`: the height its foot leaves
+// it in a window of 900 px (js/site-foot.js, withFoot), rather than 900 px of its own.
 const HOME_HEIGHT = 900;
 const homeWidth = () => Number(chosen.homeWidth);
-const homeWindow = (variant, page, { band = true } = {}) =>
-  `<div class="app-window home-window home-${variant}" style="width:${homeWidth()}px;height:${HOME_HEIGHT}px">
+const homeWindow = (variant, page, { band = true, fill = false } = {}) =>
+  `<div class="app-window home-window home-${variant}" style="width:${homeWidth()}px;${fill ? "" : `height:${HOME_HEIGHT}px`}">
     ${band ? siteBand({ library: true }) : ""}${page}
   </div>`;
 

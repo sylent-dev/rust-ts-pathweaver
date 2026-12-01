@@ -99,7 +99,7 @@ const legalArticle = () => `<h1 class="legal-title">Legal notice</h1>
   ${backHome()}</div>`;
 
 // A page of text: the FAQ, or the legal notice (`legal`), which has the format of that of Exile Market.
-const textWindow = (faq, article, { legal = false } = {}) => `<div class="app-window text-window foot-stack" style="width:${homeWidth()}px">
+const textWindow = (faq, article, { legal = false } = {}) => `<div class="app-window text-window foot-stack" style="width:${homeWidth()}px;min-height:${HOME_HEIGHT}px">
   <div class="text-body site-paper" data-home-fluid>
     ${textTop(faq)}
     <main class="text-page ${legal ? "is-legal" : ""}"><article class="text-article">${article}</article></main>

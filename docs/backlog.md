@@ -77,6 +77,7 @@ Set aside at the wireframes (2026-11-16, see `docs/wireframes/archive.excalidraw
 
 ## Screens
 
+- **Private browsing at the first visit** (a decision of the interface, noted on 2026-12-01 at 4bis6; depends on: the library, step 8, which keeps the builds; small): the notice of private browsing (`specs.md`, The notices) was to replace the line « Your builds stay in this browser » under Paste JSON on the first visit, which has no bands for a notice; that line gone (the owner, 2026-12-01), the notice needs a place there: a notice band at the top of the page, over its brand and its links, or a line under Paste JSON in private browsing only. The mock-up still draws the old one (sections/notices.js, « Private browsing at the first visit »).
 - **A phone held sideways** (an edge case, noted on 2026-11-21 at step 2m; depends on: the phone page of the code, a real phone): about 844 pixels wide, over the 600 of the phone page, it gets the application at 900 pixels, scrolling sideways. Telling a phone by its pointer (`pointer: coarse`) rather than by its width alone is to be tried on real phones; Stepwise has the same case in its backlog.
 
 - **The tooltips of the warnings reached by the keyboard** (accessibility, noted on 2026-11-29 at the review of 4i3; depends on: the cards on hover of 4j, which may give the pattern): the whole id of a name and what follows from a reason are `title`s, which only a mouse shows; the same holds across the application.
