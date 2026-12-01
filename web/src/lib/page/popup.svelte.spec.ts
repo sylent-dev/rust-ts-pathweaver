@@ -149,9 +149,11 @@ describe('popupArea', () => {
 });
 
 describe('coversPage', () => {
-	it("covers the page with the box of What's next only, not with a menu or a window", () => {
+	it("covers the page with the box of What's next only, from either link, not with a menu or a window", () => {
 		expect(
-			(['whats-next', 'builds-menu', 'level-changes'] as const).map((name) => coversPage(name))
-		).toEqual([true, false, false]);
+			(['whats-next', 'whats-next-from-foot', 'builds-menu', 'level-changes'] as const).map(
+				(name) => coversPage(name)
+			)
+		).toEqual([true, true, false, false]);
 	});
 });

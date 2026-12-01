@@ -1,14 +1,15 @@
 <!-- A link in words, as on the band of the site (specs.md, Window layout): in the colour of the frame
      of the logo, the full height of its row; on hover, its words turn to the colour of the text and
-     a line of 2 pixels sweeps under them, never left drawn: in the band of the site and over the
-     first visit (Report a bug, Paste JSON). Its parent may set the colour of its words on hover,
+     a line of 2 pixels sweeps under them, never left drawn: in the band of the site and at the top
+     of the pages on the paper of the site (Report a bug), under the zone of the first visit (Paste
+     JSON). Its parent may set the colour of its words on hover,
      `--site-link-hover` (the colour of the text by default). Given an address, it leads
      out of the website, in a new tab, so that the builds open stay open, which its name says to a
      screen reader (WCAG G201); given an action of the page, it is a button, which may open a box,
      its words then in the colour of the hover while it is open. Compact, 32 pixels high
      and its words almost to its edges: under the zone of the first visit. -->
 <script lang="ts">
-	import { t } from '#lib/i18n.ts';
+	import { outsideLink } from './outside-link.ts';
 
 	type Props = {
 		label: string;
@@ -35,16 +36,9 @@
 </script>
 
 {#if href !== undefined}
-	<!-- eslint-disable svelte/no-navigation-without-resolve -- an address outside the website, which resolve() would put under its path -->
-	<a
-		class="link"
-		class:is-compact={size === 'compact'}
-		{href}
-		target="_blank"
-		rel="noopener noreferrer"
-		aria-label={t('site-link-new-tab', { label })}><span class="label">{label}</span></a
+	<a class="link" class:is-compact={size === 'compact'} {...outsideLink(href, label)}
+		><span class="label">{label}</span></a
 	>
-	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
 	<button
 		bind:this={button}

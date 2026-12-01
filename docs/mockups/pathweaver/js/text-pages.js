@@ -59,7 +59,7 @@ const FAQ = [
 const LEGAL = [
   ["Publisher", [
     "Sylent, a natural person, publishes this site on a non-professional basis.",
-    "As article 1-1, II of the law of 21 June 2004 (LCEN) allows, the publisher doesn’t show their identity here: the host named below holds it, through the publisher’s account.",
+    "As article 1-1, II of the law of 21 June 2004 (LCEN) allows, the publisher doesn't show their identity here: the host named below holds it, through the publisher's account.",
     `To contact the publisher: <a href="${REPOSITORY_URL}/issues" target="_blank" rel="noopener">open an issue on GitHub</a>.`,
   ]],
   ["Host", [

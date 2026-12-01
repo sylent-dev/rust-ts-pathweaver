@@ -42,7 +42,7 @@ describe('the legal notice', () => {
 				'Publisher',
 				[
 					'Sylent, a natural person, publishes this site on a non-professional basis.',
-					'As article 1-1, II of the law of 21 June 2004 (LCEN) allows, the publisher doesn’t show their identity here: the host named below holds it, through the publisher’s account.',
+					"As article 1-1, II of the law of 21 June 2004 (LCEN) allows, the publisher doesn't show their identity here: the host named below holds it, through the publisher's account.",
 					[
 						'To contact the publisher: open an issue on GitHub.',
 						'https://github.com/sylent-dev/rust-ts-pathweaver/issues',

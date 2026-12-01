@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LOGO_MARK_SQUARE } from '#lib/brand/logo-mark.ts';
 import {
-	markOnPaper,
+	markPlaceOnPaper,
 	PAPER_LEFT_PIXELS,
 	PAPER_ROW_PIXELS,
 	PAPER_TRIANGLE_PIXELS,
@@ -30,7 +30,7 @@ const RIGHT_EDGE: [Point, Point] = [
 
 /** The top left and top right corners of the outer triangle of the mark, in pixels of the foot. */
 function outerCorners(foot: FootSize): { left: Point; right: Point } {
-	const place = markOnPaper(foot);
+	const place = markPlaceOnPaper(foot);
 	const toPixels = (x: number, y: number): Point => [
 		place.leftPixels + ((x - LOGO_MARK_SQUARE.left) * place.sidePixels) / LOGO_MARK_SQUARE.side,
 		place.topPixels + ((y - LOGO_MARK_SQUARE.top) * place.sidePixels) / LOGO_MARK_SQUARE.side
@@ -52,7 +52,7 @@ function isCrossingOfPaper([x, y]: Point): boolean {
 }
 
 /** Feet of the widths of the page, from the narrowest window, and of a few heights. */
-const FEET: FootSize[] = [
+const FOOT_SIZES: FootSize[] = [
 	{ widthPixels: 900, heightPixels: 213 },
 	{ widthPixels: 1280, heightPixels: 213 },
 	{ widthPixels: 1440, heightPixels: 240 },
@@ -62,7 +62,7 @@ const FEET: FootSize[] = [
 
 describe('the mark in the watermark of the foot', () => {
 	it('lays the outer triangle of the mark on the paper: its top corners on two crossings, four triangles apart', () => {
-		for (const foot of FEET) {
+		for (const foot of FOOT_SIZES) {
 			const { left, right } = outerCorners(foot);
 
 			expect([isCrossingOfPaper(left), isCrossingOfPaper(right)]).toEqual([true, true]);
@@ -71,12 +71,15 @@ describe('the mark in the watermark of the foot', () => {
 	});
 
 	it('draws the mark about 270 pixels wide', () => {
-		expect(markOnPaper({ widthPixels: 1280, heightPixels: 213 }).sidePixels).toBeCloseTo(270, 0);
+		expect(markPlaceOnPaper({ widthPixels: 1280, heightPixels: 213 }).sidePixels).toBeCloseTo(
+			270,
+			0
+		);
 	});
 
 	it('lays the mark on the crossing nearest to where the owner set it: its middle at 76 % of the width, 42 % of it under the bottom edge', () => {
-		for (const foot of FEET) {
-			const place = markOnPaper(foot);
+		for (const foot of FOOT_SIZES) {
+			const place = markPlaceOnPaper(foot);
 			const middle = place.leftPixels + place.sidePixels / 2;
 			const cut = (place.topPixels + place.sidePixels - foot.heightPixels) / place.sidePixels;
 

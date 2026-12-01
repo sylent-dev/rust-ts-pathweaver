@@ -38,11 +38,11 @@ foot-notice = This product isn't affiliated with or endorsed by Grinding Gear Ga
 # The way back to the home page, at the end of a page of text.
 text-back-home = Back to the home page
 # The title of the page of the legal notice in the browser.
-legal-page-title = Legal notice · { app-name }
+legal-page-title = { legal-title } · { app-name }
 legal-title = Legal notice
 legal-publisher = Publisher
 legal-publisher-who = Sylent, a natural person, publishes this site on a non-professional basis.
-legal-publisher-identity = As article 1-1, II of the law of 21 June 2004 (LCEN) allows, the publisher doesn’t show their identity here: the host named below holds it, through the publisher’s account.
+legal-publisher-identity = As article 1-1, II of the law of 21 June 2004 (LCEN) allows, the publisher doesn't show their identity here: the host named below holds it, through the publisher's account.
 # $link (String): legal-publisher-contact-link, a link to the issues of the repository.
 legal-publisher-contact = To contact the publisher: { $link }.
 legal-publisher-contact-link = open an issue on GitHub

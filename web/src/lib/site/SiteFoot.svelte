@@ -10,12 +10,14 @@
 	import LogoMark from '#lib/brand/LogoMark.svelte';
 	import { t } from '#lib/i18n.ts';
 	import WhatsNext from '#lib/whats-next/WhatsNext.svelte';
+	import FootHeading from './FootHeading.svelte';
 	import FootLink from './FootLink.svelte';
+	import { outsideLink } from './outside-link.ts';
 	import {
-		markOnPaper,
+		markPlaceOnPaper,
 		PAPER_LEFT_PIXELS,
-		PAPER_TRIANGLE_PIXELS,
-		type MarkPlace
+		PAPER_ROW_PIXELS,
+		PAPER_TRIANGLE_PIXELS
 	} from './foot-mark.ts';
 	import {
 		DISCORD_URL,
@@ -26,31 +28,24 @@
 		SYLENT_URL
 	} from './site-links.ts';
 
-	let foot: HTMLElement | undefined = $state();
+	/** The size of the foot, measured once drawn and again when it changes. */
+	let footWidth = $state(0);
+	let footHeight = $state(0);
 
-	/** Where the mark lies, measured with the foot once drawn and again when its size changes. */
-	let markPlace: MarkPlace | undefined = $state();
-
-	$effect(() => {
-		const element = foot;
-		if (element === undefined) {
-			return;
-		}
-		const observer = new ResizeObserver(() => {
-			markPlace = markOnPaper({
-				widthPixels: element.clientWidth,
-				heightPixels: element.clientHeight
-			});
-		});
-		observer.observe(element);
-		return () => observer.disconnect();
-	});
+	/** Where the mark lies, none until the foot is measured. */
+	const markPlace = $derived(
+		footWidth === 0
+			? undefined
+			: markPlaceOnPaper({ widthPixels: footWidth, heightPixels: footHeight })
+	);
 </script>
 
 <footer
 	class="site-foot"
-	bind:this={foot}
+	bind:clientWidth={footWidth}
+	bind:clientHeight={footHeight}
 	style:--paper-triangle="{PAPER_TRIANGLE_PIXELS}px"
+	style:--paper-row="{PAPER_ROW_PIXELS}px"
 	style:--paper-left="{PAPER_LEFT_PIXELS}px"
 >
 	{#if markPlace !== undefined}
@@ -65,28 +60,28 @@
 	{/if}
 	<div class="columns">
 		<div class="column">
-			<h2 class="heading">{t('foot-help')}</h2>
+			<FootHeading label={t('foot-help')} />
 			<ul>
 				<li><FootLink href={REPORT_BUG_URL} label={t('site-report-bug')} /></li>
 				<li><FootLink href={DISCORD_URL} label={t('foot-discord')} /></li>
 			</ul>
 		</div>
 		<div class="column">
-			<h2 class="heading">{t('foot-legal')}</h2>
+			<FootHeading label={t('foot-legal')} />
 			<ul>
-				<li><FootLink page={resolve('/legal')} label={t('legal-title')} /></li>
+				<li><FootLink pageHref={resolve('/legal')} label={t('legal-title')} /></li>
 				<li><FootLink href={LICENSE_URL} label={t('foot-license')} /></li>
 			</ul>
 		</div>
 		<div class="column">
-			<h2 class="heading">{t('foot-project')}</h2>
+			<FootHeading label={t('foot-project')} />
 			<ul>
 				<li><FootLink href={REPOSITORY_URL} label={t('foot-source-code')} /></li>
-				<li><WhatsNext place="foot" /></li>
+				<li><WhatsNext link="foot-link" /></li>
 			</ul>
 		</div>
 		<div class="column">
-			<h2 class="heading">{t('foot-other-tools')}</h2>
+			<FootHeading label={t('foot-other-tools')} />
 			<ul>
 				<li><FootLink href={EXILE_MARKET_URL} label={t('foot-exile-market')} /></li>
 			</ul>
@@ -94,23 +89,17 @@
 	</div>
 	<p class="brand">
 		<span class="name">{t('app-name')}</span>
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- an address outside the website, which resolve() would put under its path -->
-		<a
-			class="by"
-			href={SYLENT_URL}
-			target="_blank"
-			rel="noopener noreferrer"
-			aria-label={t('site-link-new-tab', { label: t('foot-by-sylent') })}>{t('foot-by-sylent')}</a
-		>
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		<a class="by" {...outsideLink(SYLENT_URL, t('foot-by-sylent'))}>{t('foot-by-sylent')}</a>
 	</p>
 	<p class="notice">{t('foot-notice')}</p>
 </footer>
 
 <style>
-	/* Not a layer of its own (no isolation): its shade, its mark and its paper lie under the page
-	   above, which runs its paper and its fluid on over its top (FirstVisit.svelte), in the layers of
-	   its parent, which isolates them from the window. */
+	/* Not a layer of its own: its shade, its mark and its paper lie under the page above, which runs
+	   its paper and its fluid on over its top (PaperPage.svelte), in the layers of its parent, which
+	   isolates them from the window. No isolation, z-index, opacity, transform, filter nor
+	   container-type here (the mock-up's foot is a container): each would make it a layer of its
+	   own, its shade over the paper of the page. */
 	.site-foot {
 		position: relative;
 		overflow: hidden;
@@ -140,7 +129,8 @@
 
 	/* Its paper: triangles at the 60° of the mark, a row of them starting on the top edge so that
 	   none is cut there, at 4 %, coming in from nothing over the fade, where the paper of the page
-	   above fades out. */
+	   above fades out. Its tile, two rows, and the first crossing come from foot-mark.ts, which lays
+	   the mark on its lines. */
 	.site-foot::before {
 		content: '';
 		position: absolute;
@@ -153,7 +143,7 @@
 			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 69.282' preserveAspectRatio='none'%3E%3Cpath d='M0 0H40M0 34.641H40M0 69.282H40M0 0L40 69.282M40 0L0 69.282' fill='none' stroke='black' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"),
 			linear-gradient(transparent, #000 var(--site-foot-fade));
 		mask-size:
-			var(--paper-triangle) calc(var(--paper-triangle) * 1.7320508),
+			var(--paper-triangle) calc(var(--paper-row) * 2),
 			100% 100%;
 		mask-repeat: repeat, no-repeat;
 		mask-position:
@@ -193,57 +183,6 @@
 	li {
 		display: grid;
 		justify-items: start;
-	}
-
-	/* The headings on blades, after Exile Market: white capitals on a blade of the accent at 75 % in
-	   the shade, its bottom right corner cut by 10 px; the outline of the same blade behind it,
-	   5 px right and down, the accent at 20 %. */
-	.heading {
-		--cut: 10px;
-		--offset: 5px;
-		position: relative;
-		isolation: isolate;
-		display: inline-block;
-		margin: 0;
-		padding: 7px calc(12px + var(--cut)) 7px 10px;
-		color: var(--highlight);
-		font-size: 12px;
-		font-weight: 800;
-		line-height: 1;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-	}
-
-	.heading::before,
-	.heading::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-	}
-
-	.heading::before {
-		z-index: -1;
-		background: color-mix(in srgb, var(--accent) 75%, var(--site-foot));
-		clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
-	}
-
-	.heading::after {
-		z-index: -2;
-		background: color-mix(in srgb, var(--accent) 20%, transparent);
-		transform: translate(var(--offset), var(--offset));
-		clip-path: polygon(
-			evenodd,
-			0 0,
-			100% 0,
-			calc(100% - var(--cut)) 100%,
-			0 100%,
-			0 0,
-			1px 1px,
-			1px calc(100% - 1px),
-			calc(100% - var(--cut) - 0.7px) calc(100% - 1px),
-			calc(100% - 1.4px) 1px,
-			1px 1px
-		);
 	}
 
 	/* The notice on one line; its last baseline and that of « by Sylent » line up. */

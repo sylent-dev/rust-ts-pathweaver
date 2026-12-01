@@ -11,6 +11,7 @@
 		PATH_OF_BUILDING_LICENSE_URL,
 		REPOE_LICENSE_URL
 	} from '#lib/site/site-links.ts';
+	import { outsideLink } from '#lib/site/outside-link.ts';
 	import BackHome from './BackHome.svelte';
 
 	/** A line of a part: its message, and the link its `{ $link }` is, if any. */
@@ -81,16 +82,9 @@
 					{:else}
 						{@const around = tAround(line.text, 'link')}
 						{@const label = t(line.link.label)}
-						<!-- eslint-disable svelte/no-navigation-without-resolve -- an address outside the website, which resolve() would put under its path -->
 						<p>
-							{around.before}<a
-								href={line.link.href}
-								target="_blank"
-								rel="noopener noreferrer"
-								aria-label={t('site-link-new-tab', { label })}>{label}</a
-							>{around.after}
+							{around.before}<a {...outsideLink(line.link.href, label)}>{label}</a>{around.after}
 						</p>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{/if}
 				{/each}
 			</section>

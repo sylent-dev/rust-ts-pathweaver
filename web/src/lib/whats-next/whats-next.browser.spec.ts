@@ -196,7 +196,7 @@ describe("What's next in the band and in the foot of one page", () => {
 		// The first visit holds two: over its top, the one mounted for each test, and in its foot.
 		const foot = document.createElement('footer');
 		document.body.append(foot);
-		mountForTest(WhatsNext, { target: foot, props: { place: 'foot' } });
+		mountForTest(WhatsNext, { target: foot, props: { link: 'foot-link' } });
 		flushSync();
 	});
 
@@ -211,6 +211,15 @@ describe("What's next in the band and in the foot of one page", () => {
 		expect(document.querySelectorAll('dialog')).toHaveLength(1);
 		await expect.element(footLink).toHaveAttribute('aria-expanded', 'true');
 		await expect.element(link.first()).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('draws the box opened from elsewhere than a link, by the link of its window', async () => {
+		popup.open('whats-next-from-foot');
+		flushSync();
+
+		await expect.element(box).toBeVisible();
+		expect(document.querySelectorAll('dialog')).toHaveLength(1);
+		await expect.element(footLink).toHaveAttribute('aria-expanded', 'true');
 	});
 
 	it('gives the keyboard back to the link that opened the box, once closed', async () => {

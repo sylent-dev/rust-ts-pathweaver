@@ -7,7 +7,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
-import { markOnPaper } from './foot-mark.ts';
+import {
+	markPlaceOnPaper,
+	PAPER_LEFT_PIXELS,
+	PAPER_ROW_PIXELS,
+	PAPER_TRIANGLE_PIXELS
+} from './foot-mark.ts';
 import SiteFoot from './SiteFoot.svelte';
 
 beforeEach(async () => {
@@ -127,7 +132,7 @@ describe('the foot of the site', () => {
 		const mark = element.querySelector('svg');
 		const footBox = element.getBoundingClientRect();
 		const markBox = mark?.getBoundingClientRect();
-		const place = markOnPaper({
+		const place = markPlaceOnPaper({
 			widthPixels: element.clientWidth,
 			heightPixels: element.clientHeight
 		});
@@ -137,5 +142,29 @@ describe('the foot of the site', () => {
 			[place.leftPixels, place.topPixels, place.sidePixels].map((value) => expect.closeTo(value, 1))
 		);
 		expect(markBox?.bottom).toBeGreaterThan(footBox.bottom);
+	});
+
+	it('draws its paper on the tile and from the crossing that its mark is laid on', () => {
+		const paper = getComputedStyle(foot.element(), '::before');
+		const [tile = ''] = paper.maskSize.split(',');
+		const [start = ''] = paper.maskPosition.split(',');
+
+		expect([tile.trim().split(' ').map(Number.parseFloat), start.trim()]).toEqual([
+			[PAPER_TRIANGLE_PIXELS, expect.closeTo(2 * PAPER_ROW_PIXELS, 2)],
+			`${PAPER_LEFT_PIXELS}px 0px`
+		]);
+	});
+
+	it('is no layer of its own, so that the page above lays its paper and its fluid over its shade', () => {
+		const style = getComputedStyle(foot.element());
+
+		expect([
+			style.isolation,
+			style.zIndex,
+			style.containerType,
+			style.opacity,
+			style.transform,
+			style.filter
+		]).toEqual(['auto', 'auto', 'normal', '1', 'none', 'none']);
 	});
 });

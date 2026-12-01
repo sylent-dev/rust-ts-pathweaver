@@ -44,7 +44,7 @@ export interface MarkPlace {
  * The place of the mark in the foot: its outer triangle on the crossing of the paper nearest to
  * where the owner set it by eye, which moves with the size of the foot.
  */
-export function markOnPaper({ widthPixels, heightPixels }: FootSize): MarkPlace {
+export function markPlaceOnPaper({ widthPixels, heightPixels }: FootSize): MarkPlace {
 	const outerTriangleWidth = 2 * Math.sqrt(3) * LOGO_MARK_OUTER_REACH;
 	const pixelsPerUnit = (MARK_TRIANGLES * PAPER_TRIANGLE_PIXELS) / outerTriangleWidth;
 	const sidePixels = LOGO_MARK_SQUARE.side * pixelsPerUnit;
