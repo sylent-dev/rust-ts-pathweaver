@@ -6,24 +6,61 @@
 .text-page { position: relative; z-index: 0; padding: 48px 28px 72px; }
 .text-article { max-width: 600px; margin: 0 auto; font-size: 14px; line-height: 1.6; }
 .text-title { margin: 0; color: var(--text); font-family: var(--brand-font); font-weight: 800; font-size: 28px; line-height: 1.1; letter-spacing: -.06em; }
-.text-lead { margin: 10px 0 0; color: var(--weak); }
+.text-lead { margin: 5px 0 0; color: var(--weak); }   /* 5 pixels under the title (the owner, 2026-12-01, on a slider) */
 .text-article a { color: var(--accent); text-decoration: none; font-weight: 600; transition: color var(--hover-fade); }
 .text-article a:is(:hover, :focus-visible) { color: var(--text); }
 .text-article code { padding: 1px 5px; background: var(--inset); font-family: var(--font-code); font-size: .9em; overflow-wrap: anywhere; }
 
 /* The folders of the game, one a system (the owner, 2026-12-01: its name over it, after a blade and a square beside it
    set aside): its name, then the folder on a block in the black of a code, cut after a slash to fit (js/text-pages.js,
-   breakableFolder), « Copy » on its right in the blue, as in the box of Download .build (css/download-box.css), which
-   copies it and reads « Copied » for 1.5 second; a note under it in the weak grey, if any. */
+   breakableFolder), the icon that copies it on its right, in the middle of its height (the owner, 2026-12-01: an icon
+   rather than « Copy »), in the weak grey, the colour of the text under the pointer, a word rising from it once
+   clicked; a note under it in the weak grey, if any. */
 .faq-folders { display: grid; gap: 12px; margin: 4px 0 14px; padding: 0; list-style: none; }
 .faq-system { display: block; margin-bottom: 5px; color: var(--text); font-weight: 600; font-size: .93em; }
 .faq-path { display: flex; align-items: flex-start; gap: 14px; padding: 8px 12px; background: var(--inset); }
 .text-article .faq-path code { flex: 1; min-width: 0; padding: 0; background: none; line-height: 1.5; overflow-wrap: normal; }
-.faq-path-copy { flex: none; padding: 0; border: none; background: none; color: var(--accent); font: inherit; font-size: .93em; font-weight: 600;
-  line-height: 1.6; cursor: pointer; transition: color var(--hover-fade); }
+.faq-path-copy { position: relative; flex: none; align-self: center; display: flex; padding: 4px; margin: -4px -4px -4px 0; border: none;
+  background: none; color: var(--weak); cursor: pointer; transition: color var(--hover-fade); }
 .faq-path-copy:is(:hover, :focus-visible) { color: var(--text); }
+/* The word of a copy, over the icon, ending at its right edge so that it stays over the block (js/faq.js), as
+   « Copiée » on sylent.art, which centres it: it rises 16 pixels at one steady pace for
+   0.9 s, fading in quickly, held long enough to be read, fading out on its way; in place when the system asks for less
+   motion. « Copied » in the blue, « Copy failed » in the red of the errors. */
+.faq-copied { position: absolute; right: 0; bottom: 100%; color: var(--accent); font-family: var(--font-text); font-size: 12px;
+  font-weight: 600; line-height: 1; white-space: nowrap; pointer-events: none; animation: faq-copied .9s linear forwards; }
+.faq-copied.is-failed { color: var(--error); }
+@keyframes faq-copied {
+  0% { opacity: 0; translate: 0 4px; }
+  13%, 61% { opacity: 1; }
+  100% { opacity: 0; translate: 0 -12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-copied { animation-name: faq-copied-still; }
+}
+@keyframes faq-copied-still {
+  0%, 100% { opacity: 0; translate: 0 0; }
+  13%, 61% { opacity: 1; translate: 0 0; }
+}
+/* What a screen reader hears of a copy, drawn nowhere. */
+.faq-announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .faq-folder-note { display: block; margin-top: 5px; color: var(--weak); font-size: .9em; }
 
-.text-section { margin-top: 36px; scroll-margin-top: 24px; }
-.text-section h2 { position: relative; margin: 0 0 8px; color: var(--text); font-weight: 700; font-size: 1.2em; line-height: 1.3; }
-.text-section p { margin: 0 0 10px; color: color-mix(in srgb, var(--text) 82%, var(--weak)); }
+/* The legal notice, in the format of that of Exile Market (the owner, 2026-12-01: « exactement pareil… l'espacement des
+   interlignes », src/components/legal-page.astro and its tokens): its title in capitals, centred, 64 pixels over and
+   under it, in Manrope 800, from 26 to 38 pixels with the width of the screen, tight (-0.045 em), its lines at 1.15; its
+   text at 16 pixels, its lines at 1.55, in the colour of the text, in a column of 42.5 em; its parts 32 pixels apart,
+   their headings in Manrope 700 at 19 pixels, at 1.15, 8 pixels over their lines, the lines 4 pixels apart; its links
+   in the blue, at the weight of the text, the colour of the text under the pointer; the way back to the home page 32 pixels under it, and 80
+   pixels under that before the foot. */
+.text-page.is-legal { padding: 0 28px 80px; }
+.is-legal .text-article { max-width: none; font-size: 16px; line-height: 1.55; }
+.legal-title { margin: 0; padding-block: 64px; color: var(--text); font-family: var(--font-text); font-weight: 800;
+  font-size: clamp(26px, 2.6vw, 38px); line-height: 1.15; letter-spacing: -.045em; text-align: center; text-transform: uppercase; text-wrap: balance; }
+.legal { max-width: 42.5em; margin-inline: auto; }
+.legal section + section { margin-top: 32px; }
+.legal h2 { margin: 0 0 8px; color: var(--text); font-family: var(--font-text); font-size: 19px; font-weight: 700; line-height: 1.15; letter-spacing: 0; }
+.legal p { margin: 0; color: var(--text); }
+.legal p + p { margin-top: 4px; }
+.text-article .legal a { font-weight: inherit; }   /* the weight of the text, as in Exile Market */
+.legal .text-back { margin-top: 32px; }

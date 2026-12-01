@@ -18,4 +18,7 @@ const ICONS = {
   // in it (the owner, 2026-11-18, after a filled one).
   bin: '<g class="bin-lid"><path d="M2.5 4.5h11M6 4.5V2.8h4v1.7"/></g><path d="M4 4.5l.8 8.7h6.4l.8-8.7"/>',
   arrow: '<path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/>',
+  // Copy a folder of the game (the FAQ, 4bis3: the owner, 2026-12-01, an icon rather than « Copy »): a sheet over
+  // another.
+  copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7a1.2 1.2 0 0 0-1.2-1.2H3.7a1.2 1.2 0 0 0-1.2 1.2v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8"/>',
 };

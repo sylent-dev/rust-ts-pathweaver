@@ -1,14 +1,15 @@
 // The questions of the FAQ folded, on the paper, in rows (4bis3; the owner, 2026-12-01: folded, on the paper, then
 // N1 Rows of twelve folds, three at each of four temperatures; the eleven others whole at commit 5b61fbe, in the pull
-// request of 4bis3). A details a question: its text, its sign, its answer. The one of the anchor in the address open (the first, here). No link drawn beside a question
-// (the owner, 2026-12-01: not the « # » in front of it, nor a link icon, nor « Copy the link »): opening a question
-// writes /faq#its-anchor in the address, the link to paste in #pw-help (not in the mock-up, whose address holds its
-// sections).
+// request of 4bis3). A details a question: its text, its sign, its answer. The one of the anchor in the address open
+// (the first, here). No link drawn beside a question (the owner, 2026-12-01: not the « # » in front of it, nor a link
+// icon, nor « Copy the link »): opening a question writes /faq#its-anchor in the address, the link to paste in #pw-help
+// (not in the mock-up, whose address holds its sections).
 //
-// How a question opens and closes, on the control « FAQ · motion » (the owner, 2026-12-01: several animations to
-// compare): at once; its answer sliding down; sliding and fading in; its paragraphs coming one after the other; with a
-// bounce; with a light that sweeps its row. The sign turns « + » into « − » as it opens, in every motion but « None ».
-// Without motion when the system asks for less.
+// A question opens with its answer sliding down and fading in, and closes with it fading out and sliding up (the owner,
+// 2026-12-01: « Slide & fade », of six motions; the five others, at once, a slide alone, the paragraphs one after the
+// other, a bounce and a light that sweeps the row, whole at commit d19bf16, in the pull request of 4bis3). Its sign
+// turns « + » into « − » as it opens, and back as soon as it starts closing. At once when the system asks for less
+// motion.
 
 // A paragraph is a text; a block of its own (the folders of the game) a function that draws it.
 const faqAnswer = answer => answer.map(part => (typeof part === "function" ? part() : `<p>${part}</p>`)).join("");
@@ -19,87 +20,80 @@ const faqQuestion = ([id, question, answer], index) => `<details class="faq-q" i
   </details>`;
 const faqQuestions = questions => `<div class="faq">${questions.map(faqQuestion).join("")}</div>`;
 
-// The motions: the slide of the answer (its height, from nothing to its own, or back), its duration and its curve to
-// open and to close, and what moves with it.
-const FAQ_MOTIONS = {
-  slide: { open: [240, "var(--ease-out-soft)"], close: [180, "ease-in"] },
-  fade: { open: [260, "var(--ease-out-soft)"], close: [180, "ease-in"], said: true },
-  cascade: { open: [260, "var(--ease-out-soft)"], close: [180, "ease-in"], cascade: true },
-  spring: { open: [440, "var(--ease-overshoot)"], close: [200, "ease-in"] },
-  sweep: { open: [260, "var(--ease-out-soft)"], close: [180, "ease-in"], sweep: true },
-};
-// The curves of the tokens, which the Web Animations take as they are, not as custom properties.
-const easing = value => (value.startsWith("var(")
-  ? getComputedStyle(document.documentElement).getPropertyValue(value.slice(4, -1)).trim() : value);
+// The motion: the height of the answer, from nothing to its own or back, its duration and its curve to open and to
+// close; its text fading in as it comes down 6 pixels, and fading out at once as it closes.
+const FAQ_OPEN = { duration: 260, curve: "--ease-out-soft" };
+const FAQ_CLOSE = { duration: 180, curve: "ease-in" };
+const FAQ_FADE_OUT = 120;
+// A curve of the tokens, which the Web Animations take as it is, not as a custom property.
+const easing = curve => (curve.startsWith("--") ? getComputedStyle(document.documentElement).getPropertyValue(curve).trim() : curve);
 
-// A click on a question opens it, and nothing else: the other windows of the mock-up close on any click by drawing the
-// page again (STATE.changesOpen, STATE.nextOpen…), which would draw the question closed again. The question still opens:
-// stopping the click doesn't stop what it does. With a motion, the question opens or closes here, animated.
+// A click on a question opens or closes it here, animated, and does nothing else: the other windows of the mock-up
+// close on any click by drawing the page again (STATE.changesOpen, STATE.nextOpen…), which would draw the question
+// closed again.
 document.addEventListener("click", event => {
   const summary = event.target.closest(".faq-q summary");
   if (!summary) return;
   event.stopPropagation();
-  const motion = FAQ_MOTIONS[chosen.faqMotion];
-  if (!motion || lessMotion()) return;
+  if (lessMotion()) return;
   event.preventDefault();
   const item = summary.parentElement;
-  if (item.open && !item.classList.contains("is-closing")) closeAnimated(item, motion);
-  else openAnimated(item, motion);
+  if (item.open && !item.classList.contains("is-closing")) closeAnimated(item);
+  else openAnimated(item);
 }, true);
 
-// « Copy » beside a folder of the game: the folder copied, « Copied » for 1.5 second, as in the box of Download .build;
-// in place, not by drawing the page again (ACTIONS), which would close the questions open, and stopped as the click goes
-// down, so that the other windows don't draw it again either.
-document.addEventListener("click", event => {
+// The icon that copies a folder of the game (the owner, 2026-12-01, after the email of the foot of sylent.art,
+// src/scripts/site.ts): a word rises from it and fades, « Copied » in the blue, or « Copy failed » in the red when the
+// browser refuses the clipboard (rare: the folder is then selected by hand); no check, which said it a second time.
+// A new click replaces the word still shown; a screen reader hears it, the folder named. In place, not by drawing the
+// page again (ACTIONS), which would close the questions open, and stopped as the click goes down, so that the other
+// windows don't draw it again either.
+document.addEventListener("click", async event => {
   const button = event.target.closest(".faq-path-copy");
   if (!button) return;
   event.stopPropagation();
-  navigator.clipboard?.writeText(button.dataset.path).catch(() => {});
-  button.textContent = "Copied";
-  clearTimeout(button.copiedTimer);
-  button.copiedTimer = setTimeout(() => { button.textContent = "Copy"; }, 1500);
+  const copied = await navigator.clipboard?.writeText(button.dataset.path).then(() => true, () => false) ?? false;
+  button.querySelector(".faq-copied")?.remove();
+  const word = Object.assign(document.createElement("span"), {
+    className: `faq-copied ${copied ? "" : "is-failed"}`,
+    textContent: copied ? "Copied" : "Copy failed",
+  });
+  word.setAttribute("aria-hidden", "true");
+  word.addEventListener("animationend", () => word.remove());
+  button.append(word);
+  const announce = button.closest(".faq-folders").querySelector(".faq-announce");
+  announce.textContent = "";
+  announce.textContent = copied ? "Folder copied" : "Copy failed";
 }, true);
 
-function slide(body, from, to, [duration, curve]) {
+function slide(body, from, to, { duration, curve }) {
   body.getAnimations().forEach(animation => animation.cancel());
   return body.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration, easing: easing(curve) });
 }
 
-function openAnimated(item, motion) {
+function openAnimated(item) {
   const body = item.querySelector(".faq-body");
+  const said = item.querySelector(".faq-said");
   const from = item.classList.contains("is-closing") ? body.getBoundingClientRect().height : 0;
   item.classList.remove("is-closing");
+  said.getAnimations().forEach(animation => animation.cancel());
   item.open = true;
   const to = body.getBoundingClientRect().height;
   body.classList.add("is-moving");
-  slide(body, from, to, motion.open).onfinish = () => body.classList.remove("is-moving");
-  const [duration] = motion.open;
-  const said = item.querySelector(".faq-said");
-  if (motion.said) {
-    said.animate([{ opacity: 0, translate: "0 -6px" }, { opacity: 1, translate: "0 0" }], { duration, easing: "ease-out" });
-  }
-  if (motion.cascade) {
-    [...said.children].forEach((part, index) => part.animate([{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }],
-      { duration: 280, delay: 60 + index * 70, easing: "ease-out", fill: "backwards" }));
-  }
-  if (motion.sweep) {
-    const light = document.createElement("span");
-    light.className = "faq-sweep";
-    item.querySelector("summary").append(light);
-    light.animate([{ backgroundPosition: "100% 0" }, { backgroundPosition: "0% 0" }], { duration: 650, easing: "ease-out" })
-      .onfinish = () => light.remove();
-  }
+  slide(body, from, to, FAQ_OPEN).onfinish = () => body.classList.remove("is-moving");
+  said.animate([{ opacity: 0, translate: "0 -6px" }, { opacity: 1, translate: "0 0" }], { duration: FAQ_OPEN.duration, easing: "ease-out" });
 }
 
-function closeAnimated(item, motion) {
+function closeAnimated(item) {
   const body = item.querySelector(".faq-body");
+  const said = item.querySelector(".faq-said");
   item.classList.add("is-closing");
   body.classList.add("is-moving");
-  if (motion.said || motion.cascade) item.querySelector(".faq-said").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" });
-  slide(body, body.getBoundingClientRect().height, 0, motion.close).onfinish = () => {
+  said.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FAQ_FADE_OUT, fill: "forwards" });
+  slide(body, body.getBoundingClientRect().height, 0, FAQ_CLOSE).onfinish = () => {
     item.classList.remove("is-closing");
     body.classList.remove("is-moving");
     item.open = false;
-    item.querySelector(".faq-said").getAnimations().forEach(animation => animation.cancel());
+    said.getAnimations().forEach(animation => animation.cancel());
   };
 }

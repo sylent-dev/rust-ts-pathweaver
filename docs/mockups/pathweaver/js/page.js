@@ -18,10 +18,6 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
-  // How a question of the FAQ opens and closes (4bis3; the owner, 2026-12-01: several animations to compare; js/faq.js).
-  faqMotion: { label: "FAQ · motion", options: {
-    none: "None", slide: "Slide", fade: "Slide & fade", cascade: "Cascade", spring: "Spring", sweep: "Light sweep",
-  }, fallback: "slide" },
 };
 
 const SECTIONS = [];
