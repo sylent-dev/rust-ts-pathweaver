@@ -75,8 +75,6 @@ first-visit-title = Weave your path to level 100
 first-visit-shows-tree = The passive tree
 first-visit-shows-skills = The skills
 first-visit-shows-gear = The gear
-# Under the drop zone and Paste JSON.
-first-visit-stays = Your builds stay in this browser. Nothing is sent anywhere.
 
 ## The drop zone: a click chooses the files, the files dropped anywhere on the page open.
 

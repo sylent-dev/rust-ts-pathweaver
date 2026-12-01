@@ -98,6 +98,7 @@ AFTER_RENDER.push(markOnPaper);
 // The fonts change the heights of the pages and of the feet once loaded: measured again then.
 document.fonts.ready.then(() => { bleedPhases(); markOnPaper(); });
 
-// A page and its foot, as the scroll reaches its bottom: the window of the page as it is, its foot under it.
+// A page and its foot in a window of 900 px (the owner, 2026-12-01, 4bis6: « comme un sticky footer »): the page
+// takes the height its foot leaves it, the foot at the bottom of the window; a longer page pushes it under (css/site-foot.css).
 const withFoot = (width, page, { bleed = false } = {}) =>
-  `<div class="app-window foot-stack" style="width:${width}px">${page}${siteFoot({ bleed })}</div>`;
+  `<div class="app-window foot-stack" style="width:${width}px;min-height:${HOME_HEIGHT}px">${page}${siteFoot({ bleed })}</div>`;

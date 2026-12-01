@@ -78,5 +78,10 @@
   clip-path: polygon(evenodd, 0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%, 0 0, 1px 1px, 1px calc(100% - 1px),
     calc(100% - var(--cut) - .7px) calc(100% - 1px), calc(100% - 1.4px) 1px, 1px 1px); }
 
+/* A page and its foot fill the window together, the foot at its bottom when the page is short (the owner,
+   2026-12-01, 4bis6). */
+.foot-stack { display: flex; flex-direction: column; }
+.foot-stack > :first-child { flex: 1; }
+
 /* The mock-up alone: a window and its foot drawn as one, the window of the page without its own shadow. */
 .foot-stack > .app-window { box-shadow: none; }

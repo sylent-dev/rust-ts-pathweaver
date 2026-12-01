@@ -37,7 +37,7 @@ const noticeWindow = list => `<div class="app-window" style="width:960px">${site
 
 addSection(() => ["Notices · private browsing: the same band as the files refused",
   [["Private browsing: grey, not an error; Pathweaver works the same; shown at every visit", noticeWindow([NOTICES.private])],
-   ["Private browsing at the first visit: its foot says it, rather than a notice", dropHome({ local: HOME_TEXT.private })],
+   ["Private browsing at the first visit: its place to be decided with the library (docs/backlog.md); the old line drawn here", dropHome({ local: HOME_TEXT.private })],
    ["Both at once: the error first", noticeWindow([NOTICES.refusedOne, NOTICES.private])]]]);
 
 addSection(() => ["Notices · the files refused while a build opens: a band between the two bands, until it is closed",

@@ -1,6 +1,7 @@
 // A page on the paper of the site in a real browser: its top, the brand and the links of the site,
 // the brand leading back to the home page but on the home page itself; the page under its top; the
-// foot under it; the paper lit around files dragged over it, wherever the page is scrolled.
+// foot under it, at the bottom of the window when the page is short; the paper lit around files
+// dragged over it, wherever the page is scrolled.
 
 import { createRawSnippet, flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -12,11 +13,16 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import PaperPage from './PaperPage.svelte';
 
-/** The page under the top, a heading that names itself. */
-const children = createRawSnippet(() => ({ render: () => '<h1>The page</h1>' }));
+/** A page shorter than the window, a heading that names itself. */
+const shortPage = createRawSnippet(() => ({ render: () => '<h1>The page</h1>' }));
 
-function mountPage(brand: 'home-name' | 'link-home'): void {
-	mountForTest(PaperPage, { target: document.body, props: { brand, children } });
+/** A page longer than the window. */
+const longPage = createRawSnippet(() => ({
+	render: () => '<h1 style="height: 2000px">The long page</h1>'
+}));
+
+function mountPage(brand: 'home-name' | 'link-home', content = shortPage): void {
+	mountForTest(PaperPage, { target: document.body, props: { brand, children: content } });
 	flushSync();
 }
 
@@ -40,6 +46,29 @@ describe('a page on the paper of the site', () => {
 		await expect.element(page.getByRole('contentinfo')).toBeInTheDocument();
 	});
 
+	it('lays its foot at the bottom of the window when the page is short, the page taking the height it leaves', async () => {
+		await page.viewport(1000, 800);
+		mountPage('link-home');
+		const foot = page.getByRole('contentinfo').element().getBoundingClientRect();
+
+		expect([
+			document.documentElement.scrollHeight,
+			foot.bottom,
+			main.element().getBoundingClientRect().bottom
+		]).toEqual([800, 800, foot.top]);
+	});
+
+	it('lays its foot under the page, at the bottom of its scroll, when the page is long', async () => {
+		await page.viewport(1000, 800);
+		mountPage('link-home', longPage);
+		const foot = page.getByRole('contentinfo');
+
+		await expect.element(foot).not.toBeInViewport();
+		expect(foot.element().getBoundingClientRect().top).toBe(
+			main.element().getBoundingClientRect().bottom
+		);
+	});
+
 	it('leads back to the home page from its brand', async () => {
 		mountPage('link-home');
 
@@ -57,7 +86,7 @@ describe('a page on the paper of the site', () => {
 
 	it('lights its paper around the files dragged over it, from its corner, scrolled to its foot', async () => {
 		await page.viewport(1000, 600);
-		mountPage('link-home');
+		mountPage('link-home', longPage);
 		const element = main.element();
 		window.scrollTo(0, document.documentElement.scrollHeight);
 		const files = new DataTransfer();
@@ -78,6 +107,11 @@ describe('a page on the paper of the site', () => {
 			element.style.getPropertyValue('--y'),
 			lit.display,
 			Number.parseFloat(lit.height)
-		]).toEqual([`${300 - corner.left}px`, `${200 - corner.top}px`, 'block', corner.height + 160]);
+		]).toEqual([
+			`${300 - corner.left}px`,
+			`${200 - corner.top}px`,
+			'block',
+			expect.closeTo(corner.height + 160, 2)
+		]);
 	});
 });
