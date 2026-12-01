@@ -20,7 +20,8 @@
 
 const LATTICE = 48;   // the tile of the paper of the pages of the site (--home-grid, css/home-drop.css)
 
-const faqAnswer = answer => answer.map(line => `<p>${line}</p>`).join("");
+// A paragraph is a text; a block of its own (the folders of the game) a function that draws it.
+const faqAnswer = answer => answer.map(part => (typeof part === "function" ? part() : `<p>${part}</p>`)).join("");
 const faqNumber = index => String(index + 1).padStart(2, "0");
 
 const faqItem = fold => ([id, question, answer], index) => `<details class="faq-q" id="${id}" ${index === 0 ? "open" : ""}>

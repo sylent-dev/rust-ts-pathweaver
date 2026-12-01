@@ -6,14 +6,40 @@
 // band of the site, 6, set aside: « My library » there is strange to one who never dropped a build). The brand leads
 // back to the home page, the library of one who has builds, the builds open staying open.
 
+// The folders where the game reads the builds, in the FAQ, each under the name of its system, without an icon (the
+// owner, 2026-12-01: a logo of Linux too hard to draw, so none for either). Windows, that of the box of Download .build
+// (js/download-box.js), as the documentation of Grinding Gear Games gives it (pathofexile.com/developer/docs/game
+// #buildplanner, read again on 2026-12-01). Linux (the owner, 2026-12-01: « Linux » alone, the game runs there through
+// Steam in every case), in the prefix of Proton as the documentation gives it for SteamOS, under the app id of the game
+// on Steam, 2694490 (its page on Steam), where the documentation names a folder compatdata/2315204395, not an app id;
+// the user of the prefix is always steamuser, whatever the name of the user of Linux (seen in the prefixes of the
+// owner's games, 2026-12-01). The prefix lies in the library of Steam where the game is installed: a note for another
+// library (the owner's own game is in a second one).
+const FAQ_FOLDERS = [
+  ["Windows", folderOf("windows").path],
+  ["Linux", "~/.local/share/Steam/steamapps/compatdata/2694490/pfx/drive_c/users/steamuser/Documents/My Games/Path of Exile 2/BuildPlanner",
+    "Is the game in another Steam library? Start the same path from the folder of that library."],
+];
+// A folder too long for its line breaks after one of its slashes, never inside a name.
+const breakableFolder = folder => escapeHtml(folder).replace(/[/\\]/g, "$&<wbr>");
+const gameFolders = () => `<ul class="faq-folders">${FAQ_FOLDERS.map(([system, folder, note]) =>
+  `<li><span class="faq-system">${system}</span><code>${breakableFolder(folder)}</code>${note ? `<span class="faq-folder-note">${note}</span>` : ""}</li>`).join("")}</ul>`;
+
+// The questions (the owner, 2026-12-01: two for now, then a third, the folder of the game, which the first answered
+// without being asked; the later steps add theirs). An answer is a list of paragraphs, or of blocks of their own.
 const FAQ = [
   ["where-build-file", "Where do I find a .build file?", [
     "A .build file holds a build for the Build Planner of Path of Exile 2: its passive tree, its skills and its gear, level by level.",
-    "The sites of guides export them beside their builds: Mobalytics, Maxroll, poe.ninja. Some offer to copy its JSON instead: click <a href=\"#\">Paste JSON</a> on the home page, and paste it.",
-    "The game reads the builds of its Build Planner from a folder of your documents: <code>Documents\\My Games\\Path of Exile 2\\BuildPlanner</code> on Windows. Drop any file of that folder here.",
+    "The sites of guides export them beside their builds: Mobalytics, Maxroll, poe.ninja. Some offer to copy its JSON instead.",   // no link to Paste JSON, which led nowhere (the owner, 2026-12-01)
   ]],
+  ["build-in-game", "How do I get a .build file into the game?", [
+    "Put it in the folder where Path of Exile 2 reads the builds of its Build Planner:",
+    gameFolders,
+    "The game watches this folder: a file put there shows in its Build Planner.",
+  ]],
+  // A line break after « stay there » (the owner, 2026-12-01: the two sentences each on its line, easier to read).
   ["sent-anywhere", "Is my build sent anywhere?", [
-    "No. Pathweaver reads your files in your browser, and your builds stay there. It has no account, no form and no statistics.",
+    "No. Pathweaver reads your files in your browser, and your builds stay there.<br>It has no account, no form and no statistics.",
   ]],
 ];
 
