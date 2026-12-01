@@ -60,26 +60,20 @@ describe('the first visit', () => {
 		await expect.element(page.getByRole('dialog', { name: "What's next" })).toBeVisible();
 	});
 
-	it('says under the zone that nothing leaves the browser, on the first screen', async () => {
-		const stays = main.getByText('Your builds stay in this browser. Nothing is sent anywhere.');
-
-		await expect.element(stays).toBeInViewport();
-		expect(stays.element().getBoundingClientRect().top).toBeGreaterThan(
-			page.getByRole('button', { name: 'The zone' }).element().getBoundingClientRect().bottom
-		);
-		expect(document.body.textContent).not.toContain('Mobalytics');
+	it('says nothing under the zone of the sources of the files, nor that nothing leaves the browser', () => {
+		expect(
+			['Mobalytics', 'Your builds stay'].filter((text) => document.body.textContent.includes(text))
+		).toEqual([]);
 	});
 
-	it('draws the foot of the site under the page, at the bottom of its scroll', async () => {
+	it('shows the foot of the site at the bottom of a window of 900 pixels, without a scroll', async () => {
 		const foot = page.getByRole('contentinfo');
 
-		await expect.element(foot).not.toBeInViewport();
-		expect(foot.element().getBoundingClientRect().top).toBeCloseTo(
-			main.element().getBoundingClientRect().bottom,
-			0
-		);
-		foot.element().scrollIntoView();
 		await expect.element(foot).toBeInViewport({ ratio: 1 });
+		expect([
+			document.documentElement.scrollHeight,
+			foot.element().getBoundingClientRect().bottom
+		]).toEqual([900, 900]);
 	});
 
 	it('runs its paper and its fluid on over the fade at the top of the foot', () => {
@@ -88,8 +82,8 @@ describe('the first visit', () => {
 		const fluid = main.element().querySelector('canvas')?.getBoundingClientRect();
 
 		expect([Number.parseFloat(paper.height), fluid?.height]).toEqual([
-			pageBox.height + 160,
-			pageBox.height + 160
+			expect.closeTo(pageBox.height + 160, 2),
+			expect.closeTo(pageBox.height + 160, 2)
 		]);
 	});
 

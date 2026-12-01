@@ -2,8 +2,10 @@
      at the first visit and the pages of text, one paper for the pages of the site): over the whole
      window, without the band of the site, the brand floating at its top left, Report a bug and
      What's next at its top right; over the paper, a fluid under the pointer; while files are over
-     the page, the whole paper lit around them; the foot of the site under the page, at the bottom
-     of its scroll, the paper and the fluid running on over its top as the page fades into it. The
+     the page, the whole paper lit around them; the foot of the site under the page, the page and its
+     foot filling the window together (the foot at the bottom of the window when the page is short,
+     at the bottom of its scroll when it is long), the paper and the fluid running on over its top
+     as the page fades into it. The
      brand leads to the home page, but on the home page itself (`brand`). -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -74,8 +76,13 @@
 {/snippet}
 
 <style>
+	/* The page takes the height its foot leaves it in the window, its foot at the bottom of the
+	   window when the page is short (4bis6, the owner, 2026-12-01: « comme un sticky footer »). */
 	.paper-page {
 		isolation: isolate;
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
 	}
 
 	/* The graph paper of the pages of the site, its own: a tile of 48 px, twice that of the blocks,
@@ -87,9 +94,9 @@
 		--grid-fluid-overhang: var(--site-foot-fade);
 		position: relative;
 		isolation: isolate;
+		flex: 1;
 		display: flex;
 		flex-direction: column;
-		min-height: 100vh;
 	}
 
 	.page::before {
