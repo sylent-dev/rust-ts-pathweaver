@@ -106,26 +106,34 @@
 </footer>
 
 <style>
-	/* The shade, which the page fades into over --fade, eased at both ends so that the fade reads
-	   diffuse (the owner, 2026-11-30: no sharp edge). */
+	/* Not a layer of its own (no isolation): its shade, its mark and its paper lie under the page
+	   above, which runs its paper and its fluid on over its top (FirstVisit.svelte), in the layers of
+	   its parent, which isolates them from the window. */
 	.site-foot {
-		--fade: 160px;
 		position: relative;
-		isolation: isolate;
 		overflow: hidden;
 		display: grid;
 		grid-template-columns: 1fr auto;
 		column-gap: 24px;
 		padding: 32px 28px 24px;
-		background: linear-gradient(
-			var(--page),
-			color-mix(in srgb, var(--site-foot) 10%, var(--page)) calc(var(--fade) * 0.25),
-			color-mix(in srgb, var(--site-foot) 50%, var(--page)) calc(var(--fade) * 0.5),
-			color-mix(in srgb, var(--site-foot) 90%, var(--page)) calc(var(--fade) * 0.75),
-			var(--site-foot) var(--fade)
-		);
 		color: var(--weak);
 		font-size: 13px;
+	}
+
+	/* The shade, which the page fades into over --site-foot-fade, eased at both ends so that the
+	   fade reads diffuse (the owner, 2026-11-30: no sharp edge). */
+	.site-foot::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -4;
+		background: linear-gradient(
+			var(--page),
+			color-mix(in srgb, var(--site-foot) 10%, var(--page)) calc(var(--site-foot-fade) * 0.25),
+			color-mix(in srgb, var(--site-foot) 50%, var(--page)) calc(var(--site-foot-fade) * 0.5),
+			color-mix(in srgb, var(--site-foot) 90%, var(--page)) calc(var(--site-foot-fade) * 0.75),
+			var(--site-foot) var(--site-foot-fade)
+		);
 	}
 
 	/* Its paper: triangles at the 60° of the mark, a row of them starting on the top edge so that
@@ -141,7 +149,7 @@
 		opacity: 4%;
 		mask-image:
 			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 69.282' preserveAspectRatio='none'%3E%3Cpath d='M0 0H40M0 34.641H40M0 69.282H40M0 0L40 69.282M40 0L0 69.282' fill='none' stroke='black' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"),
-			linear-gradient(transparent, #000 var(--fade));
+			linear-gradient(transparent, #000 var(--site-foot-fade));
 		mask-size:
 			var(--paper-triangle) calc(var(--paper-triangle) * 1.7320508),
 			100% 100%;
@@ -167,7 +175,8 @@
 		grid-area: 1 / 1;
 		display: grid;
 		grid-template-columns: repeat(4, max-content);
-		column-gap: clamp(40px, 5.5cqi, 80px);
+		/* 5.5 % of the width of the row, the window less the sides of the foot (the mock-up). */
+		column-gap: clamp(40px, (100cqi - 56px) * 0.055, 80px);
 		margin-bottom: 32px;
 	}
 

@@ -1,15 +1,17 @@
 <!-- The home page at the first visit (specs.md, Window layout; the owner's E1b, 2026-11-18): on the
      graph paper of the whole window, without the band of the site, the brand floating at its top
-     left, Report a bug and What's next at its top right; in the middle, the title, then the drop zone with the
-     notes of what a build shows around it; the mark of the brand in a watermark behind; the sources
-     of the files at the foot; over the graph paper, a fluid under the pointer. My library would
-     lead here. -->
+     left, Report a bug and What's next at its top right; in the middle, the title, then the drop
+     zone with the notes of what a build shows around it, and under it that nothing leaves the
+     browser; the mark of the brand in a watermark behind; over the graph paper, a fluid under the
+     pointer; the foot of the site under the page, at the bottom of its scroll, the paper and the
+     fluid running on over its top as the page fades into it. My library would lead here. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Brand from '#lib/brand/Brand.svelte';
 	import LogoMark from '#lib/brand/LogoMark.svelte';
 	import { t } from '#lib/i18n.ts';
 	import { fileDrop } from '#lib/page/file-drop.svelte.ts';
+	import SiteFoot from '#lib/site/SiteFoot.svelte';
 	import SiteLink from '#lib/site/SiteLink.svelte';
 	import { REPORT_BUG_URL } from '#lib/site/site-links.ts';
 	import WhatsNext from '#lib/whats-next/WhatsNext.svelte';
@@ -37,44 +39,56 @@
 	}
 </script>
 
-<main
-	class="first-visit"
-	class:is-over={fileDrop.isOver}
-	style:--x={pointer.x}
-	style:--y={pointer.y}
-	ondragover={follow}
->
-	<div class="watermark" aria-hidden="true"><LogoMark --logo-mark-side="620px" /></div>
-	<GridFluid />
-	<div class="top">
-		<!-- The name larger, a little further from the mark, on its middle (2l, the mock-up). -->
-		<Brand
-			--brand-mark-size="26px"
-			--brand-size="22px"
-			--brand-gap="10px"
-			--brand-name-offset="0"
-		/>
-		<nav class="links">
-			<SiteLink href={REPORT_BUG_URL} label={t('site-report-bug')} />
-			<WhatsNext />
-		</nav>
-	</div>
-	<div class="middle">
-		<FirstVisitTitle />
-		<div class="stage">
-			{@render zone()}
-			<PlanNotes />
+<!-- One layer for the page and its foot, so that the paper and the fluid of the page lie over the
+     shade of the foot (SiteFoot.svelte). -->
+<div class="first-visit">
+	<main
+		class="page"
+		class:is-over={fileDrop.isOver}
+		style:--x={pointer.x}
+		style:--y={pointer.y}
+		ondragover={follow}
+	>
+		<div class="watermark" aria-hidden="true"><LogoMark --logo-mark-side="620px" /></div>
+		<GridFluid />
+		<div class="top">
+			<!-- The name larger, a little further from the mark, on its middle (2l, the mock-up). -->
+			<Brand
+				--brand-mark-size="26px"
+				--brand-size="22px"
+				--brand-gap="10px"
+				--brand-name-offset="0"
+			/>
+			<nav class="links">
+				<SiteLink href={REPORT_BUG_URL} label={t('site-report-bug')} />
+				<WhatsNext />
+			</nav>
 		</div>
-		{@render below?.()}
-	</div>
-	<p class="foot">{t('first-visit-sources-and-privacy')}</p>
-</main>
+		<div class="middle">
+			<FirstVisitTitle />
+			<div class="stage">
+				{@render zone()}
+				<PlanNotes />
+			</div>
+			{@render below?.()}
+			<p class="stays">{t('first-visit-stays')}</p>
+		</div>
+	</main>
+	<SiteFoot />
+</div>
 
 <style>
-	/* The graph paper of the first visit, its own: a tile of 48 px, twice that of the blocks, so that
-	   the fluid runs along its main lines (2l, the owner, 2026-11-18). */
 	.first-visit {
+		isolation: isolate;
+	}
+
+	/* The graph paper of the first visit, its own: a tile of 48 px, twice that of the blocks, so that
+	   the fluid runs along its main lines (2l, the owner, 2026-11-18); it runs on over the top of the
+	   foot, in the phase of its lines, fading out as the page fades into the shade of the foot, and
+	   its fluid with it. */
+	.page {
 		--tile: 48px;
+		--grid-fluid-overhang: var(--site-foot-fade);
 		position: relative;
 		isolation: isolate;
 		display: flex;
@@ -82,20 +96,26 @@
 		min-height: 100vh;
 	}
 
-	.first-visit::before {
+	.page::before {
 		content: '';
 		position: absolute;
-		inset: 0;
+		inset: 0 0 auto;
 		z-index: -1;
+		height: calc(100% + var(--site-foot-fade));
 		pointer-events: none;
 		background: var(--texture-colour);
 		opacity: var(--texture-opacity);
-		mask-image: var(--texture);
-		mask-size: var(--tile) var(--tile);
+		mask-image:
+			var(--texture), linear-gradient(#000 calc(100% - var(--site-foot-fade)), transparent);
+		mask-size:
+			var(--tile) var(--tile),
+			100% 100%;
+		mask-repeat: repeat, no-repeat;
+		mask-composite: intersect;
 	}
 
 	/* While files are over the page, the whole grid lights up in the accent, from the pointer. */
-	.first-visit::after {
+	.page::after {
 		content: '';
 		position: absolute;
 		inset: 0;
@@ -168,14 +188,11 @@
 		}
 	}
 
-	.foot {
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 22px;
-		margin: 0;
+	/* On the first screen, where the file is dropped and where it reassures (4 bis, the owner,
+	   2026-11-30). */
+	.stays {
+		margin: -6px 0 0;
 		color: var(--weak);
 		font-size: 12.5px;
-		text-align: center;
 	}
 </style>
