@@ -1,22 +1,28 @@
 /* The pages of text (js/text-pages.js): the FAQ and the legal notice, a column of text in the middle of the paper of
-   the first visit (.site-paper, css/home-drop.css), the foot under it. Its width and the size of its text are tuned on
-   the sliders of 4bis3 (--text-column, --text-size, js/page.js). */
+   the first visit (.site-paper, css/home-drop.css), the foot under it: 600 pixels wide, its text at 14 pixels (the
+   owner, 2026-12-01, on sliders). */
 
 .text-top { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 12px 0 28px; }
 .text-page { position: relative; z-index: 0; padding: 48px 28px 72px; }
-.text-article { max-width: var(--text-column, 640px); margin: 0 auto; font-size: var(--text-size, 14px); line-height: 1.6; }
+.text-article { max-width: 600px; margin: 0 auto; font-size: 14px; line-height: 1.6; }
 .text-title { margin: 0; color: var(--text); font-family: var(--brand-font); font-weight: 800; font-size: 28px; line-height: 1.1; letter-spacing: -.06em; }
 .text-lead { margin: 10px 0 0; color: var(--weak); }
 .text-article a { color: var(--accent); text-decoration: none; font-weight: 600; transition: color var(--hover-fade); }
 .text-article a:is(:hover, :focus-visible) { color: var(--text); }
 .text-article code { padding: 1px 5px; background: var(--inset); font-family: var(--font-code); font-size: .9em; overflow-wrap: anywhere; }
 
-/* The folders of the game, one a system: its name, then the folder on a block of its own in the black of a code, cut
-   after a slash to fit (js/text-pages.js, breakableFolder); a note under it in the weak grey, if any. */
+/* The folders of the game, one a system (the owner, 2026-12-01: its name over it, after a blade and a square beside it
+   set aside): its name, then the folder on a block in the black of a code, cut after a slash to fit (js/text-pages.js,
+   breakableFolder), « Copy » on its right in the blue, as in the box of Download .build (css/download-box.css), which
+   copies it and reads « Copied » for 1.5 second; a note under it in the weak grey, if any. */
 .faq-folders { display: grid; gap: 12px; margin: 4px 0 14px; padding: 0; list-style: none; }
 .faq-system { display: block; margin-bottom: 5px; color: var(--text); font-weight: 600; font-size: .93em; }
+.faq-path { display: flex; align-items: flex-start; gap: 14px; padding: 8px 12px; background: var(--inset); }
+.text-article .faq-path code { flex: 1; min-width: 0; padding: 0; background: none; line-height: 1.5; overflow-wrap: normal; }
+.faq-path-copy { flex: none; padding: 0; border: none; background: none; color: var(--accent); font: inherit; font-size: .93em; font-weight: 600;
+  line-height: 1.6; cursor: pointer; transition: color var(--hover-fade); }
+.faq-path-copy:is(:hover, :focus-visible) { color: var(--text); }
 .faq-folder-note { display: block; margin-top: 5px; color: var(--weak); font-size: .9em; }
-.text-article .faq-folders code { display: block; padding: 8px 12px; line-height: 1.5; overflow-wrap: normal; }
 
 .text-section { margin-top: 36px; scroll-margin-top: 24px; }
 .text-section h2 { position: relative; margin: 0 0 8px; color: var(--text); font-weight: 700; font-size: 1.2em; line-height: 1.3; }

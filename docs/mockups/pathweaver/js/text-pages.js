@@ -22,8 +22,10 @@ const FAQ_FOLDERS = [
 ];
 // A folder too long for its line breaks after one of its slashes, never inside a name.
 const breakableFolder = folder => escapeHtml(folder).replace(/[/\\]/g, "$&<wbr>");
-const gameFolders = () => `<ul class="faq-folders">${FAQ_FOLDERS.map(([system, folder, note]) =>
-  `<li><span class="faq-system">${system}</span><code>${breakableFolder(folder)}</code>${note ? `<span class="faq-folder-note">${note}</span>` : ""}</li>`).join("")}</ul>`;
+const gameFolders = () => `<ul class="faq-folders">${FAQ_FOLDERS.map(([system, folder, note]) => `<li>
+  <span class="faq-system">${system}</span>
+  <div class="faq-path"><code>${breakableFolder(folder)}</code><button type="button" class="faq-path-copy" data-path="${escapeHtml(folder)}">Copy</button></div>
+  ${note ? `<span class="faq-folder-note">${note}</span>` : ""}</li>`).join("")}</ul>`;
 
 // The questions (the owner, 2026-12-01: two for now, then a third, the folder of the game, which the first answered
 // without being asked; the later steps add theirs). An answer is a list of paragraphs, or of blocks of their own.
@@ -64,11 +66,11 @@ const LEGAL = [
 // The top of a page of text: the brand and the links floating over the page.
 const textTop = faq => `<div class="text-top">${homeBrand(26)}${homeLinks("", { faq })}</div>`;
 
-// The FAQ, its questions folded (the owner, 2026-12-01), the one of the anchor in the address open (the first, here),
-// in the variant of « FAQ · fold » (js/faq-folds.js).
+// The FAQ, its questions folded in rows (the owner, 2026-12-01; js/faq.js), the one of the anchor in the address open
+// (the first, here).
 const faqArticle = () => `<h1 class="text-title">Questions</h1>
   <p class="text-lead">Yours isn't here? Ask on <a href="${DISCORD_URL}" target="_blank" rel="noopener">Discord, in #pw-help</a>.</p>
-  ${faqFolds(FAQ)}`;
+  ${faqQuestions(FAQ)}`;
 
 const legalArticle = () => `<h1 class="text-title">Legal notice</h1>
   ${LEGAL.map(([heading, lines]) => `<section class="text-section">
