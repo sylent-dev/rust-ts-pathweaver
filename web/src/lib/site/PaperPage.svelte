@@ -27,13 +27,15 @@
 	let { brand, children }: Props = $props();
 
 	/**
-	 * Where the files are over the page, which the paper is lit around: from the drag alone, since
-	 * the paper is lit only under files, and a drag from the system fires no pointermove.
+	 * Where the files are over the page, from its top left corner, which the paper is lit around:
+	 * from the drag alone, since the paper is lit only under files, and a drag from the system fires
+	 * no pointermove. From the corner of the page, not of the window: the page scrolls to its foot.
 	 */
 	let pointer = $state({ x: '50%', y: '40%' });
 
-	function follow(event: DragEvent): void {
-		pointer = { x: `${event.clientX}px`, y: `${event.clientY}px` };
+	function follow(event: DragEvent & { currentTarget: HTMLElement }): void {
+		const corner = event.currentTarget.getBoundingClientRect();
+		pointer = { x: `${event.clientX - corner.left}px`, y: `${event.clientY - corner.top}px` };
 	}
 </script>
 
@@ -108,21 +110,26 @@
 		mask-composite: intersect;
 	}
 
-	/* While files are over the page, the whole paper lights up in the accent, from the pointer. */
+	/* While files are over the page, the whole paper lights up in the accent, from the pointer,
+	   running on over the top of the foot as the paper does. */
 	.page::after {
 		content: '';
 		position: absolute;
-		inset: 0;
+		inset: 0 0 auto;
 		z-index: -1;
 		display: none;
+		height: calc(100% + var(--site-foot-fade));
 		pointer-events: none;
 		background: var(--accent);
 		mask-image:
-			var(--texture), radial-gradient(circle 1600px at var(--x) var(--y), #000 0%, transparent 100%);
+			var(--texture),
+			radial-gradient(circle 1600px at var(--x) var(--y), #000 0%, transparent 100%),
+			linear-gradient(#000 calc(100% - var(--site-foot-fade)), transparent);
 		mask-size:
 			var(--tile) var(--tile),
+			100% 100%,
 			100% 100%;
-		mask-repeat: repeat, no-repeat;
+		mask-repeat: repeat, no-repeat, no-repeat;
 		mask-composite: intersect;
 	}
 
