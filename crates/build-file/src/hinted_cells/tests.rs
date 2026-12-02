@@ -20,22 +20,24 @@ fn build_of_hints(hints: Value) -> Build {
 }
 
 /// The cell of each cell with a hint at a level, with the item it shows.
-fn shown_at(build: &Build, level: u32) -> Vec<(Cell<'_>, HintItem<'_>)> {
+fn shown_at(build: &Build, level: u32) -> Vec<(InventoryCell<'_>, HintItem<'_>)> {
     let cells = build.hinted_cells_at(level, &charms());
-    let shown = cells.iter().map(|cell| (cell.cell, cell.shown.hint.item));
+    let shown = cells
+        .iter()
+        .map(|cell| (cell.cell, cell.shown.on_slot.item));
     shown.collect()
 }
 
 /// The items a cell shows at a level, the one it shows first, then the others.
 fn items_of<'a>(cell: &HintedCell<'a>) -> Vec<HintItem<'a>> {
-    let others = cell.others.iter().map(|other| other.hint.item);
-    std::iter::once(cell.shown.hint.item)
+    let others = cell.others.iter().map(|other| other.on_slot.item);
+    std::iter::once(cell.shown.on_slot.item)
         .chain(others)
         .collect()
 }
 
-fn cell(slot: &'static str, column: u32, row: u32) -> Cell<'static> {
-    Cell { slot, column, row }
+fn cell(slot: &'static str, column: u32, row: u32) -> InventoryCell<'static> {
+    InventoryCell { slot, column, row }
 }
 
 #[test]
@@ -209,7 +211,7 @@ fn the_second_cell_of_flask1_and_flask2_at_the_same_level_are_two_hints_on_one_c
         ]
     );
     assert_eq!(
-        cells[0].shown.hint,
+        cells[0].shown.on_slot,
         hint("Flask2", HintItem::Named("Greater Mana Flask"))
     );
 }
@@ -290,11 +292,11 @@ fn no_cell_has_a_hint_at_a_level_no_entry_applies_at() {
 }
 
 /// The hints that come after a level: the level each comes at, its cell and its item.
-fn upcoming_after(build: &Build, level: u32) -> Vec<(u32, Cell<'_>, HintItem<'_>)> {
+fn upcoming_after(build: &Build, level: u32) -> Vec<(u32, InventoryCell<'_>, HintItem<'_>)> {
     let upcoming = build.upcoming_hints_after(level, &charms());
     let upcoming = upcoming.iter().map(|upcoming| {
         assert!(upcoming.hint.is_new);
-        (upcoming.level, upcoming.cell, upcoming.hint.hint.item)
+        (upcoming.level, upcoming.cell, upcoming.hint.on_slot.item)
     });
     upcoming.collect()
 }
@@ -375,19 +377,4 @@ fn an_upcoming_hint_says_the_levels_of_its_item_from_the_level_it_comes_at() {
     assert_eq!(upcoming[0].hint.held.since, HeldSince::ComesAtLevel);
     assert_eq!(upcoming[0].hint.held.until, Some(70));
     assert_eq!(upcoming[0].hint.note, Some("Swift Boots"));
-}
-
-#[test]
-fn a_hint_has_a_known_slot_when_its_id_is_one_of_the_game_written_exactly() {
-    let build = build_of_hints(json!([
-        { "inventory_id": "Trinket1" },
-        { "inventory_id": "Flask2" },
-        { "inventory_id": "ring1" },
-        { "inventory_id": "Ring3" },
-        { "inventory_id": " Ring1" }
-    ]));
-
-    let known = build.hints_read().map(InventorySlot::has_a_known_slot);
-
-    assert_eq!(known.collect::<Vec<_>>(), [true, true, false, false, false]);
 }

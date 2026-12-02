@@ -119,9 +119,9 @@ describe('the header of a build', () => {
 
 	/**
 	 * The header and the panel of the tabs of a build of an unknown ascendancy, an unknown unique
-	 * and a slot the game doesn't have, whose long
-	 * description makes its About tab scroll, in a page whose tabs are 300 pixels high and that
-	 * is higher than the window, as the page is in a low window.
+	 * and a slot the game doesn't have, whose long description makes its About tab scroll, in a
+	 * page whose tabs are 300 pixels high and that is higher than the window, as the page is in a
+	 * low window.
 	 */
 	async function headerOverTabsOfAWarnedBuild(): Promise<HTMLElement> {
 		await pageGameData.load();

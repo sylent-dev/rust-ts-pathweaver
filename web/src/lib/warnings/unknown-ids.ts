@@ -9,7 +9,7 @@ import type { GameData } from '#lib/game-data/game-data.ts';
 /** A hint entry whose unique the game data don't know. */
 export interface UnknownUniqueEntry {
 	/** The name of the unique, as the core gives it. */
-	readonly unique: string;
+	readonly uniqueName: string;
 	/** The `inventory_id` of its slot. */
 	readonly slot: string;
 	readonly ownLevels: HintEntry['ownLevels'];
@@ -53,7 +53,7 @@ export function unknownIdsOf(
 		),
 		unknownUniqueEntries: build.hintEntries.flatMap(({ hint, ownLevels }) =>
 			hint.item.kind === 'unique' && gameData.item(hint.item) === undefined
-				? [{ unique: hint.item.name, slot: hint.slot, ownLevels }]
+				? [{ uniqueName: hint.item.name, slot: hint.slot, ownLevels }]
 				: []
 		),
 		unknownSlotEntries: build.hintEntries.filter(({ isSlotKnown }) => !isSlotKnown)

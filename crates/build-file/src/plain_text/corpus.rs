@@ -1,7 +1,8 @@
 //! The names of the hints of the corpus (`docs/build-files-in-the-wild.md`), whose files are
 //! kept out of Git in `inputs/builds/`: the bases taken off, to record again when the rule of the
 //! name of an item or the corpus change; the items found in the game data are checked by the
-//! interface (`web/src/lib/game-data/game-data.corpus.spec.ts`). Run it with `cargo test -p pathweaver-build-file corpus -- --ignored`.
+//! interface (`web/src/lib/game-data/game-data.corpus.spec.ts`). Run it with
+//! `cargo test -p pathweaver-build-file corpus -- --ignored`.
 
 use std::collections::BTreeMap;
 

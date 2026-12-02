@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use pathweaver_build_file::{Cell, CellHint, CharmNames, HintedCell, UpcomingHint};
+use pathweaver_build_file::{CellHint, CharmNames, HintedCell, UpcomingHint};
 use serde::{Deserialize, Serialize};
 use tsify::Tsify;
 
@@ -52,7 +52,8 @@ pub struct ShownCell {
     pub others: Vec<ShownCellHint>,
 }
 
-/// A cell of the inventory as the drawing places it, [`Cell`] as the interface reads it.
+/// A cell of the inventory as the drawing places it, [`pathweaver_build_file::InventoryCell`] as
+/// the interface reads it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct InventoryCell {
@@ -69,7 +70,7 @@ pub struct InventoryCell {
 #[serde(rename_all = "camelCase")]
 pub struct ShownCellHint {
     /// The hint on the slot its file writes, as the changes of the level name it.
-    pub hint: SlotHint,
+    pub on_slot: SlotHint,
     /// Its whole text with its markup, none without one.
     pub note: Option<MarkupText>,
     /// Whether the hint comes at the level.
@@ -96,9 +97,9 @@ pub struct ShownUpcomingHint {
     pub hint: ShownCellHint,
 }
 
-impl From<Cell<'_>> for InventoryCell {
-    fn from(cell: Cell<'_>) -> Self {
-        let Cell { slot, column, row } = cell;
+impl From<pathweaver_build_file::InventoryCell<'_>> for InventoryCell {
+    fn from(cell: pathweaver_build_file::InventoryCell<'_>) -> Self {
+        let pathweaver_build_file::InventoryCell { slot, column, row } = cell;
         Self {
             slot: slot.to_owned(),
             column,
@@ -110,13 +111,13 @@ impl From<Cell<'_>> for InventoryCell {
 impl From<&CellHint<'_>> for ShownCellHint {
     fn from(cell_hint: &CellHint<'_>) -> Self {
         let &CellHint {
-            hint,
+            on_slot,
             note,
             is_new,
             held,
         } = cell_hint;
         Self {
-            hint: hint.into(),
+            on_slot: on_slot.into(),
             note: note.map(note_markup),
             is_new,
             held: held.into(),

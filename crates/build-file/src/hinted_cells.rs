@@ -13,7 +13,7 @@ use crate::{Build, Change, HeldLevels, HintItem, HintOnSlot, InventorySlot};
 /// A cell of the inventory, as the drawing places it: a slot, and the place of the cell in a slot
 /// of several cells (the flasks, the charms), from 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Cell<'a> {
+pub struct InventoryCell<'a> {
     /// The `inventory_id` of the slot, such as `Weapon1`.
     pub slot: &'a str,
     /// Its `slot_x`, 0 when the file leaves it out.
@@ -22,31 +22,9 @@ pub struct Cell<'a> {
     pub row: u32,
 }
 
-/// The ids of the slots of the `Inventories` table of the game, the 16 the tools write, the same
-/// in every tool (`docs/build-files-in-the-wild.md`, measured on the corpus of 2026-11-16); an id
-/// out of them is a slot the game doesn't have (`specs.md`, Unknown and invalid entries).
-pub const INVENTORY_IDS: [&str; 16] = [
-    "Weapon1",
-    "Weapon2",
-    "Offhand1",
-    "Offhand2",
-    "Helm1",
-    "BodyArmour1",
-    "Gloves1",
-    "Boots1",
-    "Belt1",
-    "Amulet1",
-    "Ring1",
-    "Ring2",
-    "Flask1",
-    "Flask2",
-    "Charm1",
-    "Trinket1",
-];
-
 /// The cell of the mana flask, where Mobalytics and Maxroll write it; Path of Building and
 /// poe2-tools write it in a slot of its own, `Flask2` (`specs.md`, Inventory).
-const MANA_FLASK_CELL: Cell<'static> = Cell {
+const MANA_FLASK_CELL: InventoryCell<'static> = InventoryCell {
     slot: "Flask1",
     column: 1,
     row: 0,
@@ -76,7 +54,7 @@ pub struct CharmNames {
 
 impl CharmNames {
     /// Whether the item a hint names is a charm of the game data.
-    fn names(&self, item: HintItem<'_>) -> bool {
+    fn knows_as_a_charm(&self, item: HintItem<'_>) -> bool {
         let charms = match item {
             HintItem::Unique(_) => &self.uniques,
             HintItem::Named(_) => &self.bases,
@@ -90,7 +68,7 @@ impl CharmNames {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CellHint<'a> {
     /// The hint on the slot its file writes, as the changes of the level name it.
-    pub hint: HintOnSlot<'a>,
+    pub on_slot: HintOnSlot<'a>,
     /// Its whole text, without the spaces around it; none without one.
     pub note: Option<&'a str>,
     /// Whether the hint comes at the level, as its changes say.
@@ -102,7 +80,7 @@ pub struct CellHint<'a> {
 /// A cell of the inventory with the hints that apply on it at a level.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HintedCell<'a> {
-    pub cell: Cell<'a>,
+    pub cell: InventoryCell<'a>,
     /// The hint the cell shows (`specs.md`, Inventory): the one that starts last, the first of
     /// the file of those that start at the same level, a hint that names nothing only when no
     /// other applies.
@@ -112,16 +90,10 @@ pub struct HintedCell<'a> {
 }
 
 impl InventorySlot {
-    /// Whether the hint is for a slot of the game, its `inventory_id` compared exactly.
-    #[must_use]
-    pub fn has_a_known_slot(&self) -> bool {
-        INVENTORY_IDS.contains(&self.inventory_id.as_str())
-    }
-
     /// The cell of the drawing the hint goes in: its slot and its place, `Flask2` in the cell of
     /// the mana flask, and a charm of `Trinket1` among the charms, its cell less 2.
     #[must_use]
-    pub fn cell(&self, charms: &CharmNames) -> Cell<'_> {
+    pub fn cell(&self, charms: &CharmNames) -> InventoryCell<'_> {
         let column = self.slot_x.get().copied().unwrap_or_default();
         let row = self.slot_y.get().copied().unwrap_or_default();
         let slot = self.inventory_id.as_str();
@@ -130,33 +102,33 @@ impl InventorySlot {
         }
         if slot == MAXROLL_CHARM_SLOT
             && MAXROLL_CHARM_COLUMNS.contains(&column)
-            && charms.names(self.on_slot().item)
+            && charms.knows_as_a_charm(self.on_slot().item)
         {
             let charm_column = column.saturating_sub(*MAXROLL_CHARM_COLUMNS.start());
-            return Cell {
+            return InventoryCell {
                 slot: CHARM_SLOT,
                 column: charm_column,
                 row,
             };
         }
-        Cell { slot, column, row }
+        InventoryCell { slot, column, row }
     }
 }
 
 /// A hint of a cell, with what orders it among the others.
-struct PlacedHint<'a> {
-    hint: CellHint<'a>,
+struct OrderedHint<'a> {
+    cell_hint: CellHint<'a>,
     /// The first level of its entry.
-    start: u32,
+    first_level: u32,
 }
 
-impl PlacedHint<'_> {
+impl OrderedHint<'_> {
     /// How the hints of a cell are ordered, the one it shows first: a hint that names an item
     /// before one that names nothing, then the one that starts last; the sort is stable, so of
     /// two that start at the same level, the first of the file.
     fn order(&self) -> (bool, std::cmp::Reverse<u32>) {
-        let names_nothing = self.hint.hint.item == HintItem::Unnamed;
-        (names_nothing, std::cmp::Reverse(self.start))
+        let names_nothing = self.cell_hint.on_slot.item == HintItem::Unnamed;
+        (names_nothing, std::cmp::Reverse(self.first_level))
     }
 }
 
@@ -183,7 +155,7 @@ fn hints_added<'a>(changes: &[Change<'a>]) -> BTreeSet<HintOnSlot<'a>> {
 pub struct UpcomingHint<'a> {
     /// The level it comes at.
     pub level: u32,
-    pub cell: Cell<'a>,
+    pub cell: InventoryCell<'a>,
     pub hint: CellHint<'a>,
 }
 
@@ -211,22 +183,22 @@ impl<'b, 'a> HintPlacing<'b, 'a> {
         &self,
         level: u32,
         added: &BTreeSet<HintOnSlot<'a>>,
-    ) -> impl Iterator<Item = (Cell<'a>, PlacedHint<'a>)> {
+    ) -> impl Iterator<Item = (InventoryCell<'a>, OrderedHint<'a>)> {
         self.build.hints_read().filter_map(move |entry| {
             let levels = entry.levels().filter(|levels| levels.contains(level))?;
-            let hint = entry.on_slot();
-            let is_new = added.contains(&hint);
-            let held_over = self.holds.at(level, &hint, levels);
-            let placed = PlacedHint {
-                hint: CellHint {
-                    hint,
+            let on_slot = entry.on_slot();
+            let is_new = added.contains(&on_slot);
+            let held_over = self.holds.at(level, &on_slot, levels);
+            let ordered = OrderedHint {
+                cell_hint: CellHint {
+                    on_slot,
                     note: text_without_spaces_around(entry.additional_text.as_deref()),
                     is_new,
                     held: HeldLevels::of(held_over, Arrival::of(is_new)),
                 },
-                start: levels.first(),
+                first_level: levels.first(),
             };
-            Some((entry.cell(self.charms), placed))
+            Some((entry.cell(self.charms), ordered))
         })
     }
 }
@@ -240,13 +212,13 @@ impl Build {
     pub fn hinted_cells_at(&self, level: u32, charms: &CharmNames) -> Vec<HintedCell<'_>> {
         let added = hints_added(&self.changes_at(level));
         let placing = HintPlacing::of(self, charms);
-        let mut cells: Vec<(Cell<'_>, Vec<PlacedHint<'_>>)> = Vec::new();
-        let mut place_of_cell: BTreeMap<Cell<'_>, usize> = BTreeMap::new();
-        for (cell, placed) in placing.at(level, &added) {
+        let mut cells: Vec<(InventoryCell<'_>, Vec<OrderedHint<'_>>)> = Vec::new();
+        let mut place_of_cell: BTreeMap<InventoryCell<'_>, usize> = BTreeMap::new();
+        for (cell, ordered) in placing.at(level, &added) {
             let place = *place_of_cell.entry(cell).or_insert(cells.len());
             match cells.get_mut(place) {
-                Some((_, hints)) => hints.push(placed),
-                None => cells.push((cell, vec![placed])),
+                Some((_, hints)) => hints.push(ordered),
+                None => cells.push((cell, vec![ordered])),
             }
         }
         cells.into_iter().filter_map(hinted_cell).collect()
@@ -268,12 +240,12 @@ impl Build {
                 continue;
             }
             let mut listed: BTreeSet<HintOnSlot<'_>> = BTreeSet::new();
-            for (cell, placed) in placing.at(later.level, &added) {
-                if placed.hint.is_new && listed.insert(placed.hint.hint) {
+            for (cell, ordered) in placing.at(later.level, &added) {
+                if ordered.cell_hint.is_new && listed.insert(ordered.cell_hint.on_slot) {
                     upcoming.push(UpcomingHint {
                         level: later.level,
                         cell,
-                        hint: placed.hint,
+                        hint: ordered.cell_hint,
                     });
                 }
             }
@@ -284,9 +256,11 @@ impl Build {
 
 /// A cell with its hints ordered, the one it shows first; none without a hint, which a cell
 /// placed by one never is.
-fn hinted_cell<'a>((cell, mut hints): (Cell<'a>, Vec<PlacedHint<'a>>)) -> Option<HintedCell<'a>> {
-    hints.sort_by_key(PlacedHint::order);
-    let mut hints = hints.into_iter().map(|placed| placed.hint);
+fn hinted_cell<'a>(
+    (cell, mut hints): (InventoryCell<'a>, Vec<OrderedHint<'a>>),
+) -> Option<HintedCell<'a>> {
+    hints.sort_by_key(OrderedHint::order);
+    let mut hints = hints.into_iter().map(|ordered| ordered.cell_hint);
     let shown = hints.next()?;
     Some(HintedCell {
         cell,

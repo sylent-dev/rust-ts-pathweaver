@@ -32,8 +32,8 @@ export function hintedItemsOf(bytes: Uint8Array, charms: CharmsOfTheGame): Hinte
 	const items = new Map<string, HintedItem>();
 	for (const level of CHARACTER_LEVELS) {
 		for (const { shown, others } of kept.inventoryAt(level, charms).cells) {
-			for (const { hint } of [shown, ...others]) {
-				items.set(JSON.stringify(hint), hint.item);
+			for (const { onSlot } of [shown, ...others]) {
+				items.set(JSON.stringify(onSlot), onSlot.item);
 			}
 		}
 	}

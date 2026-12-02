@@ -222,9 +222,9 @@ function unknownIdLinesOf(
 				notInGameData
 			)
 		),
-		uniques: unknownUniqueEntries.map(({ unique, slot, ownLevels }) =>
+		uniques: unknownUniqueEntries.map(({ uniqueName, slot, ownLevels }) =>
 			unknownNameLine(
-				unique,
+				uniqueName,
 				{
 					whatCarriesIt: wordsAround(ON_SLOT, slot),
 					levelsOrCountWords: ownLevelsWords(ownLevels)

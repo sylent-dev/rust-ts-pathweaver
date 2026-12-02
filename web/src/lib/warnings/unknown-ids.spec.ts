@@ -123,8 +123,8 @@ describe('unknownIdsOf', () => {
 
 		expect([unknownIds.unknownUniqueEntries, unknownIds.unknownSlotEntries]).toEqual([
 			[
-				{ unique: 'Ring of the Old Ones', slot: 'Ring2', ownLevels: { first: 20, last: 40 } },
-				{ unique: "kalandra's touch", slot: 'Ring1', ownLevels: { first: 1, last: 100 } }
+				{ uniqueName: 'Ring of the Old Ones', slot: 'Ring2', ownLevels: { first: 20, last: 40 } },
+				{ uniqueName: "kalandra's touch", slot: 'Ring1', ownLevels: { first: 1, last: 100 } }
 			],
 			[unknownSlot]
 		]);

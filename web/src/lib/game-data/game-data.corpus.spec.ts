@@ -1,6 +1,7 @@
 // The ids of the builds of the corpus, `inputs/builds/` (local only, never committed), and the
-// items their hints name, read through the core, looked up in the game data of the page: the test to run again, and to look at, at each new version of the
-// game data (the `update-game-data` skill). Skipped where the corpus isn't, as in the CI.
+// items their hints name, read through the core, looked up in the game data of the page: the test
+// to run again, and to look at, at each new version of the game data (the `update-game-data`
+// skill). Skipped where the corpus isn't, as in the CI.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

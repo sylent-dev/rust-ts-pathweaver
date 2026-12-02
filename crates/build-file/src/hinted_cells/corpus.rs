@@ -29,8 +29,8 @@ fn the_cells_of_two_hints_at_a_level_are_those_of_the_campaign_of_poe2_tools() {
                     found.insert((
                         name.clone(),
                         cell.cell.slot.to_owned(),
-                        name_of(cell.shown.hint.item),
-                        name_of(other.hint.item),
+                        name_of(cell.shown.on_slot.item),
+                        name_of(other.on_slot.item),
                     ));
                 }
             }

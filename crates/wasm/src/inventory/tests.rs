@@ -29,13 +29,13 @@ fn the_cells_of_a_level_cross_with_the_hint_they_show_and_the_others() {
             {
                 "cell": { "slot": "Weapon1", "column": 0, "row": 0 },
                 "shown": {
-                    "hint": { "slot": "Weapon1", "item": { "kind": "unique", "name": "Widowhail" } },
+                    "onSlot": { "slot": "Weapon1", "item": { "kind": "unique", "name": "Widowhail" } },
                     "note": null,
                     "isNew": true,
                     "held": { "since": { "kind": "comesAtLevel" }, "until": null }
                 },
                 "others": [{
-                    "hint": { "slot": "Weapon1", "item": { "kind": "named", "name": "Shortbow" } },
+                    "onSlot": { "slot": "Weapon1", "item": { "kind": "named", "name": "Shortbow" } },
                     "note": plain_note("Shortbow"),
                     "isNew": false,
                     "held": { "since": { "kind": "theStart" }, "until": 32 }
@@ -44,7 +44,7 @@ fn the_cells_of_a_level_cross_with_the_hint_they_show_and_the_others() {
             {
                 "cell": { "slot": "Charm1", "column": 1, "row": 0 },
                 "shown": {
-                    "hint": { "slot": "Trinket1", "item": { "kind": "named", "name": "Thawing Charm" } },
+                    "onSlot": { "slot": "Trinket1", "item": { "kind": "named", "name": "Thawing Charm" } },
                     "note": plain_note("Thawing Charm"),
                     "isNew": false,
                     "held": { "since": { "kind": "theStart" }, "until": null }
@@ -72,7 +72,7 @@ fn the_hints_that_come_after_a_level_cross_with_their_level_and_their_cell() {
             "level": 10,
             "cell": { "slot": "Flask1", "column": 1, "row": 0 },
             "hint": {
-                "hint": { "slot": "Flask2", "item": { "kind": "named", "name": "Mana Flask" } },
+                "onSlot": { "slot": "Flask2", "item": { "kind": "named", "name": "Mana Flask" } },
                 "note": plain_note("Mana Flask"),
                 "isNew": true,
                 "held": { "since": { "kind": "comesAtLevel" }, "until": null }
