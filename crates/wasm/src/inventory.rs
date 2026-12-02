@@ -113,13 +113,12 @@ impl From<&CellHint<'_>> for ShownCellHint {
         let &CellHint {
             on_slot,
             note,
-            is_new,
             held,
         } = cell_hint;
         Self {
             on_slot: on_slot.into(),
             note: note.map(note_markup),
-            is_new,
+            is_new: cell_hint.is_new(),
             held: held.into(),
         }
     }

@@ -8,7 +8,7 @@ use std::ops::RangeInclusive;
 
 use crate::held::text_without_spaces_around;
 use crate::held_levels::{Arrival, Holds};
-use crate::{Build, HeldLevels, HintItem, HintOnSlot, InventorySlot, LevelRange};
+use crate::{Build, HeldLevels, HeldSince, HintItem, HintOnSlot, InventorySlot, LevelRange};
 
 /// A cell of the inventory, as the drawing places it: a slot, and the place of the cell in a slot
 /// of several cells (the flasks, the charms), from 0.
@@ -71,10 +71,17 @@ pub struct CellHint<'a> {
     pub on_slot: HintOnSlot<'a>,
     /// Its whole text, without the spaces around it; none without one.
     pub note: Option<&'a str>,
-    /// Whether the hint comes at the level, as its changes say.
-    pub is_new: bool,
-    /// The levels the item is held at on its slot around the level, its entries merged.
+    /// The levels the item is held at on its slot around the level, its entries merged; since
+    /// the level when it comes there.
     pub held: HeldLevels,
+}
+
+impl CellHint<'_> {
+    /// Whether the hint comes at the level, as its changes say.
+    #[must_use]
+    pub fn is_new(&self) -> bool {
+        self.held.since == HeldSince::ComesAtLevel
+    }
 }
 
 /// A cell of the inventory with the hints that apply on it at a level.
@@ -162,13 +169,12 @@ impl<'b, 'a> HintPlacing<'b, 'a> {
         }
     }
 
-    /// The hint of an entry that applies at `level`, of the levels `entry_levels`, on its cell.
+    /// The hint of an entry that applies at `level`, of the levels `entry_levels`, and its cell.
     /// It comes at the level when its item starts a hold on its slot there, past the lowest
     /// level the build covers: held at the level and not at the one before, as the changes of
     /// the level say it (`HintAdded`, `HintReplaced`), read from the holds alone, without the
-    /// turns of every list at every level (the review of 6d: « Upcoming » took as long as the
-    /// markers of the whole build).
-    fn placed(
+    /// turns of every list at every level (`large_files.rs`).
+    fn cell_and_hint(
         &self,
         entry: &'a InventorySlot,
         entry_levels: LevelRange,
@@ -176,13 +182,12 @@ impl<'b, 'a> HintPlacing<'b, 'a> {
     ) -> (InventoryCell<'a>, OrderedHint<'a>) {
         let on_slot = entry.on_slot();
         let held_over = self.holds.at(level, &on_slot, entry_levels);
-        let is_new = held_over.first() == level && level > self.lowest_covered_level;
+        let comes_at_level = held_over.first() == level && level > self.lowest_covered_level;
         let ordered = OrderedHint {
             cell_hint: CellHint {
                 on_slot,
                 note: text_without_spaces_around(entry.additional_text.as_deref()),
-                is_new,
-                held: HeldLevels::of(held_over, Arrival::of(is_new)),
+                held: HeldLevels::of(held_over, Arrival::of(comes_at_level)),
             },
             first_level: entry_levels.first(),
         };
@@ -193,7 +198,7 @@ impl<'b, 'a> HintPlacing<'b, 'a> {
     fn at(&self, level: u32) -> impl Iterator<Item = (InventoryCell<'a>, OrderedHint<'a>)> {
         self.build.hints_read().filter_map(move |entry| {
             let levels = entry.levels().filter(|levels| levels.contains(level))?;
-            Some(self.placed(entry, levels, level))
+            Some(self.cell_and_hint(entry, levels, level))
         })
     }
 }
@@ -238,9 +243,9 @@ impl Build {
         for (first_level, entries) in entries_by_first_level {
             let mut listed: BTreeSet<HintOnSlot<'_>> = BTreeSet::new();
             for (entry, levels) in entries {
-                let (cell, ordered) = placing.placed(entry, levels, first_level);
+                let (cell, ordered) = placing.cell_and_hint(entry, levels, first_level);
                 let hint = ordered.cell_hint;
-                if hint.is_new && listed.insert(hint.on_slot) {
+                if hint.is_new() && listed.insert(hint.on_slot) {
                     upcoming.push(UpcomingHint {
                         level: first_level,
                         cell,

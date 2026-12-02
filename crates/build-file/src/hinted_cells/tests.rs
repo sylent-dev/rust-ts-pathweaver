@@ -267,12 +267,12 @@ fn a_hint_says_whether_it_comes_at_the_level_and_the_levels_of_its_item_on_its_s
     let cells = build.hinted_cells_at(10, &charms());
 
     let helmet = &cells[0].shown;
-    assert!(!helmet.is_new);
+    assert!(!helmet.is_new());
     assert_eq!(helmet.held.since, HeldSince::TheStart);
     assert_eq!(helmet.held.until, Some(30));
     assert_eq!(helmet.note, Some("Any Helmet\nWith life"));
     let boots = &cells[1].shown;
-    assert!(boots.is_new);
+    assert!(boots.is_new());
     assert_eq!(boots.held.since, HeldSince::ComesAtLevel);
     assert_eq!(boots.held.until, None);
     assert_eq!(boots.note, Some("Any Boots"));
@@ -298,7 +298,7 @@ fn nothing_is_new_at_the_lowest_level_the_build_covers() {
 
     let cells = build.hinted_cells_at(5, &charms());
 
-    assert!(!cells[0].shown.is_new);
+    assert!(!cells[0].shown.is_new());
 }
 
 #[test]
@@ -335,7 +335,7 @@ fn no_cell_has_a_hint_at_a_level_no_entry_applies_at() {
 fn upcoming_after(build: &Build, level: u32) -> Vec<(u32, InventoryCell<'_>, HintItem<'_>)> {
     let upcoming = build.upcoming_hints_after(level, &charms());
     let upcoming = upcoming.iter().map(|upcoming| {
-        assert!(upcoming.hint.is_new);
+        assert!(upcoming.hint.is_new());
         (upcoming.level, upcoming.cell, upcoming.hint.on_slot.item)
     });
     upcoming.collect()
@@ -449,6 +449,28 @@ fn the_hints_that_come_at_a_level_are_those_its_changes_add() {
             (32, hint("Weapon1", HintItem::Named("Dualstring Bow"))),
             (40, hint("Flask2", HintItem::Named("Mana Flask"))),
         ])
+    );
+    assert_eq!(arrivals_by_the_cells(&build, &charms()), by_the_changes);
+    assert_eq!(arrivals_by_upcoming(&build, &charms()), by_the_changes);
+}
+
+#[test]
+fn a_hint_comes_at_its_first_level_when_another_list_covers_the_levels_before() {
+    // The build covers 1 to 100 by its passive: the belt comes at 5. Its entry of an invalid
+    // interval applies at no level and changes nothing.
+    let build = build(json!({
+        "passives": [{ "id": "p", "level_interval": [1, 100] }],
+        "inventory_slots": [
+            { "inventory_id": "Belt1", "additional_text": "Any Belt", "level_interval": [5, 100] },
+            { "inventory_id": "Belt1", "additional_text": "Any Belt", "level_interval": [30, 2] }
+        ]
+    }));
+
+    let by_the_changes = arrivals_by_the_changes(&build);
+
+    assert_eq!(
+        by_the_changes,
+        BTreeSet::from([(5, hint("Belt1", HintItem::Named("Any Belt")))])
     );
     assert_eq!(arrivals_by_the_cells(&build, &charms()), by_the_changes);
     assert_eq!(arrivals_by_upcoming(&build, &charms()), by_the_changes);
