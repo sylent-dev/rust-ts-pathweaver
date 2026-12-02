@@ -50,6 +50,19 @@ faq-where-build-file-what = A .build file holds a build for the Build Planner of
 faq-where-build-file-sites = The sites of guides export them beside their builds: Mobalytics, Maxroll, poe.ninja. Some offer to copy its JSON instead.
 faq-build-in-game = How do I get a .build file into the game?
 faq-build-in-game-folder = Put it in the folder where Path of Exile 2 reads the builds of its Build Planner:
+# The names of the systems over their folders: never translated.
+faq-folder-windows = Windows
+faq-folder-linux = Linux
+faq-folder-other-library = Is the game in another Steam library? Start the same path from the folder of that library.
+# The icon that copies a folder: its tooltip, and its name for a screen reader.
+faq-folder-copy = Copy the folder
+# $system (String): faq-folder-windows or faq-folder-linux.
+faq-folder-copy-named = Copy the folder of { $system }
+# The word that rises from the icon once clicked.
+faq-folder-copied = Copied
+faq-folder-copy-failed = Copy failed
+# What a screen reader hears once a folder is copied.
+faq-folder-copied-heard = Folder copied
 faq-build-in-game-watched = The game watches this folder: a file put there shows in its Build Planner.
 faq-sent-anywhere = Is my build sent anywhere?
 # Two sentences, each on its line.

@@ -9,7 +9,7 @@
 // The folders where the game reads the builds, in the FAQ, each under the name of its system, without an icon (the
 // owner, 2026-12-01: a logo of Linux too hard to draw, so none for either), the icon that copies it beside it. Windows from the folder
 // of the user (the owner, 2026-12-01: a path that starts at the root, to copy), %USERPROFILE%, which the address bar of
-// the explorer of Windows turns into C:\Users\<name> (not tried on Windows: to try before the code); the documentation
+// the explorer of Windows turns into C:\Users\<name> (tried on Windows by the owner, 2026-12-02); the documentation
 // of Grinding Gear Games (pathofexile.com/developer/docs/game#buildplanner, read again on 2026-12-01) writes
 // C:/Users/Name/…, a name each player would have to change. Nothing for Documents moved to OneDrive (the owner,
 // 2026-12-01). Linux (the owner, 2026-12-01: « Linux » alone, the game runs there through Steam in every case), in the

@@ -1,7 +1,8 @@
 <!-- The FAQ (specs.md, Window layout: the FAQ; the mock-up is its reference), in a column of 600
      pixels, its text at 14 pixels: its title, « Questions », the way to ask on Discord under it; its
-     questions folded, the one of the anchor in the address open, the others closed; the way back to
-     the home page under them. Its answers are static: nothing is sent anywhere. -->
+     questions folded, the one of the anchor in the address open, the others closed, the folders of
+     the game in the answer that needs them; the way back to the home page under them. Its answers
+     are static: nothing is sent anywhere. -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { t, tAround } from '#lib/i18n.ts';
@@ -9,6 +10,7 @@
 	import { DISCORD_URL } from '#lib/site/site-links.ts';
 	import BackHome from './BackHome.svelte';
 	import FaqQuestion from './FaqQuestion.svelte';
+	import GameFolders from './GameFolders.svelte';
 
 	/**
 	 * The question the address names as the page opens (/faq#where-build-file), if any: as written,
@@ -40,6 +42,7 @@
 		</FaqQuestion>
 		<FaqQuestion {...question('build-in-game', t('faq-build-in-game'))}>
 			<p>{t('faq-build-in-game-folder')}</p>
+			<GameFolders />
 			<p>{t('faq-build-in-game-watched')}</p>
 		</FaqQuestion>
 		<FaqQuestion {...question('sent-anywhere', t('faq-sent-anywhere'))}>

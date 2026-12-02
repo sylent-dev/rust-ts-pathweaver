@@ -18,12 +18,19 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 const sveltePage = vi.hoisted(() => ({ url: new URL('http://localhost/faq'), state: {} }));
 vi.mock('$app/state', () => ({ page: sveltePage }));
 
-/** The address the page opens at, as SvelteKit gives it, and as the browser shows it. */
-function openAt(hash: string): void {
+/**
+ * Opens the page at an address, as SvelteKit gives it and as the browser shows it, once the
+ * question it names is open: the browser says so after the page is drawn.
+ */
+async function openAt(hash: string): Promise<void> {
 	sveltePage.url = new URL(`http://localhost/faq${hash}`);
 	history.replaceState(history.state, '', hash === '' ? location.pathname : hash);
 	mountForTest(Faq, { target: document.body });
 	flushSync();
+	const named = document.getElementById(hash.slice(1));
+	if (named instanceof HTMLDetailsElement) {
+		await toggled(named.id);
+	}
 }
 
 beforeEach(async () => {
@@ -110,7 +117,7 @@ async function toggled(id: string): Promise<void> {
 
 describe('the FAQ', () => {
 	it('says its title, the way to ask on Discord in a new tab, its three questions closed and the way home', async () => {
-		openAt('');
+		await openAt('');
 		const discord = faq.getByRole('link', { name: 'Discord, in #pw-help (opens in a new tab)' });
 
 		await expect.element(faq.getByRole('heading', { level: 1 })).toHaveTextContent('Questions');
@@ -130,8 +137,7 @@ describe('the FAQ', () => {
 	});
 
 	it('opens the question the address names, the others closed, without writing the address again', async () => {
-		openAt('#build-in-game');
-		await toggled('build-in-game');
+		await openAt('#build-in-game');
 
 		expect(questions()).toEqual([
 			['Where do I find a .build file?', false],
@@ -141,14 +147,14 @@ describe('the FAQ', () => {
 		expect(vi.mocked(goto)).not.toHaveBeenCalled();
 	});
 
-	it('opens no question at a broken address, which it never decodes', () => {
-		openAt('#%E0');
+	it('opens no question at a broken address, which it never decodes', async () => {
+		await openAt('#%E0');
 
 		expect(questions().filter(([, isOpen]) => isOpen)).toEqual([]);
 	});
 
 	it('says its answers, the two sentences of the last on two lines', async () => {
-		openAt('');
+		await openAt('');
 
 		await userEvent.click(faq.getByText('Where do I find a .build file?'));
 		await userEvent.click(faq.getByText('Is my build sent anywhere?'));
@@ -164,8 +170,23 @@ describe('the FAQ', () => {
 		);
 	});
 
+	it('gives the folders of the game between the two sentences of their answer', async () => {
+		await openAt('#build-in-game');
+
+		expect(
+			[...(answerOf('build-in-game').firstElementChild?.children ?? [])].map((part) =>
+				part.tagName === 'P' ? part.textContent : part.tagName
+			)
+		).toEqual([
+			'Put it in the folder where Path of Exile 2 reads the builds of its Build Planner:',
+			'UL',
+			'DIV',
+			'The game watches this folder: a file put there shows in its Build Planner.'
+		]);
+	});
+
 	it('writes the anchor of a question opened in the address, in its place', async () => {
-		openAt('');
+		await openAt('');
 
 		await toggle('sent-anywhere', 'Is my build sent anywhere?');
 
@@ -175,8 +196,7 @@ describe('the FAQ', () => {
 	});
 
 	it('takes the anchor away from the address as the question it names closes', async () => {
-		openAt('#build-in-game');
-		await toggled('build-in-game');
+		await openAt('#build-in-game');
 
 		await toggle('build-in-game', 'How do I get a .build file into the game?');
 
@@ -186,7 +206,7 @@ describe('the FAQ', () => {
 	});
 
 	it('leaves the address as it is as another question closes', async () => {
-		openAt('#build-in-game');
+		await openAt('#build-in-game');
 		question('sent-anywhere').open = true;
 		await toggled('sent-anywhere');
 		vi.mocked(goto).mockClear();
@@ -197,7 +217,7 @@ describe('the FAQ', () => {
 	});
 
 	it('slides the answer of a question down as it opens, its text fading in as it comes down', async () => {
-		openAt('');
+		await openAt('');
 
 		await userEvent.click(faq.getByText('Is my build sent anywhere?'));
 		const answer = answerOf('sent-anywhere');
@@ -211,7 +231,7 @@ describe('the FAQ', () => {
 	});
 
 	it('keeps a question open while its answer fades and slides up, its sign raised, then closes it', async () => {
-		openAt('#sent-anywhere');
+		await openAt('#sent-anywhere');
 		const closing = question('sent-anywhere');
 		const answer = answerOf('sent-anywhere');
 		const height = answer.getBoundingClientRect().height;
@@ -246,7 +266,7 @@ describe('the FAQ', () => {
 	});
 
 	it('opens a question again from where its answer is, as it closes', async () => {
-		openAt('#sent-anywhere');
+		await openAt('#sent-anywhere');
 		const answer = answerOf('sent-anywhere');
 		await userEvent.click(faq.getByText('Is my build sent anywhere?'));
 		const [closingMotion] = answer.getAnimations();
@@ -265,7 +285,7 @@ describe('the FAQ', () => {
 
 	it('opens and closes a question at once when the system asks for less motion', async () => {
 		await commands.setMotion('reduce');
-		openAt('');
+		await openAt('');
 
 		await toggle('sent-anywhere', 'Is my build sent anywhere?');
 		const opened = [question('sent-anywhere').open, motionsOf(answerOf('sent-anywhere'))];
