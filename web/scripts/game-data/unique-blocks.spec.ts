@@ -32,12 +32,25 @@ describe('selectedLine', () => {
 		});
 	});
 
-	it('stops on a list that is not of numbers from 1, and on a prefix of a base', () => {
+	it('stops on a list that is not of numbers from 1', () => {
 		expect(() => selectedLine('{variant:0}Life', 'line')).toThrow(
 			new ShapeError('line', 'a list of numbers from 1, not « 0 »')
 		);
+	});
+
+	it('takes off the marks that choose no tooltip, and stops on a prefix of a base or one it does not know', () => {
+		expect(
+			selectedLine('{desecrated}{unscalable}{tags:life}+(60-80) to maximum Life', 'line')
+		).toEqual({
+			text: '+(60-80) to maximum Life',
+			selection: {}
+		});
+		const known = 'a line of the prefixes variant, version, group or tags, desecrated, unscalable';
 		expect(() => selectedLine('{base:1}Life', 'line')).toThrow(
-			new ShapeError('line', 'a line without a prefix of a base, not « {base:1}Life »')
+			new ShapeError('line', `${known}, not « {base:1}Life »`)
+		);
+		expect(() => selectedLine('{chosen:1}Life', 'line')).toThrow(
+			new ShapeError('line', `${known}, not « {chosen:1}Life »`)
 		);
 	});
 });
@@ -124,6 +137,32 @@ describe('uniqueBlocks', () => {
 			implicits: [],
 			explicits: [{ text: '(10-15)% increased Spirit', selection: { versions: new Set([2]) } }]
 		});
+	});
+
+	it('reads no implicit for Implicits: 0, and stops on a count that is not a number of lines', () => {
+		const [unique] = uniqueBlocks(
+			uniqueFile(
+				['Igniferis', 'Crimson Amulet', 'Implicits: 0', 'Skills have +1 to Limit'].join('\n')
+			),
+			BASE_NAMES,
+			'amulet.lua'
+		);
+		expect([unique?.implicits, unique?.explicits]).toEqual([
+			[],
+			[{ text: 'Skills have +1 to Limit', selection: {} }]
+		]);
+		expect(() =>
+			uniqueBlocks(
+				uniqueFile(['Igniferis', 'Crimson Amulet', 'Implicits: 1,2'].join('\n')),
+				BASE_NAMES,
+				'amulet.lua'
+			)
+		).toThrow(
+			new ShapeError(
+				'amulet.lua, block 1 (Igniferis): « Implicits: 1,2 »',
+				'a number of implicits, not « 1,2 »'
+			)
+		);
 	});
 
 	it('reads a line of another name before a colon as a stat, and a base the game data do not keep as none', () => {

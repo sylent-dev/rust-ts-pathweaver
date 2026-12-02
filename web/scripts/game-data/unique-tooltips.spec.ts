@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Item } from '#lib/game-data/format.ts';
+import type { Item, UniqueTooltip } from '#lib/game-data/format.ts';
 import { ShapeError } from './json-shape.ts';
 import type { Selection, SelectedLine, UniqueBlock } from './unique-blocks.ts';
 import { uniqueTooltip, variantKind, withTooltips } from './unique-tooltips.ts';
@@ -31,9 +31,14 @@ function block(overrides: Partial<UniqueBlock> = {}): UniqueBlock {
 	};
 }
 
+/** The tooltip of a block. */
+function tooltipOf(unique: UniqueBlock): UniqueTooltip {
+	return uniqueTooltip(unique, 'block').tooltip;
+}
+
 /** The choices of a tooltip, each as how many are taken and the names of its options. */
 function choiceNames(unique: UniqueBlock): [number, string[]][] | undefined {
-	return uniqueTooltip(unique, 'block').choices?.map(({ chosenCount, options }) => [
+	return tooltipOf(unique).choices?.map(({ chosenCount, options }) => [
 		chosenCount,
 		options.map(({ name }) => name)
 	]);
@@ -43,7 +48,7 @@ describe('variantKind', () => {
 	it('reads a version of the game, typed oddly at times, an older option and an option of today', () => {
 		expect(
 			['Pre 0.1.1', 'Pre 0.2.0F', 'Pre 0.4.0.', '0.5.0', 'Current'].map((name) => variantKind(name))
-		).toEqual(['version', 'version', 'version', 'version', 'version']);
+		).toEqual(['outdatedVersion', 'outdatedVersion', 'outdatedVersion', 'version', 'version']);
 		expect(
 			[
 				'Fire (Pre 0.2.1 )',
@@ -58,7 +63,7 @@ describe('variantKind', () => {
 
 describe('uniqueTooltip', () => {
 	it('keeps the lines of the current variant and of every variant, its implicits apart, without choices', () => {
-		const tooltip = uniqueTooltip(
+		const tooltip = tooltipOf(
 			block({
 				variants: ['Pre 0.1.1', 'Pre 0.2.0F', 'Current'],
 				implicits: [line('Grants Skill: Herald of the Royal Queen', { variants: [3] })],
@@ -67,8 +72,7 @@ describe('uniqueTooltip', () => {
 					line('(150-200)% increased Armour', { variants: [3] }),
 					line('Vaal Pact')
 				]
-			}),
-			'block'
+			})
 		);
 		expect(tooltip).toEqual({
 			base: 'Moulded Mitts',
@@ -85,10 +89,10 @@ describe('uniqueTooltip', () => {
 				line('Old line', { versions: [1] })
 			]
 		});
-		expect(uniqueTooltip(idol, 'block').explicits).toEqual(['(10-15)% increased Spirit']);
+		expect(tooltipOf(idol).explicits).toEqual(['(10-15)% increased Spirit']);
 	});
 
-	it('takes the base of the current variant, or the last base when none is written for it', () => {
+	it('takes the base of the current variant, or the last base when none is written for it, and says so', () => {
 		const seeingStars = block({
 			variants: ['Pre 0.1.1', 'Pre 0.4.0', 'Current'],
 			bases: [line('Plated Mace', { variants: [1, 2] }), line('Marching Mace', { variants: [3] })]
@@ -100,10 +104,14 @@ describe('uniqueTooltip', () => {
 				line('Plated Vestments', { variants: [2] })
 			]
 		});
-		expect([
-			uniqueTooltip(seeingStars, 'block').base,
-			uniqueTooltip(vollsProtector, 'block').base
-		]).toEqual(['Marching Mace', 'Plated Vestments']);
+		expect(
+			[uniqueTooltip(seeingStars, 'block'), uniqueTooltip(vollsProtector, 'block')].map(
+				({ tooltip, baseFallsBack }) => [tooltip.base, baseFallsBack]
+			)
+		).toEqual([
+			['Marching Mace', false],
+			['Plated Vestments', true]
+		]);
 	});
 
 	it('keeps every option of one choice by its name, with its own lines', () => {
@@ -116,7 +124,7 @@ describe('uniqueTooltip', () => {
 				line('50% increased effect of Socketed Items')
 			]
 		});
-		expect(uniqueTooltip(darknessEnthroned, 'block')).toEqual({
+		expect(tooltipOf(darknessEnthroned)).toEqual({
 			base: 'Moulded Mitts',
 			implicits: ['Has (1-3) Charm Slot'],
 			explicits: ['50% increased effect of Socketed Items'],
@@ -143,7 +151,7 @@ describe('uniqueTooltip', () => {
 				line('(20-30)% increased Cast Speed', { variants: [3, 4] })
 			]
 		});
-		expect(uniqueTooltip(guidingPalm, 'block')).toEqual({
+		expect(tooltipOf(guidingPalm)).toEqual({
 			base: 'Moulded Mitts',
 			implicits: [],
 			explicits: ['(20-30)% increased Cast Speed'],
@@ -180,9 +188,9 @@ describe('uniqueTooltip', () => {
 			]
 		});
 		expect([
-			uniqueTooltip(theVertex, 'block').explicits,
+			tooltipOf(theVertex).explicits,
 			choiceNames(theVertex),
-			uniqueTooltip(moriorInvictus, 'block').explicits,
+			tooltipOf(moriorInvictus).explicits,
 			choiceNames(moriorInvictus)
 		]).toEqual([
 			[],
@@ -214,7 +222,7 @@ describe('uniqueTooltip', () => {
 				line('(200-300)% increased Evasion Rating', { variants: [4], groups: [2] })
 			]
 		});
-		expect(uniqueTooltip(atzirisSplendour, 'block').choices).toEqual([
+		expect(tooltipOf(atzirisSplendour).choices).toEqual([
 			{
 				chosenCount: 1,
 				options: [
@@ -245,13 +253,70 @@ describe('uniqueTooltip', () => {
 			new ShapeError('ring.lua (Thing)', 'a number of options to choose among Fire, Cold, Current')
 		);
 	});
+
+	it('stops on a line that names the options of two choices, rather than put it on one of them', () => {
+		const atzirisSplendour = block({
+			variants: ['Helmet', 'Gloves', 'Armour', 'Evasion'],
+			explicits: [
+				line('As though it was also a Helmet', { variants: [1], groups: [1] }),
+				line('As though it was also Gloves', { variants: [2], groups: [1] }),
+				line('(200-300)% increased Armour', { variants: [3], groups: [2] }),
+				line('(200-300)% increased Evasion Rating', { variants: [4], groups: [2] }),
+				line('Helmet or Armour', { variants: [1, 3] })
+			]
+		});
+		expect(() => uniqueTooltip(atzirisSplendour, 'body.lua (Atziri)')).toThrow(
+			new ShapeError(
+				'body.lua (Atziri)',
+				'a line of the options of one choice, not « Helmet or Armour »'
+			)
+		);
+	});
+
+	it('stops on a line of two groups, a variant of two groups, and an option without a group in a block of groups', () => {
+		const groupedLines = [
+			line('As though it was also a Helmet', { variants: [1], groups: [1] }),
+			line('(200-300)% increased Armour', { variants: [2], groups: [2] })
+		];
+		const variants = ['Helmet', 'Armour', 'Evasion'];
+		expect(() =>
+			uniqueTooltip(
+				block({
+					variants,
+					explicits: [...groupedLines, line('Both', { variants: [3], groups: [1, 2] })]
+				}),
+				'block'
+			)
+		).toThrow(new ShapeError('block', 'a line of one group, not « Both »'));
+		expect(() =>
+			uniqueTooltip(
+				block({
+					variants,
+					explicits: [...groupedLines, line('Again', { variants: [1], groups: [2] })]
+				}),
+				'block'
+			)
+		).toThrow(new ShapeError('block', 'a variant of one group, not the variant 1'));
+		expect(() =>
+			uniqueTooltip(
+				block({
+					variants,
+					explicits: [
+						...groupedLines,
+						line('(200-300)% increased Evasion Rating', { variants: [3] })
+					]
+				}),
+				'block'
+			)
+		).toThrow(new ShapeError('block', 'a group for the option « Evasion » of a block of groups'));
+	});
 });
 
 describe('withTooltips', () => {
 	const mace: Item = { itemClass: 'Mace', widthInCells: 2, heightInCells: 3, image: 'mace.webp' };
 
 	it('gives a unique its tooltip and the item class of its base, and leaves one without a block as it is', () => {
-		const uniques = withTooltips(
+		const { uniques } = withTooltips(
 			{ 'Seeing Stars': mace, 'Grip of Kulemak': { ...mace, itemClass: 'Ring' } },
 			[
 				block({
@@ -274,7 +339,7 @@ describe('withTooltips', () => {
 	});
 
 	it('leaves out the blocks of the uniques it does not keep, and keeps the first block of a unique written twice', () => {
-		const uniques = withTooltips(
+		const { uniques } = withTooltips(
 			{ 'Seeing Stars': mace },
 			[
 				block({ name: 'Grand Spectrum', bases: [] }),
@@ -285,5 +350,25 @@ describe('withTooltips', () => {
 			'src/Data/Uniques'
 		);
 		expect(uniques['Seeing Stars']?.tooltip?.explicits).toEqual(['First']);
+	});
+
+	it('names the uniques whose base is the last written, none being of the current version', () => {
+		const { uniquesOfAFallbackBase } = withTooltips(
+			{ "Voll's Protector": mace, 'Seeing Stars': mace },
+			[
+				block({
+					name: "Voll's Protector",
+					variants: ['Pre 0.1.1', 'Pre 0.4.0', 'Current'],
+					bases: [
+						line('Ironclad Vestments', { variants: [1] }),
+						line('Plated Vestments', { variants: [2] })
+					]
+				}),
+				block({ name: 'Seeing Stars', bases: [line('Marching Mace')] })
+			],
+			{},
+			'src/Data/Uniques'
+		);
+		expect(uniquesOfAFallbackBase).toEqual(["Voll's Protector"]);
 	});
 });

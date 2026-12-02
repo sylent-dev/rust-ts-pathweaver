@@ -96,8 +96,16 @@ function numbersOf(list: string, place: string): Set<number> {
 }
 
 /**
- * A line without its prefixes, with what they select. A prefix of a base (`{base:1}`, of `Base
- * Variant:`, none at the commit read) stops the script rather than show every base.
+ * The marks of a line that don't choose which tooltip it goes on, as Path of Building reads them
+ * (`src/Classes/Item.lua`): its tags (`{tags:life}`), and the marks of its own calculations found
+ * in its uniques at the commit read (`{desecrated}`, `{unscalable}`).
+ */
+const MARKS_WITHOUT_SELECTION: ReadonlySet<string> = new Set(['tags', 'desecrated', 'unscalable']);
+
+/**
+ * A line without its prefixes, with what they select. Any other prefix stops the script rather
+ * than put the line on every tooltip: a prefix of a base (`{base:1}`, of `Base Variant:`, none at
+ * the commit read), a new one that would choose lines.
  */
 export function selectedLine(line: string, place: string): SelectedLine {
 	const selection: { variants?: Set<number>; versions?: Set<number>; groups?: Set<number> } = {};
@@ -114,15 +122,27 @@ export function selectedLine(line: string, place: string): SelectedLine {
 			case 'group':
 				selection.groups = numbersOf(list, place);
 				break;
-			case 'base':
-				throw new ShapeError(place, `a line without a prefix of a base, not « ${line} »`);
 			default:
-				// Its tags (`{tags:life}`) and the marks of Path of Building's own calculations.
+				if (!MARKS_WITHOUT_SELECTION.has(name)) {
+					throw new ShapeError(
+						place,
+						`a line of the prefixes variant, version, group or ${[...MARKS_WITHOUT_SELECTION].join(', ')}, not « ${line} »`
+					);
+				}
 				break;
 		}
 		text = text.slice(whole.length);
 	}
 	return { text: text.trim(), selection };
+}
+
+/** The number of `Implicits: N`, which may be 0. */
+function implicitCountOf(value: string, place: string): number {
+	const count = Number(value);
+	if (value === '' || !Number.isInteger(count) || count < 0) {
+		throw new ShapeError(place, `a number of implicits, not « ${value} »`);
+	}
+	return count;
 }
 
 /** The name and the value of a line of a block's own, or `undefined` for a stat. */
@@ -164,7 +184,7 @@ function uniqueBlock(text: string, baseNames: ReadonlySet<string>, place: string
 			} else if (ownLineName.startsWith('Has Alt Variant') && value === 'true') {
 				block.altVariantCount += 1;
 			} else if (ownLineName === 'Implicits') {
-				implicitCount = [...numbersOf(value, linePlace)][0] ?? 0;
+				implicitCount = implicitCountOf(value, linePlace);
 			}
 		} else if (baseNames.has(selected.text)) {
 			block.bases.push(selected);
