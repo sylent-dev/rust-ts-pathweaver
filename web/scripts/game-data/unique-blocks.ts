@@ -1,0 +1,199 @@
+// The uniques of Path of Building (docs/game-data.md), `src/Data/Uniques/*.lua`: one block of plain
+// text per unique between `[[` and `]]`, its name on its first line, then its base, the lines of its
+// own (« Variant: Current », « Implicits: 1 », « League: … ») and its stats, each line maybe behind
+// prefixes that say which variants, versions or groups it belongs to (`{variant:1,2}`,
+// `{version:3}`, `{group:1}`) and its tags (`{tags:life}`), read as its own reader does
+// (`src/Classes/Item.lua`). This file reads the blocks; unique-stats.ts chooses the lines shown.
+
+import { arrayAt, objectAt, ShapeError, stringAt } from './json-shape.ts';
+
+/** The variants, versions and groups a line of a block belongs to; a list absent is every one. */
+export interface Selection {
+	/** The places, from 1, of the `Variant:` lines of its block. */
+	variants?: ReadonlySet<number>;
+	/** The places, from 1, of the `Version:` lines of its block. */
+	versions?: ReadonlySet<number>;
+	/** The groups of variants chosen apart (`{group:1}`, Atziri's Splendour: a slot and a defence). */
+	groups?: ReadonlySet<number>;
+}
+
+/** A line of a block with the variants, versions and groups it belongs to. */
+export interface SelectedLine {
+	text: string;
+	selection: Selection;
+}
+
+/** A unique of Path of Building, as its block writes it. */
+export interface UniqueBlock {
+	name: string;
+	/** The names of its `Variant:` lines, in their order. */
+	variants: string[];
+	/** The names of its `Version:` lines, in their order. */
+	versions: string[];
+	/** The variant Path of Building chooses when nothing else does (`Selected Variant: 4`). */
+	selectedVariant?: number;
+	/** Its bases, a line for each variant or version that changes it; none for a base the game data don't keep. */
+	bases: SelectedLine[];
+	/** Its first stats, those `Implicits: N` counts, whatever their variant. */
+	implicits: SelectedLine[];
+	/** Its other stats. */
+	explicits: SelectedLine[];
+}
+
+/**
+ * The names of the lines of a block that are no stats (`Name: value`), read by Path of Building;
+ * a line of another name before a colon is a stat (« Grants Skill: Level 20 Purity of Fire »).
+ */
+const SPEC_NAMES: ReadonlySet<string> = new Set([
+	'Allow Duplicate Variants',
+	'Base Variant',
+	'Crafted',
+	'Has Alt Variant',
+	'Has Alt Variant Two',
+	'Has Alt Variant Three',
+	'Has Alt Variant Four',
+	'Has Alt Variant Five',
+	'Implicits',
+	'Item Level',
+	'League',
+	'LevelReq',
+	'Limited to',
+	'Quality',
+	'Radius',
+	'Selected Alt Variant',
+	'Selected Alt Variant Two',
+	'Selected Alt Variant Three',
+	'Selected Alt Variant Four',
+	'Selected Alt Variant Five',
+	'Selected Base Variant',
+	'Selected Variant',
+	'Selected Variant Group',
+	'Selected Version',
+	'Sockets',
+	'Source',
+	'Variant',
+	'Version'
+]);
+
+/** The lines of a block that are no stats and have no colon: its requirements and its state. */
+function isFlagLine(text: string): boolean {
+	return text.startsWith('Requires ') || text === 'Corrupted';
+}
+
+/** The prefixes of a line, `{name}` or `{name:value}`, each read once. */
+const PREFIX = /^\{([a-zA-Z]+)(?::([^}]*))?\}/;
+
+/** The numbers of a list of a prefix, such as `1,2` of `{variant:1,2}`. */
+function numbersOf(list: string, place: string): Set<number> {
+	const numbers = list.split(',').map((number) => Number(number.trim()));
+	if (numbers.some((number) => !Number.isInteger(number) || number < 1)) {
+		throw new ShapeError(place, `a list of numbers from 1, not « ${list} »`);
+	}
+	return new Set(numbers);
+}
+
+/**
+ * A line without its prefixes, with what they select. A prefix of a base (`{base:1}`, of `Base
+ * Variant:`, none at the commit read) stops the script rather than show every base.
+ */
+export function selectedLine(line: string, place: string): SelectedLine {
+	const selection: { variants?: Set<number>; versions?: Set<number>; groups?: Set<number> } = {};
+	let text = line;
+	for (let prefix = PREFIX.exec(text); prefix !== null; prefix = PREFIX.exec(text)) {
+		const [whole, name, list = ''] = prefix;
+		switch (name) {
+			case 'variant':
+				selection.variants = numbersOf(list, place);
+				break;
+			case 'version':
+				selection.versions = numbersOf(list, place);
+				break;
+			case 'group':
+				selection.groups = numbersOf(list, place);
+				break;
+			case 'base':
+				throw new ShapeError(place, `a line without a prefix of a base, not « ${line} »`);
+			default:
+				// Its tags (`{tags:life}`) and the marks of Path of Building's own calculations.
+				break;
+		}
+		text = text.slice(whole.length);
+	}
+	return { text: text.trim(), selection };
+}
+
+/** The name and the value of a line of a block that is no stat, or `undefined` for a stat. */
+function specOf(text: string): [name: string, value: string] | undefined {
+	const colon = text.indexOf(':');
+	const name = colon === -1 ? '' : text.slice(0, colon);
+	return SPEC_NAMES.has(name) ? [name, text.slice(colon + 1).trim()] : undefined;
+}
+
+/**
+ * One block: its name, then each line a spec, a base (a name of `baseNames`, maybe behind a
+ * prefix), or a stat, the first `Implicits: N` of them its implicits.
+ */
+function uniqueBlock(text: string, baseNames: ReadonlySet<string>, place: string): UniqueBlock {
+	const [name = '', ...lines] = text
+		.split(/\r?\n/)
+		.map((line) => line.trim())
+		.filter((line) => line !== '');
+	const block: UniqueBlock = {
+		name,
+		variants: [],
+		versions: [],
+		bases: [],
+		implicits: [],
+		explicits: []
+	};
+	let implicitCount = 0;
+	for (const line of lines) {
+		const linePlace = `${place} (${name}): « ${line} »`;
+		const selected = selectedLine(line, linePlace);
+		const spec = specOf(selected.text);
+		if (spec !== undefined) {
+			const [specName, value] = spec;
+			if (specName === 'Variant') {
+				block.variants.push(value);
+			} else if (specName === 'Version') {
+				block.versions.push(value);
+			} else if (specName === 'Selected Variant') {
+				block.selectedVariant = [...numbersOf(value, linePlace)][0];
+			} else if (specName === 'Implicits') {
+				implicitCount = [...numbersOf(value, linePlace)][0] ?? 0;
+			}
+		} else if (baseNames.has(selected.text)) {
+			block.bases.push(selected);
+		} else if (!isFlagLine(selected.text)) {
+			(block.implicits.length < implicitCount ? block.implicits : block.explicits).push(selected);
+		}
+	}
+	return block;
+}
+
+/**
+ * The blocks of a file of uniques of Path of Building, each with the bases it names among
+ * `baseNames`, those of the game data: a unique the website doesn't keep (a jewel) has none.
+ */
+export function uniqueBlocks(
+	fileText: string,
+	baseNames: ReadonlySet<string>,
+	file: string
+): UniqueBlock[] {
+	return [...fileText.matchAll(/\[\[(.*?)\]\]/gs)].map((match, index) =>
+		uniqueBlock(match[1] ?? '', baseNames, `${file}, block ${String(index + 1)}`)
+	);
+}
+
+/**
+ * The files of uniques of a listing of the folder `src/Data/Uniques` by the API of GitHub: its
+ * `.lua` files, not the folder `Special/`, whose uniques Path of Building builds by code
+ * (Grip of Kulemak, Loreweave), which the script can't read.
+ */
+export function uniqueFileNames(listing: unknown): string[] {
+	return arrayAt(listing, 'the folder of uniques').flatMap((value, index) => {
+		const entry = objectAt(value, `the folder of uniques[${String(index)}]`);
+		const name = stringAt(entry.name, `the folder of uniques[${String(index)}].name`);
+		return entry.type === 'file' && name.endsWith('.lua') ? [name] : [];
+	});
+}

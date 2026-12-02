@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import { ShapeError } from './json-shape.ts';
+import { selectedLine, uniqueBlocks, uniqueFileNames } from './unique-blocks.ts';
+
+const BASE_NAMES = new Set([
+	'Moulded Mitts',
+	'Ironclad Vestments',
+	'Plated Vestments',
+	'Crimson Amulet'
+]);
+
+/** A file of uniques of Path of Building holding the given blocks. */
+function uniqueFile(...blocks: string[]): string {
+	return `-- Item data (c) Grinding Gear Games\n\nreturn {\n[[\n${blocks.join('\n]],[[\n')}\n]],\n}\n`;
+}
+
+describe('selectedLine', () => {
+	it('reads the variants, versions and groups of a line and takes its tags off', () => {
+		expect(
+			selectedLine('{variant:1,2}{group:1}{tags:life}+(60-80) to maximum Life', 'line')
+		).toEqual({
+			text: '+(60-80) to maximum Life',
+			selection: { variants: new Set([1, 2]), groups: new Set([1]) }
+		});
+		expect(selectedLine('{version:2}(10-15)% increased Spirit', 'line')).toEqual({
+			text: '(10-15)% increased Spirit',
+			selection: { versions: new Set([2]) }
+		});
+		expect(selectedLine('Skills have +1 to Limit', 'line')).toEqual({
+			text: 'Skills have +1 to Limit',
+			selection: {}
+		});
+	});
+
+	it('stops on a list that is not of numbers from 1, and on a prefix of a base', () => {
+		expect(() => selectedLine('{variant:0}Life', 'line')).toThrow(
+			new ShapeError('line', 'a list of numbers from 1, not « 0 »')
+		);
+		expect(() => selectedLine('{base:1}Life', 'line')).toThrow(
+			new ShapeError('line', 'a line without a prefix of a base, not « {base:1}Life »')
+		);
+	});
+});
+
+describe('uniqueBlocks', () => {
+	it('reads the name, the variants, the implicits and the stats of a block, without its own lines', () => {
+		const file = uniqueFile(
+			[
+				"Atziri's Acuity",
+				'Moulded Mitts',
+				'Source: Drops from unique{Atziri}',
+				'League: Dawn of the Hunt',
+				'Variant: Pre 0.1.1',
+				'Variant: Current',
+				'Requires Level 52',
+				'Implicits: 1',
+				'{variant:2}Grants Skill: Level (1-20) Herald of the Royal Queen',
+				'{variant:1}(80-100)% increased Armour',
+				'Vaal Pact'
+			].join('\n')
+		);
+		expect(uniqueBlocks(file, BASE_NAMES, 'gloves.lua')).toEqual([
+			{
+				name: "Atziri's Acuity",
+				variants: ['Pre 0.1.1', 'Current'],
+				versions: [],
+				bases: [{ text: 'Moulded Mitts', selection: {} }],
+				implicits: [
+					{
+						text: 'Grants Skill: Level (1-20) Herald of the Royal Queen',
+						selection: { variants: new Set([2]) }
+					}
+				],
+				explicits: [
+					{ text: '(80-100)% increased Armour', selection: { variants: new Set([1]) } },
+					{ text: 'Vaal Pact', selection: {} }
+				]
+			}
+		]);
+	});
+
+	it('reads a base for each variant, a base after the lines of the block, versions and the variant chosen', () => {
+		const [vestments, amulet] = uniqueBlocks(
+			uniqueFile(
+				[
+					"Voll's Protector",
+					'Variant: Pre 0.1.1',
+					'Variant: Current',
+					'Selected Variant: 1',
+					'{variant:1}Ironclad Vestments',
+					'{variant:2}Plated Vestments',
+					'25% reduced maximum Mana'
+				].join('\n'),
+				[
+					'Idol of Uldurn',
+					'Crimson Amulet',
+					'Version: Pre 0.5.0',
+					'Version: Current',
+					'{version:2}(10-15)% increased Spirit'
+				].join('\n')
+			),
+			BASE_NAMES,
+			'uniques.lua'
+		);
+		expect(vestments).toEqual({
+			name: "Voll's Protector",
+			variants: ['Pre 0.1.1', 'Current'],
+			versions: [],
+			selectedVariant: 1,
+			bases: [
+				{ text: 'Ironclad Vestments', selection: { variants: new Set([1]) } },
+				{ text: 'Plated Vestments', selection: { variants: new Set([2]) } }
+			],
+			implicits: [],
+			explicits: [{ text: '25% reduced maximum Mana', selection: {} }]
+		});
+		expect(amulet).toEqual({
+			name: 'Idol of Uldurn',
+			variants: [],
+			versions: ['Pre 0.5.0', 'Current'],
+			bases: [{ text: 'Crimson Amulet', selection: {} }],
+			implicits: [],
+			explicits: [{ text: '(10-15)% increased Spirit', selection: { versions: new Set([2]) } }]
+		});
+	});
+
+	it('reads a line of another name before a colon as a stat, and a base the game data do not keep as none', () => {
+		const [ring] = uniqueBlocks(
+			uniqueFile(
+				[
+					'Grand Spectrum',
+					'Ruby',
+					'Limited to: 3',
+					'Right ring slot: +1 to Level of all Minion Skills'
+				].join('\n')
+			),
+			BASE_NAMES,
+			'jewel.lua'
+		);
+		expect([ring?.bases, ring?.explicits]).toEqual([
+			[],
+			[
+				{ text: 'Ruby', selection: {} },
+				{ text: 'Right ring slot: +1 to Level of all Minion Skills', selection: {} }
+			]
+		]);
+	});
+});
+
+it('lists the files of uniques of the folder, not the folder of the uniques built by code', () => {
+	expect(
+		uniqueFileNames([
+			{ name: 'Special', type: 'dir' },
+			{ name: 'amulet.lua', type: 'file' },
+			{ name: 'README.md', type: 'file' },
+			{ name: 'ring.lua', type: 'file' }
+		])
+	).toEqual(['amulet.lua', 'ring.lua']);
+});
