@@ -2,6 +2,8 @@ use serde_json::json;
 
 use super::*;
 use crate::fixtures::{build, levels};
+use crate::held_levels::Arrival;
+use crate::{HeldSince, LevelRange};
 
 /// A row of a skill without a note, not new, held over the levels of its entry alone.
 fn skill_row(
@@ -13,7 +15,7 @@ fn skill_row(
         id,
         note: None,
         is_new: false,
-        held: HeldLevels::over(levels),
+        held: HeldLevels::of(levels, Arrival::HeldBefore),
         supports,
     }
 }
@@ -24,7 +26,7 @@ fn support_row(id: &'static str, levels: LevelRange) -> SupportRow<'static> {
         id,
         note: None,
         is_new: false,
-        held: HeldLevels::over(levels),
+        held: HeldLevels::of(levels, Arrival::HeldBefore),
     }
 }
 
