@@ -2,7 +2,9 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import ascendancies from './0.5.5/en/ascendancies.json';
+import bases from './0.5.5/en/bases.json';
 import gems from './0.5.5/en/gems.json';
+import uniques from './0.5.5/en/uniques.json';
 import { loadGameData } from './game-data.ts';
 
 describe('loadGameData', () => {
@@ -65,6 +67,53 @@ describe('loadGameData', () => {
 		const icons = new Set(Object.values(gems).flatMap((gem) => ('icon' in gem ? [gem.icon] : [])));
 		expect(icons.size).toBeGreaterThan(800);
 		expect(readdirSync(folder).sort()).toEqual([...icons].sort());
+	});
+
+	it('finds the item a hint names, its unique among the uniques with its tooltip and the name of its text among the bases', async () => {
+		const data = await loadGameData();
+		expect([
+			data.item({ kind: 'unique', name: 'Widowhail' }),
+			data.item({ kind: 'named', name: 'Warmonger Bow' })
+		]).toEqual([
+			{ foundIn: 'uniques', unique: uniques.Widowhail },
+			{ foundIn: 'bases', base: bases['Warmonger Bow'] }
+		]);
+	});
+
+	it('finds no item for a free text, a name of the other table, an unnamed hint, nor a name written otherwise', async () => {
+		const data = await loadGameData();
+		expect([
+			data.item({ kind: 'named', name: 'Any Belt' }),
+			// Widowhail is a unique: a hint without `unique_name` naming it is a free text.
+			data.item({ kind: 'named', name: 'Widowhail' }),
+			data.item({ kind: 'unique', name: 'Warmonger Bow' }),
+			data.item({ kind: 'unnamed' }),
+			data.item({ kind: 'unique', name: 'widowhail' }),
+			data.item({ kind: 'named', name: 'constructor' }),
+			data.itemImage({ kind: 'named', name: 'Any Belt' })
+		]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
+	});
+
+	it('gives the address of the image of an item in the static files', async () => {
+		const data = await loadGameData();
+		expect([
+			data.itemImage({ kind: 'unique', name: 'Widowhail' }),
+			data.itemImage({ kind: 'named', name: 'Warmonger Bow' })
+		]).toEqual([
+			`/game-data/0.5.5/item-images/${uniques.Widowhail.image}`,
+			`/game-data/0.5.5/item-images/${bases['Warmonger Bow'].image}`
+		]);
+	});
+
+	it('finds the file of each image the items name in the static files, and no other', () => {
+		const folder = path.resolve(import.meta.dirname, '../../../static/game-data/0.5.5/item-images');
+		const images = new Set(
+			[...Object.values(bases), ...Object.values(uniques)].flatMap((item) =>
+				'image' in item ? [item.image] : []
+			)
+		);
+		expect(images.size).toBeGreaterThan(900);
+		expect(readdirSync(folder).sort()).toEqual([...images].sort());
 	});
 
 	it('says which file is missing for a version it does not have', async () => {

@@ -269,7 +269,9 @@ describe('the names of the gems of the lines', () => {
 						: undefined,
 				ascendancy: () => undefined,
 				portrait: () => undefined,
-				gemIcon: () => undefined
+				gemIcon: () => undefined,
+				item: () => undefined,
+				itemImage: () => undefined
 			}
 		});
 		expect([

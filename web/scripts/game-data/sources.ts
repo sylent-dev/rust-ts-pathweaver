@@ -12,6 +12,12 @@ import path from 'node:path';
  */
 export const TREE_COMMIT = 'bd87e6512c92b868542eddfb1ba4ea8b6dc2da36';
 
+/**
+ * The commit of Path of Building (PoE2) the stats of the uniques are read at: the last that changed
+ * its uniques (2026-09-29, after 0.5.5). Its uniques follow the game about ten days late.
+ */
+export const POB_COMMIT = '48420bae3f19f3230d15f9f7f0d5002009776203';
+
 /** A file to download: its address, and its name in the cache. */
 export interface SourceFile {
 	url: string;
@@ -25,6 +31,24 @@ const TREE_URL = `https://raw.githubusercontent.com/grindinggear/poe2-skilltree-
  * it was read at is written with the data, in `sources.json`.
  */
 const REPOE_URL = 'https://repoe-fork.github.io/poe2';
+
+const POB_REPOSITORY = 'PathOfBuildingCommunity/PathOfBuilding-PoE2';
+
+/** A file of Path of Building, such as `src/Data/Uniques/ring.lua`. */
+export function pobFile(name: string): SourceFile {
+	return {
+		url: `https://raw.githubusercontent.com/${POB_REPOSITORY}/${POB_COMMIT}/${name}`,
+		name: `pob-${POB_COMMIT}-${name.replaceAll('/', '-')}`
+	};
+}
+
+/** The listing of a folder of Path of Building by the API of GitHub, such as `src/Data/Uniques`. */
+export function pobFolder(name: string): SourceFile {
+	return {
+		url: `https://api.github.com/repos/${POB_REPOSITORY}/contents/${name}?ref=${POB_COMMIT}`,
+		name: `pob-${POB_COMMIT}-${name.replaceAll('/', '-')}-folder.json`
+	};
+}
 
 /** A file of the tree export, such as `data.json` or `assets/background-witch.webp`. */
 export function treeFile(name: string): SourceFile {

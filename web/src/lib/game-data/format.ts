@@ -36,6 +36,14 @@ export function gemIconFolder(version: string): string {
 	return `game-data/${version}/gem-icons`;
 }
 
+/**
+ * The folder of the images of the items of a version, under `static/`, as {@link gemIconFolder}
+ * for the same reason (docs/game-data.md).
+ */
+export function itemImageFolder(version: string): string {
+	return `game-data/${version}/item-images`;
+}
+
 /** An attribute of the game, which colours a gem. */
 export type Attribute = 'strength' | 'dexterity' | 'intelligence';
 
@@ -74,6 +82,63 @@ export interface Ascendancy {
 
 /** The ascendancies by their id, such as `Witch3b`, in `<version>/<language>/ascendancies.json`. */
 export type Ascendancies = Record<string, Ascendancy>;
+
+/** What the page draws of an item, a base or a unique: its item class, its size and its image. */
+export interface DrawnItem {
+	/** Its item class as the game names it, such as `Staff`, `Charm` or `Body Armour`. */
+	itemClass: string;
+	/** How many cells of the inventory it takes, across and down. */
+	widthInCells: number;
+	heightInCells: number;
+	/** The name of the file of its image in the folder of {@link itemImageFolder}; absent when it has none. */
+	image?: string;
+}
+
+/**
+ * The items drawn by their name, as a hint names them (its `unique_name`, or the first line of its
+ * text): the bases in `<version>/<language>/bases.json`, and the uniques ({@link Uniques}).
+ */
+export type DrawnItems = Record<string, DrawnItem>;
+
+/**
+ * What the tooltip of a unique says in the game, at the current version, from Path of Building
+ * (docs/game-data.md): the files of the game don't say which stats a unique has.
+ */
+export interface UniqueTooltip {
+	/** The name of its base, such as `Moulded Mitts`. */
+	base: string;
+	/** Its implicits, above a line in the game, as Path of Building writes them (« +(60-80) to maximum Life »). */
+	implicits: string[];
+	/** Its other stats; for a unique of choices, those every choice has. */
+	explicits: string[];
+	/**
+	 * What the player chooses on it, a set for each choice made apart (Atziri's Splendour: a slot,
+	 * and a defence); absent when nothing is chosen.
+	 */
+	choices?: UniqueChoice[];
+}
+
+/** One choice made on a unique: how many of its options are taken, such as 4 Legacies of 14. */
+export interface UniqueChoice {
+	chosenCount: number;
+	options: UniqueOption[];
+}
+
+/** An option of a choice on a unique, by the name Path of Building gives it, with its own lines. */
+export interface UniqueOption {
+	name: string;
+	implicits: string[];
+	explicits: string[];
+}
+
+/** A unique as the page shows it. */
+export interface Unique extends DrawnItem {
+	/** Its tooltip; absent when Path of Building doesn't have it yet (the new uniques of a version). */
+	tooltip?: UniqueTooltip;
+}
+
+/** The uniques by their name, in `<version>/<language>/uniques.json`. */
+export type Uniques = Record<string, Unique>;
 
 /** The versions of the sources a folder was converted from, in `<version>/sources.json`. */
 export interface Sources {

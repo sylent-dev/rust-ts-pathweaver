@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { checkRepoeVersion, repoeFile } from './sources.ts';
+import { checkRepoeVersion, POB_COMMIT, pobFile, pobFolder, repoeFile } from './sources.ts';
 
 it('accepts RePoE at the version converted, or at one of its builds', () => {
 	expect(() => checkRepoeVersion('0.5.5.10', '0.5.5')).not.toThrow();
@@ -19,5 +19,16 @@ it('keeps a file of RePoE as one file of the cache, its address escaped', () => 
 	expect(repoeFile('Art/2DArt/SkillIcons/4k/Walker of the Wilds.webp')).toEqual({
 		url: 'https://repoe-fork.github.io/poe2/Art/2DArt/SkillIcons/4k/Walker%20of%20the%20Wilds.webp',
 		name: 'repoe-Art-2DArt-SkillIcons-4k-Walker of the Wilds.webp'
+	});
+});
+
+it('reads Path of Building at its commit, a file as raw text and a folder through the API of GitHub', () => {
+	expect(pobFile('src/Data/Uniques/ring.lua')).toEqual({
+		url: `https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/${POB_COMMIT}/src/Data/Uniques/ring.lua`,
+		name: `pob-${POB_COMMIT}-src-Data-Uniques-ring.lua`
+	});
+	expect(pobFolder('src/Data/Uniques')).toEqual({
+		url: `https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/contents/src/Data/Uniques?ref=${POB_COMMIT}`,
+		name: `pob-${POB_COMMIT}-src-Data-Uniques-folder.json`
 	});
 });

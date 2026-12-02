@@ -23,7 +23,9 @@ function gameDataOf(...gems: [id: string, kind: GemKind][]): GameDataState {
 			gem: (id) => known.get(id),
 			ascendancy: () => undefined,
 			portrait: () => undefined,
-			gemIcon: (id) => (known.has(id) ? `/icons/${id}.webp` : undefined)
+			gemIcon: (id) => (known.has(id) ? `/icons/${id}.webp` : undefined),
+			item: () => undefined,
+			itemImage: () => undefined
 		}
 	};
 }
