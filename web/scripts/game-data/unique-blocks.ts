@@ -30,8 +30,11 @@ export interface UniqueBlock {
 	variants: string[];
 	/** The names of its `Version:` lines, in their order. */
 	versions: string[];
-	/** The variant Path of Building chooses when nothing else does (`Selected Variant: 4`). */
-	selectedVariant?: number;
+	/**
+	 * How many variants are chosen beside the first (`Has Alt Variant: true`, then `Two`, `Three`):
+	 * Mageblood, four Legacies of fourteen, has three.
+	 */
+	altVariantCount: number;
 	/** Its bases, a line for each variant or version that changes it; none for a base the game data don't keep. */
 	bases: SelectedLine[];
 	/** Its first stats, those `Implicits: N` counts, whatever their variant. */
@@ -142,6 +145,7 @@ function uniqueBlock(text: string, baseNames: ReadonlySet<string>, place: string
 		name,
 		variants: [],
 		versions: [],
+		altVariantCount: 0,
 		bases: [],
 		implicits: [],
 		explicits: []
@@ -157,8 +161,8 @@ function uniqueBlock(text: string, baseNames: ReadonlySet<string>, place: string
 				block.variants.push(value);
 			} else if (specName === 'Version') {
 				block.versions.push(value);
-			} else if (specName === 'Selected Variant') {
-				block.selectedVariant = [...numbersOf(value, linePlace)][0];
+			} else if (specName.startsWith('Has Alt Variant') && value === 'true') {
+				block.altVariantCount += 1;
 			} else if (specName === 'Implicits') {
 				implicitCount = [...numbersOf(value, linePlace)][0] ?? 0;
 			}

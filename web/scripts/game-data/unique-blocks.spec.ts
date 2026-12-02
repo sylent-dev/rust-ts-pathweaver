@@ -64,6 +64,7 @@ describe('uniqueBlocks', () => {
 				name: "Atziri's Acuity",
 				variants: ['Pre 0.1.1', 'Current'],
 				versions: [],
+				altVariantCount: 0,
 				bases: [{ text: 'Moulded Mitts', selection: {} }],
 				implicits: [
 					{
@@ -79,14 +80,14 @@ describe('uniqueBlocks', () => {
 		]);
 	});
 
-	it('reads a base for each variant, a base after the lines of the block, versions and the variant chosen', () => {
+	it('reads a base for each variant, a base after the lines of the block, versions and the variants chosen beside the first', () => {
 		const [vestments, amulet] = uniqueBlocks(
 			uniqueFile(
 				[
 					"Voll's Protector",
 					'Variant: Pre 0.1.1',
 					'Variant: Current',
-					'Selected Variant: 1',
+					'Has Alt Variant: true',
 					'{variant:1}Ironclad Vestments',
 					'{variant:2}Plated Vestments',
 					'25% reduced maximum Mana'
@@ -106,7 +107,7 @@ describe('uniqueBlocks', () => {
 			name: "Voll's Protector",
 			variants: ['Pre 0.1.1', 'Current'],
 			versions: [],
-			selectedVariant: 1,
+			altVariantCount: 1,
 			bases: [
 				{ text: 'Ironclad Vestments', selection: { variants: new Set([1]) } },
 				{ text: 'Plated Vestments', selection: { variants: new Set([2]) } }
@@ -118,6 +119,7 @@ describe('uniqueBlocks', () => {
 			name: 'Idol of Uldurn',
 			variants: [],
 			versions: ['Pre 0.5.0', 'Current'],
+			altVariantCount: 0,
 			bases: [{ text: 'Crimson Amulet', selection: {} }],
 			implicits: [],
 			explicits: [{ text: '(10-15)% increased Spirit', selection: { versions: new Set([2]) } }]

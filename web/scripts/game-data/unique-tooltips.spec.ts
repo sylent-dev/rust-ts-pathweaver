@@ -2,16 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { Item } from '#lib/game-data/format.ts';
 import { ShapeError } from './json-shape.ts';
 import type { Selection, SelectedLine, UniqueBlock } from './unique-blocks.ts';
-import { uniqueTooltip, withTooltips } from './unique-tooltips.ts';
+import { uniqueTooltip, variantKind, withTooltips } from './unique-tooltips.ts';
 
-/** A line of a block of the given variants and versions. */
+/** A line of a block of the given variants, versions and groups. */
 function line(
 	text: string,
-	selection: { variants?: number[]; versions?: number[] } = {}
+	selection: { variants?: number[]; versions?: number[]; groups?: number[] } = {}
 ): SelectedLine {
 	const read: Selection = {
 		...(selection.variants && { variants: new Set(selection.variants) }),
-		...(selection.versions && { versions: new Set(selection.versions) })
+		...(selection.versions && { versions: new Set(selection.versions) }),
+		...(selection.groups && { groups: new Set(selection.groups) })
 	};
 	return { text, selection: read };
 }
@@ -22,6 +23,7 @@ function block(overrides: Partial<UniqueBlock> = {}): UniqueBlock {
 		name: "Atziri's Acuity",
 		variants: [],
 		versions: [],
+		altVariantCount: 0,
 		bases: [line('Moulded Mitts')],
 		implicits: [],
 		explicits: [],
@@ -29,11 +31,36 @@ function block(overrides: Partial<UniqueBlock> = {}): UniqueBlock {
 	};
 }
 
+/** The choices of a tooltip, each as how many are taken and the names of its options. */
+function choiceNames(unique: UniqueBlock): [number, string[]][] | undefined {
+	return uniqueTooltip(unique, 'block').choices?.map(({ chosenCount, options }) => [
+		chosenCount,
+		options.map(({ name }) => name)
+	]);
+}
+
+describe('variantKind', () => {
+	it('reads a version of the game, typed oddly at times, an older option and an option of today', () => {
+		expect(
+			['Pre 0.1.1', 'Pre 0.2.0F', 'Pre 0.4.0.', '0.5.0', 'Current'].map((name) => variantKind(name))
+		).toEqual(['version', 'version', 'version', 'version', 'version']);
+		expect(
+			[
+				'Fire (Pre 0.2.1 )',
+				'Spirit (Pre 0.4.0)',
+				'Fire',
+				'Legacy of Topaz',
+				'Max Res: 1 Fire, 2 Cold, 3 Lightning'
+			].map((name) => variantKind(name))
+		).toEqual(['outdatedOption', 'outdatedOption', 'option', 'option', 'option']);
+	});
+});
+
 describe('uniqueTooltip', () => {
-	it('keeps the lines of the last variant and of every variant, its implicits apart', () => {
+	it('keeps the lines of the current variant and of every variant, its implicits apart, without choices', () => {
 		const tooltip = uniqueTooltip(
 			block({
-				variants: ['Pre 0.1.1', 'Pre 0.5.0', 'Current'],
+				variants: ['Pre 0.1.1', 'Pre 0.2.0F', 'Current'],
 				implicits: [line('Grants Skill: Herald of the Royal Queen', { variants: [3] })],
 				explicits: [
 					line('(80-100)% increased Armour', { variants: [1, 2] }),
@@ -50,7 +77,7 @@ describe('uniqueTooltip', () => {
 		});
 	});
 
-	it('keeps the lines of the last version, and with both those of the last of each', () => {
+	it('keeps the lines of the last version', () => {
 		const idol = block({
 			versions: ['Pre 0.5.0', 'Current'],
 			explicits: [
@@ -58,22 +85,10 @@ describe('uniqueTooltip', () => {
 				line('Old line', { versions: [1] })
 			]
 		});
-		const both = block({
-			variants: ['Small Ring', 'Large Ring'],
-			versions: ['Pre 0.4.0', 'Current'],
-			explicits: [
-				line('Large and current', { variants: [2], versions: [2] }),
-				line('Large and old', { variants: [2], versions: [1] }),
-				line('Small and current', { variants: [1], versions: [2] })
-			]
-		});
-		expect([
-			uniqueTooltip(idol, 'block').explicits,
-			uniqueTooltip(both, 'block').explicits
-		]).toEqual([['(10-15)% increased Spirit'], ['Large and current']]);
+		expect(uniqueTooltip(idol, 'block').explicits).toEqual(['(10-15)% increased Spirit']);
 	});
 
-	it('takes the base of the last variant, or the last base when none is written for it', () => {
+	it('takes the base of the current variant, or the last base when none is written for it', () => {
 		const seeingStars = block({
 			variants: ['Pre 0.1.1', 'Pre 0.4.0', 'Current'],
 			bases: [line('Plated Mace', { variants: [1, 2] }), line('Marching Mace', { variants: [3] })]
@@ -91,12 +106,143 @@ describe('uniqueTooltip', () => {
 		]).toEqual(['Marching Mace', 'Plated Vestments']);
 	});
 
-	it('stops on a block without a base the game data know', () => {
+	it('keeps every option of one choice by its name, with its own lines', () => {
+		const darknessEnthroned = block({
+			variants: ['Helmet', 'Gloves'],
+			implicits: [line('Has (1-3) Charm Slot')],
+			explicits: [
+				line('Has 1 Socket', { variants: [1] }),
+				line('Has 2 Sockets', { variants: [2] }),
+				line('50% increased effect of Socketed Items')
+			]
+		});
+		expect(uniqueTooltip(darknessEnthroned, 'block')).toEqual({
+			base: 'Moulded Mitts',
+			implicits: ['Has (1-3) Charm Slot'],
+			explicits: ['50% increased effect of Socketed Items'],
+			choices: [
+				{
+					chosenCount: 1,
+					options: [
+						{ name: 'Helmet', implicits: [], explicits: ['Has 1 Socket'] },
+						{ name: 'Gloves', implicits: [], explicits: ['Has 2 Sockets'] }
+					]
+				}
+			]
+		});
+	});
+
+	it('leaves out the older options, and keeps a line of every option of today on every tooltip', () => {
+		const guidingPalm = block({
+			variants: ['Fire (Pre 0.2.1 )', 'Cold (Pre 0.2.1 )', 'Fire', 'Cold'],
+			explicits: [
+				line('Old fire', { variants: [1] }),
+				line('Old line of both', { variants: [1, 2] }),
+				line('Fire', { variants: [3] }),
+				line('Cold', { variants: [4] }),
+				line('(20-30)% increased Cast Speed', { variants: [3, 4] })
+			]
+		});
+		expect(uniqueTooltip(guidingPalm, 'block')).toEqual({
+			base: 'Moulded Mitts',
+			implicits: [],
+			explicits: ['(20-30)% increased Cast Speed'],
+			choices: [
+				{
+					chosenCount: 1,
+					options: [
+						{ name: 'Fire', implicits: [], explicits: ['Fire'] },
+						{ name: 'Cold', implicits: [], explicits: ['Cold'] }
+					]
+				}
+			]
+		});
+	});
+
+	it('reads the versions among the options apart from them, an older one or the current one', () => {
+		const theVertex = block({
+			variants: ['Pre 0.4.0', 'Equipment', 'Skill Gems'],
+			explicits: [
+				line('Old line', { variants: [1] }),
+				line('+1 to Level of all Equipment', { variants: [2] }),
+				line('+1 to Level of all Skill Gems', { variants: [3] })
+			]
+		});
+		const moriorInvictus = block({
+			variants: ['Spirit (Pre 0.4.0)', 'Spirit', 'Life', 'Mana', 'Pre 0.4.0', 'Current'],
+			altVariantCount: 2,
+			explicits: [
+				line('Current line', { variants: [6] }),
+				line('Old line', { variants: [5] }),
+				line('+30 to Spirit', { variants: [2] }),
+				line('+100 to maximum Life', { variants: [3] }),
+				line('+100 to maximum Mana', { variants: [4] })
+			]
+		});
+		expect([
+			uniqueTooltip(theVertex, 'block').explicits,
+			choiceNames(theVertex),
+			uniqueTooltip(moriorInvictus, 'block').explicits,
+			choiceNames(moriorInvictus)
+		]).toEqual([
+			[],
+			[[1, ['Equipment', 'Skill Gems']]],
+			['Current line'],
+			[[2, ['Spirit', 'Life', 'Mana']]]
+		]);
+	});
+
+	it('takes as many options as the variants chosen beside the first', () => {
+		const mageblood = block({
+			variants: ['Legacy of Amethyst', 'Legacy of Basalt', 'Legacy of Topaz'],
+			altVariantCount: 1,
+			explicits: [line('Legacy of Amethyst', { variants: [1] })]
+		});
+		expect(choiceNames(mageblood)).toEqual([
+			[2, ['Legacy of Amethyst', 'Legacy of Basalt', 'Legacy of Topaz']]
+		]);
+	});
+
+	it('makes a choice of each group of options, taking one of each', () => {
+		const atzirisSplendour = block({
+			variants: ['Helmet', 'Gloves', 'Armour', 'Evasion'],
+			altVariantCount: 1,
+			explicits: [
+				line('(200-300)% increased Armour', { variants: [3], groups: [2] }),
+				line('As though it was also a Helmet', { variants: [1], groups: [1] }),
+				line('As though it was also Gloves', { variants: [2], groups: [1] }),
+				line('(200-300)% increased Evasion Rating', { variants: [4], groups: [2] })
+			]
+		});
+		expect(uniqueTooltip(atzirisSplendour, 'block').choices).toEqual([
+			{
+				chosenCount: 1,
+				options: [
+					{ name: 'Helmet', implicits: [], explicits: ['As though it was also a Helmet'] },
+					{ name: 'Gloves', implicits: [], explicits: ['As though it was also Gloves'] }
+				]
+			},
+			{
+				chosenCount: 1,
+				options: [
+					{ name: 'Armour', implicits: [], explicits: ['(200-300)% increased Armour'] },
+					{ name: 'Evasion', implicits: [], explicits: ['(200-300)% increased Evasion Rating'] }
+				]
+			}
+		]);
+	});
+
+	it('stops on a block without a base the game data know, or with options and none to choose', () => {
 		expect(() => uniqueTooltip(block({ bases: [] }), 'ring.lua (Thing)')).toThrow(
 			new ShapeError(
 				'ring.lua (Thing)',
 				"a base the game data know in the block of « Atziri's Acuity »"
 			)
+		);
+		expect(() =>
+			uniqueTooltip(block({ variants: ['Fire', 'Cold', 'Current'] }), 'ring.lua (Thing)')
+		).toThrow(
+			new ShapeError('ring.lua (Thing)', 'a number of options to choose among Fire, Cold, Current')
 		);
 	});
 });

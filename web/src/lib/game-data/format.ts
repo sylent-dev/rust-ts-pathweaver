@@ -109,7 +109,25 @@ export interface UniqueTooltip {
 	base: string;
 	/** Its implicits, above a line in the game, as Path of Building writes them (« +(60-80) to maximum Life »). */
 	implicits: string[];
-	/** Its other stats. */
+	/** Its other stats; for a unique of choices, those every choice has. */
+	explicits: string[];
+	/**
+	 * What the player chooses on it, a set for each choice made apart (Atziri's Splendour: a slot,
+	 * and a defence); absent when nothing is chosen.
+	 */
+	choices?: UniqueChoices[];
+}
+
+/** One choice made on a unique: how many of its options are taken, such as 4 Legacies of 14. */
+export interface UniqueChoices {
+	chosenCount: number;
+	options: UniqueOption[];
+}
+
+/** An option of a choice on a unique, by the name Path of Building gives it, with its own lines. */
+export interface UniqueOption {
+	name: string;
+	implicits: string[];
 	explicits: string[];
 }
 
