@@ -277,42 +277,18 @@ describe('uniqueTooltip', () => {
 		);
 	});
 
-	it('stops on a line of two groups, a variant of two groups, and an option without a group in a block of groups', () => {
-		const groupedLines = [
-			line('As though it was also a Helmet', { variants: [1], groups: [1] }),
-			line('(200-300)% increased Armour', { variants: [2], groups: [2] })
-		];
-		const variants = ['Helmet', 'Armour', 'Evasion'];
-		expect(() =>
-			uniqueTooltip(
-				block({
-					variants,
-					explicits: [...groupedLines, line('Both', { variants: [3], groups: [1, 2] })]
-				}),
-				'block'
-			)
-		).toThrow(new ShapeError('block', 'a line of one group, not « Both »'));
-		expect(() =>
-			uniqueTooltip(
-				block({
-					variants,
-					explicits: [...groupedLines, line('Again', { variants: [1], groups: [2] })]
-				}),
-				'block'
-			)
-		).toThrow(new ShapeError('block', 'a variant of one group, not the variant 1'));
-		expect(() =>
-			uniqueTooltip(
-				block({
-					variants,
-					explicits: [
-						...groupedLines,
-						line('(200-300)% increased Evasion Rating', { variants: [3] })
-					]
-				}),
-				'block'
-			)
-		).toThrow(new ShapeError('block', 'a group for the option « Evasion » of a block of groups'));
+	it('stops on an option without a group in a block of groups', () => {
+		const atzirisSplendour = block({
+			variants: ['Helmet', 'Armour', 'Evasion'],
+			explicits: [
+				line('As though it was also a Helmet', { variants: [1], groups: [1] }),
+				line('(200-300)% increased Armour', { variants: [2], groups: [2] }),
+				line('(200-300)% increased Evasion Rating', { variants: [3] })
+			]
+		});
+		expect(() => uniqueTooltip(atzirisSplendour, 'block')).toThrow(
+			new ShapeError('block', 'a group for the option « Evasion » of a block of groups')
+		);
 	});
 });
 

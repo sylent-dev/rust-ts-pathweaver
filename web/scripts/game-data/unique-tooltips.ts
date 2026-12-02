@@ -13,7 +13,7 @@ import type {
 	Uniques
 } from '#lib/game-data/format.ts';
 import { ShapeError } from './json-shape.ts';
-import type { SelectedLine, UniqueBlock } from './unique-blocks.ts';
+import { linesOf, type SelectedLine, type UniqueBlock } from './unique-blocks.ts';
 
 /** A variant of an older version of the game: « Pre 0.4.0 », typed « Pre 0.2.0F » or « Pre 0.4.0. » at times. */
 const OUTDATED_VERSION_VARIANT = /^Pre \d\S*$/;
@@ -83,31 +83,15 @@ function variantsByKind(block: UniqueBlock): {
 	return { versionPlaces, options };
 }
 
-/** Every line of a block, its bases, implicits and stats. */
-function linesOf(block: UniqueBlock): SelectedLine[] {
-	return [...block.bases, ...block.implicits, ...block.explicits];
-}
-
 /**
- * The group of each variant of a block, from the lines that name both (`{variant:3}{group:1}`). A
- * line of several groups, or a variant of two, stops the script: which choice it belongs to would
- * be a guess.
+ * The group of each variant of a block, from the lines that name both (`{variant:3}{group:1}`), a
+ * line of one group and a variant in one group (`checkSelections` of unique-blocks.ts).
  */
-function groupsOfVariants(block: UniqueBlock, place: string): Map<number, number> {
+function groupsOfVariants(block: UniqueBlock): Map<number, number> {
 	const groups = new Map<number, number>();
 	for (const line of linesOf(block)) {
-		const lineGroups = [...(line.selection.groups ?? [])];
-		const [group] = lineGroups;
-		if (group === undefined) {
-			continue;
-		}
-		if (lineGroups.length > 1) {
-			throw new ShapeError(place, `a line of one group, not « ${line.text} »`);
-		}
-		for (const variant of line.selection.variants ?? []) {
-			if ((groups.get(variant) ?? group) !== group) {
-				throw new ShapeError(place, `a variant of one group, not the variant ${String(variant)}`);
-			}
+		const [group] = line.selection.groups ?? [];
+		for (const variant of group === undefined ? [] : (line.selection.variants ?? [])) {
 			groups.set(variant, group);
 		}
 	}
@@ -129,7 +113,7 @@ function choicesOf(
 	if (options.length === 0) {
 		return [];
 	}
-	const groups = groupsOfVariants(block, place);
+	const groups = groupsOfVariants(block);
 	if (groups.size > 0) {
 		const byGroup = Map.groupBy(options, (option) => {
 			const group = groups.get(option.place);
@@ -141,9 +125,8 @@ function choicesOf(
 			}
 			return group;
 		});
-		return [...byGroup.entries()]
-			.sort(([first], [second]) => first - second)
-			.map(([, groupOptions]) => ({ options: groupOptions, chosenCount: 1 }));
+		// In the order of their first option.
+		return [...byGroup.values()].map((groupOptions) => ({ options: groupOptions, chosenCount: 1 }));
 	}
 	const chosenCount = block.altVariantCount + (versionVariant === undefined ? 1 : 0);
 	if (chosenCount === 0) {

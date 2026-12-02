@@ -123,6 +123,13 @@ export function selectedLine(line: string, place: string): SelectedLine {
 	let text = line;
 	for (let prefix = PREFIX.exec(text); prefix !== null; prefix = PREFIX.exec(text)) {
 		const [whole, name, list = ''] = prefix;
+		if (
+			(name === 'variant' && selection.variants) ||
+			(name === 'version' && selection.versions) ||
+			(name === 'group' && selection.groups)
+		) {
+			throw new ShapeError(place, `a line of one prefix ${name}, not « ${line} »`);
+		}
 		switch (name) {
 			case 'variant':
 				selection.variants = numbersOf(list, place);
@@ -163,6 +170,50 @@ function ownLineOf(text: string): [name: string, value: string] | undefined {
 	return OWN_LINE_NAMES.has(name) ? [name, text.slice(colon + 1).trim()] : undefined;
 }
 
+/** Every line of a block, its bases, implicits and stats. */
+export function linesOf(block: UniqueBlock): SelectedLine[] {
+	return [...block.bases, ...block.implicits, ...block.explicits];
+}
+
+/**
+ * Stops the script on a selection of a line Path of Building itself reports as wrong
+ * (`src/Classes/Item.lua`) or can't place: a variant or a version its block doesn't have, a group
+ * without a variant, a line of several groups, a variant of two groups. Which tooltip such a line
+ * goes on would be a guess.
+ */
+function checkSelections(block: UniqueBlock, place: string): void {
+	const groupOfVariant = new Map<number, number>();
+	for (const line of linesOf(block)) {
+		const { variants, versions, groups } = line.selection;
+		const linePlace = `${place}: « ${line.text} »`;
+		if ([...(variants ?? [])].some((variant) => variant > block.variants.length)) {
+			throw new ShapeError(
+				linePlace,
+				`variants among the ${String(block.variants.length)} of its block`
+			);
+		}
+		if ([...(versions ?? [])].some((version) => version > block.versions.length)) {
+			throw new ShapeError(
+				linePlace,
+				`versions among the ${String(block.versions.length)} of its block`
+			);
+		}
+		const [group, ...otherGroups] = groups ?? [];
+		if (group === undefined) {
+			continue;
+		}
+		if (otherGroups.length > 0 || variants === undefined) {
+			throw new ShapeError(linePlace, 'one group, with its variants');
+		}
+		for (const variant of variants) {
+			if ((groupOfVariant.get(variant) ?? group) !== group) {
+				throw new ShapeError(linePlace, `the variant ${String(variant)} in one group`);
+			}
+			groupOfVariant.set(variant, group);
+		}
+	}
+}
+
 /**
  * One block: its name, then each line one of its own, a base (a name of `baseNames`, maybe behind a
  * prefix), or a stat, the first `Implicits: N` of them its implicits.
@@ -192,7 +243,10 @@ function uniqueBlock(text: string, baseNames: ReadonlySet<string>, place: string
 				block.variants.push(value);
 			} else if (ownLineName === 'Version') {
 				block.versions.push(value);
-			} else if (ownLineName.startsWith('Has Alt Variant') && value === 'true') {
+			} else if (ownLineName.startsWith('Has Alt Variant')) {
+				if (value !== 'true') {
+					throw new ShapeError(linePlace, `« true », not « ${value} »`);
+				}
 				block.altVariantCount += 1;
 			} else if (ownLineName === 'Implicits') {
 				implicitCount = implicitCountOf(value, linePlace);
@@ -203,6 +257,7 @@ function uniqueBlock(text: string, baseNames: ReadonlySet<string>, place: string
 			(block.implicits.length < implicitCount ? block.implicits : block.explicits).push(selected);
 		}
 	}
+	checkSelections(block, `${place} (${name})`);
 	return block;
 }
 

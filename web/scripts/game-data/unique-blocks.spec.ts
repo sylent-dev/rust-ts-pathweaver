@@ -185,6 +185,48 @@ describe('uniqueBlocks', () => {
 		expect(ring?.explicits).toEqual([{ text: 'Reflects opposite Ring', selection: {} }]);
 	});
 
+	it('stops on a selection Path of Building reports as wrong or can not place', () => {
+		const head = ["Atziri's Splendour", 'Moulded Mitts', 'Variant: Helmet', 'Variant: Armour'];
+		const readingOf =
+			(...lines: string[]) =>
+			() =>
+				uniqueBlocks(uniqueFile([...head, ...lines].join('\n')), BASE_NAMES, 'body.lua');
+		const place = (text: string) => `body.lua, block 1 (Atziri's Splendour): « ${text} »`;
+		expect(readingOf('{variant:3}Life')).toThrow(
+			new ShapeError(place('Life'), 'variants among the 2 of its block')
+		);
+		expect(readingOf('{version:1}Life')).toThrow(
+			new ShapeError(place('Life'), 'versions among the 0 of its block')
+		);
+		expect(readingOf('{group:1}Life')).toThrow(
+			new ShapeError(place('Life'), 'one group, with its variants')
+		);
+		expect(readingOf('{variant:1}{group:1,2}Life')).toThrow(
+			new ShapeError(place('Life'), 'one group, with its variants')
+		);
+		expect(readingOf('{variant:1}{group:1}Helmet', '{variant:1}{group:2}Again')).toThrow(
+			new ShapeError(place('Again'), 'the variant 1 in one group')
+		);
+	});
+
+	it('stops on a prefix written twice, and on a Has Alt Variant that is not true', () => {
+		expect(() => selectedLine('{variant:1}{variant:2}Life', 'line')).toThrow(
+			new ShapeError('line', 'a line of one prefix variant, not « {variant:1}{variant:2}Life »')
+		);
+		expect(() =>
+			uniqueBlocks(
+				uniqueFile(['Mageblood', 'Moulded Mitts', 'Has Alt Variant: false'].join('\n')),
+				BASE_NAMES,
+				'belt.lua'
+			)
+		).toThrow(
+			new ShapeError(
+				'belt.lua, block 1 (Mageblood): « Has Alt Variant: false »',
+				'« true », not « false »'
+			)
+		);
+	});
+
 	it('reads a line of another name before a colon as a stat, and a base the game data do not keep as none', () => {
 		const [ring] = uniqueBlocks(
 			uniqueFile(
