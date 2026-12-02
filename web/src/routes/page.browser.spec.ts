@@ -1,6 +1,7 @@
 // The home page in a real browser: Paste JSON turns the drop zone into a field and back, the two
-// drawn alike, Open a sample build beside it, the page given back once every build is closed, the two bands of the page of a build
-// and the notice of the files refused between them, the foot of the site under the first visit only.
+// drawn alike, Open a sample build beside it, the page given back once every build is closed, the
+// two bands of the page of a build and the notice of the files refused between them, the foot of
+// the site under the first visit only.
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
