@@ -165,6 +165,26 @@ describe('uniqueBlocks', () => {
 		);
 	});
 
+	it('leaves out the requirements and every line of the state of the item, which are no stats', () => {
+		const [ring] = uniqueBlocks(
+			uniqueFile(
+				[
+					"Kalandra's Touch",
+					'Crimson Amulet',
+					'Requires Level 52',
+					'Reflects opposite Ring',
+					'Corrupted',
+					'Twice Corrupted',
+					'Mirrored',
+					'Sanctified'
+				].join('\n')
+			),
+			BASE_NAMES,
+			'ring.lua'
+		);
+		expect(ring?.explicits).toEqual([{ text: 'Reflects opposite Ring', selection: {} }]);
+	});
+
 	it('reads a line of another name before a colon as a stat, and a base the game data do not keep as none', () => {
 		const [ring] = uniqueBlocks(
 			uniqueFile(

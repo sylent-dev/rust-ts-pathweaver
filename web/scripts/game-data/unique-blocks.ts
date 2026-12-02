@@ -78,9 +78,20 @@ const OWN_LINE_NAMES: ReadonlySet<string> = new Set([
 	'Version'
 ]);
 
+/**
+ * The lines of the state of an item, which Path of Building reads apart from its stats
+ * (`src/Classes/Item.lua`): Kalandra's Touch is « Mirrored ».
+ */
+const ITEM_STATE_LINES: ReadonlySet<string> = new Set([
+	'Corrupted',
+	'Twice Corrupted',
+	'Mirrored',
+	'Sanctified'
+]);
+
 /** The lines of a block that are no stats and have no colon: its requirements and its state. */
 function isRequirementOrStateLine(text: string): boolean {
-	return text.startsWith('Requires ') || text === 'Corrupted';
+	return text.startsWith('Requires ') || ITEM_STATE_LINES.has(text);
 }
 
 /** The prefixes of a line, `{name}` or `{name:value}`, each read once. */
