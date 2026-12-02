@@ -9,6 +9,7 @@ use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
 
 use crate::gem_entries::GemEntry;
+use crate::hint_entries::HintEntry;
 use crate::kept_build::KeptBuild;
 use crate::levels::BuildLevels;
 use crate::markup::{BuildGuide, MarkupText};
@@ -40,6 +41,9 @@ pub struct ShownBuild {
     /// Its gems Pathweaver reads, in the order of the file, each skill followed by its supports,
     /// those ignored left out: the page looks their ids up in the game data.
     pub gem_entries: Vec<GemEntry>,
+    /// Its hints Pathweaver reads, in the order of the file, those ignored left out: the page
+    /// looks their uniques up in the game data, and tells their slots the game doesn't have.
+    pub hint_entries: Vec<HintEntry>,
     /// What the file alone says is wrong in it; the page adds the ids the game data don't know.
     pub warnings: BuildWarnings,
 }
@@ -154,6 +158,7 @@ impl ShownBuild {
             levels: BuildLevels::of(build, changing_levels),
             totals: build.held_totals().into(),
             gem_entries: GemEntry::list_of(build),
+            hint_entries: HintEntry::list_of(build),
             description: description.map(MarkupText::from),
             guide,
             name: build.shown_name().map(Cow::into_owned),

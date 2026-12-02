@@ -58,7 +58,7 @@ pub use held::{
 };
 pub use held_levels::{HeldLevels, HeldSince};
 pub use held_totals::HeldTotals;
-pub use hinted_cells::{Cell, CellHint, CharmNames, HintedCell, UpcomingHint};
+pub use hinted_cells::{Cell, CellHint, CharmNames, HintedCell, INVENTORY_IDS, UpcomingHint};
 pub use ignored::{IgnoredEntry, IgnoredEntryKind, MAX_ID_BYTES};
 pub use levels::{
     EntryName, HIGHEST_LEVEL, INTERVAL_NUMBERS_SHOWN, InvalidInterval, LOWEST_LEVEL, LevelInterval,

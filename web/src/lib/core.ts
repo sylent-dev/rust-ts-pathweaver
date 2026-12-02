@@ -33,6 +33,7 @@ export {
 	type CharmsOfTheGame,
 	type FirstAndLastLevels,
 	type GemEntry,
+	type HintEntry,
 	type HintedItem,
 	type InventoryCell,
 	type IgnoredEntryWarning,

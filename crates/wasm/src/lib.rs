@@ -24,6 +24,7 @@ mod changes;
 mod fixtures;
 mod gem_entries;
 mod held_levels;
+mod hint_entries;
 mod hints;
 mod inventory;
 mod kept_build;

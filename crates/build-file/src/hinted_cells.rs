@@ -22,6 +22,28 @@ pub struct Cell<'a> {
     pub row: u32,
 }
 
+/// The ids of the slots of the `Inventories` table of the game, the 16 the tools write, the same
+/// in every tool (`docs/build-files-in-the-wild.md`, measured on the corpus of 2026-11-16); an id
+/// out of them is a slot the game doesn't have (`specs.md`, Unknown and invalid entries).
+pub const INVENTORY_IDS: [&str; 16] = [
+    "Weapon1",
+    "Weapon2",
+    "Offhand1",
+    "Offhand2",
+    "Helm1",
+    "BodyArmour1",
+    "Gloves1",
+    "Boots1",
+    "Belt1",
+    "Amulet1",
+    "Ring1",
+    "Ring2",
+    "Flask1",
+    "Flask2",
+    "Charm1",
+    "Trinket1",
+];
+
 /// The cell of the mana flask, where Mobalytics and Maxroll write it; Path of Building and
 /// poe2-tools write it in a slot of its own, `Flask2` (`specs.md`, Inventory).
 const MANA_FLASK_CELL: Cell<'static> = Cell {
@@ -90,6 +112,12 @@ pub struct HintedCell<'a> {
 }
 
 impl InventorySlot {
+    /// Whether the hint is for a slot of the game, its `inventory_id` compared exactly.
+    #[must_use]
+    pub fn has_a_known_slot(&self) -> bool {
+        INVENTORY_IDS.contains(&self.inventory_id.as_str())
+    }
+
     /// The cell of the drawing the hint goes in: its slot and its place, `Flask2` in the cell of
     /// the mana flask, and a charm of `Trinket1` among the charms, its cell less 2.
     #[must_use]
