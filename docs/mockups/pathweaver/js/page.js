@@ -18,9 +18,6 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
-  // The link of the sample build under the zone of the first visit (6a, sections/sample-build.js): beside Paste JSON,
-  // a line of its own under it, or a link that opens the sample in the viewer, its download beside it.
-  sampleLink: { label: "Sample link", options: { beside: "L1 · Beside Paste JSON", line: "L2 · A line under it", open: "L3 · Open, and download" }, fallback: "beside" },
 };
 
 const SECTIONS = [];
