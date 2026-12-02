@@ -95,6 +95,8 @@ describe('the messages the code reads', () => {
 		const warningParts: Record<WarningPart, true> = {
 			ascendancy: true,
 			gems: true,
+			uniques: true,
+			slots: true,
 			levels: true,
 			changes: true,
 			ignored: true

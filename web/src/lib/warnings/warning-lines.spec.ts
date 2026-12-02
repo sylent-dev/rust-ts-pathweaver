@@ -6,6 +6,7 @@ import {
 	BRINK_OF_ANOTHER_FOLDER_ID,
 	ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
 	skillGemEntry,
+	hintEntry,
 	supportGemEntry,
 	warnedBuild
 } from './warned-build.test-helper.ts';
@@ -62,6 +63,15 @@ describe('warningsPanelContent', () => {
 		const build: WarnedBuild = {
 			ascendancy: 'Ranger2',
 			gemEntries: [skillGemEntry(ROLLING_SLAM_OF_ANOTHER_FOLDER_ID, { first: 1, last: 21 })],
+			hintEntries: [
+				hintEntry('Ring1', { kind: 'unique', name: "Kalandra's Touch" }),
+				hintEntry(
+					'Ring2',
+					{ kind: 'unique', name: 'Ring of the Old Ones' },
+					{ first: 20, last: 40 }
+				),
+				{ ...hintEntry('Ring3', { kind: 'named', name: 'Any Ring' }), isSlotKnown: false }
+			],
 			warnings: {
 				invalidIntervals: [
 					{
@@ -164,6 +174,35 @@ describe('warningsPanelContent', () => {
 						wholeIdOfName: ROLLING_SLAM_OF_ANOTHER_FOLDER_ID,
 						whatCarriesIt: undefined,
 						levelsOrCountWords: '1–21',
+						reason: undefined,
+						markExplanation: NOT_IN_GAME_DATA
+					}
+				]
+			},
+			{
+				part: 'uniques',
+				lines: [
+					{
+						kind: 'named',
+						// A name, not a path: named whole.
+						name: 'Ring of the Old Ones',
+						wholeIdOfName: 'Ring of the Old Ones',
+						whatCarriesIt: { before: 'on ', nameFromBuildOrGame: 'Ring2', after: '' },
+						levelsOrCountWords: '20–40',
+						reason: undefined,
+						markExplanation: NOT_IN_GAME_DATA
+					}
+				]
+			},
+			{
+				part: 'slots',
+				lines: [
+					{
+						kind: 'named',
+						name: 'Ring3',
+						wholeIdOfName: 'Ring3',
+						whatCarriesIt: undefined,
+						levelsOrCountWords: '1–100',
 						reason: undefined,
 						markExplanation: NOT_IN_GAME_DATA
 					}
@@ -283,7 +322,7 @@ describe('warningsPanelContent', () => {
 				]
 			}
 		]);
-		expect(panelContent.warningCount).toBe(13);
+		expect(panelContent.warningCount).toBe(15);
 		expect(panelContent.someLineHasAReason).toBe(true);
 		expect(panelContent.intro).toBe(
 			"The ids without a reason aren't in the game data of 0.5.5: a file made for another version of the game is the usual cause. The rest of the build shows as usual."

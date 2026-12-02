@@ -118,7 +118,8 @@ describe('the header of a build', () => {
 	});
 
 	/**
-	 * The header and the panel of the tabs of a build of an unknown ascendancy whose long
+	 * The header and the panel of the tabs of a build of an unknown ascendancy, an unknown unique
+	 * and a slot the game doesn't have, whose long
 	 * description makes its About tab scroll, in a page whose tabs are 300 pixels high and that
 	 * is higher than the window, as the page is in a low window.
 	 */
@@ -128,6 +129,18 @@ describe('the header of a build', () => {
 		const build: ReadBuild = {
 			...openedBuild('key'),
 			ascendancy: 'Ranger2',
+			hintEntries: [
+				{
+					hint: { slot: 'Ring1', item: { kind: 'unique', name: 'Ring of the Old Ones' } },
+					isSlotKnown: true,
+					ownLevels: { first: 1, last: 100 }
+				},
+				{
+					hint: { slot: 'Ring3', item: { kind: 'unnamed' } },
+					isSlotKnown: false,
+					ownLevels: { first: 1, last: 100 }
+				}
+			],
 			description: plainText(longDescription)
 		};
 		const pageWithTheTabs = document.createElement('div');
@@ -157,8 +170,11 @@ describe('the header of a build', () => {
 			document.scrollingElement?.scrollTop,
 			document.activeElement?.id
 		]).toEqual(['about', 8, 0, 'warnings']);
-		// The same count as the title of the panel: both read the same lines.
-		expect(pageWithTheTabs.querySelector('header .warning-count')?.textContent?.trim()).toBe(
+		// The same count as the title of the panel: both read the same lines, the ascendancy, the
+		// unique and the slot.
+		const headerCount = pageWithTheTabs.querySelector('header .warning-count')?.textContent;
+		expect(headerCount?.trim()).toBe('3 warnings');
+		expect(headerCount?.trim()).toBe(
 			pageWithTheTabs.querySelector('.about-tab h3')?.textContent?.trim()
 		);
 	});

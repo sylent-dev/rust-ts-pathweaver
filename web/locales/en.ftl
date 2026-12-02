@@ -437,6 +437,8 @@ warnings-not-in-game-data = Not in the game data of { $version }
 # The title of each part, in small capitals. $count (Number): its warnings.
 warnings-part-ascendancy = Ascendancy · { $count }
 warnings-part-gems = Gems · { $count }
+warnings-part-uniques = Uniques · { $count }
+warnings-part-slots = Slots · { $count }
 warnings-part-levels = Levels · { $count }
 warnings-part-changes = Changes · { $count }
 warnings-part-ignored = Ignored · { $count }
