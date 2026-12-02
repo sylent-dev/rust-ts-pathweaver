@@ -21,6 +21,7 @@ import {
 	type Item,
 	itemImageFolder,
 	type Items,
+	type Unique,
 	type Uniques,
 	portraitFile,
 	type PortraitSide
@@ -39,6 +40,11 @@ const portraitFiles = import.meta.glob<string>('./*/portraits/*.webp', {
 	eager: true
 });
 
+/**
+ * The item a hint names, by the table it was found in: a unique, with its tooltip, or a base.
+ */
+export type ItemOfAHint = { foundIn: 'uniques'; unique: Unique } | { foundIn: 'bases'; base: Item };
+
 /** The game data of one version of the game, in one language. */
 export interface GameData {
 	/** The version of the game they are for, such as `0.5.5`. */
@@ -55,7 +61,7 @@ export interface GameData {
 	 * The item a hint names: its unique among the uniques, the name of its text among the bases;
 	 * `undefined` for a name the game data don't know (a free text of its author: « Any Belt »).
 	 */
-	item(hinted: HintedItem): Item | undefined;
+	item(hinted: HintedItem): ItemOfAHint | undefined;
 	/** The address of the image of the item a hint names, or `undefined` if it has none or is unknown. */
 	itemImage(hinted: HintedItem): string | undefined;
 }
@@ -98,12 +104,16 @@ export async function loadGameData(
 			load(baseFiles, version, `${language}/bases.json`).then(byExactKey),
 			load(uniqueFiles, version, `${language}/uniques.json`).then(byExactKey)
 		]);
-		const item = (hinted: HintedItem): Item | undefined => {
+		const item = (hinted: HintedItem): ItemOfAHint | undefined => {
 			switch (hinted.kind) {
-				case 'unique':
-					return uniques.get(hinted.name);
-				case 'named':
-					return bases.get(hinted.name);
+				case 'unique': {
+					const unique = uniques.get(hinted.name);
+					return unique === undefined ? undefined : { foundIn: 'uniques', unique };
+				}
+				case 'named': {
+					const base = bases.get(hinted.name);
+					return base === undefined ? undefined : { foundIn: 'bases', base };
+				}
 				case 'unnamed':
 					return undefined;
 			}
@@ -126,7 +136,8 @@ export async function loadGameData(
 			},
 			item,
 			itemImage: (hinted) => {
-				const image = item(hinted)?.image;
+				const found = item(hinted);
+				const image = found?.foundIn === 'uniques' ? found.unique.image : found?.base.image;
 				// Built from the game data, as the icon of a gem.
 				return image === undefined
 					? undefined

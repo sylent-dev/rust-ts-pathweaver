@@ -69,12 +69,15 @@ describe('loadGameData', () => {
 		expect(readdirSync(folder).sort()).toEqual([...icons].sort());
 	});
 
-	it('finds the item a hint names, its unique among the uniques and the name of its text among the bases', async () => {
+	it('finds the item a hint names, its unique among the uniques with its tooltip and the name of its text among the bases', async () => {
 		const data = await loadGameData();
 		expect([
 			data.item({ kind: 'unique', name: 'Widowhail' }),
 			data.item({ kind: 'named', name: 'Warmonger Bow' })
-		]).toEqual([uniques.Widowhail, bases['Warmonger Bow']]);
+		]).toEqual([
+			{ foundIn: 'uniques', unique: uniques.Widowhail },
+			{ foundIn: 'bases', base: bases['Warmonger Bow'] }
+		]);
 	});
 
 	it('finds no item for a free text, a name of the other table, an unnamed hint, nor a name written otherwise', async () => {
