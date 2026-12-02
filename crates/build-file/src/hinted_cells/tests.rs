@@ -288,3 +288,91 @@ fn no_cell_has_a_hint_at_a_level_no_entry_applies_at() {
     assert_eq!(shown_at(&build, 0), []);
     assert_eq!(shown_at(&build, 101), []);
 }
+
+/// The hints that come after a level: the level each comes at, its cell and its item.
+fn upcoming_after(build: &Build, level: u32) -> Vec<(u32, Cell<'_>, HintItem<'_>)> {
+    let upcoming = build.upcoming_hints_after(level, &charms());
+    let upcoming = upcoming.iter().map(|upcoming| {
+        assert!(upcoming.hint.is_new);
+        (upcoming.level, upcoming.cell, upcoming.hint.hint.item)
+    });
+    upcoming.collect()
+}
+
+#[test]
+fn the_hints_that_come_after_a_level_are_listed_by_level_then_in_the_order_of_the_file() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Weapon1", "additional_text": "Shortbow", "level_interval": [1, 31] },
+        { "inventory_id": "Flask2", "additional_text": "Mana Flask", "level_interval": [40, 100] },
+        { "inventory_id": "Weapon1", "additional_text": "Dualstring Bow", "level_interval": [32, 100] },
+        { "inventory_id": "Trinket1", "slot_x": 3, "additional_text": "Thawing Charm", "level_interval": [32, 100] }
+    ]));
+
+    assert_eq!(
+        upcoming_after(&build, 10),
+        [
+            (32, cell("Weapon1", 0, 0), HintItem::Named("Dualstring Bow")),
+            (32, cell("Charm1", 1, 0), HintItem::Named("Thawing Charm")),
+            (40, cell("Flask1", 1, 0), HintItem::Named("Mana Flask")),
+        ]
+    );
+    assert_eq!(
+        upcoming_after(&build, 32),
+        [(40, cell("Flask1", 1, 0), HintItem::Named("Mana Flask"))]
+    );
+    assert_eq!(upcoming_after(&build, 40), []);
+}
+
+#[test]
+fn a_hint_that_goes_and_comes_back_is_upcoming_where_it_comes_back() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Helm1", "additional_text": "Any Helmet", "level_interval": [1, 10] },
+        { "inventory_id": "Helm1", "additional_text": "Any Helmet", "level_interval": [11, 20] },
+        { "inventory_id": "Helm1", "additional_text": "Any Helmet", "level_interval": [30, 100] }
+    ]));
+
+    assert_eq!(
+        upcoming_after(&build, 5),
+        [(30, cell("Helm1", 0, 0), HintItem::Named("Any Helmet"))]
+    );
+}
+
+#[test]
+fn an_item_two_entries_bring_at_one_level_is_upcoming_once_on_the_cell_of_the_first() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Ring1", "additional_text": "Iron Ring", "level_interval": [1, 100] },
+        { "inventory_id": "Charm1", "slot_x": 2, "additional_text": "Thawing Charm", "level_interval": [20, 100] },
+        { "inventory_id": "Charm1", "slot_x": 0, "additional_text": "Thawing Charm\nAgainst the cold", "level_interval": [20, 50] }
+    ]));
+
+    assert_eq!(
+        upcoming_after(&build, 1),
+        [(20, cell("Charm1", 2, 0), HintItem::Named("Thawing Charm"))]
+    );
+}
+
+#[test]
+fn a_new_text_of_a_hint_held_already_is_not_upcoming() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Belt1", "additional_text": "Any Belt", "level_interval": [1, 20] },
+        { "inventory_id": "Belt1", "additional_text": "Any Belt\nWith life", "level_interval": [21, 100] }
+    ]));
+
+    assert_eq!(upcoming_after(&build, 1), []);
+}
+
+#[test]
+fn an_upcoming_hint_says_the_levels_of_its_item_from_the_level_it_comes_at() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Boots1", "additional_text": "Any Boots", "level_interval": [1, 9] },
+        { "inventory_id": "Boots1", "additional_text": "Swift Boots", "level_interval": [10, 59] },
+        { "inventory_id": "Boots1", "additional_text": "Swift Boots\nWith speed", "level_interval": [60, 70] }
+    ]));
+
+    let upcoming = build.upcoming_hints_after(1, &charms());
+
+    assert_eq!(upcoming.len(), 1);
+    assert_eq!(upcoming[0].hint.held.since, HeldSince::ComesAtLevel);
+    assert_eq!(upcoming[0].hint.held.until, Some(70));
+    assert_eq!(upcoming[0].hint.note, Some("Swift Boots"));
+}
