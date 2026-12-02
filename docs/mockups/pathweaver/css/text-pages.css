@@ -20,6 +20,7 @@
 .faq-system { display: block; margin-bottom: 5px; color: var(--text); font-weight: 600; font-size: .93em; }
 .faq-path { display: flex; align-items: flex-start; gap: 14px; padding: 8px 12px; background: var(--inset); }
 .text-article .faq-path code { flex: 1; min-width: 0; padding: 0; background: none; line-height: 1.5; overflow-wrap: normal; }
+.faq-piece { white-space: nowrap; }
 .faq-path-copy { position: relative; flex: none; align-self: center; display: flex; padding: 4px; margin: -4px -4px -4px 0; border: none;
   background: none; color: var(--weak); cursor: pointer; transition: color var(--hover-fade); }
 .faq-path-copy:is(:hover, :focus-visible) { color: var(--text); }

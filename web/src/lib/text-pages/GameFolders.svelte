@@ -13,8 +13,8 @@
 	import Icon from '#lib/icons/Icon.svelte';
 	import { GAME_FOLDERS, piecesOfFolder } from './game-folders.ts';
 
-	/** The word rising over the icon of a folder, a new one at each click. */
-	let word: { folder: string; isCopied: boolean; click: number } | undefined = $state();
+	/** The word rising over the icon of a folder, drawn again at each click, by its number. */
+	let word: { folder: string; isCopied: boolean; clickNumber: number } | undefined = $state();
 	let clicks = 0;
 	/** What a screen reader hears of the last copy. */
 	let heard = $state('');
@@ -32,21 +32,15 @@
 		}
 	}
 
+	/** Copies a folder, a word rising over its icon, and says it to a screen reader. */
 	async function copy(folder: string): Promise<void> {
 		const isCopied = await isWrittenToClipboard(folder);
 		clicks += 1;
-		word = { folder, isCopied, click: clicks };
+		word = { folder, isCopied, clickNumber: clicks };
 		// Emptied first, so that a second copy is heard again.
 		heard = '';
 		await tick();
 		heard = t(isCopied ? 'faq-folder-copied-heard' : 'faq-folder-copy-failed');
-	}
-
-	/** Takes the word away at the end of its rise, unless a new click has replaced it. */
-	function wordRisen(click: number): void {
-		if (word?.click === click) {
-			word = undefined;
-		}
 	}
 </script>
 
@@ -56,8 +50,9 @@
 			<span class="system">{t(system)}</span>
 			<div class="folder">
 				<code
-					>{#each piecesOfFolder(folder) as piece, index (index)}{#if index > 0}<wbr
-							/>{/if}{piece}{/each}</code
+					>{#each piecesOfFolder(folder) as piece, index (index)}{#if index > 0}<wbr />{/if}<span
+							class="piece">{piece}</span
+						>{/each}</code
 				>
 				<button
 					type="button"
@@ -68,14 +63,14 @@
 				>
 					<Icon name="copy" size={15} />
 					{#if word?.folder === folder}
-						{#key word.click}
-							{@const click = word.click}
+						<!-- A word replaced is drawn no more: its end never comes. -->
+						{#key word.clickNumber}
 							<span
 								class="word"
 								class:is-failed={!word.isCopied}
 								aria-hidden="true"
 								onanimationend={() => {
-									wordRisen(click);
+									word = undefined;
 								}}>{t(word.isCopied ? 'faq-folder-copied' : 'faq-folder-copy-failed')}</span
 							>
 						{/key}
@@ -121,6 +116,12 @@
 		font-family: var(--font-code);
 		font-size: 0.9em;
 		line-height: 1.5;
+	}
+
+	/* A piece of a folder, which ends at a slash: the folder breaks between two, never at a space
+	   inside a name (« My Games »), which a <wbr> alone would leave. */
+	.piece {
+		white-space: nowrap;
 	}
 
 	.copy {

@@ -14,16 +14,13 @@ import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import Faq from './Faq.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
-/** The page as SvelteKit gives it, its address set by each test. */
-const sveltePage = vi.hoisted(() => ({ url: new URL('http://localhost/faq'), state: {} }));
-vi.mock('$app/state', () => ({ page: sveltePage }));
+vi.mock('$app/state', () => ({ page: { state: {} } }));
 
 /**
- * Opens the page at an address, as SvelteKit gives it and as the browser shows it, once the
- * question it names is open: the browser says so after the page is drawn.
+ * Opens the page at an address the browser shows, once the question it names is open: the browser
+ * says so after the page is drawn.
  */
 async function openAt(hash: string): Promise<void> {
-	sveltePage.url = new URL(`http://localhost/faq${hash}`);
 	history.replaceState(history.state, '', hash === '' ? location.pathname : hash);
 	mountForTest(Faq, { target: document.body });
 	flushSync();
@@ -136,7 +133,7 @@ describe('the FAQ', () => {
 			.toHaveAttribute('href', '/');
 	});
 
-	it('opens the question the address names, the others closed, without writing the address again', async () => {
+	it('opens the question the address the browser shows names, as on Back, the others closed, without writing the address again', async () => {
 		await openAt('#build-in-game');
 
 		expect(questions()).toEqual([
@@ -288,9 +285,19 @@ describe('the FAQ', () => {
 		await openAt('');
 
 		await toggle('sent-anywhere', 'Is my build sent anywhere?');
-		const opened = [question('sent-anywhere').open, motionsOf(answerOf('sent-anywhere'))];
+		const opened = [
+			question('sent-anywhere').open,
+			motionsOf(answerOf('sent-anywhere')),
+			// The sign, a transition of its style, turned at once too.
+			document
+				.getAnimations()
+				.filter(
+					(animation) =>
+						animation instanceof CSSTransition && animation.transitionProperty === 'rotate'
+				)
+		];
 		await toggle('sent-anywhere', 'Is my build sent anywhere?');
 
-		expect([opened, question('sent-anywhere').open]).toEqual([[true, []], false]);
+		expect([opened, question('sent-anywhere').open]).toEqual([[true, [], []], false]);
 	});
 });

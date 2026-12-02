@@ -11,6 +11,7 @@ import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import PaperPage from './PaperPage.svelte';
 
 /** A page shorter than the window, a heading that names itself. */
@@ -33,16 +34,6 @@ afterEach(async () => {
 
 const main = page.getByRole('main');
 
-/** The colour a token of the style computes to, as an element of the page draws it. */
-function colourOf(token: string): string {
-	const probe = document.createElement('span');
-	probe.style.color = `var(${token})`;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).color;
-	probe.remove();
-	return colour;
-}
-
 describe('a page on the paper of the site', () => {
 	it('draws the brand and the links of the site at its top, the page under them, the foot under it', async () => {
 		mountPage('link-home');
@@ -63,7 +54,7 @@ describe('a page on the paper of the site', () => {
 		await expect.element(faq).toHaveAttribute('href', '/faq');
 		await expect.element(faq).not.toHaveAttribute('target');
 		await expect.element(faq).not.toHaveAttribute('aria-current');
-		expect(getComputedStyle(faq.element()).color).toBe(colourOf('--accent'));
+		expect(getComputedStyle(faq.element()).color).toBe(tokenColour('--accent'));
 	});
 
 	it('draws the FAQ at its top in the colour of the text while it is the page shown', async () => {
@@ -71,7 +62,7 @@ describe('a page on the paper of the site', () => {
 		const faq = main.getByRole('navigation').getByRole('link', { name: 'FAQ', exact: true });
 
 		await expect.element(faq).toHaveAttribute('aria-current', 'page');
-		expect(getComputedStyle(faq.element()).color).toBe(colourOf('--text'));
+		expect(getComputedStyle(faq.element()).color).toBe(tokenColour('--text'));
 	});
 
 	it('lays its foot at the bottom of the window when the page is short, the page taking the height it leaves', async () => {

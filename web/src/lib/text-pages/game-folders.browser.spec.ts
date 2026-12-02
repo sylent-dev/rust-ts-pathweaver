@@ -9,6 +9,7 @@ import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import GameFolders from './GameFolders.svelte';
 
 const WINDOWS = String.raw`%USERPROFILE%\Documents\My Games\Path of Exile 2\BuildPlanner`;
@@ -37,20 +38,10 @@ function words(): [string, string][] {
 	]);
 }
 
-/** The colour a token of the style computes to, as an element of the page draws it. */
-function colourOf(token: string): string {
-	const probe = document.createElement('span');
-	probe.style.color = `var(${token})`;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).color;
-	probe.remove();
-	return colour;
-}
-
 describe('the folders of the game', () => {
 	it('names each system over its folder, the note of another Steam library under Linux', () => {
 		const folders = [...document.querySelectorAll('li')].map((folder) =>
-			[...folder.querySelectorAll('span, code')].map((part) => part.textContent)
+			[...folder.querySelectorAll(':scope > span, code')].map((part) => part.textContent)
 		);
 
 		expect(folders).toEqual([
@@ -63,15 +54,23 @@ describe('the folders of the game', () => {
 		]);
 	});
 
-	it('lets a folder break after its slashes only', () => {
+	it('lets a folder break after its slashes only, never at a space inside a name', () => {
 		const code = document.querySelectorAll('code')[1];
-		const breaks = [...(code?.childNodes ?? [])]
-			.map((node) =>
-				node instanceof HTMLElement ? '|' : node.nodeType === Node.TEXT_NODE ? node.textContent : ''
-			)
+		const breaks = [...(code?.querySelectorAll('span, wbr') ?? [])]
+			.map((node) => (node.tagName === 'WBR' ? '|' : node.textContent))
 			.join('');
+		const list = document.querySelector('ul');
+		if (list) {
+			list.style.width = '330px';
+		}
 
-		expect(breaks).toBe(LINUX.replaceAll('/', '/|'));
+		expect([
+			breaks,
+			[...(code?.querySelectorAll('span') ?? [])].every(
+				(piece) => piece.getClientRects().length === 1
+			),
+			(code?.getClientRects()[0]?.height ?? 0) > 60
+		]).toEqual([LINUX.replaceAll('/', '/|'), true, true]);
 	});
 
 	it('copies a folder, « Copied » rising over its icon in the blue, a screen reader hearing it', async () => {
@@ -81,7 +80,7 @@ describe('the folders of the game', () => {
 
 		expect(writeText.mock.calls).toEqual([[WINDOWS]]);
 		await expect.element(page.getByRole('status')).toHaveTextContent('Folder copied');
-		expect(words()).toEqual([['Copied', colourOf('--accent')]]);
+		expect(words()).toEqual([['Copied', tokenColour('--accent')]]);
 	});
 
 	it('says « Copy failed » in the red when the browser refuses the clipboard', async () => {
@@ -92,21 +91,35 @@ describe('the folders of the game', () => {
 		await copyWindows.click();
 
 		await expect.element(page.getByRole('status')).toHaveTextContent('Copy failed');
-		expect(words()).toEqual([['Copy failed', colourOf('--error')]]);
+		expect(words()).toEqual([['Copy failed', tokenColour('--error')]]);
 	});
 
-	it('replaces the word still shown by a new click, of either folder', async () => {
+	it('replaces the word still shown by a new click on the same folder, its rise started again', async () => {
 		vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
 
 		await copyWindows.click();
 		const first = document.querySelector('button span');
 		await copyWindows.click();
+		const second = document.querySelector('button span');
+
+		expect([
+			words(),
+			second === first,
+			Number(second?.getAnimations()[0]?.currentTime) < 300
+		]).toEqual([[['Copied', tokenColour('--accent')]], false, true]);
+	});
+
+	it('takes the word of a folder away as another is copied', async () => {
+		vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+
+		await copyWindows.click();
 		await page.getByRole('button', { name: 'Copy the folder of Linux' }).click();
 
-		expect([words().length, document.querySelector('button span') === first]).toEqual([1, false]);
-		expect(document.querySelectorAll('button')[1]?.querySelector('span')?.textContent).toBe(
-			'Copied'
-		);
+		expect(
+			[...document.querySelectorAll('button')].map(
+				(button) => button.querySelector('span')?.textContent
+			)
+		).toEqual([undefined, 'Copied']);
 	});
 
 	it('takes the word away once it has risen and faded, in 0.9 s', async () => {

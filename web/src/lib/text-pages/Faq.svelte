@@ -4,27 +4,12 @@
      the game in the answer that needs them; the way back to the home page under them. Its answers
      are static: nothing is sent anywhere. -->
 <script lang="ts">
-	import { page } from '$app/state';
 	import { t, tAround } from '#lib/i18n.ts';
 	import { outsideLink } from '#lib/site/outside-link.ts';
 	import { DISCORD_URL } from '#lib/site/site-links.ts';
 	import BackHome from './BackHome.svelte';
 	import FaqQuestion from './FaqQuestion.svelte';
 	import GameFolders from './GameFolders.svelte';
-
-	/**
-	 * The question the address names as the page opens (/faq#where-build-file), if any: as written,
-	 * the anchors in ASCII, never decoded, which would throw on a broken address (/faq#%E0).
-	 */
-	const anchor = page.url.hash.slice(1);
-
-	/** A question by its anchor and its words, open as the page opens when the address names it. */
-	function question(
-		id: string,
-		words: string
-	): { id: string; question: string; isOpenFirst: boolean } {
-		return { id, question: words, isOpenFirst: id === anchor };
-	}
 
 	const lead = tAround('faq-lead', 'link');
 	const leadLink = t('faq-lead-link');
@@ -36,16 +21,16 @@
 		{lead.before}<a {...outsideLink(DISCORD_URL, leadLink)}>{leadLink}</a>{lead.after}
 	</p>
 	<div class="questions">
-		<FaqQuestion {...question('where-build-file', t('faq-where-build-file'))}>
+		<FaqQuestion id="where-build-file" words={t('faq-where-build-file')}>
 			<p>{t('faq-where-build-file-what')}</p>
 			<p>{t('faq-where-build-file-sites')}</p>
 		</FaqQuestion>
-		<FaqQuestion {...question('build-in-game', t('faq-build-in-game'))}>
+		<FaqQuestion id="build-in-game" words={t('faq-build-in-game')}>
 			<p>{t('faq-build-in-game-folder')}</p>
 			<GameFolders />
 			<p>{t('faq-build-in-game-watched')}</p>
 		</FaqQuestion>
-		<FaqQuestion {...question('sent-anywhere', t('faq-sent-anywhere'))}>
+		<FaqQuestion id="sent-anywhere" words={t('faq-sent-anywhere')}>
 			<!-- The two sentences each on its line (the owner, 2026-12-01: easier to read). -->
 			<p>{t('faq-sent-anywhere-no')}<br />{t('faq-sent-anywhere-nothing')}</p>
 		</FaqQuestion>

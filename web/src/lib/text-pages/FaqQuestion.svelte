@@ -4,120 +4,134 @@
      Opening it writes its anchor in the address, the link to paste in #pw-help, in place of the
      address shown (Back leaves the page, never goes back through the questions); closing the
      question the address names takes its anchor away, so that a link copied never opens a question
-     closed (the owner, 2026-12-02). It opens with its answer sliding down in 260 ms as it fades in,
+     closed (the owner, 2026-12-02); open as the page opens when the address names it, Back included. It opens with its answer sliding down in 260 ms as it fades in,
      coming down 6 pixels, and closes with it fading out in 120 ms as it slides up in 180 ms
      (« Slide & fade »), its sign raised again as soon as it starts closing; at once when the system
      asks for less motion. -->
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { tokenAt } from '#lib/style/tokens.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
+	import { tokenAt } from '#lib/style/tokens.ts';
 
 	interface Props {
 		/** Its anchor in the address: /faq#id. */
 		id: string;
-		question: string;
-		/** Whether it opens with the page: the question of the anchor in the address. */
-		isOpenFirst: boolean;
+		/** Its words, the title of its row. */
+		words: string;
 		/** Its answer: its paragraphs, or blocks of their own. */
 		children: Snippet;
 	}
 
-	let { id, question, isOpenFirst, children }: Props = $props();
+	let { id, words, children }: Props = $props();
 
-	/** How its answer slides: in milliseconds, and the curve of the motion. */
-	const OPENING = { milliseconds: 260, curve: '--ease-out-soft' };
-	const CLOSING = { milliseconds: 180, curve: 'ease-in' };
+	/** Its anchor as the address writes it: compared as written, never decoded (/faq#%E0 throws). */
+	const anchor = $derived(`#${id}`);
+
+	/** How long its answer slides, in milliseconds, opening and closing. */
+	const OPENING_MILLISECONDS = 260;
+	const CLOSING_MILLISECONDS = 180;
 	/** How long its answer takes to fade out as it closes, in milliseconds. */
-	const FADING_OUT = 120;
+	const FADING_OUT_MILLISECONDS = 120;
 
 	let details: HTMLDetailsElement | undefined = $state();
+	/** The answer, which slides, and its text inside it, which fades. */
 	let answer: HTMLDivElement | undefined = $state();
-	let said: HTMLDivElement | undefined = $state();
-	/** Whether it is closing, still open while its answer slides up. */
-	let isClosing = $state(false);
-	/** Whether its answer slides, its height that of the motion, its text cut at its edge. */
-	let isSliding = $state(false);
+	let answerText: HTMLDivElement | undefined = $state();
+	/** How its answer moves: still, or sliding down as it opens, or up as it closes, still open. */
+	let motion: 'still' | 'opening' | 'closing' = $state('still');
 
 	/**
-	 * Opens it with the page when the address names it, once: an attribute `open` would be set again
-	 * each time its other attributes change, closing it as it slides.
+	 * Opens it with the page when the address the browser shows names it: once, as an attribute
+	 * `open` would be set again each time its other attributes change, closing it as it slides; in
+	 * the address of the browser, where its anchor is written, since SvelteKit gives back on Back the
+	 * address of the page before the anchor was written.
 	 */
-	function openFirst(question: HTMLDetailsElement): void {
-		question.open = untrack(() => isOpenFirst);
+	function openFirst(element: HTMLDetailsElement): void {
+		element.open = location.hash === `#${element.id}`;
 	}
 
 	/** Opens or closes it, its answer moving, but when the system asks for less motion. */
 	function toggleMoving(event: MouseEvent): void {
-		if (asksForLessMotion.current || !details || !answer || !said) {
+		if (asksForLessMotion.current || !details || !answer || !answerText) {
 			return;
 		}
 		event.preventDefault();
-		if (details.open && !isClosing) {
-			close(details, answer, said);
+		if (details.open && motion !== 'closing') {
+			close(details, answer, answerText);
 		} else {
-			open(details, answer, said);
+			open(details, answer, answerText);
 		}
 	}
 
 	/** Opens it, its answer sliding down from where it is, from nothing or from half closed. */
-	function open(question: HTMLDetailsElement, body: HTMLDivElement, text: HTMLDivElement): void {
-		const from = isClosing ? body.getBoundingClientRect().height : 0;
-		isClosing = false;
-		stop(body);
-		stop(text);
+	function open(
+		question: HTMLDetailsElement,
+		sliding: HTMLDivElement,
+		fading: HTMLDivElement
+	): void {
+		const from = motion === 'closing' ? sliding.getBoundingClientRect().height : 0;
+		stop(sliding);
+		stop(fading);
 		question.open = true;
-		const to = body.getBoundingClientRect().height;
-		slide(body, from, to, OPENING);
-		text.animate(
+		const to = sliding.getBoundingClientRect().height;
+		slide(sliding, from, to, OPENING_MILLISECONDS, tokenAt(sliding, '--ease-out-soft'), 'opening');
+		fading.animate(
 			[
 				{ opacity: 0, translate: '0 -6px' },
 				{ opacity: 1, translate: '0 0' }
 			],
-			{
-				duration: OPENING.milliseconds,
-				easing: 'ease-out'
-			}
+			{ duration: OPENING_MILLISECONDS, easing: 'ease-out' }
 		);
 	}
 
 	/** Closes it once its answer has faded out and slid up. */
-	function close(question: HTMLDetailsElement, body: HTMLDivElement, text: HTMLDivElement): void {
-		isClosing = true;
-		text.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADING_OUT, fill: 'forwards' });
-		slide(body, body.getBoundingClientRect().height, 0, CLOSING).onfinish = () => {
-			isClosing = false;
+	function close(
+		question: HTMLDetailsElement,
+		sliding: HTMLDivElement,
+		fading: HTMLDivElement
+	): void {
+		fading.animate([{ opacity: 1 }, { opacity: 0 }], {
+			duration: FADING_OUT_MILLISECONDS,
+			fill: 'forwards'
+		});
+		const height = sliding.getBoundingClientRect().height;
+		slide(sliding, height, 0, CLOSING_MILLISECONDS, 'ease-in', 'closing').onfinish = () => {
 			question.open = false;
-			stop(text);
+			stop(fading);
 		};
 	}
 
-	/** Slides the answer from one height to another, the motion stopped before. */
+	/**
+	 * Slides the answer from one height to another, the motion before it stopped, and says it still
+	 * once it ends.
+	 */
 	function slide(
-		body: HTMLDivElement,
+		sliding: HTMLDivElement,
 		from: number,
 		to: number,
-		{ milliseconds, curve }: { milliseconds: number; curve: string }
+		milliseconds: number,
+		easing: string,
+		way: 'opening' | 'closing'
 	): Animation {
-		stop(body);
-		isSliding = true;
-		const motion = body.animate([{ height: `${from}px` }, { height: `${to}px` }], {
+		stop(sliding);
+		motion = way;
+		const animation = sliding.animate([{ height: `${from}px` }, { height: `${to}px` }], {
 			duration: milliseconds,
-			easing: curve.startsWith('--') ? tokenAt(body, curve) : curve
+			easing
 		});
-		motion.addEventListener('finish', () => {
-			isSliding = false;
+		animation.addEventListener('finish', () => {
+			motion = 'still';
 		});
-		return motion;
+		return animation;
 	}
 
 	/** Stops the motions of an element where they are, without their end. */
 	function stop(element: HTMLElement): void {
-		for (const motion of element.getAnimations()) {
-			motion.cancel();
+		for (const animation of element.getAnimations()) {
+			animation.cancel();
 		}
 	}
 
@@ -128,7 +142,6 @@
 
 	/** Writes the anchor of the question opened in the address, or takes it away once closed. */
 	function writeAddress(event: ToggleEvent): void {
-		const anchor = `#${id}`;
 		if (event.newState === 'open') {
 			if (location.hash !== anchor) {
 				// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, its anchor after it
@@ -143,17 +156,17 @@
 <details
 	bind:this={details}
 	class="question"
-	class:is-closing={isClosing}
+	class:is-closing={motion === 'closing'}
 	{id}
 	{@attach openFirst}
 	ontoggle={writeAddress}
 >
 	<summary onclick={toggleMoving}>
-		<h2>{question}</h2>
+		<h2>{words}</h2>
 		<span class="sign" aria-hidden="true"></span>
 	</summary>
-	<div bind:this={answer} class="answer" class:is-sliding={isSliding}>
-		<div bind:this={said}>
+	<div bind:this={answer} class="answer" class:is-sliding={motion !== 'still'}>
+		<div bind:this={answerText}>
 			{@render children()}
 		</div>
 	</div>
@@ -240,5 +253,13 @@
 
 	.question[open]:not(.is-closing) .sign::after {
 		rotate: 0deg;
+	}
+
+	/* At once when the system asks for less motion, as its answer. */
+	@media (prefers-reduced-motion: reduce) {
+		.sign::before,
+		.sign::after {
+			transition: none;
+		}
 	}
 </style>

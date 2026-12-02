@@ -24,8 +24,9 @@ const FAQ_FOLDERS = [
   ["Linux", "~/.local/share/Steam/steamapps/compatdata/2694490/pfx/drive_c/users/steamuser/Documents/My Games/Path of Exile 2/BuildPlanner",
     "Is the game in another Steam library? Start the same path from the folder of that library."],
 ];
-// A folder too long for its line breaks after one of its slashes, never inside a name.
-const breakableFolder = folder => escapeHtml(folder).replace(/[/\\]/g, "$&<wbr>");
+// A folder too long for its line breaks after one of its slashes, never inside a name: each piece unbreakable, ending
+// at a slash, a <wbr> between them (a <wbr> alone adds a break, and leaves those of the spaces of « My Games »).
+const breakableFolder = folder => folder.split(/(?<=[/\\])/).map(piece => `<span class="faq-piece">${escapeHtml(piece)}</span>`).join("<wbr>");
 const gameFolders = () => `<ul class="faq-folders">${FAQ_FOLDERS.map(([system, folder, note]) => `<li>
   <span class="faq-system">${system}</span>
   <div class="faq-path"><code>${breakableFolder(folder)}</code><button type="button" class="faq-path-copy" data-path="${escapeHtml(folder)}" aria-label="Copy the folder" title="Copy the folder">${icon(15, ICONS.copy)}</button></div>
