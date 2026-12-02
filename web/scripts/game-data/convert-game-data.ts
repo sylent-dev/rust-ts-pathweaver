@@ -1,6 +1,6 @@
 // Converts the game data of one version of the game into the files of the website (see
 // docs/game-data.md and the `update-game-data` skill), in `src/lib/game-data/<version>/`, and the
-// icons of the gems in `static/game-data/<version>/gem-icons/`:
+// icons of the gems and the images of the items in `static/game-data/<version>/`:
 //
 //     node scripts/game-data/convert-game-data.ts [--cache <folder>]
 //
@@ -12,10 +12,17 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { GAME_LANGUAGE, GAME_VERSION, gemIconFolder, type Sources } from '#lib/game-data/format.ts';
+import {
+	GAME_LANGUAGE,
+	GAME_VERSION,
+	gemIconFolder,
+	itemImageFolder,
+	type Sources
+} from '#lib/game-data/format.ts';
 import { convertAscendancies } from './ascendancies.ts';
-import { withoutMissingIcons, writeGemIcons } from './gem-icons.ts';
+import { withoutMissingArt, writeArtFiles } from './game-art.ts';
 import { convertGems } from './gems.ts';
+import { convertItems } from './items.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
 import { tableJson } from './table-json.ts';
 import { checkRepoeVersion, Downloads, repoeFile, TREE_COMMIT, treeFile } from './sources.ts';
@@ -53,12 +60,23 @@ async function main(): Promise<void> {
 	);
 	const cuts = await portraitCuts(downloads, portraits);
 	const iconFolder = path.join(webDirectory, 'static', gemIconFolder(GAME_VERSION));
-	const missingIcons = await writeGemIcons(downloads, icons, iconFolder);
-	const gems = withoutMissingIcons(convertedGems, missingIcons);
+	const missingIcons = await writeArtFiles(downloads, icons, iconFolder);
+	const gems = withoutMissingArt(convertedGems, 'icon', missingIcons);
+	const items = convertItems(
+		await downloads.json(repoeFile('base_items.min.json')),
+		await downloads.json(repoeFile('uniques.min.json')),
+		await downloads.json(repoeFile('item_classes.min.json'))
+	);
+	const imageFolder = path.join(webDirectory, 'static', itemImageFolder(GAME_VERSION));
+	const missingImages = await writeArtFiles(downloads, items.images, imageFolder);
+	const bases = withoutMissingArt(items.bases, 'image', missingImages);
+	const uniques = withoutMissingArt(items.uniques, 'image', missingImages);
 
 	await write('sources.json', `${JSON.stringify(sources, null, '\t')}\n`);
 	await write(path.join(GAME_LANGUAGE, 'gems.json'), tableJson(gems));
 	await write(path.join(GAME_LANGUAGE, 'ascendancies.json'), tableJson(ascendancies));
+	await write(path.join(GAME_LANGUAGE, 'bases.json'), tableJson(bases));
+	await write(path.join(GAME_LANGUAGE, 'uniques.json'), tableJson(uniques));
 	await writePortraits(cuts, path.join(versionDirectory, 'portraits'));
 	console.log(`wrote ${portraits.length} portraits`);
 	const iconCount = icons.entries().length - missingIcons.size;
@@ -66,6 +84,15 @@ async function main(): Promise<void> {
 	for (const file of [...missingIcons].sort()) {
 		console.log(`no icon served for ${file}: its gems have none`);
 	}
+	const imageCount = items.images.entries().length - missingImages.size;
+	console.log(`wrote ${imageCount} images of items in ${path.relative(webDirectory, imageFolder)}`);
+	for (const file of [...missingImages].sort()) {
+		console.log(`no image served for ${file}: its items have none`);
+	}
+	console.log(
+		`${Object.keys(bases).length} bases and ${Object.keys(uniques).length} uniques; ` +
+			`a name several share, taken from the first: ${items.sharedNames.join(', ')}`
+	);
 	const withoutDescription = Object.values(gems).filter(
 		(gem) => gem.description === undefined
 	).length;

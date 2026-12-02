@@ -1,9 +1,12 @@
 // The gems of the game data, from RePoE (docs/game-data.md): `skill_gems.json` gives their names,
 // kinds, colours and tags, `skills.json` the description of the skill a gem grants, and
-// `gem_tags.json` the words of the game for each tag; the icons are copied apart (gem-icons.ts).
+// `gem_tags.json` the words of the game for each tag; the icons are named by gem-icons.ts and
+// copied by game-art.ts.
 
 import type { Attribute, Gem, GemAttributes, GemKind, Gems } from '#lib/game-data/format.ts';
-import { gemIconPath, GemIconSources } from './gem-icons.ts';
+import type { ArtFiles } from './game-art.ts';
+import { gameWords } from './game-words.ts';
+import { gemIconPath, gemIcons } from './gem-icons.ts';
 import {
 	arrayAt,
 	numberAt,
@@ -24,17 +27,6 @@ const COLOUR_ATTRIBUTES: Readonly<Record<string, Attribute | null>> = {
 	b: 'intelligence',
 	w: null
 };
-
-/**
- * The words of a text of the game without its links: `[Ref|Words]` gives Words, `[Words]` Words;
- * its line breaks as `\n`, without the spaces around it.
- */
-export function gameWords(text: string): string {
-	return text
-		.replace(/\[([^\]|]*)\|([^\]]*)\]|\[([^\]]*)\]/g, (_, _ref, words, alone) => words ?? alone)
-		.replace(/\r\n?/g, '\n')
-		.trim();
-}
 
 /** The kind of a gem, from its `gem_type` and `is_lineage`. */
 export function gemKind(gemType: string, isLineage: boolean, place: string): GemKind {
@@ -149,7 +141,7 @@ function convertGem(
 	value: unknown,
 	skills: Readonly<Record<string, unknown>>,
 	tags: Readonly<Record<string, unknown>>,
-	icons: GemIconSources,
+	icons: ArtFiles,
 	place: string
 ): Gem {
 	const entry = objectAt(value, place);
@@ -187,10 +179,10 @@ export function convertGems(
 	skillGems: unknown,
 	skills: unknown,
 	gemTags: unknown
-): { gems: Gems; icons: GemIconSources } {
+): { gems: Gems; icons: ArtFiles } {
 	const tags = objectAt(gemTags, 'gem_tags');
 	const skillTable = objectAt(skills, 'skills');
-	const icons = new GemIconSources();
+	const icons = gemIcons();
 	const gems: Gems = {};
 	for (const [id, entry] of Object.entries(objectAt(skillGems, 'skill_gems'))) {
 		gems[id] = convertGem(entry, skillTable, tags, icons, `skill_gems.${id}`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertGems, gameWords, gemAttributes, gemKind } from './gems.ts';
+import { convertGems, gemAttributes, gemKind } from './gems.ts';
 import { ShapeError } from './json-shape.ts';
 
 /** The weights of `requirement_weights`, in the order of the game. */
@@ -31,18 +31,6 @@ const TAGS = {
 const SKILLS = {
 	SparkPlayer: { active_skill: { description: 'Launch a [Lightning] Projectile.\r\n' } }
 };
-
-describe('gameWords', () => {
-	it('keeps the words of the links of the game, without their references', () => {
-		expect(gameWords('Deals [Lightning] damage in an [AoESkill|area]')).toBe(
-			'Deals Lightning damage in an area'
-		);
-	});
-
-	it('writes the line breaks of the game as one character, without the spaces around the text', () => {
-		expect(gameWords(' First line.\r\nSecond line.\r\n')).toBe('First line.\nSecond line.');
-	});
-});
 
 describe('gemKind', () => {
 	it('reads each kind of the game data', () => {

@@ -36,6 +36,14 @@ export function gemIconFolder(version: string): string {
 	return `game-data/${version}/gem-icons`;
 }
 
+/**
+ * The folder of the images of the items of a version, under `static/`, as {@link gemIconFolder}
+ * for the same reason (docs/game-data.md).
+ */
+export function itemImageFolder(version: string): string {
+	return `game-data/${version}/item-images`;
+}
+
 /** An attribute of the game, which colours a gem. */
 export type Attribute = 'strength' | 'dexterity' | 'intelligence';
 
@@ -74,6 +82,23 @@ export interface Ascendancy {
 
 /** The ascendancies by their id, such as `Witch3b`, in `<version>/<language>/ascendancies.json`. */
 export type Ascendancies = Record<string, Ascendancy>;
+
+/** An item a hint of the inventory may name, a base or a unique, as the page draws it. */
+export interface Item {
+	/** Its kind as the game names it, such as `Staff`, `Charm` or `Body Armour`. */
+	kind: string;
+	/** How many cells of the inventory it takes, across and down. */
+	widthInCells: number;
+	heightInCells: number;
+	/** The name of the file of its image in the folder of {@link itemImageFolder}; absent when it has none. */
+	image?: string;
+}
+
+/**
+ * The items by their name, as a hint names them (its `unique_name`, or the first line of its
+ * text): the bases in `<version>/<language>/bases.json`, the uniques in `uniques.json`.
+ */
+export type Items = Record<string, Item>;
 
 /** The versions of the sources a folder was converted from, in `<version>/sources.json`. */
 export interface Sources {
