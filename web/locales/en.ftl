@@ -9,6 +9,8 @@ app-page-title = { app-name } · Build viewer and planner for Path of Exile 2
 
 # The name a screen reader gives the links of the band of the site.
 site-band = Site
+# Opens the page of questions.
+site-faq = FAQ
 # Opens a new issue on GitHub.
 site-report-bug = Report a bug
 # Opens the box of what the next versions bring, and names it.
@@ -33,10 +35,39 @@ foot-by-sylent = by Sylent
 # The notice the developer docs of Grinding Gear Games ask every public application to show.
 foot-notice = This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-## The pages of text: the legal notice, and the way back to the home page under them.
+## The pages of text: the FAQ, the legal notice, and the way back to the home page under them.
 
 # The way back to the home page, at the end of a page of text.
 text-back-home = Back to the home page
+# The title of the page of questions in the browser.
+faq-page-title = { site-faq } · { app-name }
+faq-title = Questions
+# $link (String): faq-lead-link, a link to the Discord server of Sylent.
+faq-lead = Yours isn't here? Ask on { $link }.
+faq-lead-link = Discord, in #pw-help
+faq-where-build-file = Where do I find a .build file?
+faq-where-build-file-what = A .build file holds a build for the Build Planner of Path of Exile 2: its passive tree, its skills and its gear, level by level.
+faq-where-build-file-sites = The sites of guides export them beside their builds: Mobalytics, Maxroll, poe.ninja. Some offer to copy its JSON instead.
+faq-build-in-game = How do I get a .build file into the game?
+faq-build-in-game-folder = Put it in the folder where Path of Exile 2 reads the builds of its Build Planner:
+# The names of the systems over their folders: never translated.
+faq-folder-windows = Windows
+faq-folder-linux = Linux
+faq-folder-other-library = Is the game in another Steam library? Start the same path from the folder of that library.
+# The icon that copies a folder: its tooltip, and its name for a screen reader.
+faq-folder-copy = Copy the folder
+# $system (String): faq-folder-windows or faq-folder-linux.
+faq-folder-copy-named = Copy the folder of { $system }
+# The word that rises from the icon once clicked.
+faq-folder-copied = Copied
+faq-folder-copy-failed = Copy failed
+# What a screen reader hears once a folder is copied.
+faq-folder-copied-heard = Folder copied
+faq-build-in-game-watched = The game watches this folder: a file put there shows in its Build Planner.
+faq-sent-anywhere = Is my build sent anywhere?
+# Two sentences, each on its line.
+faq-sent-anywhere-no = No. Pathweaver reads your files in your browser, and your builds stay there.
+faq-sent-anywhere-nothing = It has no account, no form and no statistics.
 # The title of the page of the legal notice in the browser.
 legal-page-title = { legal-title } · { app-name }
 legal-title = Legal notice

@@ -17,7 +17,12 @@
 		previous: { kind: 'filled', path: 'M11 2.5 4.5 8l6.5 5.5z' },
 		next: { kind: 'filled', path: 'M5 2.5 11.5 8 5 13.5z' },
 		// The mark of a note of the author, a speech bubble (js/level-changes.js).
-		note: { kind: 'filled', path: 'M2 3h12v8.2H7.2L3.4 14.2V11.2H2z' }
+		note: { kind: 'filled', path: 'M2 3h12v8.2H7.2L3.4 14.2V11.2H2z' },
+		// Copies a folder of the game in the FAQ: a sheet over another, behind it.
+		copy: {
+			kind: 'line',
+			path: 'M6.7 5.5h5.6a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2H6.7a1.2 1.2 0 0 1-1.2-1.2V6.7a1.2 1.2 0 0 1 1.2-1.2zM10.5 5.5V3.7a1.2 1.2 0 0 0-1.2-1.2H3.7a1.2 1.2 0 0 0-1.2 1.2v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8'
+		}
 	} satisfies Record<string, IconDrawing>;
 
 	/** The icons of the interface, by name. */

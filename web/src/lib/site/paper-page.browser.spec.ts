@@ -11,6 +11,7 @@ import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import PaperPage from './PaperPage.svelte';
 
 /** A page shorter than the window, a heading that names itself. */
@@ -21,8 +22,8 @@ const longPage = createRawSnippet(() => ({
 	render: () => '<h1 style="height: 2000px">The long page</h1>'
 }));
 
-function mountPage(brand: 'home-name' | 'link-home', content = shortPage): void {
-	mountForTest(PaperPage, { target: document.body, props: { brand, children: content } });
+function mountPage(brand: 'home-name' | 'link-home', content = shortPage, current?: 'faq'): void {
+	mountForTest(PaperPage, { target: document.body, props: { brand, children: content, current } });
 	flushSync();
 }
 
@@ -42,8 +43,26 @@ describe('a page on the paper of the site', () => {
 			[...main.getByRole('navigation').element().querySelectorAll('a, button')].map(
 				(link) => link.textContent
 			)
-		).toEqual(['Report a bug', "What's next"]);
+		).toEqual(['FAQ', 'Report a bug', "What's next"]);
 		await expect.element(page.getByRole('contentinfo')).toBeInTheDocument();
+	});
+
+	it('leads to the FAQ in place from its top, in the colour of the frame of the logo', async () => {
+		mountPage('link-home');
+		const faq = main.getByRole('navigation').getByRole('link', { name: 'FAQ', exact: true });
+
+		await expect.element(faq).toHaveAttribute('href', '/faq');
+		await expect.element(faq).not.toHaveAttribute('target');
+		await expect.element(faq).not.toHaveAttribute('aria-current');
+		expect(getComputedStyle(faq.element()).color).toBe(tokenColour('--accent'));
+	});
+
+	it('draws the FAQ at its top in the colour of the text while it is the page shown', async () => {
+		mountPage('link-home', shortPage, 'faq');
+		const faq = main.getByRole('navigation').getByRole('link', { name: 'FAQ', exact: true });
+
+		await expect.element(faq).toHaveAttribute('aria-current', 'page');
+		expect(getComputedStyle(faq.element()).color).toBe(tokenColour('--text'));
 	});
 
 	it('lays its foot at the bottom of the window when the page is short, the page taking the height it leaves', async () => {

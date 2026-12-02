@@ -20,6 +20,8 @@
 .faq-sign::after { rotate: 90deg; }
 .faq-q[open]:not(.is-closing) .faq-sign::before, .faq-q[open]:not(.is-closing) .faq-sign::after { background: var(--accent); }
 .faq-q[open]:not(.is-closing) .faq-sign::after { rotate: 0deg; }
+/* At once when the system asks for less motion, as the answer. */
+@media (prefers-reduced-motion: reduce) { .faq-sign::before, .faq-sign::after { transition: none; } }
 
 /* While the answer slides (js/faq.js), its height is that of the motion, its text cut at its edge. */
 .faq-body.is-moving { box-sizing: border-box; overflow: hidden; }

@@ -12,9 +12,11 @@
 	interface Props {
 		/** The text of the page, which sets its own width and the gaps above and under it. */
 		children: Snippet;
+		/** The page of the site it is, when one of the links at its top leads to it. */
+		current?: 'faq';
 	}
 
-	let { children }: Props = $props();
+	let { children, current }: Props = $props();
 
 	function showDroppedFiles(event: DragEvent): void {
 		if (carriesFiles(event)) {
@@ -25,7 +27,7 @@
 
 <svelte:window ondrop={showDroppedFiles} />
 
-<PaperPage brand="link-home">
+<PaperPage brand="link-home" {current}>
 	<div class="text">
 		{@render children()}
 	</div>

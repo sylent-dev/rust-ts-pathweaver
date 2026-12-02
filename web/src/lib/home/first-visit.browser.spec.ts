@@ -69,7 +69,9 @@ describe('the first visit', () => {
 	it('shows the foot of the site at the bottom of a window of 900 pixels, without a scroll', async () => {
 		const foot = page.getByRole('contentinfo');
 
-		await expect.element(foot).toBeInViewport({ ratio: 1 });
+		// Its top falls between two pixels, which the ratio of toBeInViewport rounds under 1.
+		await expect.element(foot).toBeVisible();
+		expect(foot.element().getBoundingClientRect().top).toBeGreaterThan(0);
 		expect([
 			document.documentElement.scrollHeight,
 			foot.element().getBoundingClientRect().bottom

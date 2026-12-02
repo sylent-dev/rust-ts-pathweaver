@@ -19,11 +19,6 @@ export function flash(element: Element, lit: Keyframe): void {
 	element.animate([{ ...lit, offset: 0 }], { duration: FLASH_MILLISECONDS, easing: 'ease-out' });
 }
 
-/** The value of a token of the style where an element is, such as `--accent`. */
-export function tokenAt(element: Element, name: string): string {
-	return getComputedStyle(element).getPropertyValue(name).trim();
-}
-
 /**
  * A watch on the level a part of the column is drawn at, which tells whether it has moved since
  * it was last read: the first reading, the drawing of the column, isn't a move.

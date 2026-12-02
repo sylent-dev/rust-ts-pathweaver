@@ -20,7 +20,8 @@
 	import { noteCardBesideColumn, type NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
-	import { flash, LevelWatch, tokenAt } from './flash.ts';
+	import { tokenAt } from '#lib/style/tokens.ts';
+	import { flash, LevelWatch } from './flash.ts';
 
 	interface Props {
 		build: Pick<ReadBuild, 'kept'>;

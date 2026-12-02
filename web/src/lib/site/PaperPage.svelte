@@ -1,12 +1,12 @@
 <!-- A page of the site on the graph paper of the first visit (specs.md, Window layout: the home page
      at the first visit and the pages of text, one paper for the pages of the site): over the whole
-     window, without the band of the site, the brand floating at its top left, Report a bug and
-     What's next at its top right; over the paper, a fluid under the pointer; while files are over
-     the page, the whole paper lit around them; the foot of the site under the page, the page and its
-     foot filling the window together (the foot at the bottom of the window when the page is short,
-     at the bottom of its scroll when it is long), the paper and the fluid running on over its top
-     as the page fades into it. The brand leads to the home page, but on the home page itself
-     (`brand`). -->
+     window, without the band of the site, the brand floating at its top left, FAQ, Report a bug and
+     What's next at its top right, FAQ in the colour of the text while it is shown (`current`); over
+     the paper, a fluid under the pointer; while files are over the page, the whole paper lit around
+     them; the foot of the site under the page, the page and its foot filling the window together
+     (the foot at the bottom of the window when the page is short, at the bottom of its scroll when
+     it is long), the paper and the fluid running on over its top as the page fades into it. The
+     brand leads to the home page, but on the home page itself (`brand`). -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -22,11 +22,13 @@
 	interface Props {
 		/** What the brand at its top is: the name of the home page, or the link back to it. */
 		brand: 'home-name' | 'link-home';
+		/** The page of the site it is, when one of its links at its top leads to it. */
+		current?: 'faq';
 		/** The page under its top, in a column that takes the height its top leaves. */
 		children: Snippet;
 	}
 
-	let { brand, children }: Props = $props();
+	let { brand, current, children }: Props = $props();
 
 	/**
 	 * Where the files are over the page, from its top left corner, which the paper is lit around:
@@ -59,6 +61,7 @@
 				{@render brandOfPage()}
 			{/if}
 			<nav class="links">
+				<SiteLink pageHref={resolve('/faq')} isCurrent={current === 'faq'} label={t('site-faq')} />
 				<SiteLink href={REPORT_BUG_URL} label={t('site-report-bug')} />
 				<WhatsNext />
 			</nav>

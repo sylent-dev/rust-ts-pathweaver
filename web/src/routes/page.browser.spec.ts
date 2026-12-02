@@ -192,11 +192,14 @@ describe('the bands of the page of a build', () => {
 		expect(site.compareDocumentPosition(builds) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
 	});
 
-	it("gives the band of the site the brand, Report a bug, which opens a new issue in a new tab, and What's next", async () => {
+	it("gives the band of the site the brand, the FAQ, Report a bug, which opens a new issue in a new tab, and What's next", async () => {
 		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
 
 		const band = page.getByRole('banner');
 		await expect.element(band.getByText('Pathweaver')).toBeVisible();
+		const faq = band.getByRole('link', { name: 'FAQ', exact: true });
+		await expect.element(faq).toHaveAttribute('href', '/faq');
+		await expect.element(faq).not.toHaveAttribute('aria-current');
 		const report = band.getByRole('link', { name: 'Report a bug (opens in a new tab)' });
 		await expect
 			.element(report)

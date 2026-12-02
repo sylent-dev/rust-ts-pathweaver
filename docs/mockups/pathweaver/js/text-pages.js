@@ -9,7 +9,7 @@
 // The folders where the game reads the builds, in the FAQ, each under the name of its system, without an icon (the
 // owner, 2026-12-01: a logo of Linux too hard to draw, so none for either), the icon that copies it beside it. Windows from the folder
 // of the user (the owner, 2026-12-01: a path that starts at the root, to copy), %USERPROFILE%, which the address bar of
-// the explorer of Windows turns into C:\Users\<name> (not tried on Windows: to try before the code); the documentation
+// the explorer of Windows turns into C:\Users\<name> (tried on Windows by the owner, 2026-12-02); the documentation
 // of Grinding Gear Games (pathofexile.com/developer/docs/game#buildplanner, read again on 2026-12-01) writes
 // C:/Users/Name/…, a name each player would have to change. Nothing for Documents moved to OneDrive (the owner,
 // 2026-12-01). Linux (the owner, 2026-12-01: « Linux » alone, the game runs there through Steam in every case), in the
@@ -24,8 +24,9 @@ const FAQ_FOLDERS = [
   ["Linux", "~/.local/share/Steam/steamapps/compatdata/2694490/pfx/drive_c/users/steamuser/Documents/My Games/Path of Exile 2/BuildPlanner",
     "Is the game in another Steam library? Start the same path from the folder of that library."],
 ];
-// A folder too long for its line breaks after one of its slashes, never inside a name.
-const breakableFolder = folder => escapeHtml(folder).replace(/[/\\]/g, "$&<wbr>");
+// A folder too long for its line breaks after one of its slashes, never inside a name: each piece unbreakable, ending
+// at a slash, a <wbr> between them (a <wbr> alone adds a break, and leaves those of the spaces of « My Games »).
+const breakableFolder = folder => folder.split(/(?<=[/\\])/).map(piece => `<span class="faq-piece">${escapeHtml(piece)}</span>`).join("<wbr>");
 const gameFolders = () => `<ul class="faq-folders">${FAQ_FOLDERS.map(([system, folder, note]) => `<li>
   <span class="faq-system">${system}</span>
   <div class="faq-path"><code>${breakableFolder(folder)}</code><button type="button" class="faq-path-copy" data-path="${escapeHtml(folder)}" aria-label="Copy the folder" title="Copy the folder">${icon(15, ICONS.copy)}</button></div>

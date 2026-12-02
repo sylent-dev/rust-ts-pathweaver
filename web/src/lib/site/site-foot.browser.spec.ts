@@ -44,6 +44,7 @@ describe('the foot of the site', () => {
 			[
 				'Help',
 				[
+					['FAQ', `${location.origin}/faq`, '', null],
 					[
 						'Report a bug',
 						'https://github.com/sylent-dev/rust-ts-pathweaver/issues/new',
