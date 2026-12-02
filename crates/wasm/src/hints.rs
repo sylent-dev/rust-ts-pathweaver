@@ -26,7 +26,8 @@ pub enum HintedItem {
     Unique { name: String },
     /// Without a unique: the first line of its text, without its markup.
     Named { name: String },
-    /// A hint without a unique nor a text, or whose name shows nothing.
+    /// A hint without a unique nor a text, or whose name shows nothing: its `shown_name` is
+    /// none, as `HintItem::names_an_item` reads it.
     Unnamed,
 }
 

@@ -8,6 +8,7 @@ const LOADED: GameDataState = {
 	kind: 'loaded',
 	gameData: {
 		version: '0.5.5',
+		charms: { bases: [], uniques: [] },
 		gem: (id) => (id === 'Comet' ? COMET : undefined),
 		ascendancy: () => undefined,
 		portrait: () => undefined,

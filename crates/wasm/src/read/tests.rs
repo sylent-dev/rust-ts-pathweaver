@@ -1,4 +1,5 @@
 use super::*;
+use crate::hints::{HintedItem, SlotHint};
 use crate::levels::{FirstAndLastLevels, LevelChangeCount};
 use crate::markup::{MarkupColour, MarkupColourName, MarkupPiece, MarkupSize, MarkupStyle};
 
@@ -92,6 +93,34 @@ fn a_build_gives_its_key_and_what_the_page_shows_of_it() {
                     "Metadata/Items/Gems/SkillGemEarthquake",
                     (30, 100),
                 ),
+            ],
+            hint_entries: vec![
+                HintEntry {
+                    hint: SlotHint {
+                        slot: "Weapon1".to_owned(),
+                        item: HintedItem::Named {
+                            name: "Any two-handed mace".to_owned(),
+                        },
+                    },
+                    is_slot_known: true,
+                    own_levels: Some(FirstAndLastLevels {
+                        first: 1,
+                        last: 100
+                    }),
+                },
+                HintEntry {
+                    hint: SlotHint {
+                        slot: "Ring1".to_owned(),
+                        item: HintedItem::Unique {
+                            name: "Blackflame".to_owned(),
+                        },
+                    },
+                    is_slot_known: true,
+                    own_levels: Some(FirstAndLastLevels {
+                        first: 60,
+                        last: 100
+                    }),
+                },
             ],
             warnings: BuildWarnings {
                 invalid_intervals: vec![],

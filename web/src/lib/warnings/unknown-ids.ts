@@ -1,10 +1,19 @@
 // The ids of a build the game data don't know (specs.md, Unknown and invalid entries), which the
-// page tells, the core having no game data: the ascendancy and the gems for now, the passives,
-// the uniques and the slots with their game data (5, 6). A file made for another version of the
-// game is the usual cause.
+// page tells, the core having no game data: the ascendancy, the gems and the uniques, and the
+// slots the game doesn't have, which the core tells; the passives with their game data (5). A
+// file made for another version of the game is the usual cause.
 
-import type { GemEntry, ShownBuild } from '#lib/core.ts';
+import type { GemEntry, HintEntry, ShownBuild } from '#lib/core.ts';
 import type { GameData } from '#lib/game-data/game-data.ts';
+
+/** A hint entry whose unique the game data don't know. */
+export interface UnknownUniqueEntry {
+	/** The name of the unique, as the core gives it. */
+	readonly uniqueName: string;
+	/** The `inventory_id` of its slot. */
+	readonly slot: string;
+	readonly ownLevels: HintEntry['ownLevels'];
+}
 
 /** The ids of a build the game data don't know, each list in the order of the file. */
 export interface UnknownIds {
@@ -18,15 +27,20 @@ export interface UnknownIds {
 	 * at several places is listed at each of them.
 	 */
 	readonly unknownGemEntries: readonly GemEntry[];
+	/** Its hint entries whose unique the game data don't know, one per entry. */
+	readonly unknownUniqueEntries: readonly UnknownUniqueEntry[];
+	/** Its hint entries for a slot the game doesn't have, one per entry. */
+	readonly unknownSlotEntries: readonly HintEntry[];
 }
 
 /**
- * The ids of a build the game data don't know. Only the gem entries the core reads are looked
- * up (`gemEntries`), never the entries of the file, so that an id ignored is never looked up nor
- * counted as unknown.
+ * The ids of a build the game data don't know. Only the entries the core reads are looked up
+ * (`gemEntries`, `hintEntries`), never the entries of the file, so that an id ignored is never
+ * looked up nor counted as unknown. A hint without a unique names a base or a free text of its
+ * author, never unknown: « Any Belt » is drawn as words (specs.md, Window layout).
  */
 export function unknownIdsOf(
-	build: Pick<ShownBuild, 'ascendancy' | 'gemEntries'>,
+	build: Pick<ShownBuild, 'ascendancy' | 'gemEntries' | 'hintEntries'>,
 	gameData: GameData
 ): UnknownIds {
 	const { ascendancy: ascendancyId } = build;
@@ -36,6 +50,12 @@ export function unknownIdsOf(
 		unknownAscendancyId: isAscendancyUnknown ? ascendancyId : undefined,
 		unknownGemEntries: build.gemEntries.filter(
 			(gemEntry) => gameData.gem(gemEntry.id) === undefined
-		)
+		),
+		unknownUniqueEntries: build.hintEntries.flatMap(({ hint, ownLevels }) =>
+			hint.item.kind === 'unique' && gameData.item(hint.item) === undefined
+				? [{ uniqueName: hint.item.name, slot: hint.slot, ownLevels }]
+				: []
+		),
+		unknownSlotEntries: build.hintEntries.filter(({ isSlotKnown }) => !isSlotKnown)
 	};
 }

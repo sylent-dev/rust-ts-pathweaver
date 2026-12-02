@@ -2,7 +2,7 @@
 // skills the core gives, each gem named from the game data, the skills a spirit gem triggers
 // apart from its supports.
 
-import type { GemHeldLevels, MarkupText, ShownSkills, ShownSupport } from '#lib/core.ts';
+import type { ShownHeldLevels, MarkupText, ShownSkills, ShownSupport } from '#lib/core.ts';
 import { gemName } from '#lib/game-data/names-of-ids.ts';
 import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
 import { knownGem, type LookedUpGem, lookUpGem } from './looked-up-gem.ts';
@@ -18,7 +18,7 @@ export interface GemOfRow {
 	/** The address of its icon, none without game data or when they give none. */
 	readonly icon: string | undefined;
 	/** Since when and until when it is held around the level: the words of its card. */
-	readonly held: GemHeldLevels;
+	readonly held: ShownHeldLevels;
 	/** Whether it comes alone at the level: a support that comes with its skill isn't, its skill is. */
 	readonly isNew: boolean;
 	/** The note of its author with its markup, none without one. */

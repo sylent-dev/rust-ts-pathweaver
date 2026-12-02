@@ -1,10 +1,11 @@
 //! The skills of a build at a level as the interface reads them, the rows of its Overview and
 //! the cards of its Skills tab (`specs.md`, Skills).
 
-use pathweaver_build_file::{HeldLevels, HeldSince, SkillRow, SupportRow};
+use pathweaver_build_file::{SkillRow, SupportRow};
 use serde::Serialize;
 use tsify::Tsify;
 
+use crate::held_levels::ShownHeldLevels;
 use crate::markup::{MarkupText, note_markup};
 
 /// The skills of a build at a level, as its rows show them (`specs.md`, Skills).
@@ -22,7 +23,7 @@ pub struct ShownSkills {
 pub struct ShownSkill {
     pub id: String,
     /// The levels the skill is held at around the level, as its card says them.
-    pub held: GemHeldLevels,
+    pub held: ShownHeldLevels,
     /// The note of its author with its markup, none without one.
     pub note: Option<MarkupText>,
     /// Whether the skill comes at the level.
@@ -38,48 +39,11 @@ pub struct ShownSkill {
 pub struct ShownSupport {
     pub id: String,
     /// The levels it is held at on its skill around the level, as its card says them.
-    pub held: GemHeldLevels,
+    pub held: ShownHeldLevels,
     /// The note of its author with its markup, none without one.
     pub note: Option<MarkupText>,
     /// Whether the support comes at the level onto a skill already there.
     pub is_new: bool,
-}
-
-/// The levels a gem is held at around a level, [`HeldLevels`] as the interface reads it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct GemHeldLevels {
-    pub since: GemHeldSince,
-    /// The last level it is held at, none when it is held to the highest level of a character.
-    pub until: Option<u32>,
-}
-
-/// Since when a gem is held at a level, [`HeldSince`] as the interface reads it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
-#[serde(
-    tag = "kind",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase"
-)]
-pub enum GemHeldSince {
-    /// It comes at the level: a skill, a support onto a skill already there or with its skill.
-    ComesAtLevel,
-    /// It is held since this level, past the lowest of a character.
-    Level { level: u32 },
-    /// It is held since the lowest level of a character.
-    TheStart,
-}
-
-impl From<HeldLevels> for GemHeldLevels {
-    fn from(held: HeldLevels) -> Self {
-        let HeldLevels { since, until } = held;
-        let since = match since {
-            HeldSince::ComesAtLevel => GemHeldSince::ComesAtLevel,
-            HeldSince::Level(level) => GemHeldSince::Level { level },
-            HeldSince::TheStart => GemHeldSince::TheStart,
-        };
-        Self { since, until }
-    }
 }
 
 impl From<&SkillRow<'_>> for ShownSkill {

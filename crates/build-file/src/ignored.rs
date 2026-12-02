@@ -73,7 +73,7 @@ impl Build {
 
     /// The hints of the inventory Pathweaver reads, in the order of the file: all but those
     /// ignored.
-    pub(crate) fn hints_read(&self) -> impl Iterator<Item = &InventorySlot> {
+    pub fn hints_read(&self) -> impl Iterator<Item = &InventorySlot> {
         let hints = self.inventory_slots.get().into_iter().flatten();
         hints.filter(|hint| !hint.is_ignored())
     }

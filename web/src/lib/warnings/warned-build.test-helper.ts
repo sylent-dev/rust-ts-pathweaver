@@ -1,6 +1,13 @@
-// The builds and gem entries the tests of the warnings share.
+// The builds, gem entries and hint entries the tests of the warnings share.
 
-import type { BuildWarnings, FirstAndLastLevels, GemEntry, ShownBuild } from '#lib/core.ts';
+import type {
+	BuildWarnings,
+	FirstAndLastLevels,
+	GemEntry,
+	HintedItem,
+	HintEntry,
+	ShownBuild
+} from '#lib/core.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import type { WarnedBuild } from './warning-lines.ts';
 
@@ -15,12 +22,12 @@ export const BRINK_OF_ANOTHER_FOLDER_ID = 'Metadata/Items/Gems/SupportGemBrink';
 const EVERY_LEVEL: FirstAndLastLevels = { first: 1, last: 100 };
 
 /**
- * The levels of a gem entry: its own, every level by default, or none for an invalid interval
+ * The levels of an entry: its own, every level by default, or none for an invalid interval
  * (a word rather than `undefined`, which would give the default).
  */
 type OwnLevels = FirstAndLastLevels | 'invalidInterval';
 
-/** The levels a gem entry crosses the bridge with. */
+/** The levels an entry crosses the bridge with. */
 function ownLevelsOf(ownLevels: OwnLevels): FirstAndLastLevels | undefined {
 	return ownLevels === 'invalidInterval' ? undefined : ownLevels;
 }
@@ -37,6 +44,15 @@ export function supportGemEntry(
 	ownLevels: OwnLevels = EVERY_LEVEL
 ): GemEntry {
 	return { id, supportedSkillId, ownLevels: ownLevelsOf(ownLevels) };
+}
+
+/** The entry of a hint of a slot of the game, of these levels of its own. */
+export function hintEntry(
+	slot: string,
+	item: HintedItem,
+	ownLevels: OwnLevels = EVERY_LEVEL
+): HintEntry {
+	return { hint: { slot, item }, isSlotKnown: true, ownLevels: ownLevelsOf(ownLevels) };
 }
 
 /**

@@ -7,6 +7,7 @@ vi.mock('#lib/game-data/game-data.ts', () => ({ loadGameData }));
 
 const DATA: GameData = {
 	version: '0.5.5',
+	charms: { bases: [], uniques: [] },
 	gem: () => undefined,
 	ascendancy: () => undefined,
 	portrait: () => undefined,

@@ -30,9 +30,12 @@ mod entries;
 mod fixtures;
 mod guide;
 mod held;
+mod held_levels;
 mod held_totals;
 mod hidden_characters;
+mod hinted_cells;
 mod ignored;
+mod inventory_ids;
 mod levels;
 mod markup;
 mod nullable;
@@ -54,7 +57,9 @@ pub use held::{
     BuildAtLevel, Held, HintItem, HintOnSlot, NOTES_SHOWN, Notes, PassiveInSet, ShownNotes,
     SupportOnSkill, WeaponSet,
 };
+pub use held_levels::{HeldLevels, HeldSince};
 pub use held_totals::HeldTotals;
+pub use hinted_cells::{CellHint, CharmNames, HintedCell, InventoryCell, UpcomingHint};
 pub use ignored::{IgnoredEntry, IgnoredEntryKind, MAX_ID_BYTES};
 pub use levels::{
     EntryName, HIGHEST_LEVEL, INTERVAL_NUMBERS_SHOWN, InvalidInterval, LOWEST_LEVEL, LevelInterval,
@@ -63,7 +68,7 @@ pub use levels::{
 pub use markup::{Colour, Markup, NamedColour, Piece, Size, Style};
 pub use nullable::Nullable;
 pub use read_error::{MAX_BYTES, MAX_ENTRIES, ReadError};
-pub use skill_rows::{HeldLevels, HeldSince, SkillRow, SupportRow};
+pub use skill_rows::{SkillRow, SupportRow};
 pub use warnings::{EntryWarnings, MOST_CHANGES_WITHOUT_WARNING, SupportOutsideItsSkill};
 
 /// The fields of a JSON object that the format doesn't name, kept in their order.

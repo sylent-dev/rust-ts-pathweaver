@@ -20,6 +20,7 @@ function gameDataOf(...gems: [id: string, kind: GemKind][]): GameDataState {
 		kind: 'loaded',
 		gameData: {
 			version: '0.5.5',
+			charms: { bases: [], uniques: [] },
 			gem: (id) => known.get(id),
 			ascendancy: () => undefined,
 			portrait: () => undefined,

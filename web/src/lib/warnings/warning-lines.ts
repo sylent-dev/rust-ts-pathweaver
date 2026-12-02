@@ -20,16 +20,32 @@ import { type GameDataState, loadedGameData, pageGameData } from '#lib/page/game
 import { unknownIdsOf } from './unknown-ids.ts';
 
 /**
- * The parts of the panel, in its order: Ascendancy, Gems, Levels, Changes, Ignored. The unknown
- * passives (after Ascendancy), uniques and slots (after Gems) come with their game data (5, 6).
+ * The parts of the panel, in its order: Ascendancy, Gems, Uniques, Slots, Levels, Changes,
+ * Ignored. The unknown passives (after Ascendancy) come with their game data (5).
  */
-const PARTS_IN_PANEL_ORDER = ['ascendancy', 'gems', 'levels', 'changes', 'ignored'] as const;
+const PARTS_IN_PANEL_ORDER = [
+	'ascendancy',
+	'gems',
+	'uniques',
+	'slots',
+	'levels',
+	'changes',
+	'ignored'
+] as const;
+
+/** The parts of the ids the game data don't know, or the slots the game doesn't have. */
+type UnknownIdPart = 'ascendancy' | 'gems' | 'uniques' | 'slots';
 
 /** A part of the panel. */
 export type WarningPart = (typeof PARTS_IN_PANEL_ORDER)[number];
 
-/** What a build tells of its warnings: its ascendancy and gems, looked up, and the core's. */
-export type WarnedBuild = Pick<ShownBuild, 'ascendancy' | 'gemEntries' | 'warnings'>;
+/**
+ * What a build tells of its warnings: its ascendancy, gems and hints, looked up, and the core's.
+ */
+export type WarnedBuild = Pick<
+	ShownBuild,
+	'ascendancy' | 'gemEntries' | 'hintEntries' | 'warnings'
+>;
 
 /** Words around a name, which the page isolates from their direction. */
 export interface WordsAroundName {
@@ -129,7 +145,7 @@ export function warningsPanelContent(
 ): WarningsPanelContent {
 	const gameData = loadedGameData(gameDataState);
 	const { warnings } = build;
-	const linesWithAReason: Record<Exclude<WarningPart, 'ascendancy' | 'gems'>, WarningLine[]> = {
+	const linesWithAReason: Record<Exclude<WarningPart, UnknownIdPart>, WarningLine[]> = {
 		levels: [
 			...warnings.invalidIntervals.map((invalidInterval) =>
 				invalidIntervalLine(invalidInterval, gameData)
@@ -147,7 +163,7 @@ export function warningsPanelContent(
 		part,
 		lines: linesByPart[part]
 	})).filter(({ lines }) => lines.length > 0);
-	const hasUnknownIds = unknownIdLines.ascendancy.length + unknownIdLines.gems.length > 0;
+	const hasUnknownIds = Object.values(unknownIdLines).some((lines) => lines.length > 0);
 	const someLineHasAReason = Object.values(linesWithAReason).some((lines) => lines.length > 0);
 	const warningCount = partsWithWarnings.reduce((count, { lines }) => count + lines.length, 0);
 	return {
@@ -168,15 +184,19 @@ export function pageWarningsPanelContent(build: WarnedBuild): WarningsPanelConte
 	return warningsPanelContent(build, pageGameData.state);
 }
 
-/** The lines of the ids the game data don't know, none while they aren't there. */
+/**
+ * The lines of the ids the game data don't know and of the slots the game doesn't have, none
+ * while the game data aren't there, whose version the sentence over them names.
+ */
 function unknownIdLinesOf(
 	build: WarnedBuild,
 	gameData: GameData | undefined
-): Record<'ascendancy' | 'gems', WarningLine[]> {
+): Record<UnknownIdPart, WarningLine[]> {
 	if (gameData === undefined) {
-		return { ascendancy: [], gems: [] };
+		return { ascendancy: [], gems: [], uniques: [], slots: [] };
 	}
-	const { unknownAscendancyId, unknownGemEntries } = unknownIdsOf(build, gameData);
+	const { unknownAscendancyId, unknownGemEntries, unknownUniqueEntries, unknownSlotEntries } =
+		unknownIdsOf(build, gameData);
 	const notInGameData = t('warnings-not-in-game-data', { version: gameData.version });
 	return {
 		ascendancy:
@@ -197,12 +217,34 @@ function unknownIdLinesOf(
 						supportedSkillId === undefined
 							? undefined
 							: wordsAround(ON_SKILL, gemName(supportedSkillId, gameData)),
-					levelsOrCountWords: ownLevels === undefined ? undefined : levelRangeWords(ownLevels)
+					levelsOrCountWords: ownLevelsWords(ownLevels)
 				},
+				notInGameData
+			)
+		),
+		uniques: unknownUniqueEntries.map(({ uniqueName, slot, ownLevels }) =>
+			unknownNameLine(
+				uniqueName,
+				{
+					whatCarriesIt: wordsAround(ON_SLOT, slot),
+					levelsOrCountWords: ownLevelsWords(ownLevels)
+				},
+				notInGameData
+			)
+		),
+		slots: unknownSlotEntries.map(({ hint, ownLevels }) =>
+			unknownNameLine(
+				hint.slot,
+				{ whatCarriesIt: undefined, levelsOrCountWords: ownLevelsWords(ownLevels) },
 				notInGameData
 			)
 		)
 	};
+}
+
+/** The levels of an entry at the right of its line, none when its interval is invalid. */
+function ownLevelsWords(ownLevels: FirstAndLastLevels | undefined): string | undefined {
+	return ownLevels === undefined ? undefined : levelRangeWords(ownLevels);
 }
 
 /**
@@ -305,10 +347,22 @@ function unknownIdLine(
 	carrierAndLevels: Pick<NamedWarningLine, 'whatCarriesIt' | 'levelsOrCountWords'>,
 	notInGameData: string
 ): NamedWarningLine {
+	return { ...unknownNameLine(id, carrierAndLevels, notInGameData), name: idEnd(id) };
+}
+
+/**
+ * A line of a name the game data don't know, a unique or a slot, which isn't a path: named whole,
+ * as `unknownIdLine` names an id.
+ */
+function unknownNameLine(
+	name: string,
+	carrierAndLevels: Pick<NamedWarningLine, 'whatCarriesIt' | 'levelsOrCountWords'>,
+	notInGameData: string
+): NamedWarningLine {
 	return {
 		kind: 'named',
-		name: idEnd(id),
-		wholeIdOfName: id,
+		name,
+		wholeIdOfName: name,
 		...carrierAndLevels,
 		reason: undefined,
 		markExplanation: notInGameData
