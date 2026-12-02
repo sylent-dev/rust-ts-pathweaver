@@ -62,6 +62,7 @@
 		<div class="column">
 			<FootHeading label={t('foot-help')} />
 			<ul>
+				<li><FootLink pageHref={resolve('/faq')} label={t('site-faq')} /></li>
 				<li><FootLink href={REPORT_BUG_URL} label={t('site-report-bug')} /></li>
 				<li><FootLink href={DISCORD_URL} label={t('foot-discord')} /></li>
 			</ul>
