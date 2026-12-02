@@ -44,10 +44,10 @@ export interface UniqueBlock {
 }
 
 /**
- * The names of the lines of a block that are no stats (`Name: value`), read by Path of Building;
+ * The names of the lines of a block's own, no stats (`Name: value`), read by Path of Building;
  * a line of another name before a colon is a stat (« Grants Skill: Level 20 Purity of Fire »).
  */
-const SPEC_NAMES: ReadonlySet<string> = new Set([
+const OWN_LINE_NAMES: ReadonlySet<string> = new Set([
 	'Allow Duplicate Variants',
 	'Base Variant',
 	'Crafted',
@@ -79,7 +79,7 @@ const SPEC_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 /** The lines of a block that are no stats and have no colon: its requirements and its state. */
-function isFlagLine(text: string): boolean {
+function isRequirementOrStateLine(text: string): boolean {
 	return text.startsWith('Requires ') || text === 'Corrupted';
 }
 
@@ -125,15 +125,15 @@ export function selectedLine(line: string, place: string): SelectedLine {
 	return { text: text.trim(), selection };
 }
 
-/** The name and the value of a line of a block that is no stat, or `undefined` for a stat. */
-function specOf(text: string): [name: string, value: string] | undefined {
+/** The name and the value of a line of a block's own, or `undefined` for a stat. */
+function ownLineOf(text: string): [name: string, value: string] | undefined {
 	const colon = text.indexOf(':');
 	const name = colon === -1 ? '' : text.slice(0, colon);
-	return SPEC_NAMES.has(name) ? [name, text.slice(colon + 1).trim()] : undefined;
+	return OWN_LINE_NAMES.has(name) ? [name, text.slice(colon + 1).trim()] : undefined;
 }
 
 /**
- * One block: its name, then each line a spec, a base (a name of `baseNames`, maybe behind a
+ * One block: its name, then each line one of its own, a base (a name of `baseNames`, maybe behind a
  * prefix), or a stat, the first `Implicits: N` of them its implicits.
  */
 function uniqueBlock(text: string, baseNames: ReadonlySet<string>, place: string): UniqueBlock {
@@ -154,21 +154,21 @@ function uniqueBlock(text: string, baseNames: ReadonlySet<string>, place: string
 	for (const line of lines) {
 		const linePlace = `${place} (${name}): « ${line} »`;
 		const selected = selectedLine(line, linePlace);
-		const spec = specOf(selected.text);
-		if (spec !== undefined) {
-			const [specName, value] = spec;
-			if (specName === 'Variant') {
+		const ownLine = ownLineOf(selected.text);
+		if (ownLine !== undefined) {
+			const [ownLineName, value] = ownLine;
+			if (ownLineName === 'Variant') {
 				block.variants.push(value);
-			} else if (specName === 'Version') {
+			} else if (ownLineName === 'Version') {
 				block.versions.push(value);
-			} else if (specName.startsWith('Has Alt Variant') && value === 'true') {
+			} else if (ownLineName.startsWith('Has Alt Variant') && value === 'true') {
 				block.altVariantCount += 1;
-			} else if (specName === 'Implicits') {
+			} else if (ownLineName === 'Implicits') {
 				implicitCount = [...numbersOf(value, linePlace)][0] ?? 0;
 			}
 		} else if (baseNames.has(selected.text)) {
 			block.bases.push(selected);
-		} else if (!isFlagLine(selected.text)) {
+		} else if (!isRequirementOrStateLine(selected.text)) {
 			(block.implicits.length < implicitCount ? block.implicits : block.explicits).push(selected);
 		}
 	}

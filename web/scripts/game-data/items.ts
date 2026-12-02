@@ -1,7 +1,8 @@
 // The items a hint of the inventory may name, from RePoE (docs/game-data.md): `base_items.json`
-// gives the bases and `uniques.json` the uniques, each with its kind, its size in cells and the
-// path of its art; `item_classes.json` the words of the game for each kind. A hint names an item
-// by its name, so both tables are by name; the images are copied apart (game-art.ts).
+// gives the bases and `uniques.json` the uniques, each with the id of its item class, its size in
+// cells and the path of its art; `item_classes.json` the words of the game for each item class. A
+// hint names an item by its name, so both tables are by name; the images are copied apart
+// (game-art.ts).
 
 import type { Item, Items } from '#lib/game-data/format.ts';
 import { ArtFiles, artFileName } from './game-art.ts';
@@ -9,11 +10,11 @@ import { gameWords } from './game-words.ts';
 import { type JsonObject, numberAt, objectAt, ShapeError, stringAt } from './json-shape.ts';
 
 /**
- * The classes of `item_classes.json` of the items that go into a slot of the inventory: the
+ * The ids of `item_classes.json` of the items that go into a slot of the inventory: the
  * weapons, the offhands, the armours, the jewellery, the flasks and the charms (`UtilityFlask`),
  * not the jewels, which go into the tree, nor the currency, the gems or the maps.
  */
-export const EQUIPMENT_CLASSES: ReadonlySet<string> = new Set([
+export const EQUIPMENT_CLASS_IDS: ReadonlySet<string> = new Set([
 	'Amulet',
 	'Belt',
 	'Body Armour',
@@ -49,11 +50,11 @@ export const EQUIPMENT_CLASSES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The kinds `uniques.json` writes in words of its own rather than as a class of
- * `item_classes.json` (RePoE at 0.5.5.10): « Focii » for the foci, « Mace » for the maces of one
+ * The item classes `uniques.json` writes in words of its own rather than as an id of
+ * `item_classes.json` (RePoE at 0.5.5.10), with the words of the game: « Focii » for the foci, « Mace » for the maces of one
  * hand and of two.
  */
-const UNIQUE_KINDS: Readonly<Record<string, string>> = {
+const UNIQUE_ITEM_CLASSES: Readonly<Record<string, string>> = {
 	Charm: 'Charm',
 	Flask: 'Flask',
 	Focii: 'Focus',
@@ -97,20 +98,20 @@ function artPath(entry: JsonObject, place: string): string {
 	return ddsPath;
 }
 
-/** An entry of a table as the page draws it, its image added to `images`. */
-function item(entry: JsonObject, kind: string, images: ArtFiles, place: string): Item {
+/** An entry of a table of RePoE as the page draws it, with its item class, its image added to `images`. */
+function drawnItem(entry: JsonObject, itemClass: string, images: ArtFiles, place: string): Item {
 	return {
-		kind,
+		itemClass,
 		widthInCells: numberAt(entry.inventory_width, `${place}.inventory_width`),
 		heightInCells: numberAt(entry.inventory_height, `${place}.inventory_height`),
 		image: images.add(artPath(entry, place))
 	};
 }
 
-/** The kind of the items of a class of `item_classes.json`, its `category` in the words of the game. */
-function classKind(classes: JsonObject, itemClass: string): string {
-	const entry = objectAt(classes[itemClass], `item_classes.${itemClass}`);
-	return gameWords(stringAt(entry.category, `item_classes.${itemClass}.category`));
+/** The item class of an id of `item_classes.json`, its `category` in the words of the game. */
+function itemClassOf(itemClassTable: JsonObject, classId: string): string {
+	const entry = objectAt(itemClassTable[classId], `item_classes.${classId}`);
+	return gameWords(stringAt(entry.category, `item_classes.${classId}.category`));
 }
 
 /** An entry with its id and its place, to be sorted before it is kept. */
@@ -167,67 +168,72 @@ function byId(first: Candidate, second: Candidate): number {
 /** The bases of the equipment by name: for a name several share, the most released, then the first by id. */
 function convertBases(
 	baseItems: JsonObject,
-	classes: JsonObject,
+	itemClassTable: JsonObject,
 	images: ArtFiles,
 	sharedNames: Set<string>
 ): Items {
-	const candidates: (Candidate & { rank: number })[] = [];
+	const candidates: (Candidate & { releaseRank: number })[] = [];
 	for (const [id, value] of Object.entries(baseItems)) {
 		const place = `base_items.${id}`;
 		const entry = objectAt(value, place);
-		const itemClass = stringAt(entry.item_class, `${place}.item_class`);
-		const rank = EQUIPMENT_CLASSES.has(itemClass) ? releaseRank(entry, place) : undefined;
+		const classId = stringAt(entry.item_class, `${place}.item_class`);
+		const rank = EQUIPMENT_CLASS_IDS.has(classId) ? releaseRank(entry, place) : undefined;
 		if (rank !== undefined) {
-			candidates.push({ id, entry, place, rank });
+			candidates.push({ id, entry, place, releaseRank: rank });
 		}
 	}
-	candidates.sort((first, second) => first.rank - second.rank || byId(first, second));
+	candidates.sort((first, second) => first.releaseRank - second.releaseRank || byId(first, second));
 	const bases: Items = {};
 	for (const [name, { entry, place }] of firstByName(candidates, sharedNames)) {
-		const itemClass = stringAt(entry.item_class, `${place}.item_class`);
-		bases[name] = item(entry, classKind(classes, itemClass), images, place);
+		const classId = stringAt(entry.item_class, `${place}.item_class`);
+		bases[name] = drawnItem(entry, itemClassOf(itemClassTable, classId), images, place);
 	}
 	return bases;
 }
 
 /**
- * The kind of a unique, from its `item_class`: the words of its class, or of {@link UNIQUE_KINDS};
- * `undefined` for a class of `item_classes.json` that isn't equipment (a jewel); any other stops
- * the script.
+ * The item class of a unique, from its `item_class`: that of an id of `item_classes.json`, or of
+ * {@link UNIQUE_ITEM_CLASSES}; `undefined` for an id of `item_classes.json` that isn't equipment (a
+ * jewel); any other stops the script.
  */
-function uniqueKind(classes: JsonObject, itemClass: string, place: string): string | undefined {
-	if (Object.hasOwn(UNIQUE_KINDS, itemClass)) {
-		return UNIQUE_KINDS[itemClass];
+function uniqueItemClass(
+	itemClassTable: JsonObject,
+	classId: string,
+	place: string
+): string | undefined {
+	if (Object.hasOwn(UNIQUE_ITEM_CLASSES, classId)) {
+		return UNIQUE_ITEM_CLASSES[classId];
 	}
-	if (Object.hasOwn(classes, itemClass)) {
-		return EQUIPMENT_CLASSES.has(itemClass) ? classKind(classes, itemClass) : undefined;
+	if (Object.hasOwn(itemClassTable, classId)) {
+		return EQUIPMENT_CLASS_IDS.has(classId) ? itemClassOf(itemClassTable, classId) : undefined;
 	}
-	throw new ShapeError(`${place}.item_class`, `a class of item_classes, not « ${itemClass} »`);
+	throw new ShapeError(`${place}.item_class`, `a class of item_classes, not « ${classId} »`);
 }
 
 /** The uniques of the equipment by name, without their alternate art: for a name several share, the first by id. */
 function convertUniques(
 	uniqueItems: JsonObject,
-	classes: JsonObject,
+	itemClassTable: JsonObject,
 	images: ArtFiles,
 	sharedNames: Set<string>
 ): Items {
-	const candidates: (Candidate & { kind: string })[] = [];
+	const candidates: (Candidate & { itemClass: string })[] = [];
 	for (const [id, value] of Object.entries(uniqueItems)) {
 		const place = `uniques.${id}`;
 		const entry = objectAt(value, place);
 		if (entry.is_alternate_art === true) {
 			continue;
 		}
-		const kind = uniqueKind(classes, stringAt(entry.item_class, `${place}.item_class`), place);
-		if (kind !== undefined) {
-			candidates.push({ id, entry, place, kind });
+		const classId = stringAt(entry.item_class, `${place}.item_class`);
+		const itemClass = uniqueItemClass(itemClassTable, classId, place);
+		if (itemClass !== undefined) {
+			candidates.push({ id, entry, place, itemClass });
 		}
 	}
 	candidates.sort(byId);
 	const uniques: Items = {};
-	for (const [name, { entry, place, kind }] of firstByName(candidates, sharedNames)) {
-		uniques[name] = item(entry, kind, images, place);
+	for (const [name, { entry, place, itemClass }] of firstByName(candidates, sharedNames)) {
+		uniques[name] = drawnItem(entry, itemClass, images, place);
 	}
 	return uniques;
 }
@@ -238,10 +244,20 @@ export function convertItems(
 	uniqueItems: unknown,
 	itemClasses: unknown
 ): ConvertedItems {
-	const classes = objectAt(itemClasses, 'item_classes');
+	const itemClassTable = objectAt(itemClasses, 'item_classes');
 	const images = new ArtFiles(itemImageFile);
 	const sharedNames = new Set<string>();
-	const bases = convertBases(objectAt(baseItems, 'base_items'), classes, images, sharedNames);
-	const uniques = convertUniques(objectAt(uniqueItems, 'uniques'), classes, images, sharedNames);
+	const bases = convertBases(
+		objectAt(baseItems, 'base_items'),
+		itemClassTable,
+		images,
+		sharedNames
+	);
+	const uniques = convertUniques(
+		objectAt(uniqueItems, 'uniques'),
+		itemClassTable,
+		images,
+		sharedNames
+	);
 	return { bases, uniques, images, sharedNames: [...sharedNames].sort() };
 }

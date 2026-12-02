@@ -248,11 +248,11 @@ describe('uniqueTooltip', () => {
 });
 
 describe('withTooltips', () => {
-	const mace: Item = { kind: 'Mace', widthInCells: 2, heightInCells: 3, image: 'mace.webp' };
+	const mace: Item = { itemClass: 'Mace', widthInCells: 2, heightInCells: 3, image: 'mace.webp' };
 
-	it('gives a unique its tooltip and the kind of its base, and leaves one without a block as it is', () => {
+	it('gives a unique its tooltip and the item class of its base, and leaves one without a block as it is', () => {
 		const uniques = withTooltips(
-			{ 'Seeing Stars': mace, 'Grip of Kulemak': { ...mace, kind: 'Ring' } },
+			{ 'Seeing Stars': mace, 'Grip of Kulemak': { ...mace, itemClass: 'Ring' } },
 			[
 				block({
 					name: 'Seeing Stars',
@@ -260,16 +260,16 @@ describe('withTooltips', () => {
 					explicits: [line('Adds Cold Damage')]
 				})
 			],
-			{ 'Marching Mace': { ...mace, kind: 'One Hand Mace' } },
+			{ 'Marching Mace': { ...mace, itemClass: 'One Hand Mace' } },
 			'src/Data/Uniques'
 		);
 		expect(uniques).toEqual({
 			'Seeing Stars': {
 				...mace,
-				kind: 'One Hand Mace',
+				itemClass: 'One Hand Mace',
 				tooltip: { base: 'Marching Mace', implicits: [], explicits: ['Adds Cold Damage'] }
 			},
-			'Grip of Kulemak': { ...mace, kind: 'Ring' }
+			'Grip of Kulemak': { ...mace, itemClass: 'Ring' }
 		});
 	});
 

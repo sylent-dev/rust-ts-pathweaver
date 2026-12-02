@@ -43,7 +43,7 @@ it('names the image of an item after its path under 2DItems', () => {
 });
 
 describe('convertItems', () => {
-	it('keeps the bases of the equipment by name, with the words of their kind, their size and their image', () => {
+	it('keeps the bases of the equipment by name, with their item class in the words of the game, their size and their image', () => {
 		const { bases, images } = convertItems(
 			{
 				'Metadata/Sword1': base('Short Sword', 'One Hand Sword', 'Swords/Sword1'),
@@ -57,13 +57,13 @@ describe('convertItems', () => {
 		);
 		expect(bases).toEqual({
 			'Short Sword': {
-				kind: 'One Hand Sword',
+				itemClass: 'One Hand Sword',
 				widthInCells: 2,
 				heightInCells: 3,
 				image: 'swords-sword1.webp'
 			},
 			'Thawing Charm': {
-				kind: 'Charm',
+				itemClass: 'Charm',
 				widthInCells: 2,
 				heightInCells: 3,
 				image: 'charms-thawing.webp'
@@ -114,19 +114,19 @@ describe('convertItems', () => {
 		);
 		expect(uniques).toEqual({
 			'Guiding Palm': {
-				kind: 'Sceptre',
+				itemClass: 'Sceptre',
 				widthInCells: 1,
 				heightInCells: 1,
 				image: 'sceptres-guidingpalmfire.webp'
 			},
 			'The Black Crest': {
-				kind: 'Helmet',
+				itemClass: 'Helmet',
 				widthInCells: 1,
 				heightInCells: 1,
 				image: 'helmets-blackcrest.webp'
 			},
 			"Atziri's Disdain": {
-				kind: 'Focus',
+				itemClass: 'Focus',
 				widthInCells: 1,
 				heightInCells: 1,
 				image: 'foci-atzirisdisdain.webp'

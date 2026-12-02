@@ -85,8 +85,8 @@ export type Ascendancies = Record<string, Ascendancy>;
 
 /** An item a hint of the inventory may name, a base or a unique, as the page draws it. */
 export interface Item {
-	/** Its kind as the game names it, such as `Staff`, `Charm` or `Body Armour`. */
-	kind: string;
+	/** Its item class as the game names it, such as `Staff`, `Charm` or `Body Armour`. */
+	itemClass: string;
 	/** How many cells of the inventory it takes, across and down. */
 	widthInCells: number;
 	heightInCells: number;
@@ -115,11 +115,11 @@ export interface UniqueTooltip {
 	 * What the player chooses on it, a set for each choice made apart (Atziri's Splendour: a slot,
 	 * and a defence); absent when nothing is chosen.
 	 */
-	choices?: UniqueChoices[];
+	choices?: UniqueChoice[];
 }
 
 /** One choice made on a unique: how many of its options are taken, such as 4 Legacies of 14. */
-export interface UniqueChoices {
+export interface UniqueChoice {
 	chosenCount: number;
 	options: UniqueOption[];
 }

@@ -7,7 +7,7 @@
 
 import type {
 	Items,
-	UniqueChoices,
+	UniqueChoice,
 	UniqueOption,
 	UniqueTooltip,
 	Uniques
@@ -36,18 +36,18 @@ export function variantKind(name: string): VariantKind {
 }
 
 /** The options of one choice, by their place among the variants, and how many are taken. */
-interface Choice {
+interface ChoiceAmongVariants {
 	variants: number[];
 	chosenCount: number;
 }
 
 /** What the tooltip shows of a block: its current version and variant, and its choices. */
-interface CurrentState {
+interface CurrentVersionAndChoices {
 	/** The last `Version:`; absent without one. */
 	version?: number;
 	/** The last variant that is a version and not an older one (« Current »); absent without one. */
 	versionVariant?: number;
-	choices: Choice[];
+	choices: ChoiceAmongVariants[];
 }
 
 /** The groups of the variants of a block, from the lines that name both (`{variant:3}{group:1}`). */
@@ -65,14 +65,14 @@ function groupsOfVariants(block: UniqueBlock): Map<number, number> {
 /**
  * The choices of a block: its options of today, one choice per group when its lines name groups,
  * each taking one; else one choice taking one, beside the variant of a version, and one more for
- * each `Has Alt Variant` (Mageblood: four of fourteen; Morior Invictus, whose first variant is its
- * version: three).
+ * each `Has Alt Variant` (Mageblood: four of fourteen; Morior Invictus, whose main variant, its last,
+ * is its current version: three).
  */
 function choicesOf(
 	block: UniqueBlock,
 	versionVariant: number | undefined,
 	place: string
-): Choice[] {
+): ChoiceAmongVariants[] {
 	const options = block.variants.flatMap((name, index) =>
 		variantKind(name) === 'option' ? [index + 1] : []
 	);
@@ -94,7 +94,7 @@ function choicesOf(
 }
 
 /** The current version, variant and choices of a block. */
-function currentState(block: UniqueBlock, place: string): CurrentState {
+function currentVersionAndChoices(block: UniqueBlock, place: string): CurrentVersionAndChoices {
 	const versionVariants = block.variants.flatMap((name, index) =>
 		variantKind(name) === 'version' && !name.startsWith('Pre ') ? [index + 1] : []
 	);
@@ -115,18 +115,18 @@ type LineScope =
  * version variant, or of every option of its choice (Guiding Palm, « {variant:4,5,6} ») everywhere;
  * else on each option of today it names.
  */
-function lineScope(line: SelectedLine, state: CurrentState): LineScope {
+function lineScope(line: SelectedLine, current: CurrentVersionAndChoices): LineScope {
 	const { variants, versions } = line.selection;
-	if (versions !== undefined && (state.version === undefined || !versions.has(state.version))) {
+	if (versions !== undefined && (current.version === undefined || !versions.has(current.version))) {
 		return { kind: 'nowhere' };
 	}
 	if (
 		variants === undefined ||
-		(state.versionVariant !== undefined && variants.has(state.versionVariant))
+		(current.versionVariant !== undefined && variants.has(current.versionVariant))
 	) {
 		return { kind: 'everywhere' };
 	}
-	for (const choice of state.choices) {
+	for (const choice of current.choices) {
 		const named = choice.variants.filter((variant) => variants.has(variant));
 		if (named.length === choice.variants.length) {
 			return { kind: 'everywhere' };
@@ -143,9 +143,10 @@ function lineScope(line: SelectedLine, state: CurrentState): LineScope {
  * version (Voll's Protector, whose current base Path of Building writes for its second variant of
  * three alone, at its commit read), the last.
  */
-function tooltipBase(block: UniqueBlock, state: CurrentState, place: string): string {
+function tooltipBase(block: UniqueBlock, current: CurrentVersionAndChoices, place: string): string {
 	const base =
-		block.bases.find((line) => lineScope(line, state).kind === 'everywhere') ?? block.bases.at(-1);
+		block.bases.find((line) => lineScope(line, current).kind === 'everywhere') ??
+		block.bases.at(-1);
 	if (base === undefined) {
 		throw new ShapeError(place, `a base the game data know in the block of « ${block.name} »`);
 	}
@@ -153,10 +154,14 @@ function tooltipBase(block: UniqueBlock, state: CurrentState, place: string): st
 }
 
 /** The texts of the lines that go everywhere, or on one option. */
-function textsOn(lines: SelectedLine[], state: CurrentState, option?: number): string[] {
+function textsOn(
+	lines: SelectedLine[],
+	current: CurrentVersionAndChoices,
+	option?: number
+): string[] {
 	return lines
 		.filter((line) => {
-			const scope = lineScope(line, state);
+			const scope = lineScope(line, current);
 			return option === undefined
 				? scope.kind === 'everywhere'
 				: scope.kind === 'options' && scope.variants.includes(option);
@@ -166,19 +171,19 @@ function textsOn(lines: SelectedLine[], state: CurrentState, option?: number): s
 
 /** The tooltip of a unique, from its block. */
 export function uniqueTooltip(block: UniqueBlock, place: string): UniqueTooltip {
-	const state = currentState(block, place);
+	const current = currentVersionAndChoices(block, place);
 	const tooltip: UniqueTooltip = {
-		base: tooltipBase(block, state, place),
-		implicits: textsOn(block.implicits, state),
-		explicits: textsOn(block.explicits, state)
+		base: tooltipBase(block, current, place),
+		implicits: textsOn(block.implicits, current),
+		explicits: textsOn(block.explicits, current)
 	};
-	if (state.choices.length > 0) {
-		tooltip.choices = state.choices.map(({ variants, chosenCount }): UniqueChoices => ({
+	if (current.choices.length > 0) {
+		tooltip.choices = current.choices.map(({ variants, chosenCount }): UniqueChoice => ({
 			chosenCount,
 			options: variants.map((variant): UniqueOption => ({
 				name: block.variants[variant - 1] ?? '',
-				implicits: textsOn(block.implicits, state, variant),
-				explicits: textsOn(block.explicits, state, variant)
+				implicits: textsOn(block.implicits, current, variant),
+				explicits: textsOn(block.explicits, current, variant)
 			}))
 		}));
 	}
@@ -186,8 +191,8 @@ export function uniqueTooltip(block: UniqueBlock, place: string): UniqueTooltip 
 }
 
 /**
- * The uniques with their tooltips from the blocks of Path of Building, each kind that of its base
- * (« One Hand Mace » where RePoE says « Mace »); a unique without a block keeps its kind and has no
+ * The uniques with their tooltips from the blocks of Path of Building, each item class that of its
+ * base (« One Hand Mace » where RePoE says « Mace »); a unique without a block keeps the item class of RePoE and has no
  * tooltip (the new ones of a version, for about ten days, and those it builds by code). The blocks
  * of the uniques the website doesn't keep (the jewels) are left out; a unique written twice keeps
  * its first block.
@@ -210,8 +215,10 @@ export function withTooltips(
 			if (tooltip === undefined) {
 				return [name, unique];
 			}
-			const kind = Object.hasOwn(bases, tooltip.base) ? bases[tooltip.base]?.kind : undefined;
-			return [name, { ...unique, kind: kind ?? unique.kind, tooltip }];
+			const baseItemClass = Object.hasOwn(bases, tooltip.base)
+				? bases[tooltip.base]?.itemClass
+				: undefined;
+			return [name, { ...unique, itemClass: baseItemClass ?? unique.itemClass, tooltip }];
 		})
 	);
 }
