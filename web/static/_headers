@@ -14,7 +14,8 @@
 /_app/immutable/*
   Cache-Control: public, max-age=31536000, immutable
 
-# The icons of the gems, named after the files of the game rather than their contents: RePoE may
-# change one within a version of the game, so the browser asks again after a day.
+# The icons of the gems and the images of the items, named after the files of the game rather
+# than their contents: RePoE may change one within a version of the game, so the browser asks
+# again after a day.
 /game-data/*
   Cache-Control: public, max-age=86400
