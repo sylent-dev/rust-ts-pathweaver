@@ -127,7 +127,7 @@ impl OrderedHint<'_> {
     /// before one that names nothing, then the one that starts last; the sort is stable, so of
     /// two that start at the same level, the first of the file.
     fn order(&self) -> (bool, std::cmp::Reverse<u32>) {
-        let names_nothing = self.cell_hint.on_slot.item == HintItem::Unnamed;
+        let names_nothing = !self.cell_hint.on_slot.item.names_an_item();
         (names_nothing, std::cmp::Reverse(self.first_level))
     }
 }
@@ -258,7 +258,8 @@ impl Build {
 fn hinted_cell<'a>(
     (cell, mut hints): (InventoryCell<'a>, Vec<OrderedHint<'a>>),
 ) -> Option<HintedCell<'a>> {
-    hints.sort_by_key(OrderedHint::order);
+    // The key reads the name of the item, built once a hint rather than at each comparison.
+    hints.sort_by_cached_key(OrderedHint::order);
     let mut hints = hints.into_iter().map(|ordered| ordered.cell_hint);
     let shown = hints.next()?;
     Some(HintedCell {

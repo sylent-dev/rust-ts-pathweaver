@@ -105,7 +105,8 @@ fn what_trinket1_holds_but_a_charm_in_its_cells_2_to_4_stays_in_trinket1() {
         { "inventory_id": "Trinket1", "slot_x": 1, "additional_text": "Thawing Charm" },
         { "inventory_id": "Trinket1", "slot_x": 5, "unique_name": "Valako's Roar" },
         { "inventory_id": "Trinket1", "slot_x": 3, "unique_name": "Thawing Charm" },
-        { "inventory_id": "Trinket1", "slot_x": 4 }
+        { "inventory_id": "Trinket1", "slot_x": 4 },
+        { "inventory_id": "Trinket1", "slot_x": 2, "slot_y": 1, "additional_text": "Valako's Roar" }
     ]));
 
     let cells = shown_at(&build, 10);
@@ -119,6 +120,8 @@ fn what_trinket1_holds_but_a_charm_in_its_cells_2_to_4_stays_in_trinket1() {
             cell("Trinket1", 5, 0),
             cell("Trinket1", 3, 0),
             cell("Trinket1", 4, 0),
+            // A text is looked up among the bases, never among the uniques.
+            cell("Trinket1", 2, 1),
         ]
     );
 }
@@ -178,6 +181,42 @@ fn a_hint_that_names_nothing_never_hides_another() {
     assert_eq!(
         items_of(&cells[0]),
         [HintItem::Named("Quiver"), HintItem::Unnamed]
+    );
+}
+
+#[test]
+fn a_hint_that_names_nothing_never_hides_another_that_starts_before_it() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Offhand1", "level_interval": [5, 32] },
+        { "inventory_id": "Offhand1", "additional_text": "Quiver" }
+    ]));
+
+    let cells = build.hinted_cells_at(10, &charms());
+
+    assert_eq!(
+        items_of(&cells[0]),
+        [HintItem::Named("Quiver"), HintItem::Unnamed]
+    );
+}
+
+#[test]
+fn a_hint_whose_name_shows_nothing_never_hides_another() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Offhand1", "additional_text": "Quiver" },
+        { "inventory_id": "Offhand1", "additional_text": "<b>{}", "level_interval": [5, 32] },
+        { "inventory_id": "Ring1", "additional_text": "Iron Ring" },
+        { "inventory_id": "Ring1", "additional_text": "\u{200b}", "level_interval": [5, 32] },
+        { "inventory_id": "Belt1", "additional_text": "Any Belt" },
+        { "inventory_id": "Belt1", "unique_name": "\u{2066}", "level_interval": [5, 32] }
+    ]));
+
+    assert_eq!(
+        shown_at(&build, 10),
+        [
+            (cell("Offhand1", 0, 0), HintItem::Named("Quiver")),
+            (cell("Ring1", 0, 0), HintItem::Named("Iron Ring")),
+            (cell("Belt1", 0, 0), HintItem::Named("Any Belt")),
+        ]
     );
 }
 

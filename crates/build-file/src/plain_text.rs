@@ -42,6 +42,14 @@ impl HintItem<'_> {
             Self::Unnamed => None,
         }
     }
+
+    /// Whether the hint names an item, as the page shows it: a unique or a text whose name shows
+    /// something. One whose name shows nothing (`<b>{}`, a space of zero width) names none, as a
+    /// hint without either (`specs.md`, Inventory), and crosses the bridge as `unnamed`.
+    #[must_use]
+    pub fn names_an_item(self) -> bool {
+        self.shown_name().is_some()
+    }
 }
 
 /// An author's text read without its markup: its tags gone, a line break a space.
