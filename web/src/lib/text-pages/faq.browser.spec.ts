@@ -1,10 +1,11 @@
 // The FAQ in a real browser (specs.md, Window layout: the FAQ): its title, the way to ask on
 // Discord, its questions folded, the one the address names open, the anchor of a question written
-// in the address as it opens and taken away as it closes, the way back to the home page under them.
+// in the address as it opens and taken away as it closes, its answer sliding as it opens and closes,
+// at once when the system asks for less motion; the way back to the home page under them.
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { page as browserPage, userEvent } from 'vitest/browser';
+import { commands, page as browserPage, userEvent } from 'vitest/browser';
 import { goto } from '$app/navigation';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
@@ -27,6 +28,7 @@ function openAt(hash: string): void {
 
 beforeEach(async () => {
 	await browserPage.viewport(1280, 900);
+	await commands.setMotion('no-preference');
 });
 
 afterEach(async () => {
@@ -53,6 +55,43 @@ function question(id: string): HTMLDetailsElement {
 		throw new Error(`no question #${id}`);
 	}
 	return found;
+}
+
+/** The answer of a question, which slides. */
+function answerOf(id: string): HTMLElement {
+	const answer = question(id).querySelector('summary + div');
+	if (!(answer instanceof HTMLElement)) {
+		throw new Error(`no answer to #${id}`);
+	}
+	return answer;
+}
+
+/** The sign of a question, « + » or « − ». */
+function signOf(id: string): Element {
+	const sign = question(id).querySelector('summary [aria-hidden="true"]');
+	if (sign === null) {
+		throw new Error(`no sign to #${id}`);
+	}
+	return sign;
+}
+
+/**
+ * The motions of an element: how long each lasts, and the heights it slides between, or else the
+ * opacities it fades between.
+ */
+function motionsOf(element: Element | null): [number, number[]][] {
+	return (element?.getAnimations() ?? []).map((motion) => {
+		const frames = motion.effect instanceof KeyframeEffect ? motion.effect.getKeyframes() : [];
+		return [
+			Number(motion.effect?.getTiming().duration),
+			frames.map((frame) => Number.parseFloat(String(frame['height'] ?? frame['opacity'])))
+		];
+	});
+}
+
+/** Waits for the motions of an element to end. */
+async function finished(element: Element): Promise<void> {
+	await Promise.all(element.getAnimations().map((motion) => motion.finished));
 }
 
 /** Opens or closes a question by a click on its words, once the browser says so. */
@@ -155,5 +194,83 @@ describe('the FAQ', () => {
 		await toggle('sent-anywhere', 'Is my build sent anywhere?');
 
 		expect(vi.mocked(goto)).not.toHaveBeenCalled();
+	});
+
+	it('slides the answer of a question down as it opens, its text fading in as it comes down', async () => {
+		openAt('');
+
+		await userEvent.click(faq.getByText('Is my build sent anywhere?'));
+		const answer = answerOf('sent-anywhere');
+		const motions = [motionsOf(answer), motionsOf(answer.firstElementChild)];
+		await finished(answer);
+
+		expect([question('sent-anywhere').open, motions]).toEqual([
+			true,
+			[[[260, [0, expect.closeTo(answer.getBoundingClientRect().height, 2)]]], [[260, [0, 1]]]]
+		]);
+	});
+
+	it('keeps a question open while its answer fades and slides up, its sign raised, then closes it', async () => {
+		openAt('#sent-anywhere');
+		const closing = question('sent-anywhere');
+		const answer = answerOf('sent-anywhere');
+		const height = answer.getBoundingClientRect().height;
+
+		await userEvent.click(faq.getByText('Is my build sent anywhere?'));
+		const motions = [motionsOf(answer), motionsOf(answer.firstElementChild)];
+		for (const motion of answer.getAnimations()) {
+			motion.pause();
+		}
+		// The sign turns as a transition of its style, the motions of the answer stopped meanwhile.
+		await Promise.all(
+			document
+				.getAnimations()
+				.filter((motion) => motion instanceof CSSTransition)
+				.map((motion) => motion.finished)
+		);
+		const whileClosing = [
+			closing.open,
+			getComputedStyle(signOf('sent-anywhere'), '::after').rotate,
+			motions
+		];
+		const closed = toggled('sent-anywhere');
+		for (const motion of answer.getAnimations()) {
+			motion.play();
+		}
+		await closed;
+
+		expect([whileClosing, closing.open]).toEqual([
+			[true, '90deg', [[[180, [expect.closeTo(height, 2), 0]]], [[120, [1, 0]]]]],
+			false
+		]);
+	});
+
+	it('opens a question again from where its answer is, as it closes', async () => {
+		openAt('#sent-anywhere');
+		const answer = answerOf('sent-anywhere');
+		await userEvent.click(faq.getByText('Is my build sent anywhere?'));
+		const [closingMotion] = answer.getAnimations();
+		closingMotion?.pause();
+		if (closingMotion) {
+			closingMotion.currentTime = 90;
+		}
+		const halfClosed = answer.getBoundingClientRect().height;
+
+		await userEvent.click(faq.getByText('Is my build sent anywhere?'));
+		const [from] = motionsOf(answer)[0]?.[1] ?? [];
+		await finished(answer);
+
+		expect([question('sent-anywhere').open, from]).toEqual([true, expect.closeTo(halfClosed, 2)]);
+	});
+
+	it('opens and closes a question at once when the system asks for less motion', async () => {
+		await commands.setMotion('reduce');
+		openAt('');
+
+		await toggle('sent-anywhere', 'Is my build sent anywhere?');
+		const opened = [question('sent-anywhere').open, motionsOf(answerOf('sent-anywhere'))];
+		await toggle('sent-anywhere', 'Is my build sent anywhere?');
+
+		expect([opened, question('sent-anywhere').open]).toEqual([[true, []], false]);
 	});
 });
