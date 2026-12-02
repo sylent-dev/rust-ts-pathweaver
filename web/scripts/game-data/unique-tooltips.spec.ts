@@ -182,6 +182,8 @@ describe('uniqueTooltip', () => {
 			explicits: [
 				line('Current line', { variants: [6] }),
 				line('Old line', { variants: [5] }),
+				// The current version and an option: on every tooltip, the version being its main variant.
+				line('+30 to Spirit, and on the current version', { variants: [2, 6] }),
 				line('+30 to Spirit', { variants: [2] }),
 				line('+100 to maximum Life', { variants: [3] }),
 				line('+100 to maximum Mana', { variants: [4] })
@@ -191,12 +193,14 @@ describe('uniqueTooltip', () => {
 			tooltipOf(theVertex).explicits,
 			choiceNames(theVertex),
 			tooltipOf(moriorInvictus).explicits,
-			choiceNames(moriorInvictus)
+			choiceNames(moriorInvictus),
+			tooltipOf(moriorInvictus).choices?.[0]?.options[0]
 		]).toEqual([
 			[],
 			[[1, ['Equipment', 'Skill Gems']]],
-			['Current line'],
-			[[2, ['Spirit', 'Life', 'Mana']]]
+			['Current line', '+30 to Spirit, and on the current version'],
+			[[2, ['Spirit', 'Life', 'Mana']]],
+			{ name: 'Spirit', implicits: [], explicits: ['+30 to Spirit'] }
 		]);
 	});
 

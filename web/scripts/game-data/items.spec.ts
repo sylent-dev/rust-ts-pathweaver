@@ -78,7 +78,8 @@ describe('convertItems', () => {
 	it('takes a name several bases share from the base of the game, then the first by the digits of its id', () => {
 		const { bases, sharedNames } = convertItems(
 			{
-				'Metadata/HelmetDemigods1': base(
+				// Its id comes first: the release state must decide before the id.
+				'Metadata/AHelmetDemigods1': base(
 					'Golden Visage',
 					'Helmet',
 					'Helmets/Demigods',
@@ -103,8 +104,10 @@ describe('convertItems', () => {
 		const { uniques, sharedNames } = convertItems(
 			{},
 			{
-				'100': unique('Guiding Palm', 'Sceptre', 'Sceptres/GuidingPalmCold'),
-				'99': unique('Guiding Palm', 'Sceptre', 'Sceptres/GuidingPalmFire'),
+				// Ids that aren't whole numbers, which JavaScript keeps in the order written: the sort
+				// by id must take « a99 » before « b100 ».
+				b100: unique('Guiding Palm', 'Sceptre', 'Sceptres/GuidingPalmCold'),
+				a99: unique('Guiding Palm', 'Sceptre', 'Sceptres/GuidingPalmFire'),
 				'101': unique('The Black Crest', 'Helmet', 'Helmets/BlackCrest'),
 				'102': unique('The Black Crest', 'Helmet', 'Helmets/BlackCrestAlt', true),
 				'103': unique("Atziri's Disdain", 'Focii', 'Foci/AtzirisDisdain'),
