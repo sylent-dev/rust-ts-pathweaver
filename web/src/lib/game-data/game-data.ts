@@ -9,7 +9,7 @@
 
 import { asset } from '$app/paths';
 import type { AssetPath } from '$app/types';
-import type { HintedItem } from '#lib/core.ts';
+import type { CharmsOfTheGame, HintedItem } from '#lib/core.ts';
 import {
 	type Ascendancies,
 	type Ascendancy,
@@ -46,10 +46,18 @@ const portraitFiles = import.meta.glob<string>('./*/portraits/*.webp', {
 export type ItemOfTheGame =
 	{ foundIn: 'uniques'; unique: Unique } | { foundIn: 'bases'; base: DrawnItem };
 
+/** The class of the items RePoE names charms, which Maxroll writes in `Trinket1`. */
+const CHARM_ITEM_CLASS = 'Charm';
+
 /** The game data of one version of the game, in one language. */
 export interface GameData {
 	/** The version of the game they are for, such as `0.5.5`. */
 	readonly version: string;
+	/**
+	 * The charms of the game data by name, which the core places a charm of `Trinket1` with
+	 * (`specs.md`, Inventory), since it doesn't read the game data.
+	 */
+	readonly charms: CharmsOfTheGame;
 	/** The gem of an id, such as `Metadata/Items/Gem/SkillGemSpark`, or `undefined` if unknown. */
 	gem(id: string): Gem | undefined;
 	/** The ascendancy of an id, such as `Witch3b`, or `undefined` if unknown. */
@@ -75,6 +83,11 @@ export interface GameData {
  */
 function byExactKey<T>(table: Readonly<Record<string, T>>): ReadonlyMap<string, T> {
 	return new Map(Object.entries(table));
+}
+
+/** The names of the items of a table that are charms. */
+function charmNames(items: ReadonlyMap<string, DrawnItem>): string[] {
+	return [...items].filter(([, item]) => item.itemClass === CHARM_ITEM_CLASS).map(([name]) => name);
 }
 
 /** Loads a file of the game data, or says which is missing. */
@@ -121,6 +134,7 @@ export async function loadGameData(
 		};
 		return {
 			version,
+			charms: { bases: charmNames(bases), uniques: charmNames(uniques) },
 			gem: (id) => gems.get(id),
 			ascendancy: (id) => ascendancies.get(id),
 			portrait: (ascendancyId, side) =>

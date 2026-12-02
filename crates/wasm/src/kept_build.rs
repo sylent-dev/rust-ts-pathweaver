@@ -3,11 +3,14 @@
 //! time, such as the lines of the window of « N changes »; never one passive or one gem at a
 //! time, nor every level at once.
 
-use pathweaver_build_file::Build;
+use pathweaver_build_file::{Build, CharmNames};
 use tsify::Ts;
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
 use crate::changes::{LevelChange, ShownChanges};
+use crate::inventory::{
+    CharmsOfTheGame, ShownCell, ShownInventory, ShownUpcomingHint, ShownUpcomingHints,
+};
 use crate::read::ShownBuild;
 use crate::skills::{ShownSkill, ShownSkills};
 
@@ -53,6 +56,24 @@ impl KeptBuild {
             skills: rows.iter().map(ShownSkill::from).collect(),
         }
     }
+
+    /// The cells of the inventory with a hint at a level, in plain Rust for `cargo test`.
+    #[must_use]
+    pub fn shown_inventory(&self, level: u32, charms: &CharmNames) -> ShownInventory {
+        let cells = self.build.hinted_cells_at(level, charms);
+        ShownInventory {
+            cells: cells.iter().map(ShownCell::from).collect(),
+        }
+    }
+
+    /// The hints that come after a level, in plain Rust for `cargo test`.
+    #[must_use]
+    pub fn shown_upcoming_hints(&self, level: u32, charms: &CharmNames) -> ShownUpcomingHints {
+        let upcoming = self.build.upcoming_hints_after(level, charms);
+        ShownUpcomingHints {
+            hints: upcoming.iter().map(ShownUpcomingHint::from).collect(),
+        }
+    }
 }
 
 #[wasm_bindgen]
@@ -88,5 +109,39 @@ impl KeptBuild {
     #[wasm_bindgen(js_name = skillsAt)]
     pub fn skills_at(&self, level: u32) -> Result<Ts<ShownSkills>, JsError> {
         Ok(Ts::from_rust(&self.shown_skills(level))?)
+    }
+
+    /// The cells of the inventory with a hint at a level, in the order of the file of their first
+    /// hint, each with the hint it shows and the others; none at a level the build doesn't cover.
+    ///
+    /// # Errors
+    ///
+    /// When the charms aren't the object of [`CharmsOfTheGame`], or the result can't be made a
+    /// JavaScript object, which it never is.
+    #[wasm_bindgen(js_name = inventoryAt)]
+    pub fn inventory_at(
+        &self,
+        level: u32,
+        charms: &Ts<CharmsOfTheGame>,
+    ) -> Result<Ts<ShownInventory>, JsError> {
+        let charms = CharmNames::from(charms.to_rust()?);
+        Ok(Ts::from_rust(&self.shown_inventory(level, &charms))?)
+    }
+
+    /// The hints that come after a level, by the level they come at, then in the order of the
+    /// file, each on its cell; none after the highest level the build covers.
+    ///
+    /// # Errors
+    ///
+    /// When the charms aren't the object of [`CharmsOfTheGame`], or the result can't be made a
+    /// JavaScript object, which it never is.
+    #[wasm_bindgen(js_name = upcomingHintsAfter)]
+    pub fn upcoming_hints_after(
+        &self,
+        level: u32,
+        charms: &Ts<CharmsOfTheGame>,
+    ) -> Result<Ts<ShownUpcomingHints>, JsError> {
+        let charms = CharmNames::from(charms.to_rust()?);
+        Ok(Ts::from_rust(&self.shown_upcoming_hints(level, &charms))?)
     }
 }

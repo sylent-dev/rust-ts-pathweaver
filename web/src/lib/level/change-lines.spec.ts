@@ -263,6 +263,7 @@ describe('the names of the gems of the lines', () => {
 			kind: 'loaded',
 			gameData: {
 				version: '0.5.5',
+				charms: { bases: [], uniques: [] },
 				gem: (id) =>
 					id === 'Metadata/Items/Gems/SkillGemSpark'
 						? { name: 'Spark', kind: 'skill', attributes: [], tags: [] }
