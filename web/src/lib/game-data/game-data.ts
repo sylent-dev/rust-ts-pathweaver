@@ -4,10 +4,12 @@
 //
 // Vite copies each file under a name made from its contents, which the browser keeps without
 // asking again (`static/_headers`), and loads a file only when the page asks for it. The icons of
-// the gems are static files instead (`gemIconFolder`), too many for their addresses in the code.
+// the gems and the images of the items are static files instead (`gemIconFolder`,
+// `itemImageFolder`), too many for their addresses in the code.
 
 import { asset } from '$app/paths';
 import type { AssetPath } from '$app/types';
+import type { HintedItem } from '#lib/core.ts';
 import {
 	type Ascendancies,
 	type Ascendancy,
@@ -16,6 +18,9 @@ import {
 	type Gem,
 	gemIconFolder,
 	type Gems,
+	type Item,
+	itemImageFolder,
+	type Items,
 	portraitFile,
 	type PortraitSide
 } from './format.ts';
@@ -24,6 +29,8 @@ const gemFiles = import.meta.glob<Gems>('./*/*/gems.json', { import: 'default' }
 const ascendancyFiles = import.meta.glob<Ascendancies>('./*/*/ascendancies.json', {
 	import: 'default'
 });
+const baseFiles = import.meta.glob<Items>('./*/*/bases.json', { import: 'default' });
+const uniqueFiles = import.meta.glob<Items>('./*/*/uniques.json', { import: 'default' });
 // The addresses of the portraits only, a few bytes each: an image loads when the page shows it.
 const portraitFiles = import.meta.glob<string>('./*/portraits/*.webp', {
 	query: '?url',
@@ -43,14 +50,22 @@ export interface GameData {
 	portrait(ascendancyId: string, side: PortraitSide): string | undefined;
 	/** The address of the icon of a gem, or `undefined` if it has none or is unknown. */
 	gemIcon(gemId: string): string | undefined;
+	/**
+	 * The item a hint names: its unique among the uniques, the name of its text among the bases;
+	 * `undefined` for a name the game data don't know (a free text of its author: « Any Belt »).
+	 */
+	item(hinted: HintedItem): Item | undefined;
+	/** The address of the image of the item a hint names, or `undefined` if it has none or is unknown. */
+	itemImage(hinted: HintedItem): string | undefined;
 }
 
 /**
- * A table of the game data by id. A `Map`, so that an id is compared exactly with the ids of the
- * game (`specs.md`, Unknown and invalid entries): an id of a stranger's file such as `constructor`
- * finds nothing, where the properties of an object would give the ones every object inherits.
+ * A table of the game data by id, or by name for the items. A `Map`, so that an id is compared
+ * exactly with the ids of the game (`specs.md`, Unknown and invalid entries): an id of a
+ * stranger's file such as `constructor` finds nothing, where the properties of an object would
+ * give the ones every object inherits.
  */
-function byId<T>(table: Readonly<Record<string, T>>): ReadonlyMap<string, T> {
+function byExactKey<T>(table: Readonly<Record<string, T>>): ReadonlyMap<string, T> {
 	return new Map(Object.entries(table));
 }
 
@@ -76,10 +91,22 @@ export async function loadGameData(
 	language: string = GAME_LANGUAGE
 ): Promise<GameData> {
 	try {
-		const [gems, ascendancies] = await Promise.all([
-			load(gemFiles, version, `${language}/gems.json`).then(byId),
-			load(ascendancyFiles, version, `${language}/ascendancies.json`).then(byId)
+		const [gems, ascendancies, bases, uniques] = await Promise.all([
+			load(gemFiles, version, `${language}/gems.json`).then(byExactKey),
+			load(ascendancyFiles, version, `${language}/ascendancies.json`).then(byExactKey),
+			load(baseFiles, version, `${language}/bases.json`).then(byExactKey),
+			load(uniqueFiles, version, `${language}/uniques.json`).then(byExactKey)
 		]);
+		const item = (hinted: HintedItem): Item | undefined => {
+			switch (hinted.kind) {
+				case 'unique':
+					return uniques.get(hinted.name);
+				case 'named':
+					return bases.get(hinted.name);
+				case 'unnamed':
+					return undefined;
+			}
+		};
 		return {
 			version,
 			gem: (id) => gems.get(id),
@@ -95,6 +122,14 @@ export async function loadGameData(
 				return icon === undefined
 					? undefined
 					: asset(`${gemIconFolder(version)}/${icon}` as AssetPath);
+			},
+			item,
+			itemImage: (hinted) => {
+				const image = item(hinted)?.image;
+				// Built from the game data, as the icon of a gem.
+				return image === undefined
+					? undefined
+					: asset(`${itemImageFolder(version)}/${image}` as AssetPath);
 			}
 		};
 	} catch (error) {

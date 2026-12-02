@@ -11,7 +11,9 @@ const LOADED: GameDataState = {
 		gem: (id) => (id === 'Comet' ? COMET : undefined),
 		ascendancy: () => undefined,
 		portrait: () => undefined,
-		gemIcon: () => undefined
+		gemIcon: () => undefined,
+		item: () => undefined,
+		itemImage: () => undefined
 	}
 };
 

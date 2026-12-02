@@ -91,4 +91,6 @@ pub(crate) fn plain_text(text: &str) -> Option<Cow<'_, str>> {
 #[cfg(test)]
 mod corpus;
 #[cfg(test)]
+mod game_data_items;
+#[cfg(test)]
 mod tests;
