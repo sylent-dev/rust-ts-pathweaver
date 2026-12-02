@@ -1,11 +1,11 @@
-# Opening builds: the tests (4e, 4f, 4g, 4h, 4i, 4j)
+# Opening builds: the tests (4e, 4f, 4g, 4h, 4i, 4j, 4bis7)
 
-The home page of the first visit opens builds three ways: files dropped anywhere on the page, files chosen with a click on the zone, and the JSON of a build pasted in the zone become a field; when nothing opens, the zone says why. These tests check what only a real browser shows: the files of the desktop, the clipboard, the page lit under files. Since 4f1, a build opened shows its page: its header and its five tabs, their panels still empty; since 4f2, the band of the open builds over it, a tab per build and +, which chooses more; since 4f3, the band of the site over both, and between them the notice of the files refused; since 4f4, the box of What's next; since 4g4b, the About tab, its colophon and the links of its guide and its description; since 4h1, the level band under the header; since 4h4, the window of « N changes » under it; since 4i3, the warnings of the About tab, and « N warnings » in the header, which leads to them; since 4j1, the skills of the right column of the Overview. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+The home page of the first visit opens builds three ways: files dropped anywhere on the page, files chosen with a click on the zone, and the JSON of a build pasted in the zone become a field; when nothing opens, the zone says why. These tests check what only a real browser shows: the files of the desktop, the clipboard, the page lit under files. Since 4f1, a build opened shows its page: its header and its five tabs, their panels still empty; since 4f2, the band of the open builds over it, a tab per build and +, which chooses more; since 4f3, the band of the site over both, and between them the notice of the files refused; since 4f4, the box of What's next; since 4g4b, the About tab, its colophon and the links of its guide and its description; since 4h1, the level band under the header; since 4h4, the window of « N changes » under it; since 4i3, the warnings of the About tab, and « N warnings » in the header, which leads to them; since 4j1, the skills of the right column of the Overview; since 4bis7, the FAQ, its link in the band of the site, and the folders of the game it copies. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
-2. Run every test in Firefox, then the tests 1, 4, 8, 10, 11, 12, 13, 14, 17, 18 and 19 again in a Chromium (Chrome, Edge, Brave).
+2. Run every test in Firefox, then the tests 1, 4, 8, 10, 11, 12, 13, 14, 17, 18, 19, 20 and 21 again in a Chromium (Chrome, Edge, Brave).
 3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
 4. The files of `inputs/builds/`: `ggg-titan-warrior-sample.build`, `pob-twobyul-deadeye.build`, `utkarshbehre-spark-comet.build`, `maxroll-aer0-ice-shot-amazon.build`, `mobalytics-animeprincess-coc-comet-annotated.build`, `poe2-tools-fubgun-ice-shot-campaign.build`, `maxroll-cptn-garbage-flameblast-gemling-mapping.build`, `ferox-shield-wall-leveling.build`; any image of the desktop, named `passive-tree.png` here; and a file `broken.build` made in a text editor, of these three lines:
 
@@ -88,7 +88,16 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 19. **The skills of the Overview**: drop `mobalytics-animeprincess-coc-comet-annotated.build`, the Overview shown. Zoom the page to 125 % (Ctrl and +), then to 150 %, then back to 100 % (Ctrl and 0). Drop `ferox-shield-wall-leveling.build`. Hover the title « Skills » of the column, then click it.
     ✅ At the right of the page, a dark column of 330 pixels, the place of the tree empty at its left: « Skills », then a row per skill, a small hexagon before its name (« Sigil of Power » first, « Frost Bomb » last), blue for most, teal for « Cast on Critical »; small diamonds at the right of the rows, the supports, red, green, blue or beige; under « Cast on Critical », « ↳ » and a blue hexagon before « Comet », a little indented. At 100, 125 and 150 %, each hexagon sits on the middle of the letters of its name, neither higher nor lower than at 100 %, and the diamonds of a row stay on one line. In the rows of « Ferox », a tilted yellow sticky note « ? » in place of a hexagon or a diamond for the gems the game data don't know, a skill of them named by the end of its id (« SkillGemWarBanner »). On hover, « Skills » turns blue and a line sweeps under it from the left; the click shows the **Skills** tab.
 
-20. **Your own scenarios**: whatever else you want to try.
+20. **The FAQ and back**: drop `ggg-titan-warrior-sample.build`; click **FAQ** in the band of the site. Click the question « Is my build sent anywhere? », then click it again. Click « How do I get a .build file into the game? », then **Back to the home page** under the questions. Then type in the address bar the address `npm run dev` printed followed by `/faq#build-in-game` (`http://localhost:5173/faq#build-in-game`), and press Enter.
+    ✅ The FAQ shows on the graph paper, without the bands: the brand at the top left, **FAQ** white at the top right beside **Report a bug** and **What's next** in blue; « Questions », « Yours isn't here? Ask on Discord, in #pw-help. », then three questions folded, a grey « + » at the right of each. The click opens the answer, sliding down as it fades in, the « + » turning into a blue « − », and the address ends with `/faq#sent-anywhere`; the second click fades it out and slides it up, the « − » a grey « + » again as soon as it starts, and the address ends with `/faq` again. **Back to the home page** fills with blue from the left on hover and gives back « Titan Warrior », its bands and its tab. The address typed opens the FAQ, « How do I get a .build file into the game? » open, the two others closed, the page scrolled to it; the Back of the browser then leaves the FAQ, without going back through the questions opened.
+
+21. **A folder of the game copied**: on the FAQ, open « How do I get a .build file into the game? ». Make the window 900 pixels wide. Click the icon at the right of the folder of Linux, then, at once, the one of Windows; then click the one of Linux again. Open the file manager (Files on GNOME or Dolphin: Ctrl+L), paste in its address bar and press Enter. On a Windows computer, if one is at hand, copy the folder of Windows the same way and paste it in the address bar of the explorer.
+    ✅ « Windows » and « Linux » in white, semi-bold, each over its folder on a dark block, in a monospace font; at 900 pixels the folder of Linux breaks after a « / », never inside a name; under it, in grey, « Is the game in another Steam library? Start the same path from the folder of that library. ». The icon turns white on hover; the click makes « Copied » rise in blue from it and fade within a second; the click on Windows takes the word of Linux away at once and makes it rise from Windows. Pasted, the folder of Linux opens `BuildPlanner` of the game when it is installed in the first Steam library; the folder of Windows opens `C:\Users\<name>\Documents\My Games\Path of Exile 2\BuildPlanner` in the explorer.
+
+22. **A build dropped on the legal notice**: reload the page; click **Legal notice** in the foot, then drop `pob-twobyul-deadeye.build` on it.
+    ✅ The page of the build shows at once, at the address of the home page: « TwobyulDeadeye », its bands and its tab.
+
+23. **Your own scenarios**: whatever else you want to try.
 
 ## Results
 
@@ -113,4 +122,7 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 | 17. The window of « N changes » | | |
 | 18. The warnings | | |
 | 19. The skills of the Overview | | |
-| 20. Your own scenarios | | |
+| 20. The FAQ and back | | |
+| 21. A folder of the game copied | | |
+| 22. A build dropped on the legal notice | | |
+| 23. Your own scenarios | | |
