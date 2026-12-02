@@ -24,8 +24,19 @@ import { withoutMissingArt, writeArtFiles } from './game-art.ts';
 import { convertGems } from './gems.ts';
 import { convertItems } from './items.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
+import { type UniqueBlock, uniqueBlocks, uniqueFileNames } from './unique-blocks.ts';
+import { withTooltips } from './unique-tooltips.ts';
 import { tableJson } from './table-json.ts';
-import { checkRepoeVersion, Downloads, repoeFile, TREE_COMMIT, treeFile } from './sources.ts';
+import {
+	checkRepoeVersion,
+	Downloads,
+	pobFile,
+	pobFolder,
+	POB_COMMIT,
+	repoeFile,
+	TREE_COMMIT,
+	treeFile
+} from './sources.ts';
 
 const webDirectory = path.resolve(import.meta.dirname, '..', '..');
 const versionDirectory = path.join(webDirectory, 'src', 'lib', 'game-data', GAME_VERSION);
@@ -70,7 +81,19 @@ async function main(): Promise<void> {
 	const imageFolder = path.join(webDirectory, 'static', itemImageFolder(GAME_VERSION));
 	const missingImages = await writeArtFiles(downloads, items.images, imageFolder);
 	const bases = withoutMissingArt(items.bases, 'image', missingImages);
-	const uniques = withoutMissingArt(items.uniques, 'image', missingImages);
+	const uniqueFolder = 'src/Data/Uniques';
+	const blocks: UniqueBlock[] = [];
+	const baseNames = new Set(Object.keys(items.bases));
+	for (const file of uniqueFileNames(await downloads.json(pobFolder(uniqueFolder)))) {
+		const text = await downloads.text(pobFile(`${uniqueFolder}/${file}`));
+		blocks.push(...uniqueBlocks(text, baseNames, file));
+	}
+	const uniques = withTooltips(
+		withoutMissingArt(items.uniques, 'image', missingImages),
+		blocks,
+		items.bases,
+		uniqueFolder
+	);
 
 	await write('sources.json', `${JSON.stringify(sources, null, '\t')}\n`);
 	await write(path.join(GAME_LANGUAGE, 'gems.json'), tableJson(gems));
@@ -89,6 +112,13 @@ async function main(): Promise<void> {
 	for (const file of [...missingImages].sort()) {
 		console.log(`no image served for ${file}: its items have none`);
 	}
+	const withoutTooltip = Object.entries(uniques).flatMap(([name, unique]) =>
+		unique.tooltip === undefined ? [name] : []
+	);
+	console.log(
+		`${Object.keys(uniques).length - withoutTooltip.length} tooltips of uniques from Path of Building ` +
+			`at ${POB_COMMIT}; none for ${withoutTooltip.join(', ')}`
+	);
 	console.log(
 		`${Object.keys(bases).length} bases and ${Object.keys(uniques).length} uniques; ` +
 			`a name several share, taken from the first: ${items.sharedNames.join(', ')}`

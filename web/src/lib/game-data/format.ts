@@ -96,9 +96,31 @@ export interface Item {
 
 /**
  * The items by their name, as a hint names them (its `unique_name`, or the first line of its
- * text): the bases in `<version>/<language>/bases.json`, the uniques in `uniques.json`.
+ * text): the bases in `<version>/<language>/bases.json`, and the uniques ({@link Uniques}).
  */
 export type Items = Record<string, Item>;
+
+/**
+ * What the tooltip of a unique says in the game, at the current version, from Path of Building
+ * (docs/game-data.md): the files of the game don't say which stats a unique has.
+ */
+export interface UniqueTooltip {
+	/** The name of its base, such as `Moulded Mitts`. */
+	base: string;
+	/** Its implicits, above a line in the game, as Path of Building writes them (« +(60-80) to maximum Life »). */
+	implicits: string[];
+	/** Its other stats. */
+	explicits: string[];
+}
+
+/** A unique as the page shows it. */
+export interface Unique extends Item {
+	/** Its tooltip; absent when Path of Building doesn't have it yet (the new uniques of a version). */
+	tooltip?: UniqueTooltip;
+}
+
+/** The uniques by their name, in `<version>/<language>/uniques.json`. */
+export type Uniques = Record<string, Unique>;
 
 /** The versions of the sources a folder was converted from, in `<version>/sources.json`. */
 export interface Sources {

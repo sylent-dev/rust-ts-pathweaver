@@ -3,7 +3,7 @@
 // own (« Variant: Current », « Implicits: 1 », « League: … ») and its stats, each line maybe behind
 // prefixes that say which variants, versions or groups it belongs to (`{variant:1,2}`,
 // `{version:3}`, `{group:1}`) and its tags (`{tags:life}`), read as its own reader does
-// (`src/Classes/Item.lua`). This file reads the blocks; unique-stats.ts chooses the lines shown.
+// (`src/Classes/Item.lua`). This file reads the blocks; unique-tooltips.ts chooses the lines shown.
 
 import { arrayAt, objectAt, ShapeError, stringAt } from './json-shape.ts';
 

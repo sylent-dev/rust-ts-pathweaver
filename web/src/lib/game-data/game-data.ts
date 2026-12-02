@@ -21,6 +21,7 @@ import {
 	type Item,
 	itemImageFolder,
 	type Items,
+	type Uniques,
 	portraitFile,
 	type PortraitSide
 } from './format.ts';
@@ -30,7 +31,7 @@ const ascendancyFiles = import.meta.glob<Ascendancies>('./*/*/ascendancies.json'
 	import: 'default'
 });
 const baseFiles = import.meta.glob<Items>('./*/*/bases.json', { import: 'default' });
-const uniqueFiles = import.meta.glob<Items>('./*/*/uniques.json', { import: 'default' });
+const uniqueFiles = import.meta.glob<Uniques>('./*/*/uniques.json', { import: 'default' });
 // The addresses of the portraits only, a few bytes each: an image loads when the page shows it.
 const portraitFiles = import.meta.glob<string>('./*/portraits/*.webp', {
 	query: '?url',
