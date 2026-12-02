@@ -4,7 +4,7 @@
 // hint names an item by its name, so both tables are by name; the images are copied apart
 // (game-art.ts).
 
-import type { Item, Items } from '#lib/game-data/format.ts';
+import type { DrawnItem, DrawnItems } from '#lib/game-data/format.ts';
 import { ArtFiles, artFileName } from './game-art.ts';
 import { gameWords } from './game-words.ts';
 import { type JsonObject, numberAt, objectAt, ShapeError, stringAt } from './json-shape.ts';
@@ -73,8 +73,8 @@ const UNRELEASED = 'unreleased';
 
 /** The items of the game by name, the images they name, and the names several entries share. */
 export interface ConvertedItems {
-	bases: Items;
-	uniques: Items;
+	bases: DrawnItems;
+	uniques: DrawnItems;
 	images: ArtFiles;
 	/** The names several bases, or several uniques, share: each is the first of its entries. */
 	sharedNames: string[];
@@ -99,7 +99,12 @@ function artPath(entry: JsonObject, place: string): string {
 }
 
 /** An entry of a table of RePoE as the page draws it, with its item class, its image added to `images`. */
-function drawnItem(entry: JsonObject, itemClass: string, images: ArtFiles, place: string): Item {
+function drawnItem(
+	entry: JsonObject,
+	itemClass: string,
+	images: ArtFiles,
+	place: string
+): DrawnItem {
 	return {
 		itemClass,
 		widthInCells: numberAt(entry.inventory_width, `${place}.inventory_width`),
@@ -171,7 +176,7 @@ function convertBases(
 	itemClassTable: JsonObject,
 	images: ArtFiles,
 	sharedNames: Set<string>
-): Items {
+): DrawnItems {
 	const candidates: (Candidate & { releaseRank: number })[] = [];
 	for (const [id, value] of Object.entries(baseItems)) {
 		const place = `base_items.${id}`;
@@ -183,7 +188,7 @@ function convertBases(
 		}
 	}
 	candidates.sort((first, second) => first.releaseRank - second.releaseRank || byId(first, second));
-	const bases: Items = {};
+	const bases: DrawnItems = {};
 	for (const [name, { entry, place }] of firstByName(candidates, sharedNames)) {
 		const classId = stringAt(entry.item_class, `${place}.item_class`);
 		bases[name] = drawnItem(entry, itemClassOf(itemClassTable, classId), images, place);
@@ -216,7 +221,7 @@ function convertUniques(
 	itemClassTable: JsonObject,
 	images: ArtFiles,
 	sharedNames: Set<string>
-): Items {
+): DrawnItems {
 	const candidates: (Candidate & { itemClass: string })[] = [];
 	for (const [id, value] of Object.entries(uniqueItems)) {
 		const place = `uniques.${id}`;
@@ -231,7 +236,7 @@ function convertUniques(
 		}
 	}
 	candidates.sort(byId);
-	const uniques: Items = {};
+	const uniques: DrawnItems = {};
 	for (const [name, { entry, place, itemClass }] of firstByName(candidates, sharedNames)) {
 		uniques[name] = drawnItem(entry, itemClass, images, place);
 	}

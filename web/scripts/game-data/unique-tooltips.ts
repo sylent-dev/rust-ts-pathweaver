@@ -6,7 +6,7 @@
 // the options of today are all kept, by name, rather than one shown as if it were the item.
 
 import type {
-	Items,
+	DrawnItems,
 	UniqueChoice,
 	UniqueOption,
 	UniqueTooltip,
@@ -125,7 +125,8 @@ function choicesOf(
 			}
 			return group;
 		});
-		// In the order of their first option.
+		// In the order of their first option; Path of Building orders them by their number, the
+		// same order in all its uniques at the commit read.
 		return [...byGroup.values()].map((groupOptions) => ({ options: groupOptions, chosenCount: 1 }));
 	}
 	const chosenCount = block.altVariantCount + (versionVariant === undefined ? 1 : 0);
@@ -286,7 +287,7 @@ export interface UniquesWithTooltips {
 export function withTooltips(
 	uniques: Uniques,
 	blocks: readonly UniqueBlock[],
-	bases: Items,
+	bases: DrawnItems,
 	place: string
 ): UniquesWithTooltips {
 	const tooltips = new Map<string, UniqueTooltip>();

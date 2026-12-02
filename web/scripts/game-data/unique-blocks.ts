@@ -79,23 +79,34 @@ const OWN_LINE_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The lines of the state of an item, which Path of Building reads apart from its stats
- * (`src/Classes/Item.lua`): Kalandra's Touch is « Mirrored ».
+ * The lines that say an item can no longer be modified, which Path of Building reads apart from its
+ * stats (`src/Classes/Item.lua`): Kalandra's Touch is « Mirrored ».
  */
-const ITEM_STATE_LINES: ReadonlySet<string> = new Set([
+const UNMODIFIABLE_ITEM_LINES: ReadonlySet<string> = new Set([
 	'Corrupted',
 	'Twice Corrupted',
 	'Mirrored',
 	'Sanctified'
 ]);
 
-/** The lines of a block that are no stats and have no colon: its requirements and its state. */
-function isRequirementOrStateLine(text: string): boolean {
-	return text.startsWith('Requires ') || ITEM_STATE_LINES.has(text);
+/** The lines of a block that are no stats and have no colon: its requirements, and those that say it can no longer be modified. */
+function isRequirementOrUnmodifiableLine(text: string): boolean {
+	return text.startsWith('Requires ') || UNMODIFIABLE_ITEM_LINES.has(text);
 }
 
 /** The prefixes of a line, `{name}` or `{name:value}`, each read once. */
 const PREFIX = /^\{([a-zA-Z]+)(?::([^}]*))?\}/;
+
+/** The prefixes that choose the tooltips a line goes on, each with the field of {@link Selection} it sets. */
+const SELECTION_PREFIXES = { variant: 'variants', version: 'versions', group: 'groups' } as const;
+
+/** The name of a prefix that chooses tooltips. */
+type SelectionPrefix = keyof typeof SELECTION_PREFIXES;
+
+/** Whether a prefix chooses the tooltips a line goes on. */
+function isSelectionPrefix(name: string): name is SelectionPrefix {
+	return Object.hasOwn(SELECTION_PREFIXES, name);
+}
 
 /** The numbers of a list of a prefix, such as `1,2` of `{variant:1,2}`. */
 function numbersOf(list: string, place: string): Set<number> {
@@ -123,35 +134,28 @@ export function selectedLine(line: string, place: string): SelectedLine {
 	let text = line;
 	for (let prefix = PREFIX.exec(text); prefix !== null; prefix = PREFIX.exec(text)) {
 		const [whole, name, list = ''] = prefix;
-		if (
-			(name === 'variant' && selection.variants) ||
-			(name === 'version' && selection.versions) ||
-			(name === 'group' && selection.groups)
-		) {
-			throw new ShapeError(place, `a line of one prefix ${name}, not « ${line} »`);
-		}
-		switch (name) {
-			case 'variant':
-				selection.variants = numbersOf(list, place);
-				break;
-			case 'version':
-				selection.versions = numbersOf(list, place);
-				break;
-			case 'group':
-				selection.groups = numbersOf(list, place);
-				break;
-			default:
-				if (!MARKS_WITHOUT_SELECTION.has(name)) {
-					throw new ShapeError(
-						place,
-						`a line of the prefixes variant, version, group or ${[...MARKS_WITHOUT_SELECTION].join(', ')}, not « ${line} »`
-					);
-				}
-				break;
+		if (isSelectionPrefix(name)) {
+			const field = SELECTION_PREFIXES[name];
+			if (selection[field] !== undefined) {
+				throw new ShapeError(place, `a line of one prefix ${name}, not « ${line} »`);
+			}
+			selection[field] = numbersOf(list, place);
+		} else if (!MARKS_WITHOUT_SELECTION.has(name)) {
+			const known = [...Object.keys(SELECTION_PREFIXES), ...MARKS_WITHOUT_SELECTION].join(', ');
+			throw new ShapeError(place, `a line of the prefixes ${known}, not « ${line} »`);
 		}
 		text = text.slice(whole.length);
 	}
 	return { text: text.trim(), selection };
+}
+
+/** A line as its block writes it, its prefixes of selection before its text: `{variant:3}{group:1}Life`. */
+export function writtenLine(line: SelectedLine): string {
+	const prefixes = Object.entries(SELECTION_PREFIXES).flatMap(([name, field]) => {
+		const numbers = line.selection[field];
+		return numbers === undefined ? [] : [`{${name}:${[...numbers].join(',')}}`];
+	});
+	return `${prefixes.join('')}${line.text}`;
 }
 
 /** The number of `Implicits: N`, which may be 0. */
@@ -176,38 +180,46 @@ export function linesOf(block: UniqueBlock): SelectedLine[] {
 }
 
 /**
- * Stops the script on a selection of a line Path of Building itself reports as wrong
- * (`src/Classes/Item.lua`) or can't place: a variant or a version its block doesn't have, a group
- * without a variant, a line of several groups, a variant of two groups. Which tooltip such a line
- * goes on would be a guess.
+ * Stops the script on a selection of a line it can't place: a variant or a version its block
+ * doesn't have, a group without a variant or bound to versions, a line of several groups, a
+ * variant of two groups. Path of Building reports the first and the group without a variant
+ * (« references unknown variant », « Grouped item line has no variant », `src/Classes/Item.lua`)
+ * and reads the others silently, by rules of its own: which tooltip such a line goes on would be a
+ * guess here.
  */
 function checkSelections(block: UniqueBlock, place: string): void {
 	const groupOfVariant = new Map<number, number>();
 	for (const line of linesOf(block)) {
 		const { variants, versions, groups } = line.selection;
-		const linePlace = `${place}: « ${line.text} »`;
-		if ([...(variants ?? [])].some((variant) => variant > block.variants.length)) {
+		const linePlace = `${place}: « ${writtenLine(line)} »`;
+		const unknownVariant = [...(variants ?? [])].find((variant) => variant > block.variants.length);
+		if (unknownVariant !== undefined) {
 			throw new ShapeError(
 				linePlace,
-				`variants among the ${String(block.variants.length)} of its block`
+				`variants among the ${String(block.variants.length)} of its block, not ${String(unknownVariant)}`
 			);
 		}
-		if ([...(versions ?? [])].some((version) => version > block.versions.length)) {
+		const unknownVersion = [...(versions ?? [])].find((version) => version > block.versions.length);
+		if (unknownVersion !== undefined) {
 			throw new ShapeError(
 				linePlace,
-				`versions among the ${String(block.versions.length)} of its block`
+				`versions among the ${String(block.versions.length)} of its block, not ${String(unknownVersion)}`
 			);
 		}
 		const [group, ...otherGroups] = groups ?? [];
 		if (group === undefined) {
 			continue;
 		}
-		if (otherGroups.length > 0 || variants === undefined) {
-			throw new ShapeError(linePlace, 'one group, with its variants');
+		if (otherGroups.length > 0 || variants === undefined || versions !== undefined) {
+			throw new ShapeError(linePlace, 'one group, with its variants and without versions');
 		}
 		for (const variant of variants) {
-			if ((groupOfVariant.get(variant) ?? group) !== group) {
-				throw new ShapeError(linePlace, `the variant ${String(variant)} in one group`);
+			const otherGroup = groupOfVariant.get(variant) ?? group;
+			if (otherGroup !== group) {
+				throw new ShapeError(
+					linePlace,
+					`the variant ${String(variant)} in one group, not in ${String(otherGroup)} and ${String(group)}`
+				);
 			}
 			groupOfVariant.set(variant, group);
 		}
@@ -253,7 +265,7 @@ function uniqueBlock(text: string, baseNames: ReadonlySet<string>, place: string
 			}
 		} else if (baseNames.has(selected.text)) {
 			block.bases.push(selected);
-		} else if (!isRequirementOrStateLine(selected.text)) {
+		} else if (!isRequirementOrUnmodifiableLine(selected.text)) {
 			(block.implicits.length < implicitCount ? block.implicits : block.explicits).push(selected);
 		}
 	}

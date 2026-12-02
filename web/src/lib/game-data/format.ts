@@ -83,8 +83,8 @@ export interface Ascendancy {
 /** The ascendancies by their id, such as `Witch3b`, in `<version>/<language>/ascendancies.json`. */
 export type Ascendancies = Record<string, Ascendancy>;
 
-/** An item a hint of the inventory may name, a base or a unique, as the page draws it. */
-export interface Item {
+/** What the page draws of an item, a base or a unique: its item class, its size and its image. */
+export interface DrawnItem {
 	/** Its item class as the game names it, such as `Staff`, `Charm` or `Body Armour`. */
 	itemClass: string;
 	/** How many cells of the inventory it takes, across and down. */
@@ -95,10 +95,10 @@ export interface Item {
 }
 
 /**
- * The items by their name, as a hint names them (its `unique_name`, or the first line of its
+ * The items drawn by their name, as a hint names them (its `unique_name`, or the first line of its
  * text): the bases in `<version>/<language>/bases.json`, and the uniques ({@link Uniques}).
  */
-export type Items = Record<string, Item>;
+export type DrawnItems = Record<string, DrawnItem>;
 
 /**
  * What the tooltip of a unique says in the game, at the current version, from Path of Building
@@ -132,7 +132,7 @@ export interface UniqueOption {
 }
 
 /** A unique as the page shows it. */
-export interface Unique extends Item {
+export interface Unique extends DrawnItem {
 	/** Its tooltip; absent when Path of Building doesn't have it yet (the new uniques of a version). */
 	tooltip?: UniqueTooltip;
 }

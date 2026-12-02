@@ -18,9 +18,9 @@ import {
 	type Gem,
 	gemIconFolder,
 	type Gems,
-	type Item,
+	type DrawnItem,
 	itemImageFolder,
-	type Items,
+	type DrawnItems,
 	type Unique,
 	type Uniques,
 	portraitFile,
@@ -31,7 +31,7 @@ const gemFiles = import.meta.glob<Gems>('./*/*/gems.json', { import: 'default' }
 const ascendancyFiles = import.meta.glob<Ascendancies>('./*/*/ascendancies.json', {
 	import: 'default'
 });
-const baseFiles = import.meta.glob<Items>('./*/*/bases.json', { import: 'default' });
+const baseFiles = import.meta.glob<DrawnItems>('./*/*/bases.json', { import: 'default' });
 const uniqueFiles = import.meta.glob<Uniques>('./*/*/uniques.json', { import: 'default' });
 // The addresses of the portraits only, a few bytes each: an image loads when the page shows it.
 const portraitFiles = import.meta.glob<string>('./*/portraits/*.webp', {
@@ -44,7 +44,7 @@ const portraitFiles = import.meta.glob<string>('./*/portraits/*.webp', {
  * The item a hint names, by the table it was found in: a unique, with its tooltip, or a base.
  */
 export type ItemOfTheGame =
-	{ foundIn: 'uniques'; unique: Unique } | { foundIn: 'bases'; base: Item };
+	{ foundIn: 'uniques'; unique: Unique } | { foundIn: 'bases'; base: DrawnItem };
 
 /** The game data of one version of the game, in one language. */
 export interface GameData {

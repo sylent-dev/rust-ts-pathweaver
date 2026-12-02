@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Item, UniqueTooltip } from '#lib/game-data/format.ts';
+import type { DrawnItem, UniqueTooltip } from '#lib/game-data/format.ts';
 import { ShapeError } from './json-shape.ts';
 import type { Selection, SelectedLine, UniqueBlock } from './unique-blocks.ts';
 import { uniqueTooltip, variantKind, withTooltips } from './unique-tooltips.ts';
@@ -293,7 +293,12 @@ describe('uniqueTooltip', () => {
 });
 
 describe('withTooltips', () => {
-	const mace: Item = { itemClass: 'Mace', widthInCells: 2, heightInCells: 3, image: 'mace.webp' };
+	const mace: DrawnItem = {
+		itemClass: 'Mace',
+		widthInCells: 2,
+		heightInCells: 3,
+		image: 'mace.webp'
+	};
 
 	it('gives a unique its tooltip and the item class of its base, and leaves one without a block as it is', () => {
 		const { uniques } = withTooltips(

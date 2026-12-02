@@ -45,7 +45,7 @@ describe('selectedLine', () => {
 			text: '+(60-80) to maximum Life',
 			selection: {}
 		});
-		const known = 'a line of the prefixes variant, version, group or tags, desecrated, unscalable';
+		const known = 'a line of the prefixes variant, version, group, tags, desecrated, unscalable';
 		expect(() => selectedLine('{base:1}Life', 'line')).toThrow(
 			new ShapeError('line', `${known}, not « {base:1}Life »`)
 		);
@@ -185,27 +185,47 @@ describe('uniqueBlocks', () => {
 		expect(ring?.explicits).toEqual([{ text: 'Reflects opposite Ring', selection: {} }]);
 	});
 
-	it('stops on a selection Path of Building reports as wrong or can not place', () => {
+	it('stops on a selection it can not place, naming what it found', () => {
 		const head = ["Atziri's Splendour", 'Moulded Mitts', 'Variant: Helmet', 'Variant: Armour'];
 		const readingOf =
 			(...lines: string[]) =>
 			() =>
 				uniqueBlocks(uniqueFile([...head, ...lines].join('\n')), BASE_NAMES, 'body.lua');
-		const place = (text: string) => `body.lua, block 1 (Atziri's Splendour): « ${text} »`;
-		expect(readingOf('{variant:3}Life')).toThrow(
-			new ShapeError(place('Life'), 'variants among the 2 of its block')
+		const place = (written: string) => `body.lua, block 1 (Atziri's Splendour): « ${written} »`;
+		expect(readingOf('{variant:1,3}Life')).toThrow(
+			new ShapeError(place('{variant:1,3}Life'), 'variants among the 2 of its block, not 3')
 		);
 		expect(readingOf('{version:1}Life')).toThrow(
-			new ShapeError(place('Life'), 'versions among the 0 of its block')
+			new ShapeError(place('{version:1}Life'), 'versions among the 0 of its block, not 1')
 		);
-		expect(readingOf('{group:1}Life')).toThrow(
-			new ShapeError(place('Life'), 'one group, with its variants')
-		);
+		const oneGroup = 'one group, with its variants and without versions';
+		expect(readingOf('{group:1}Life')).toThrow(new ShapeError(place('{group:1}Life'), oneGroup));
 		expect(readingOf('{variant:1}{group:1,2}Life')).toThrow(
-			new ShapeError(place('Life'), 'one group, with its variants')
+			new ShapeError(place('{variant:1}{group:1,2}Life'), oneGroup)
 		);
 		expect(readingOf('{variant:1}{group:1}Helmet', '{variant:1}{group:2}Again')).toThrow(
-			new ShapeError(place('Again'), 'the variant 1 in one group')
+			new ShapeError(
+				place('{variant:1}{group:2}Again'),
+				'the variant 1 in one group, not in 1 and 2'
+			)
+		);
+	});
+
+	it('stops on a line of a group bound to versions', () => {
+		const block = [
+			"Atziri's Splendour",
+			'Moulded Mitts',
+			'Variant: Helmet',
+			'Variant: Armour',
+			'Version: Pre 0.4.0',
+			'Version: Current',
+			'{variant:1}{group:1}{version:2}Life'
+		];
+		expect(() => uniqueBlocks(uniqueFile(block.join('\n')), BASE_NAMES, 'body.lua')).toThrow(
+			new ShapeError(
+				"body.lua, block 1 (Atziri's Splendour): « {variant:1}{version:2}{group:1}Life »",
+				'one group, with its variants and without versions'
+			)
 		);
 	});
 
