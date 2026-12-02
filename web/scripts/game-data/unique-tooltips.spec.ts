@@ -106,7 +106,7 @@ describe('uniqueTooltip', () => {
 		});
 		expect(
 			[uniqueTooltip(seeingStars, 'block'), uniqueTooltip(vollsProtector, 'block')].map(
-				({ tooltip, baseFallsBack }) => [tooltip.base, baseFallsBack]
+				({ tooltip, hasNoCurrentBase }) => [tooltip.base, hasNoCurrentBase]
 			)
 		).toEqual([
 			['Marching Mace', false],
@@ -357,7 +357,7 @@ describe('withTooltips', () => {
 	});
 
 	it('names the uniques whose base is the last written, none being of the current version', () => {
-		const { uniquesOfAFallbackBase } = withTooltips(
+		const { uniquesWithoutACurrentBase } = withTooltips(
 			{ "Voll's Protector": mace, 'Seeing Stars': mace },
 			[
 				block({
@@ -373,6 +373,6 @@ describe('withTooltips', () => {
 			{},
 			'src/Data/Uniques'
 		);
-		expect(uniquesOfAFallbackBase).toEqual(["Voll's Protector"]);
+		expect(uniquesWithoutACurrentBase).toEqual(["Voll's Protector"]);
 	});
 });

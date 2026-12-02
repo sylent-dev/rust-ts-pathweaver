@@ -88,7 +88,7 @@ async function main(): Promise<void> {
 		const text = await downloads.text(pobFile(`${uniqueFolder}/${file}`));
 		blocks.push(...uniqueBlocks(text, baseNames, file));
 	}
-	const { uniques, uniquesOfAFallbackBase } = withTooltips(
+	const { uniques, uniquesWithoutACurrentBase } = withTooltips(
 		withoutMissingArt(items.uniques, 'image', missingImages),
 		blocks,
 		items.bases,
@@ -120,7 +120,7 @@ async function main(): Promise<void> {
 			`at ${POB_COMMIT}; none for ${withoutTooltip.join(', ')}`
 	);
 	console.log(
-		`the last base written, none being of the current version: ${uniquesOfAFallbackBase.join(', ')}`
+		`the last base written, none being of the current version: ${uniquesWithoutACurrentBase.join(', ')}`
 	);
 	console.log(
 		`${Object.keys(bases).length} bases and ${Object.keys(uniques).length} uniques; ` +

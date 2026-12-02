@@ -51,8 +51,8 @@ export const EQUIPMENT_CLASS_IDS: ReadonlySet<string> = new Set([
 
 /**
  * The item classes `uniques.json` writes in words of its own rather than as an id of
- * `item_classes.json` (RePoE at 0.5.5.10), with the words of the game: « Focii » for the foci, « Mace » for the maces of one
- * hand and of two.
+ * `item_classes.json` (RePoE at 0.5.5.10), each with the words of the game: « Focii » for the foci,
+ * « Mace » for the maces of one hand and of two.
  */
 const UNIQUE_ITEM_CLASSES: Readonly<Record<string, string>> = {
 	Charm: 'Charm',

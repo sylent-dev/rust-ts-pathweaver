@@ -43,7 +43,8 @@ const portraitFiles = import.meta.glob<string>('./*/portraits/*.webp', {
 /**
  * The item a hint names, by the table it was found in: a unique, with its tooltip, or a base.
  */
-export type ItemOfAHint = { foundIn: 'uniques'; unique: Unique } | { foundIn: 'bases'; base: Item };
+export type ItemOfTheGame =
+	{ foundIn: 'uniques'; unique: Unique } | { foundIn: 'bases'; base: Item };
 
 /** The game data of one version of the game, in one language. */
 export interface GameData {
@@ -61,7 +62,7 @@ export interface GameData {
 	 * The item a hint names: its unique among the uniques, the name of its text among the bases;
 	 * `undefined` for a name the game data don't know (a free text of its author: « Any Belt »).
 	 */
-	item(hinted: HintedItem): ItemOfAHint | undefined;
+	item(hinted: HintedItem): ItemOfTheGame | undefined;
 	/** The address of the image of the item a hint names, or `undefined` if it has none or is unknown. */
 	itemImage(hinted: HintedItem): string | undefined;
 }
@@ -104,7 +105,7 @@ export async function loadGameData(
 			load(baseFiles, version, `${language}/bases.json`).then(byExactKey),
 			load(uniqueFiles, version, `${language}/uniques.json`).then(byExactKey)
 		]);
-		const item = (hinted: HintedItem): ItemOfAHint | undefined => {
+		const item = (hinted: HintedItem): ItemOfTheGame | undefined => {
 			switch (hinted.kind) {
 				case 'unique': {
 					const unique = uniques.get(hinted.name);

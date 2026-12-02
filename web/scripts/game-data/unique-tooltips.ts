@@ -222,19 +222,19 @@ function lineScope(line: SelectedLine, current: CurrentVersionAndChoices): LineS
 
 /**
  * The base of the tooltip: the one of every tooltip, or, when none is written for the current
- * version, the last (`baseFallsBack`).
+ * version, the last (`hasNoCurrentBase`).
  */
 function tooltipBase(
 	block: UniqueBlock,
 	current: CurrentVersionAndChoices,
 	place: string
-): { base: string; baseFallsBack: boolean } {
+): { base: string; hasNoCurrentBase: boolean } {
 	const currentBase = block.bases.find((line) => lineScope(line, current).kind === 'everywhere');
 	const base = currentBase ?? block.bases.at(-1);
 	if (base === undefined) {
 		throw new ShapeError(place, `a base the game data know in the block of « ${block.name} »`);
 	}
-	return { base: base.text, baseFallsBack: currentBase === undefined };
+	return { base: base.text, hasNoCurrentBase: currentBase === undefined };
 }
 
 /** The texts of the lines that go on every tooltip. */
@@ -266,9 +266,9 @@ function textsOfOption(
 export function uniqueTooltip(
 	block: UniqueBlock,
 	place: string
-): { tooltip: UniqueTooltip; baseFallsBack: boolean } {
+): { tooltip: UniqueTooltip; hasNoCurrentBase: boolean } {
 	const current = currentVersionAndChoices(block, place);
-	const { base, baseFallsBack } = tooltipBase(block, current, place);
+	const { base, hasNoCurrentBase } = tooltipBase(block, current, place);
 	const tooltip: UniqueTooltip = {
 		base,
 		implicits: textsEverywhere(block.implicits, current),
@@ -284,13 +284,13 @@ export function uniqueTooltip(
 			}))
 		}));
 	}
-	return { tooltip, baseFallsBack };
+	return { tooltip, hasNoCurrentBase };
 }
 
 /** The uniques with their tooltips, and those whose base is the last written for want of a current one. */
 export interface UniquesWithTooltips {
 	uniques: Uniques;
-	uniquesOfAFallbackBase: string[];
+	uniquesWithoutACurrentBase: string[];
 }
 
 /**
@@ -307,13 +307,13 @@ export function withTooltips(
 	place: string
 ): UniquesWithTooltips {
 	const tooltips = new Map<string, UniqueTooltip>();
-	const uniquesOfAFallbackBase: string[] = [];
+	const uniquesWithoutACurrentBase: string[] = [];
 	for (const block of blocks) {
 		if (Object.hasOwn(uniques, block.name) && !tooltips.has(block.name)) {
-			const { tooltip, baseFallsBack } = uniqueTooltip(block, `${place} (${block.name})`);
+			const { tooltip, hasNoCurrentBase } = uniqueTooltip(block, `${place} (${block.name})`);
 			tooltips.set(block.name, tooltip);
-			if (baseFallsBack) {
-				uniquesOfAFallbackBase.push(block.name);
+			if (hasNoCurrentBase) {
+				uniquesWithoutACurrentBase.push(block.name);
 			}
 		}
 	}
@@ -329,5 +329,8 @@ export function withTooltips(
 			return [name, { ...unique, itemClass: baseItemClass ?? unique.itemClass, tooltip }];
 		})
 	);
-	return { uniques: uniquesWithTooltips, uniquesOfAFallbackBase: uniquesOfAFallbackBase.sort() };
+	return {
+		uniques: uniquesWithTooltips,
+		uniquesWithoutACurrentBase: uniquesWithoutACurrentBase.sort()
+	};
 }
