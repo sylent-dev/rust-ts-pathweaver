@@ -21,7 +21,8 @@
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { GemOfLine } from '#lib/level/change-lines.ts';
-	import { flash, LevelWatch, tokenAt } from '#lib/overview/flash.ts';
+	import { flash, LevelWatch } from '#lib/overview/flash.ts';
+	import { tokenAt } from '#lib/style/tokens.ts';
 	import { shownTab, tabName } from '#lib/page/build-tab.svelte.ts';
 	import NoteMark from '#lib/notes/NoteMark.svelte';
 	import { noteCardBesideColumn, noteMarkHover } from '#lib/notes/note-on-hover.ts';

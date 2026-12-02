@@ -13,7 +13,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { tokenAt } from '#lib/overview/flash.ts';
+	import { tokenAt } from '#lib/style/tokens.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 
 	interface Props {
