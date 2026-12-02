@@ -58,3 +58,12 @@
 
 .home-drop-sources { position: absolute; left: 0; right: 0; bottom: 22px; color: var(--weak); font-size: 12.5px; text-align: center; }
 
+
+/* The link of the sample build (6a, sections/sample-build.js), beside Paste JSON or on a line under it; the dot between
+   two links in the weak grey; the icon of its download (L3) as small as a compact link, lighter on hover. */
+.home-sample { display: flex; align-items: center; gap: 6px; }
+.home-sample.is-line { flex-direction: column; gap: 6px; }
+.home-sample-dot { color: var(--weak); }
+.home-sample-line { display: flex; align-items: center; gap: 2px; margin: 0; color: var(--weak); font-size: 13.5px; }
+.home-sample-download { display: flex; align-items: center; height: 32px; padding: 0 4px; color: var(--accent); transition: color var(--hover-fade); }
+.home-sample-download:hover { color: var(--text); }
