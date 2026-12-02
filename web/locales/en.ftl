@@ -126,6 +126,8 @@ drop-zone-files-over =
 paste-json = Paste JSON
 # Under the field, in place of Paste JSON: gives the zone back.
 paste-back = Drop a file instead
+# Beside Paste JSON, a dot between them: opens the sample build of Pathweaver, as a file dropped.
+sample-open = Open a sample build
 # The name of the field for a screen reader.
 paste-field = The JSON of a build
 paste-title = Paste the JSON of a build

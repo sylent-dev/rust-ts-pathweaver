@@ -27,8 +27,12 @@ describe('the sample build', () => {
 		const slots = new Set(build.inventory_slots.map((slot) => slot.inventory_id));
 
 		expect(passives.filter(({ level_interval }) => level_interval?.[1] === 59)).toHaveLength(10);
-		expect(passives.filter(({ level_interval }) => level_interval?.[0] === 60).length).toBeGreaterThan(10);
-		expect(new Set(passives.map(({ weapon_set }) => weapon_set))).toEqual(new Set([undefined, 1, 2]));
+		expect(
+			passives.filter(({ level_interval }) => level_interval?.[0] === 60).length
+		).toBeGreaterThan(10);
+		expect(new Set(passives.map(({ weapon_set }) => weapon_set))).toEqual(
+			new Set([undefined, 1, 2])
+		);
 		expect([...slots].sort()).toEqual(EVERY_SLOT);
 		expect(build.inventory_slots.some((slot) => slot.unique_name !== undefined)).toBe(true);
 		expect(

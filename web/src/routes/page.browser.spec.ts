@@ -1,5 +1,5 @@
 // The home page in a real browser: Paste JSON turns the drop zone into a field and back, the two
-// drawn alike, the page given back once every build is closed, the two bands of the page of a build
+// drawn alike, Open a sample build beside it, the page given back once every build is closed, the two bands of the page of a build
 // and the notice of the files refused between them, the foot of the site under the first visit only.
 
 import { flushSync } from 'svelte';
@@ -109,6 +109,27 @@ describe('Paste JSON', () => {
 
 		await expect.element(page.getByRole('button', { name: /Add your first build/ })).toBeVisible();
 		await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
+	});
+});
+
+describe('Open a sample build', () => {
+	it('opens the sample of the website beside Paste JSON, as a file dropped, and shows it', async () => {
+		await page.getByRole('button', { name: 'Open a sample build' }).click();
+
+		await expect.poll(() => openBuilds.current?.name).toBe('Sample · Ice Shot Deadeye');
+		expect(opening.refused).toEqual([]);
+	});
+
+	it('is gone while the zone is the field, and back with the zone', async () => {
+		await page.getByRole('button', { name: 'Paste JSON' }).click();
+
+		await expect
+			.element(page.getByRole('button', { name: 'Open a sample build' }))
+			.not.toBeInTheDocument();
+
+		await page.getByRole('button', { name: 'Drop a file instead' }).click();
+
+		await expect.element(page.getByRole('button', { name: 'Open a sample build' })).toBeVisible();
 	});
 });
 
