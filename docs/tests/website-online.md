@@ -1,11 +1,11 @@
-# The website online: the tests (step 3)
+# The website online: the tests (step 3, 6a)
 
 The website is published to Cloudflare at each merge into `main`, at its own domain; these tests check that the address answers, that the core in WebAssembly loads there as it does on the owner's machine, and that Cloudflare sends the headers of `web/static/_headers`. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
 1. The pull request merged and the workflow **Deploy** green on `main` (the tab Actions of the repository).
-2. Run the tests 1 to 4 in Firefox, then in a Chromium (Chrome, Edge, Brave), each in a private window, so that no copy of the website kept by the browser answers in its place; run the test 1 on the phone as well.
+2. Run the tests 1 to 5 in Firefox, then in a Chromium (Chrome, Edge, Brave), each in a private window, so that no copy of the website kept by the browser answers in its place; run the test 1 on the phone as well.
 3. The file `inputs/builds/maxroll-aer0-ice-shot-amazon.build`, the largest of the corpus (71 KB).
 
 ## The tests
@@ -22,7 +22,10 @@ The website is published to Cloudflare at each merge into `main`, at its own dom
 4. **Nothing from elsewhere**: in the same tab Network, after the reload, look at the column Domain (in Chromium, right-click the titles of the columns to show it).
    ✅ Every request goes to `pathweaver.sylent.tools`, the two fonts (`manrope-latin….woff2`, `archivo-latin….woff2`) included, none to another site (`cloudflareinsights.com`, `fonts.googleapis.com`, a script), and none has a path under `/cdn-cgi/`, where Cloudflare puts the scripts it adds.
 
-5. **Your own scenarios**: whatever else you want to try.
+5. **The sample build online**: reload the page; on the first visit, click **Open a sample build**, beside Paste JSON, the tab Network still open.
+   ✅ The page of « Sample · Ice Shot Deadeye » shows at once, no warning in its header; in the tab Network, `sample.build` answers 200, from `pathweaver.sylent.tools` (Cloudflare serves a file in `.build`).
+
+6. **Your own scenarios**: whatever else you want to try.
 
 ## Results
 
@@ -32,4 +35,5 @@ The website is published to Cloudflare at each merge into `main`, at its own dom
 | 2. A build opens | | |
 | 3. The headers | | |
 | 4. Nothing from elsewhere | | |
-| 5. Your own scenarios | | |
+| 5. The sample build online | | |
+| 6. Your own scenarios | | |

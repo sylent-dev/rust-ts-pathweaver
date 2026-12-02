@@ -1,5 +1,6 @@
 <!-- The page of the first visit, while no build is open: its drop zone, which turns into the
-     field of Paste JSON and back. Whether it is the field belongs to this page alone, so that the
+     field of Paste JSON and back, and beside Paste JSON « Open a sample build » (6a), gone while the
+     zone is the field. Whether it is the field belongs to this page alone, so that the
      page given back once every build is closed shows the zone again, never the field a build was
      pasted in. -->
 <script lang="ts">
@@ -9,6 +10,7 @@
 	import DropZone from './DropZone.svelte';
 	import FirstVisit from './FirstVisit.svelte';
 	import PasteField from './PasteField.svelte';
+	import { openSampleBuild } from './sample-build.ts';
 	import ZoneBox from './ZoneBox.svelte';
 
 	interface Props {
@@ -49,15 +51,34 @@
 		</ZoneBox>
 	{/snippet}
 	{#snippet below()}
-		<SiteLink
-			bind:this={pasteSwitch}
-			size="compact"
-			label={t(isPasting ? 'paste-back' : 'paste-json')}
-			onclick={() => (isPasting ? backToFiles() : (isPasting = true))}
-		/>
+		<div class="links">
+			<SiteLink
+				bind:this={pasteSwitch}
+				size="compact"
+				label={t(isPasting ? 'paste-back' : 'paste-json')}
+				onclick={() => (isPasting ? backToFiles() : (isPasting = true))}
+			/>
+			{#if !isPasting}
+				<span class="dot" aria-hidden="true">·</span>
+				<SiteLink size="compact" label={t('sample-open')} onclick={() => void openSampleBuild()} />
+			{/if}
+		</div>
 		<!-- Only here: a build shown was read by the core, loaded by then. -->
 		{#await core catch}
 			<p role="alert">{t('core-load-failed')}</p>
 		{/await}
 	{/snippet}
 </FirstVisit>
+
+<style>
+	/* Paste JSON and « Open a sample build », a dot between them in the weak grey. */
+	.links {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.dot {
+		color: var(--weak);
+	}
+</style>

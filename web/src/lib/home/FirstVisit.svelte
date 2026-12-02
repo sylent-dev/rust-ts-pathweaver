@@ -1,7 +1,7 @@
 <!-- The home page at the first visit (specs.md, Window layout; the owner's E1b, 2026-11-18), a page
      on the paper of the site, its brand the name of the page: in the middle, the title, then the drop
-     zone with the notes of what a build shows around it, Paste JSON under it; the mark of the brand
-     in a watermark behind. My library would lead here. -->
+     zone with the notes of what a build shows around it, Paste JSON and Open a sample build under
+     it; the mark of the brand in a watermark behind. My library would lead here. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import LogoMark from '#lib/brand/LogoMark.svelte';
@@ -13,7 +13,7 @@
 	interface Props {
 		/** The drop zone, which the notes are drawn around. */
 		zone: Snippet;
-		/** What is under the zone: Paste JSON, and the core that can't load. */
+		/** What is under the zone: Paste JSON, Open a sample build, and the core that can't load. */
 		below?: Snippet;
 	}
 

@@ -120,6 +120,10 @@ drop-zone-files-over =
        *[other] { $count } files over the page
     }
 
+## The sample build: beside Paste JSON, a dot between them, opens the sample of Pathweaver as a file dropped.
+
+sample-open = Open a sample build
+
 ## Paste JSON: the drop zone become a field, where the JSON of a build pasted opens at once.
 
 # Under the zone, a link in words.

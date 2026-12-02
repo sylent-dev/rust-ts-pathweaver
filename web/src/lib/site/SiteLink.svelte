@@ -2,8 +2,8 @@
      of the logo, the full height of its row; on hover, its words turn to the colour of the text and
      a line of 2 pixels sweeps under them, never left drawn: in the band of the site and at the top
      of the pages on the paper of the site (the FAQ, Report a bug), under the zone of the first visit
-     (Paste JSON). Its parent may set the colour of its words on hover, `--site-link-hover` (the
-     colour of the text by default). Given an address, it leads out of the website, in a new tab, so
+     (Paste JSON, Open a sample build). Its parent may set the colour of its words on hover,
+     `--site-link-hover` (the colour of the text by default). Given an address, it leads out of the website, in a new tab, so
      that the builds open stay open, which its name says to a screen reader (WCAG G201); given a
      page of the website (`pageHref`), it opens it in place, its words in the colour of the hover
      while that page is shown; given an action of the page, it is a button, which may open a box,

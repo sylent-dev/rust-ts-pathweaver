@@ -56,8 +56,18 @@ export class Opening {
 		if (files.length === 0) {
 			return this.#pending;
 		}
+		return this.openLoaded(Promise.resolve(files));
+	}
+
+	/**
+	 * Opens the files a load gives (the sample build of the website), in their place among the
+	 * files given: those given while it loads open after them, however long the load takes. A load
+	 * that gives no file opens nothing.
+	 */
+	openLoaded(load: Promise<readonly File[]>): Promise<void> {
 		this.#pending = this.#pending
-			.then(() => this.#openNow(files))
+			.then(() => load)
+			.then((files) => (files.length === 0 ? undefined : this.#openNow(files)))
 			.catch((error: unknown) => {
 				console.error('opening: the files could not be opened', error);
 			});

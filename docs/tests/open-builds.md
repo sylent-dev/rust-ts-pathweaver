@@ -1,11 +1,11 @@
-# Opening builds: the tests (4e, 4f, 4g, 4h, 4i, 4j, 4bis7)
+# Opening builds: the tests (4e, 4f, 4g, 4h, 4i, 4j, 4bis7, 6a)
 
-The home page of the first visit opens builds three ways: files dropped anywhere on the page, files chosen with a click on the zone, and the JSON of a build pasted in the zone become a field; when nothing opens, the zone says why. These tests check what only a real browser shows: the files of the desktop, the clipboard, the page lit under files. Since 4f1, a build opened shows its page: its header and its five tabs, their panels still empty; since 4f2, the band of the open builds over it, a tab per build and +, which chooses more; since 4f3, the band of the site over both, and between them the notice of the files refused; since 4f4, the box of What's next; since 4g4b, the About tab, its colophon and the links of its guide and its description; since 4h1, the level band under the header; since 4h4, the window of « N changes » under it; since 4i3, the warnings of the About tab, and « N warnings » in the header, which leads to them; since 4j1, the skills of the right column of the Overview; since 4bis7, the FAQ, its link in the band of the site, and the folders of the game it copies. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+The home page of the first visit opens builds three ways: files dropped anywhere on the page, files chosen with a click on the zone, and the JSON of a build pasted in the zone become a field; when nothing opens, the zone says why. These tests check what only a real browser shows: the files of the desktop, the clipboard, the page lit under files. Since 4f1, a build opened shows its page: its header and its five tabs, their panels still empty; since 4f2, the band of the open builds over it, a tab per build and +, which chooses more; since 4f3, the band of the site over both, and between them the notice of the files refused; since 4f4, the box of What's next; since 4g4b, the About tab, its colophon and the links of its guide and its description; since 4h1, the level band under the header; since 4h4, the window of « N changes » under it; since 4i3, the warnings of the About tab, and « N warnings » in the header, which leads to them; since 4j1, the skills of the right column of the Overview; since 4bis7, the FAQ, its link in the band of the site, and the folders of the game it copies; since 6a, the sample build, opened from the first visit. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
-2. Run every test in Firefox, then the tests 1, 4, 8, 10, 11, 12, 13, 14, 17, 18, 19, 20 and 21 again in a Chromium (Chrome, Edge, Brave).
+2. Run every test in Firefox, then the tests 1, 4, 8, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21 and 23 again in a Chromium (Chrome, Edge, Brave).
 3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
 4. The files of `inputs/builds/`: `ggg-titan-warrior-sample.build`, `pob-twobyul-deadeye.build`, `utkarshbehre-spark-comet.build`, `maxroll-aer0-ice-shot-amazon.build`, `mobalytics-animeprincess-coc-comet-annotated.build`, `poe2-tools-fubgun-ice-shot-campaign.build`, `maxroll-cptn-garbage-flameblast-gemling-mapping.build`, `ferox-shield-wall-leveling.build`; any image of the desktop, named `passive-tree.png` here; and a file `broken.build` made in a text editor, of these three lines:
 
@@ -97,7 +97,10 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 22. **A build dropped on the legal notice**: reload the page; click **Legal notice** in the foot, then drop `pob-twobyul-deadeye.build` on it.
     ✅ The page of the build shows at once, at the address of the home page: « TwobyulDeadeye », its bands and its tab.
 
-23. **Your own scenarios**: whatever else you want to try.
+23. **The sample build**: reload the page; click **Open a sample build**, beside Paste JSON under the zone. Reload, click **Paste JSON**, then **Drop a file instead**.
+    ✅ Paste JSON and Open a sample build on one line, in blue, a grey dot between them; the click shows at once the page of « Sample · Ice Shot Deadeye », by Pathweaver, its tab in the band, no warning in its header. While the zone is the field, only « Drop a file instead » is under it; Open a sample build comes back with the zone.
+
+24. **Your own scenarios**: whatever else you want to try.
 
 ## Results
 
@@ -125,4 +128,5 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 | 20. The FAQ and back | | |
 | 21. A folder of the game copied | | |
 | 22. A build dropped on the legal notice | | |
-| 23. Your own scenarios | | |
+| 23. The sample build | | |
+| 24. Your own scenarios | | |

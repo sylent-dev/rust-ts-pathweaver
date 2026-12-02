@@ -58,3 +58,7 @@
 
 .home-drop-sources { position: absolute; left: 0; right: 0; bottom: 22px; color: var(--weak); font-size: 12.5px; text-align: center; }
 
+
+/* Paste JSON and « Open a sample build » beside it (6a), a dot between them in the weak grey. */
+.home-sample { display: flex; align-items: center; gap: 6px; }
+.home-sample-dot { color: var(--weak); }

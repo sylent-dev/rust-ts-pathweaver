@@ -2,6 +2,10 @@
 // page holds a zone made to drop the files on, « Add your first build » in it, Paste JSON in a link
 // under it, the mark of the brand in a watermark behind, the sources at the foot. Files dropped
 // anywhere on the page still open.
+// Beside Paste JSON, a dot between them, « Open a sample build » (6a, the owner, 2026-12-02, L3 of three, without the
+// icon of its download): it opens the sample build of Pathweaver, a file that holds every part of the format, as a
+// file dropped; a link of its own beside it, a line under Paste JSON, and the icon of its download set aside (the
+// owner: to try the website at once; the file stays at /sample.build, and the page of a build downloads it, step 7).
 
 // What the zone holds: at rest, its call; while a file is over the page, « Let go ». A variant may
 // give its own (`zone`, and `state`, a class of the zone: an error), and the link under it
@@ -13,7 +17,8 @@ const dropZoneCall = drag => `${dropMark(56)}
 // With the foot of the site under it (`foot`, 4bis2): the line of sources gone; « Your builds stay in this browser »
 // gone from under the link too (the owner, 2026-12-01, 4bis6: the FAQ and the legal notice say it), the page taking
 // the height its foot leaves it in the window.
-const dropHome = ({ drag = false, zone = dropZoneCall(drag), state = "", field = false, link = dropLink("Paste JSON"), local = HOME_TEXT.local, foot = false } = {}) => homeWindow("drop", `
+const dropLinks = () => `<div class="home-sample">${dropLink("Paste JSON")}<span class="home-sample-dot" aria-hidden="true">·</span>${dropLink("Open a sample build")}</div>`;
+const dropHome = ({ drag = false, zone = dropZoneCall(drag), state = "", field = false, link = dropLinks(), local = HOME_TEXT.local, foot = false } = {}) => homeWindow("drop", `
   <div class="home-drop-mark">${logoMark(620)}</div>
   <div class="home-drop-top">${homeBrand(26)}${homeLinks()}</div>
   <div class="home-drop-main">
