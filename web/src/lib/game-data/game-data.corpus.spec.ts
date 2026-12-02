@@ -8,7 +8,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from './game-data.ts';
-import { hintedItemsOf, loadCoreInNode, nameOf } from './hinted-items.test-helper.ts';
+import {
+	cellsOfEveryLevel,
+	hintedItemsOf,
+	loadCoreInNode,
+	nameOf
+} from './hinted-items.test-helper.ts';
 
 const corpus = fileURLToPath(new URL('../../../../inputs/builds', import.meta.url));
 
@@ -173,5 +178,46 @@ describe.skipIf(!existsSync(corpus))('the corpus', () => {
 			uniquesWithTheirTooltip: 37
 		});
 		expect(Object.fromEntries(unknown)).toEqual(UNKNOWN_ITEMS);
+	});
+
+	it('places the charms of Trinket1 among the charms, with the charms of the game data', async () => {
+		loadCoreInNode();
+		const data = await loadGameData();
+		const trinkets = new Set<string>();
+		const cellsOfTwoHints = new Set<string>();
+		for (const name of corpusFileNames()) {
+			const bytes = readFileSync(path.join(corpus, name));
+			for (const { cell } of cellsOfEveryLevel(bytes, data.charms)) {
+				const { slot, column, row } = cell.cell;
+				const hints = [cell.shown, ...cell.others];
+				for (const { onSlot } of hints.filter(({ onSlot }) => onSlot.slot === 'Trinket1')) {
+					trinkets.add(`${name}: ${nameOf(onSlot.item)} in ${slot} ${column}, ${row}`);
+				}
+				if (cell.others.length > 0) {
+					cellsOfTwoHints.add(
+						`${name}: ${slot} ${hints.map(({ onSlot }) => nameOf(onSlot.item)).join(' | ')}`
+					);
+				}
+			}
+		}
+		// Measured on 2026-12-02 (specs.md, Inventory): the 7 hints of Trinket1, in the two builds
+		// of Maxroll (a Thawing Charm written twice), all among the charms, cells 0 to 2; and the
+		// cells of two hints at a level, the 3 of the campaign of poe2-tools, none of a charm moved.
+		const amazon = 'maxroll-aer0-ice-shot-amazon.build';
+		const gemling = 'maxroll-cptn-garbage-flameblast-gemling-mapping.build';
+		expect([...trinkets]).toEqual([
+			`${amazon}: Thawing Charm in Charm1 0, 0`,
+			`${amazon}: Stone Charm in Charm1 1, 0`,
+			`${amazon}: Valako's Roar in Charm1 2, 0`,
+			`${gemling}: Forsaken Bangle in Charm1 2, 0`,
+			`${gemling}: Rite of Passage in Charm1 1, 0`,
+			`${gemling}: Stone Charm in Charm1 0, 0`
+		]);
+		const campaign = 'poe2-tools-fubgun-ice-shot-campaign.build';
+		expect([...cellsOfTwoHints]).toEqual([
+			`${campaign}: Offhand1 Quiver | (nothing)`,
+			`${campaign}: Weapon1 Look for lvl 33 Dualstring or Cultist Bow - Craft 2 sockets + 6 mod | Get lvl 5 Shortbow at Red Vale - Trans + Aug`,
+			`${campaign}: Weapon2 Drop Talisman and lock Bow + Quiver on both slots | Get a low level Changeling or Nettle Talisman for pounce.`
+		]);
 	});
 });

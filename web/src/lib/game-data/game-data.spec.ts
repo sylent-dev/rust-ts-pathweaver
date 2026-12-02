@@ -94,6 +94,21 @@ describe('loadGameData', () => {
 		]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
 	});
 
+	it('gives the charms by name, its bases and its uniques, and no other item', async () => {
+		const data = await loadGameData();
+		// Each found as the page finds the item a hint names: a text among the bases, a unique
+		// among the uniques.
+		const charmClasses = [
+			...data.charms.bases.map((name) => data.item({ kind: 'named', name })),
+			...data.charms.uniques.map((name) => data.item({ kind: 'unique', name }))
+		].map((found) => (found?.foundIn === 'uniques' ? found.unique : found?.base)?.itemClass);
+		expect(data.charms.bases).toContain('Thawing Charm');
+		expect(data.charms.uniques).toContain("Valako's Roar");
+		expect(new Set(charmClasses)).toEqual(new Set(['Charm']));
+		// Counted on 2026-12-02 in the game data of 0.5.5 (docs/game-data.md, The items).
+		expect([data.charms.bases.length, data.charms.uniques.length]).toEqual([13, 12]);
+	});
+
 	it('gives the address of the image of an item in the static files', async () => {
 		const data = await loadGameData();
 		expect([
