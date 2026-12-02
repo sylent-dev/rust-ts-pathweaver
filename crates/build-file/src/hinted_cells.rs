@@ -71,8 +71,8 @@ pub struct CellHint<'a> {
     pub on_slot: HintOnSlot<'a>,
     /// Its whole text, without the spaces around it; none without one.
     pub note: Option<&'a str>,
-    /// The levels the item is held at on its slot around the level, its entries merged; since
-    /// the level when it comes there.
+    /// The levels the item is held at on its slot around the level, its entries merged; its
+    /// `since` is `ComesAtLevel` when it comes at the level ([`CellHint::is_new`]).
     pub held: HeldLevels,
 }
 

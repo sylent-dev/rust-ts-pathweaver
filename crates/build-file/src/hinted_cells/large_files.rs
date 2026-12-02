@@ -46,11 +46,12 @@ fn many_hints() -> String {
     format!(r#"{{"name":"Large","inventory_slots":[{hints}]}}"#)
 }
 
-/// 2,000 hints on one cell, each its own item of a long name (400 bytes), starting at each level
-/// in turn: the order of the cell reads the name of each, once a hint.
+/// 2,000 hints on one cell, each its own item of a long name (400 bytes) in markup, the costliest
+/// name to read, starting at each level in turn: the order of the cell reads the name of each,
+/// once a hint.
 fn many_long_names_on_one_cell() -> String {
     let hints = (0..MAX_ENTRIES).map(|number| {
-        let name = format!("{}{number:05}", "n".repeat(395));
+        let name = format!("<b>{{{}{number:05}}}", "n".repeat(395));
         let first_level = number % 100 + 1;
         format!(
             r#"{{"inventory_id":"Ring1","additional_text":"{name}","level_interval":[{first_level},100]}}"#
@@ -76,9 +77,9 @@ fn slowest_level(build: &Build, read: impl Fn(&Build, u32) -> usize) -> (u32, Du
 
 /// Measured on 2026-12-02 in release, natively, at the slowest level: the cells and « Upcoming »
 /// in 0.006 ms and 0.003 ms for the long notes and a hint, 0.71 ms and 0.62 ms for 2,000 hints,
-/// 2.5 ms and 0.84 ms for 2,000 long names on one cell, whose order reads each name once. Read
-/// from the changes, « Upcoming » took 12.3 ms and 12.1 ms on the first two shapes (the review of
-/// 6d), and the cells 0.27 ms for the long notes.
+/// 3.8 ms and 0.86 ms for 2,000 long names in markup on one cell, whose order reads each name
+/// once. Read from the changes, « Upcoming » took 12.3 ms and 12.1 ms on the first two shapes
+/// (the review of 6d), and the cells 0.27 ms for the long notes.
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_cells_and_the_upcoming_hints_of_a_level_are_read_in_a_few_milliseconds() {
