@@ -1,5 +1,6 @@
 use serde_json::{Value, json};
 
+use super::fixtures::{arrivals_by_the_cells, arrivals_by_the_changes, arrivals_by_upcoming};
 use super::*;
 use crate::HeldSince;
 use crate::fixtures::{build, hint};
@@ -377,4 +378,39 @@ fn an_upcoming_hint_says_the_levels_of_its_item_from_the_level_it_comes_at() {
     assert_eq!(upcoming[0].hint.held.since, HeldSince::ComesAtLevel);
     assert_eq!(upcoming[0].hint.held.until, Some(70));
     assert_eq!(upcoming[0].hint.note, Some("Swift Boots"));
+}
+
+#[test]
+fn the_hints_that_come_at_a_level_are_those_its_changes_add() {
+    // A hint replaced, one that goes and comes back, one whose text changes, an item of two
+    // entries, a mana flask beside its writing in Flask1, at levels from 5, where nothing comes.
+    let build = build_of_hints(json!([
+        { "inventory_id": "Weapon1", "additional_text": "Shortbow", "level_interval": [5, 31] },
+        { "inventory_id": "Weapon1", "additional_text": "Dualstring Bow", "level_interval": [32, 100] },
+        { "inventory_id": "Helm1", "additional_text": "Any Helmet", "level_interval": [5, 10] },
+        { "inventory_id": "Helm1", "additional_text": "Any Helmet", "level_interval": [11, 20] },
+        { "inventory_id": "Helm1", "additional_text": "Any Helmet", "level_interval": [30, 100] },
+        { "inventory_id": "Belt1", "additional_text": "Any Belt", "level_interval": [5, 40] },
+        { "inventory_id": "Belt1", "additional_text": "Any Belt\nWith life", "level_interval": [41, 100] },
+        { "inventory_id": "Charm1", "slot_x": 2, "additional_text": "Thawing Charm", "level_interval": [20, 100] },
+        { "inventory_id": "Charm1", "slot_x": 0, "additional_text": "Thawing Charm", "level_interval": [20, 50] },
+        { "inventory_id": "Flask1", "slot_x": 1, "additional_text": "Mana Flask", "level_interval": [5, 60] },
+        { "inventory_id": "Flask2", "additional_text": "Mana Flask", "level_interval": [40, 100] },
+        { "inventory_id": "Offhand1", "level_interval": [12, 20] }
+    ]));
+
+    let by_the_changes = arrivals_by_the_changes(&build);
+
+    assert_eq!(
+        by_the_changes,
+        BTreeSet::from([
+            (12, hint("Offhand1", HintItem::Unnamed)),
+            (20, hint("Charm1", HintItem::Named("Thawing Charm"))),
+            (30, hint("Helm1", HintItem::Named("Any Helmet"))),
+            (32, hint("Weapon1", HintItem::Named("Dualstring Bow"))),
+            (40, hint("Flask2", HintItem::Named("Mana Flask"))),
+        ])
+    );
+    assert_eq!(arrivals_by_the_cells(&build, &charms()), by_the_changes);
+    assert_eq!(arrivals_by_upcoming(&build, &charms()), by_the_changes);
 }

@@ -5,6 +5,7 @@
 
 use std::collections::BTreeSet;
 
+use super::fixtures::{arrivals_by_the_cells, arrivals_by_the_changes, arrivals_by_upcoming};
 use super::*;
 use crate::fixtures::corpus;
 use crate::{HIGHEST_LEVEL, LOWEST_LEVEL};
@@ -64,4 +65,28 @@ fn the_cells_of_two_hints_at_a_level_are_those_of_the_campaign_of_poe2_tools() {
         )
     });
     assert_eq!(found, BTreeSet::from(expected));
+}
+
+#[test]
+#[ignore = "reads the corpus of inputs/builds/, kept out of Git"]
+fn the_hints_that_come_at_each_level_of_the_corpus_are_those_its_changes_add() {
+    let charms = CharmNames::default();
+    let mut arrival_count = 0;
+    for (name, build) in corpus() {
+        let by_the_changes = arrivals_by_the_changes(&build);
+        assert_eq!(
+            arrivals_by_the_cells(&build, &charms),
+            by_the_changes,
+            "{name}"
+        );
+        assert_eq!(
+            arrivals_by_upcoming(&build, &charms),
+            by_the_changes,
+            "{name}"
+        );
+        arrival_count += by_the_changes.len();
+    }
+
+    // Measured on 2026-12-02, on the 32 files of 2026-11-16.
+    assert_eq!(arrival_count, 202);
 }

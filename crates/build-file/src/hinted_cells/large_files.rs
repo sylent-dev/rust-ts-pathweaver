@@ -1,0 +1,92 @@
+//! The time the cells and « Upcoming » of one level take on files as large as the reading
+//! allows (`MAX_ENTRIES`), where the review of 6d measured « Upcoming » as long as the markers of
+//! the whole build. Run it with `cargo test --release -p pathweaver-build-file
+//! hinted_cells::large_files -- --ignored --nocapture --test-threads=1`.
+
+use std::fmt::Write;
+use std::time::{Duration, Instant};
+
+use super::*;
+use crate::{HIGHEST_LEVEL, LOWEST_LEVEL, MAX_ENTRIES};
+
+/// The slots the hints of a case go in, in turn.
+const SLOTS: [&str; 4] = ["Weapon1", "Helm1", "Ring1", "Charm1"];
+
+/// The case of long notes of `changes/large_files.rs` (one passive with a note of 475 bytes on
+/// each of its entries, then alone at each level), with one hint: each turn of the build compares
+/// the notes whole.
+fn long_notes_and_one_hint() -> String {
+    let entry_count_with_notes = MAX_ENTRIES - 101;
+    let passives = (0..MAX_ENTRIES - 1).map(|number| {
+        if number < entry_count_with_notes {
+            let note = format!("{}{number:05}", "n".repeat(470));
+            format!(r#"{{"id":"p","additional_text":"{note}"}}"#)
+        } else {
+            let level = number - entry_count_with_notes + 1;
+            format!(r#"{{"id":"p","level_interval":[{level},{level}]}}"#)
+        }
+    });
+    let passives = passives.collect::<Vec<_>>().join(",");
+    let hint =
+        r#"{"inventory_id":"Ring1","additional_text":"Ruby Ring","level_interval":[50,100]}"#;
+    format!(r#"{{"name":"Large","passives":[{passives}],"inventory_slots":[{hint}]}}"#)
+}
+
+/// 2,000 hints, each its own item, starting at each level in turn, on four slots.
+fn many_hints() -> String {
+    let hints = (0..MAX_ENTRIES).map(|number| {
+        let slot = SLOTS[number % SLOTS.len()];
+        let first_level = number % 100 + 1;
+        format!(
+            r#"{{"inventory_id":"{slot}","slot_x":{column},"additional_text":"Item {number}","level_interval":[{first_level},100]}}"#,
+            column = number % 3
+        )
+    });
+    let hints = hints.collect::<Vec<_>>().join(",");
+    format!(r#"{{"name":"Large","inventory_slots":[{hints}]}}"#)
+}
+
+/// The slowest level of `read` on a build, and its time.
+fn slowest_level(build: &Build, read: impl Fn(&Build, u32) -> usize) -> (u32, Duration) {
+    let mut slowest = (LOWEST_LEVEL, Duration::ZERO);
+    for level in LOWEST_LEVEL..=HIGHEST_LEVEL {
+        let start = Instant::now();
+        std::hint::black_box(read(build, level));
+        let elapsed = start.elapsed();
+        if elapsed > slowest.1 {
+            slowest = (level, elapsed);
+        }
+    }
+    slowest
+}
+
+/// Measured on 2026-12-02 in release, natively, at the slowest level: the cells and « Upcoming »
+/// in 0.011 ms and 0.004 ms for the long notes and a hint, 0.55 ms and 0.63 ms for 2,000 hints.
+/// Read from the changes, « Upcoming » took 12.3 ms and 12.1 ms on the same shapes (the review of
+/// 6d), and the cells 0.27 ms for the long notes.
+#[test]
+#[ignore = "a measure, to run in release"]
+fn the_cells_and_the_upcoming_hints_of_a_level_are_read_in_a_few_milliseconds() {
+    let charms = CharmNames::default();
+    let mut measured_lines = String::new();
+    for (name, text) in [
+        ("long notes and a hint", long_notes_and_one_hint()),
+        ("2,000 hints", many_hints()),
+    ] {
+        let build = Build::read(&text).unwrap();
+        let cells = slowest_level(&build, |build, level| {
+            build.hinted_cells_at(level, &charms).len()
+        });
+        let upcoming = slowest_level(&build, |build, level| {
+            build.upcoming_hints_after(level, &charms).len()
+        });
+        writeln!(
+            measured_lines,
+            "{name}: the cells {cells:?}, « Upcoming » {upcoming:?} (level, time)"
+        )
+        .unwrap();
+        assert!(cells.1 < Duration::from_millis(20), "{measured_lines}");
+        assert!(upcoming.1 < Duration::from_millis(20), "{measured_lines}");
+    }
+    println!("{measured_lines}");
+}

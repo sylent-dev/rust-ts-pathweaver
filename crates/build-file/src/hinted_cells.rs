@@ -8,7 +8,7 @@ use std::ops::RangeInclusive;
 
 use crate::held::text_without_spaces_around;
 use crate::held_levels::{Arrival, Holds};
-use crate::{Build, Change, HeldLevels, HintItem, HintOnSlot, InventorySlot};
+use crate::{Build, HeldLevels, HintItem, HintOnSlot, InventorySlot, LevelRange};
 
 /// A cell of the inventory, as the drawing places it: a slot, and the place of the cell in a slot
 /// of several cells (the flasks, the charms), from 0.
@@ -132,24 +132,6 @@ impl OrderedHint<'_> {
     }
 }
 
-/// The hints that come at a level, as its changes say.
-fn hints_added<'a>(changes: &[Change<'a>]) -> BTreeSet<HintOnSlot<'a>> {
-    let added = changes.iter().filter_map(|change| match change {
-        Change::HintAdded(hint) | Change::HintReplaced { hint, .. } => Some(hint.what),
-        Change::SkillAdded { .. }
-        | Change::SkillRemoved { .. }
-        | Change::SupportAdded(_)
-        | Change::SupportRemoved(_)
-        | Change::PassivesTaken { .. }
-        | Change::PassivesGivenBack(_)
-        | Change::HintRemoved(_)
-        | Change::SkillNoteChanged(_)
-        | Change::SupportNoteChanged(_)
-        | Change::HintTextChanged(_) => None,
-    });
-    added.collect()
-}
-
 /// A hint that comes after a level, as « Upcoming » lists it (`specs.md`, Window layout).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UpcomingHint<'a> {
@@ -165,6 +147,8 @@ struct HintPlacing<'b, 'a> {
     build: &'a Build,
     charms: &'b CharmNames,
     holds: Holds<HintOnSlot<'a>>,
+    /// The lowest level the build covers, where nothing comes.
+    lowest_covered_level: u32,
 }
 
 impl<'b, 'a> HintPlacing<'b, 'a> {
@@ -174,31 +158,42 @@ impl<'b, 'a> HintPlacing<'b, 'a> {
             build,
             charms,
             holds: Holds::of(build.hint_settings()),
+            lowest_covered_level: build.covered_levels().first(),
         }
     }
 
-    /// Each entry of a hint that applies at `level`, in the order of the file, on its cell; new
-    /// when its hint is among those that come at the level.
-    fn at(
+    /// The hint of an entry that applies at `level`, of the levels `entry_levels`, on its cell.
+    /// It comes at the level when its item starts a hold on its slot there, past the lowest
+    /// level the build covers: held at the level and not at the one before, as the changes of
+    /// the level say it (`HintAdded`, `HintReplaced`), read from the holds alone, without the
+    /// turns of every list at every level (the review of 6d: « Upcoming » took as long as the
+    /// markers of the whole build).
+    fn placed(
         &self,
+        entry: &'a InventorySlot,
+        entry_levels: LevelRange,
         level: u32,
-        added: &BTreeSet<HintOnSlot<'a>>,
-    ) -> impl Iterator<Item = (InventoryCell<'a>, OrderedHint<'a>)> {
+    ) -> (InventoryCell<'a>, OrderedHint<'a>) {
+        let on_slot = entry.on_slot();
+        let held_over = self.holds.at(level, &on_slot, entry_levels);
+        let is_new = held_over.first() == level && level > self.lowest_covered_level;
+        let ordered = OrderedHint {
+            cell_hint: CellHint {
+                on_slot,
+                note: text_without_spaces_around(entry.additional_text.as_deref()),
+                is_new,
+                held: HeldLevels::of(held_over, Arrival::of(is_new)),
+            },
+            first_level: entry_levels.first(),
+        };
+        (entry.cell(self.charms), ordered)
+    }
+
+    /// Each entry of a hint that applies at `level`, in the order of the file, on its cell.
+    fn at(&self, level: u32) -> impl Iterator<Item = (InventoryCell<'a>, OrderedHint<'a>)> {
         self.build.hints_read().filter_map(move |entry| {
             let levels = entry.levels().filter(|levels| levels.contains(level))?;
-            let on_slot = entry.on_slot();
-            let is_new = added.contains(&on_slot);
-            let held_over = self.holds.at(level, &on_slot, levels);
-            let ordered = OrderedHint {
-                cell_hint: CellHint {
-                    on_slot,
-                    note: text_without_spaces_around(entry.additional_text.as_deref()),
-                    is_new,
-                    held: HeldLevels::of(held_over, Arrival::of(is_new)),
-                },
-                first_level: levels.first(),
-            };
-            Some((entry.cell(self.charms), ordered))
+            Some(self.placed(entry, levels, level))
         })
     }
 }
@@ -210,11 +205,10 @@ impl Build {
     /// before to compare with.
     #[must_use]
     pub fn hinted_cells_at(&self, level: u32, charms: &CharmNames) -> Vec<HintedCell<'_>> {
-        let added = hints_added(&self.changes_at(level));
         let placing = HintPlacing::of(self, charms);
         let mut cells: Vec<(InventoryCell<'_>, Vec<OrderedHint<'_>>)> = Vec::new();
         let mut place_of_cell: BTreeMap<InventoryCell<'_>, usize> = BTreeMap::new();
-        for (cell, ordered) in placing.at(level, &added) {
+        for (cell, ordered) in placing.at(level) {
             let place = *place_of_cell.entry(cell).or_insert(cells.len());
             match cells.get_mut(place) {
                 Some((_, hints)) => hints.push(ordered),
@@ -226,26 +220,31 @@ impl Build {
 
     /// The hints that come after `level`, by the level they come at, then in the order of the
     /// file: each item that comes on its slot once at each level it comes at, on the cell of its
-    /// first entry there. None after the highest level the build covers.
+    /// first entry there. None after the highest level the build covers. An item that comes at
+    /// a level wasn't held at the one before, so each entry of it that applies there starts
+    /// there: the entries are read once, by the level they start at.
     #[must_use]
     pub fn upcoming_hints_after(&self, level: u32, charms: &CharmNames) -> Vec<UpcomingHint<'_>> {
         let placing = HintPlacing::of(self, charms);
-        let mut upcoming = Vec::new();
-        let later_levels = self
-            .levels_with_changes()
-            .filter(|later| later.level > level);
-        for later in later_levels {
-            let added = hints_added(&later.changes);
-            if added.is_empty() {
-                continue;
+        let mut entries_by_first_level: BTreeMap<u32, Vec<(&InventorySlot, LevelRange)>> =
+            BTreeMap::new();
+        for entry in self.hints_read() {
+            if let Some(levels) = entry.levels().filter(|levels| levels.first() > level) {
+                let entries = entries_by_first_level.entry(levels.first()).or_default();
+                entries.push((entry, levels));
             }
+        }
+        let mut upcoming = Vec::new();
+        for (first_level, entries) in entries_by_first_level {
             let mut listed: BTreeSet<HintOnSlot<'_>> = BTreeSet::new();
-            for (cell, ordered) in placing.at(later.level, &added) {
-                if ordered.cell_hint.is_new && listed.insert(ordered.cell_hint.on_slot) {
+            for (entry, levels) in entries {
+                let (cell, ordered) = placing.placed(entry, levels, first_level);
+                let hint = ordered.cell_hint;
+                if hint.is_new && listed.insert(hint.on_slot) {
                     upcoming.push(UpcomingHint {
-                        level: later.level,
+                        level: first_level,
                         cell,
-                        hint: ordered.cell_hint,
+                        hint,
                     });
                 }
             }
@@ -271,5 +270,9 @@ fn hinted_cell<'a>(
 
 #[cfg(test)]
 mod corpus;
+#[cfg(test)]
+mod fixtures;
+#[cfg(test)]
+mod large_files;
 #[cfg(test)]
 mod tests;

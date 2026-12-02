@@ -152,7 +152,7 @@ impl Build {
 
     /// The changes of each level where something does, from the lowest to the highest, read
     /// as they are asked for.
-    pub(crate) fn levels_with_changes(&self) -> impl Iterator<Item = LevelChanges<'_>> {
+    fn levels_with_changes(&self) -> impl Iterator<Item = LevelChanges<'_>> {
         self.turns().filter_map(|turn| {
             let level = turn.level;
             let changes = turn.changes();
