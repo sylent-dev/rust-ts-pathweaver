@@ -65,12 +65,13 @@ fn the_names_of_the_corpus_that_lose_their_base() {
 #[ignore = "reads the corpus of inputs/builds, kept out of Git"]
 fn the_items_the_hints_of_the_corpus_name_in_the_game_data() {
     let items = GameDataItems::of_the_page();
-    let (mut hints, mut known_uniques, mut known_bases) = (0, 0, 0);
+    let (mut hints, mut known_uniques, mut known_bases, mut tooltips) = (0, 0, 0, 0);
     let mut unknown: BTreeMap<String, usize> = BTreeMap::new();
     for build in crate::fixtures::corpus().values() {
         let slots = build.inventory_slots.get().map_or(&[][..], Vec::as_slice);
         for item in slots.iter().map(|slot| slot.on_slot().item) {
             hints += 1;
+            tooltips += usize::from(items.have_the_tooltip_of(item));
             match item {
                 HintItem::Unique(_) if items.know(item) => known_uniques += 1,
                 HintItem::Named(_) if items.know(item) => known_bases += 1,
@@ -85,13 +86,14 @@ fn the_items_the_hints_of_the_corpus_name_in_the_game_data() {
     }
 
     // Measured on 2026-12-02, on the 32 files of 2026-11-16 and the game data of 0.5.5.10: 281
-    // hints of 326, every unique, and every base but the free texts of their authors, each by the
-    // name the page shows, with how many hints name it.
+    // hints of 326, every unique, with its tooltip from Path of Building, and every base but the
+    // free texts of their authors, each by the name the page shows, with how many hints name it.
     let unknown: Vec<(&str, usize)> = unknown
         .iter()
         .map(|(name, count)| (name.as_str(), *count))
         .collect();
     assert_eq!((hints, known_uniques, known_bases), (326, 37, 244));
+    assert_eq!(tooltips, 37);
     assert_eq!(
         unknown,
         [
