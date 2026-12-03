@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DRAWING_SIDE_UNITS,
+	hasRoomForWords,
+	isSameCell,
 	isShownWithWeaponSet,
 	slotBoxes,
 	UNITS_PER_CELL
@@ -81,5 +83,23 @@ describe('the layout of the inventory', () => {
 			'Trinket1',
 			'Weapon3'
 		]);
+	});
+
+	it('tells a cell by its slot, its column and its row', () => {
+		const cell = { slot: 'Charm1', column: 1, row: 0 };
+		expect([
+			isSameCell(cell, { slot: 'Charm1', column: 1, row: 0 }),
+			isSameCell(cell, { slot: 'Charm1', column: 0, row: 0 }),
+			isSameCell(cell, { slot: 'Charm1', column: 1, row: 1 }),
+			isSameCell(cell, { slot: 'Flask1', column: 1, row: 0 })
+		]).toEqual([true, false, false, false]);
+	});
+
+	it('has room for words in the boxes two cells wide', () => {
+		expect(
+			slotBoxes(1)
+				.filter((box) => !hasRoomForWords(box))
+				.map(({ cell }) => cell.slot)
+		).toEqual(['Amulet1', 'Ring1', 'Ring2', 'Flask1', 'Charm1', 'Charm1', 'Charm1', 'Flask1']);
 	});
 });

@@ -290,6 +290,8 @@ weapon-set-name = { $set ->
 }
 # In the weak grey under the title, for a file whose hints name no gear.
 inventory-no-gear = The file names no gear
+# The tooltip of a slot of the drawing without a hint. $slot (String): its name (slot-name).
+inventory-empty-slot = { $slot }: nothing
 
 ## The Skills tab: a card per skill at the level, its supports written out.
 

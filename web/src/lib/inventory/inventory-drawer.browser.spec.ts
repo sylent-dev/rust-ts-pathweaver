@@ -1,6 +1,7 @@
-// The drawer of the inventory of the Overview in a real browser, its bar: a thumbnail per hinted
+// The drawer of the inventory of the Overview in a real browser: in its bar, a thumbnail per hinted
 // slot of the weapon set shown, laid out eight a row under the title and the switch of the set,
-// the switch shared with the rest of the page, and a file that names no gear.
+// the switch shared with the rest of the page; the drawing unrolled from the bar; and a file that
+// names no gear.
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -159,13 +160,45 @@ describe('the bar of the drawer of the inventory', () => {
 		expect((ninth?.top ?? 0) - (first?.bottom ?? 0)).toBeCloseTo(gap, 5);
 	});
 
+	it('unrolls the drawing once the pointer has stayed 200 ms on the bar, and rolls it back at once', async () => {
+		await commands.setMotion('reduce');
+		const drawer = await drawerOf(CELLS);
+		const sheet = drawer.querySelector('.sheet');
+		const isUnrolled = (): boolean =>
+			sheet !== null && getComputedStyle(sheet).clipPath === 'inset(0px)';
+		expect(isUnrolled()).toBe(false);
+
+		await userEvent.hover(page.getByRole('heading', { name: 'Inventory' }));
+		expect(isUnrolled()).toBe(false);
+		await expect.poll(isUnrolled, { timeout: 1000 }).toBe(true);
+		expect(drawer.querySelector('[data-slot="Weapon1"] img')?.getAttribute('alt')).toBe(
+			'Widowhail'
+		);
+
+		await userEvent.unhover(page.getByRole('heading', { name: 'Inventory' }));
+		expect(isUnrolled()).toBe(false);
+	});
+
+	it('cuts the sheet of the drawing to the bar while closed, the bar taking all the room it takes', async () => {
+		const drawer = await drawerOf(CELLS);
+		const sheet = drawer.querySelector('.sheet')?.getBoundingClientRect();
+		const bar = drawer.querySelector('.bar')?.getBoundingClientRect();
+		const room = drawer.firstElementChild?.getBoundingClientRect();
+
+		expect([room?.top, room?.bottom]).toEqual([bar?.top, bar?.bottom]);
+		expect(sheet?.bottom).toBe(bar?.bottom);
+		// The drawing of 288 pixels and its margin above the bar.
+		expect((bar?.top ?? 0) - (sheet?.top ?? 0)).toBeGreaterThan(288);
+	});
+
 	it('says that a file names no gear, without the switch nor thumbnails', async () => {
 		const drawer = await drawerOf([], 0);
 
 		expect(drawer.querySelector('.no-gear')?.textContent).toBe('The file names no gear');
-		expect([drawer.querySelector('[role="group"]'), drawer.querySelector('.thumbnail')]).toEqual([
-			null,
-			null
-		]);
+		expect([
+			drawer.querySelector('[role="group"]'),
+			drawer.querySelector('.thumbnail'),
+			drawer.querySelector('.unrolled')
+		]).toEqual([null, null, null]);
 	});
 });

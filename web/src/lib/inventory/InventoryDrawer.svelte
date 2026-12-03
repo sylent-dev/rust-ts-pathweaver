@@ -3,8 +3,14 @@
      bar, always there and never moving, on the page and its graph paper with its light from the
      bottom right: « Inventory », the switch of the weapon set, then a thumbnail of 32 pixels per
      hinted slot of the set, eight a row from the edge of the drawing to the right edge of the
-     switch, the rows as far apart as the thumbnails. A file whose hints name no gear: the bar
-     without the switch, saying so. The drawing that unrolls from the bar is to come (6e2). -->
+     switch, the rows as far apart as the thumbnails. The drawing unrolls upward from the bar over
+     the skills, on the same sheet, once the pointer has stayed 200 milliseconds on the bar: it
+     rises from behind the bar with the edge, like a roller blind, in 180 milliseconds, and rolls
+     back at once when the pointer leaves; unrolled at once too when the system asks for less
+     motion (Blind of seven, the owner, 2026-11-20). The sheet is as tall as the drawing and the bar, cut
+     to the bar while closed, so that nothing of the bar moves; only the bar takes room in the
+     column. A file whose hints name no gear: the bar without the switch, saying so, and nothing
+     unrolls. -->
 <script lang="ts">
 	import type { CharmsOfTheGame, ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -12,6 +18,7 @@
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import { isShownWithWeaponSet } from './inventory-layout.ts';
+	import InventoryDrawing from './InventoryDrawing.svelte';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { slotContent } from './slot-content.ts';
 	import WeaponSetSwitch from './WeaponSetSwitch.svelte';
@@ -31,6 +38,11 @@
 	 * `Trinket1` stay there, among the slots the drawing has no place for.
 	 */
 	const NO_CHARMS: CharmsOfTheGame = { bases: [], uniques: [] };
+	/**
+	 * The side of a cell of the drawing, and of a thumbnail, in pixels: the drawing fills the 288
+	 * pixels inside the column (the owner, 2026-11-20).
+	 */
+	const CELL_PIXELS = 32;
 
 	const namesGear = $derived(build.totals.hints > 0);
 	const charms = $derived(loadedGameData(pageGameData.state)?.charms ?? NO_CHARMS);
@@ -39,31 +51,94 @@
 			.inventoryAt(level, charms)
 			.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
 	);
+	/** The height of the bar, which the sheet is cut to while closed; none until measured. */
+	let barHeight = $state(0);
 </script>
 
-<div class="drawer graph-paper">
-	<div class="head">
-		<h2 class="title title-font">{tabName('inventory')}</h2>
-		{#if namesGear}<WeaponSetSwitch />{/if}
+<div class={['drawer', namesGear && 'can-unroll']}>
+	<div class="sheet graph-paper" style:--bar-height="{barHeight}px">
+		{#if namesGear}
+			<div class="blind">
+				<div class="unrolled">
+					<InventoryDrawing
+						cells={cellsOfTheSet}
+						weaponSet={shownWeaponSet.current}
+						cellPixels={CELL_PIXELS}
+					/>
+				</div>
+			</div>
+		{/if}
 	</div>
-	{#if namesGear}
-		<div class="thumbnails">
-			{#each cellsOfTheSet as { cell, shown } (`${cell.slot} ${cell.column} ${cell.row}`)}
-				<span class="thumbnail">
-					<ItemInSlot content={slotContent(shown.onSlot.item, pageGameData.state)} room="mark" />
-				</span>
-			{/each}
+	<div class="bar" bind:offsetHeight={barHeight}>
+		<div class="head">
+			<h2 class="title title-font">{tabName('inventory')}</h2>
+			{#if namesGear}<WeaponSetSwitch />{/if}
 		</div>
-	{:else}
-		<p class="no-gear">{t('inventory-no-gear')}</p>
-	{/if}
+		{#if namesGear}
+			<div class="thumbnails">
+				{#each cellsOfTheSet as { cell, shown } (`${cell.slot} ${cell.column} ${cell.row}`)}
+					<span class="thumbnail">
+						<ItemInSlot content={slotContent(shown.onSlot.item, pageGameData.state)} room="mark" />
+					</span>
+				{/each}
+			</div>
+		{:else}
+			<p class="no-gear">{t('inventory-no-gear')}</p>
+		{/if}
+	</div>
 </div>
 
 <style>
 	.drawer {
-		--sets-inset: 6px;
-		padding: 10px 12px 12px 14px;
+		position: relative;
+	}
+
+	/* The page and its graph paper, its light from the bottom right, under the drawing and the bar
+	   alike, cut to the bar while closed. */
+	.sheet {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		padding: 0 12px var(--bar-height) 14px;
 		background: var(--drawer-image), var(--page);
+		clip-path: inset(calc(100% - var(--bar-height)) 0 0 0);
+	}
+
+	/* Unrolled after 200 milliseconds in 180, rolled back at once: the transition of the hover
+	   alone, so that the cut follows the bar when it is measured, never moving. */
+	.can-unroll:hover .sheet {
+		clip-path: inset(0);
+		transition: clip-path 180ms ease-out 200ms;
+	}
+
+	/* The drawing rises from behind the bar with the edge, without going past its place. */
+	.blind {
+		overflow: hidden;
+	}
+
+	.unrolled {
+		padding-top: 14px;
+		padding-left: 5px;
+		transform: translateY(100%);
+	}
+
+	.can-unroll:hover .unrolled {
+		transform: none;
+		transition: transform 180ms ease-out 200ms;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.can-unroll:hover :is(.sheet, .unrolled) {
+			transition-duration: 0s;
+		}
+	}
+
+	/* Over the sheet. */
+	.bar {
+		--sets-inset: 6px;
+		position: relative;
+		padding: 10px 12px 12px 14px;
 		/* The thumbnails read its width. */
 		container-type: inline-size;
 	}

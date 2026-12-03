@@ -89,6 +89,16 @@ export function slotBoxes(weaponSet: WeaponSet): SlotBox[] {
 	});
 }
 
+/** Whether two cells are the same, a slot and its place in it. */
+export function isSameCell(cell: InventoryCell, other: InventoryCell): boolean {
+	return cell.slot === other.slot && cell.column === other.column && cell.row === other.row;
+}
+
+/** Whether a box has room for words, two cells wide; else for a mark alone. */
+export function hasRoomForWords(box: SlotBox): boolean {
+	return box.width >= 2 * UNITS_PER_CELL;
+}
+
 /**
  * Whether a slot is shown with a weapon set: every slot but the weapon and the offhand of the
  * other set. A slot the drawing has no place for (an unknown id) is shown with both.
