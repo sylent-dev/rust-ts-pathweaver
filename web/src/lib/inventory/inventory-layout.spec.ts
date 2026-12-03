@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import {
+	DRAWING_SIDE_UNITS,
+	isShownWithWeaponSet,
+	slotBoxes,
+	UNITS_PER_CELL
+} from './inventory-layout.ts';
+
+/** The cells of the boxes of a weapon set, as `slot` or `slot:column`. */
+function drawnCells(weaponSet: 1 | 2): string[] {
+	return slotBoxes(weaponSet).map(({ cell }) =>
+		cell.column === 0 ? cell.slot : `${cell.slot}:${cell.column}`
+	);
+}
+
+describe('the layout of the inventory', () => {
+	it('draws the slots of the game once each, the weapon and the offhand of the weapon set', () => {
+		expect(drawnCells(1)).toEqual([
+			'Weapon1',
+			'Helm1',
+			'Offhand1',
+			'Amulet1',
+			'Ring1',
+			'BodyArmour1',
+			'Ring2',
+			'Gloves1',
+			'Belt1',
+			'Boots1',
+			'Flask1',
+			'Charm1',
+			'Charm1:1',
+			'Charm1:2',
+			'Flask1:1'
+		]);
+		expect(drawnCells(2).filter((cell) => !drawnCells(1).includes(cell))).toEqual([
+			'Weapon2',
+			'Offhand2'
+		]);
+	});
+
+	it('keeps every box inside the drawing of nine cells, without two boxes on each other', () => {
+		const boxes = slotBoxes(1);
+		const overlaps = (a: (typeof boxes)[number], b: (typeof boxes)[number]): boolean =>
+			a.left < b.left + b.width &&
+			b.left < a.left + a.width &&
+			a.top < b.top + b.height &&
+			b.top < a.top + a.height;
+		expect(DRAWING_SIDE_UNITS).toBe(9 * UNITS_PER_CELL);
+		expect(
+			boxes.filter(
+				(box) =>
+					box.left < 0 ||
+					box.top < 0 ||
+					box.left + box.width > DRAWING_SIDE_UNITS ||
+					box.top + box.height > DRAWING_SIDE_UNITS
+			)
+		).toEqual([]);
+		expect(
+			boxes.flatMap((box, index) =>
+				boxes
+					.slice(index + 1)
+					.filter((other) => overlaps(box, other))
+					.map(() => box.cell.slot)
+			)
+		).toEqual([]);
+	});
+
+	it('shows every slot with a weapon set but the weapon and the offhand of the other', () => {
+		const slots = ['Weapon1', 'Offhand1', 'Weapon2', 'Offhand2', 'Helm1', 'Trinket1', 'Weapon3'];
+		expect(slots.filter((slot) => isShownWithWeaponSet(slot, 1))).toEqual([
+			'Weapon1',
+			'Offhand1',
+			'Helm1',
+			'Trinket1',
+			'Weapon3'
+		]);
+		expect(slots.filter((slot) => isShownWithWeaponSet(slot, 2))).toEqual([
+			'Weapon2',
+			'Offhand2',
+			'Helm1',
+			'Trinket1',
+			'Weapon3'
+		]);
+	});
+});
