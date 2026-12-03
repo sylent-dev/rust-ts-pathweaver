@@ -7,7 +7,8 @@
      the skills, on the same sheet, once the pointer has stayed 200 milliseconds on the bar: it
      rises from behind the bar with the edge, like a roller blind, in 180 milliseconds, and rolls
      back at once when the pointer leaves; unrolled at once too when the system asks for less motion
-     (Blind of seven, the owner, 2026-11-20). The sheet is as tall as the drawing and the bar, cut
+     (Blind of seven, the owner, 2026-11-20); on a touch screen, a tap in the drawer unrolls it at
+     once, a tap elsewhere rolls it back (2m). The sheet is as tall as the drawing and the bar, cut
      to the bar while closed, so that nothing of the bar moves; only the bar takes room in the
      column. Under the drawing, the slots it has no place for. A file whose hints name no gear: the
      bar without the switch, saying so, and nothing unrolls. -->
@@ -54,9 +55,27 @@
 	);
 	/** The height of the bar, which the sheet is cut to while closed; none until measured. */
 	let barHeight = $state(0);
+	let drawer = $state<HTMLElement>();
+	/**
+	 * Whether a tap on a touch screen unrolled the drawing (2m, the owner, 2026-11-21): a tap on the
+	 * bar unrolls it, a tap elsewhere rolls it back. A touch screen has no pointer to stay on it.
+	 */
+	let isUnrolledByTap = $state(false);
+
+	/** Hears a tap anywhere on the page: in the drawer it unrolls the drawing, elsewhere rolls it back. */
+	function hearTap(event: PointerEvent): void {
+		if (event.pointerType === 'touch') {
+			isUnrolledByTap = event.target instanceof Node && drawer?.contains(event.target) === true;
+		}
+	}
 </script>
 
-<div class={['drawer', namesGear && 'can-unroll']}>
+<svelte:document onpointerdown={hearTap} />
+
+<div
+	class={['drawer', namesGear && 'can-unroll', isUnrolledByTap && 'is-tapped']}
+	bind:this={drawer}
+>
 	<div class="sheet graph-paper" style:--bar-height="{barHeight}px">
 		{#if namesGear}
 			<div class="blind">
@@ -114,6 +133,12 @@
 		transition: clip-path 180ms ease-out 200ms;
 	}
 
+	/* Unrolled by a tap at once, without waiting for the pointer to stay. */
+	.can-unroll.is-tapped .sheet {
+		clip-path: inset(0);
+		transition: clip-path 180ms ease-out;
+	}
+
 	/* The drawing rises from behind the bar with the edge, without going past its place. */
 	.blind {
 		overflow: hidden;
@@ -130,8 +155,13 @@
 		transition: transform 180ms ease-out 200ms;
 	}
 
+	.can-unroll.is-tapped .unrolled {
+		transform: none;
+		transition: transform 180ms ease-out;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
-		.can-unroll:hover :is(.sheet, .unrolled) {
+		.can-unroll:is(:hover, .is-tapped) :is(.sheet, .unrolled) {
 			transition-duration: 0s;
 		}
 	}

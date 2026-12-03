@@ -181,6 +181,29 @@ describe('the bar of the drawer of the inventory', () => {
 		expect(isUnrolled()).toBe(false);
 	});
 
+	it('unrolls the drawing at a tap on the bar of a touch screen, and rolls it back at a tap elsewhere', async () => {
+		await commands.setMotion('reduce');
+		const drawer = await drawerOf(CELLS);
+		const sheet = drawer.querySelector('.sheet');
+		const title = drawer.querySelector('h2');
+		const isUnrolled = (): boolean =>
+			sheet !== null && getComputedStyle(sheet).clipPath === 'inset(0px)';
+		const press = (target: Element | null, pointerType: string): void => {
+			target?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }));
+			flushSync();
+		};
+
+		press(title, 'mouse');
+		expect(isUnrolled()).toBe(false);
+		press(title, 'touch');
+		expect(isUnrolled()).toBe(true);
+		// A tap on the drawing unrolled keeps it: the card of a slot opens there (6f).
+		press(drawer.querySelector('[data-slot="Weapon1"]'), 'touch');
+		expect(isUnrolled()).toBe(true);
+		press(document.body, 'touch');
+		expect(isUnrolled()).toBe(false);
+	});
+
 	it('cuts the sheet of the drawing to the bar while closed, the bar taking all the room it takes', async () => {
 		const drawer = await drawerOf(CELLS);
 		const sheet = drawer.querySelector('.sheet')?.getBoundingClientRect();
