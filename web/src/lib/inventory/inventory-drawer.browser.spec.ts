@@ -173,9 +173,12 @@ describe('the bar of the drawer of the inventory', () => {
 		const drawer = await drawerOf(CELLS);
 		expect(isUnrolled(drawer)).toBe(false);
 
+		// Timed from before the hover: the 200 ms start when the pointer comes, during the call,
+		// whose round trip to the browser may take most of them.
+		const hovered = performance.now();
 		await userEvent.hover(page.getByRole('heading', { name: 'Inventory' }));
-		expect(isUnrolled(drawer)).toBe(false);
 		await expect.poll(() => isUnrolled(drawer), { timeout: 1000 }).toBe(true);
+		expect(performance.now() - hovered).toBeGreaterThanOrEqual(180);
 		expect(drawer.querySelector('[data-slot="Weapon1"] img')?.getAttribute('alt')).toBe(
 			'Widowhail'
 		);
