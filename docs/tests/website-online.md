@@ -1,4 +1,4 @@
-# The website online: the tests (step 3, 6a)
+# The website online: the tests (step 3, 6a, the favicon)
 
 The website is published to Cloudflare at each merge into `main`, at its own domain; these tests check that the address answers, that the core in WebAssembly loads there as it does on the owner's machine, and that Cloudflare sends the headers of `web/static/_headers`. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
@@ -25,7 +25,10 @@ The website is published to Cloudflare at each merge into `main`, at its own dom
 5. **The sample build online**: reload the page; on the first visit, click **Open a sample build**, beside Paste JSON, the tab Network still open.
    ✅ The page of « Sample · Ice Shot Deadeye » shows at once, no warning in its header; in the tab Network, `sample.build` answers 200, from `pathweaver.sylent.tools` (Cloudflare serves a file in `.build`).
 
-6. **Your own scenarios**: whatever else you want to try.
+6. **The favicon**: look at the tab of the page with the system in its light scheme, then in its dark scheme (the setting of the desktop, or of the phone), the page reloaded each time.
+   ✅ The tab shows the mark of Pathweaver beside the title, its three bars in blue, its P dark on a light tab and light on a dark tab, never the grey globe of a page without an icon; in the tab Network, `favicon.svg` answers 200.
+
+7. **Your own scenarios**: whatever else you want to try.
 
 ## Results
 
@@ -36,4 +39,5 @@ The website is published to Cloudflare at each merge into `main`, at its own dom
 | 3. The headers | | |
 | 4. Nothing from elsewhere | | |
 | 5. The sample build online | | |
-| 6. Your own scenarios | | |
+| 6. The favicon (light, dark) | | |
+| 7. Your own scenarios | | |

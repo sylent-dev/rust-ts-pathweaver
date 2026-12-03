@@ -22,3 +22,11 @@ export const LOGO_MARK_VIEW_BOX = [
 	LOGO_MARK_SQUARE.side,
 	LOGO_MARK_SQUARE.side
 ].join(' ');
+
+/** The outer ring of the mark, its three bars, in the accent. */
+export const LOGO_MARK_FRAME_PATH =
+	'M68.70 -98.00L84.87 -70.00L-84.87 -70.00L-68.70 -98.00ZM-119.22 -10.50L-50.52 108.50L-18.19 108.50L-103.06 -38.50ZM119.22 -10.50L56.58 98.00L40.41 70.00L103.06 -38.50Z';
+
+/** The inner ring of the mark, its P, in the colour of the text around it. */
+export const LOGO_MARK_P_PATH =
+	'M-84.87 -49.00L6.06 108.50L38.39 108.50L-36.37 -21.00L36.37 -21.00L12.12 21.00L28.29 49.00L84.87 -49.00Z';
