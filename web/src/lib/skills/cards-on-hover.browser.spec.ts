@@ -314,8 +314,10 @@ describe('a card on hover', () => {
 		await new Promise((resolve) => setTimeout(resolve, CARD_GRACE_MS * 2));
 		expect(isOpen()).toBe(true);
 
-		await userEvent.unhover(pinnedCard());
+		// Timed from before the unhover: the grace starts when the pointer leaves, during the call,
+		// whose round trip to the browser would otherwise be taken off the time measured.
 		const left = performance.now();
+		await userEvent.unhover(pinnedCard());
 		await expect.poll(() => isOpen()).toBe(false);
 		expect(performance.now() - left).toBeGreaterThanOrEqual(CARD_GRACE_MS - 20);
 	});
