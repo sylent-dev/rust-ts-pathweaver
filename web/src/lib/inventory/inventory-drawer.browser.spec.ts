@@ -75,7 +75,7 @@ async function drawerOf(cells: ShownCell[], hintCount = cells.length): Promise<H
 
 /** What each thumbnail shows: an image by its text, a mark by its kind. */
 function thumbnails(drawer: HTMLElement): string[] {
-	return [...drawer.querySelectorAll('.thumbnail')].map((thumbnail) => {
+	return [...drawer.querySelectorAll('.bar .thumbnail')].map((thumbnail) => {
 		const image = thumbnail.querySelector('img');
 		if (image !== null) {
 			return image.alt;
@@ -141,7 +141,7 @@ describe('the bar of the drawer of the inventory', () => {
 			cellHolding('Charm1', { kind: 'named', name: 'Thawing Charm' }, column)
 		);
 		const drawer = await drawerOf(tenCells);
-		const boxes = [...drawer.querySelectorAll('.thumbnail')].map((thumbnail) =>
+		const boxes = [...drawer.querySelectorAll('.bar .thumbnail')].map((thumbnail) =>
 			thumbnail.getBoundingClientRect()
 		);
 		const switchBox = drawer.querySelector('[role="group"]')?.getBoundingClientRect();
@@ -174,6 +174,8 @@ describe('the bar of the drawer of the inventory', () => {
 		expect(drawer.querySelector('[data-slot="Weapon1"] img')?.getAttribute('alt')).toBe(
 			'Widowhail'
 		);
+		// The slot the drawing has no place for, under it.
+		expect(drawer.querySelector('.unrolled li')?.textContent).toContain('Weapon3');
 
 		await userEvent.unhover(page.getByRole('heading', { name: 'Inventory' }));
 		expect(isUnrolled()).toBe(false);
@@ -197,7 +199,7 @@ describe('the bar of the drawer of the inventory', () => {
 		expect(drawer.querySelector('.no-gear')?.textContent).toBe('The file names no gear');
 		expect([
 			drawer.querySelector('[role="group"]'),
-			drawer.querySelector('.thumbnail'),
+			drawer.querySelector('.bar .thumbnail'),
 			drawer.querySelector('.unrolled')
 		]).toEqual([null, null, null]);
 	});

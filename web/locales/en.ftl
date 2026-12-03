@@ -290,6 +290,11 @@ weapon-set-name = { $set ->
 }
 # In the weak grey under the title, for a file whose hints name no gear.
 inventory-no-gear = The file names no gear
+# In the list of the slots the drawing has no place for, under it: the name of a hint without text,
+# and, after the name of a unique the game data don't know, in the yellow of its sticky note
+# « ? », written in capitals.
+inventory-hint-without-text = A hint without text
+inventory-unknown = Unknown
 # The tooltip of a slot of the drawing without a hint. $slot (String): its name (slot-name).
 inventory-empty-slot = { $slot }: nothing
 

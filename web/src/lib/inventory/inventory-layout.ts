@@ -94,6 +94,14 @@ export function isSameCell(cell: InventoryCell, other: InventoryCell): boolean {
 	return cell.slot === other.slot && cell.column === other.column && cell.row === other.row;
 }
 
+/**
+ * Whether the drawing has a box for a cell with a weapon set; else it is listed under the drawing
+ * (an unknown id, a charm of `Trinket1` the game data don't know).
+ */
+export function isDrawn(cell: InventoryCell, weaponSet: WeaponSet): boolean {
+	return slotBoxes(weaponSet).some((box) => isSameCell(box.cell, cell));
+}
+
 /** Whether a box has room for words, two cells wide; else for a mark alone. */
 export function hasRoomForWords(box: SlotBox): boolean {
 	return box.width >= 2 * UNITS_PER_CELL;

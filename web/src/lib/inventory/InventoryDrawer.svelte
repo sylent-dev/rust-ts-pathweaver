@@ -6,11 +6,11 @@
      switch, the rows as far apart as the thumbnails. The drawing unrolls upward from the bar over
      the skills, on the same sheet, once the pointer has stayed 200 milliseconds on the bar: it
      rises from behind the bar with the edge, like a roller blind, in 180 milliseconds, and rolls
-     back at once when the pointer leaves; unrolled at once too when the system asks for less
-     motion (Blind of seven, the owner, 2026-11-20). The sheet is as tall as the drawing and the bar, cut
+     back at once when the pointer leaves; unrolled at once too when the system asks for less motion
+     (Blind of seven, the owner, 2026-11-20). The sheet is as tall as the drawing and the bar, cut
      to the bar while closed, so that nothing of the bar moves; only the bar takes room in the
-     column. A file whose hints name no gear: the bar without the switch, saying so, and nothing
-     unrolls. -->
+     column. Under the drawing, the slots it has no place for. A file whose hints name no gear: the
+     bar without the switch, saying so, and nothing unrolls. -->
 <script lang="ts">
 	import type { CharmsOfTheGame, ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -21,6 +21,7 @@
 	import InventoryDrawing from './InventoryDrawing.svelte';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { slotContent } from './slot-content.ts';
+	import UnplacedSlots from './UnplacedSlots.svelte';
 	import WeaponSetSwitch from './WeaponSetSwitch.svelte';
 
 	interface Props {
@@ -65,6 +66,7 @@
 						weaponSet={shownWeaponSet.current}
 						cellPixels={CELL_PIXELS}
 					/>
+					<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
 				</div>
 			</div>
 		{/if}
