@@ -152,6 +152,23 @@ async function columnOfTheBuildShownAt(level: number): Promise<HTMLElement> {
 	return columnAt(level, build);
 }
 
+/**
+ * The height the drawer of the inventory takes from the skills, its bar alone: the drawer less the
+ * padding of the column it covers.
+ */
+async function drawerHeightInPixels(): Promise<number> {
+	const target = await columnAt(1);
+	const column = target.querySelector('aside');
+	const drawer = target.querySelector<HTMLElement>('.drawer-place');
+	if (column === null || drawer === null) {
+		throw new Error('the column or its drawer is missing');
+	}
+	const height = drawer.offsetHeight - Number.parseFloat(getComputedStyle(column).paddingBottom);
+	unmountEveryComponent();
+	target.remove();
+	return height;
+}
+
 /** The elements of the column that move, by their classes. */
 function moving(column: HTMLElement): string[] {
 	return column
@@ -460,9 +477,9 @@ describe('the right column of the Overview', () => {
 		];
 		const kept = keptInTests(undefined, () => ({ skills }));
 		const target = document.createElement('div');
-		// Room for « Nothing new at 1 », « Skills » and 5 rows: not for the 6 rows, so the last skill
-		// folds with the row of Comet.
-		target.style.cssText = 'display: flex; height: 210px';
+		// Room for « Nothing new at 1 », « Skills » and 5 rows above the bar of the inventory: not
+		// for the 6 rows, so the last skill folds with the row of Comet.
+		target.style.cssText = `display: flex; height: ${210 + (await drawerHeightInPixels())}px`;
 		document.body.append(target);
 		mountForTest(SideColumn, {
 			target,
@@ -477,7 +494,7 @@ describe('the right column of the Overview', () => {
 		expect(target.querySelector('.more')?.textContent.trim()).toBe('and 1 more skill');
 	});
 
-	it('has no « New at N » for a snapshot, its skills from its top', async () => {
+	it('has no « New at N » for a snapshot, its skills from its top, the bar of the inventory kept', async () => {
 		await pageGameData.load();
 		const target = document.createElement('div');
 		document.body.append(target);
@@ -491,7 +508,8 @@ describe('the right column of the Overview', () => {
 		flushSync();
 
 		expect([...target.querySelectorAll('h2')].map((title) => title.textContent.trim())).toEqual([
-			'Skills'
+			'Skills',
+			'Inventory'
 		]);
 	});
 

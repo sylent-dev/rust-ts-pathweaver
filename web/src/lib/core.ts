@@ -68,8 +68,8 @@ export {
 
 /**
  * A build the core has read: what the page shows of it, and the build kept in the core, asked for
- * a level (`changesAt`, `skillsAt`) and let go once it closes (`free`).
+ * a level (`changesAt`, `skillsAt`, `inventoryAt`) and let go once it closes (`free`).
  */
 export type ReadBuild = ShownBuild & {
-	readonly kept: Pick<KeptBuild, 'changesAt' | 'skillsAt' | 'free'>;
+	readonly kept: Pick<KeptBuild, 'changesAt' | 'skillsAt' | 'inventoryAt' | 'free'>;
 };

@@ -1,15 +1,16 @@
 // A build as the core gives it, for the tests that open one in the page.
 
-import type { ReadBuild, ShownChanges, ShownSkills } from '#lib/core.ts';
+import type { ReadBuild, ShownChanges, ShownInventory, ShownSkills } from '#lib/core.ts';
 
 /**
- * A build kept in a core of the tests, giving these changes and these skills at each level, which
+ * A build kept in a core of the tests, giving these changes, skills and inventory at each level, which
  * throws as wasm-bindgen does once it is let go: a second `free`, or a level asked for after the
  * first.
  */
 export function keptInTests(
 	changesAt: (level: number) => ShownChanges = () => ({ changes: [], more: 0 }),
-	skillsAt: (level: number) => ShownSkills = () => ({ skills: [] })
+	skillsAt: (level: number) => ShownSkills = () => ({ skills: [] }),
+	inventoryAt: (level: number) => ShownInventory = () => ({ cells: [] })
 ): ReadBuild['kept'] {
 	let isFreed = false;
 	const alive = (): void => {
@@ -25,6 +26,10 @@ export function keptInTests(
 		skillsAt: (level) => {
 			alive();
 			return skillsAt(level);
+		},
+		inventoryAt: (level) => {
+			alive();
+			return inventoryAt(level);
 		},
 		free: () => {
 			alive();
