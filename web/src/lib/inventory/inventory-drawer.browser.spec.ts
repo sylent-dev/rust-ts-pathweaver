@@ -19,7 +19,6 @@ import { cellHolding } from './shown-cells.test-helper.ts';
 import InventoryDrawer from './InventoryDrawer.svelte';
 
 afterEach(async () => {
-	await commands.setMotion('no-preference');
 	unmountEveryComponent();
 	await resetPageState();
 	document.body.replaceChildren();
