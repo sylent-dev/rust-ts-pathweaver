@@ -52,7 +52,6 @@ function unmountAll(): void {
 }
 
 afterEach(async () => {
-	await commands.setMotion('no-preference');
 	await userEvent.unhover(document.body);
 	unmountAll();
 	await resetPageState();

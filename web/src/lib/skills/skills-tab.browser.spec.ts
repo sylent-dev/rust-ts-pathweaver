@@ -26,8 +26,7 @@ function unmountTab(): void {
 	document.body.replaceChildren();
 }
 
-afterEach(async () => {
-	await commands.setMotion('no-preference');
+afterEach(() => {
 	unmountTab();
 });
 

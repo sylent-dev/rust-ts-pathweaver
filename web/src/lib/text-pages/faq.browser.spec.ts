@@ -32,7 +32,6 @@ async function openAt(hash: string): Promise<void> {
 
 beforeEach(async () => {
 	await browserPage.viewport(1280, 900);
-	await commands.setMotion('no-preference');
 });
 
 afterEach(async () => {

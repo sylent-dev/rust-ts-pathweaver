@@ -27,7 +27,6 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-	await commands.setMotion('no-preference');
 	unmountEveryComponent();
 	await resetPageState();
 });

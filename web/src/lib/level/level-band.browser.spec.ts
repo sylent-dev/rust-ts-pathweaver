@@ -15,7 +15,6 @@ import '#lib/style/base.css';
 import LevelBand from './LevelBand.svelte';
 
 afterEach(async () => {
-	await commands.setMotion('no-preference');
 	unmountEveryComponent();
 	await resetPageState();
 });

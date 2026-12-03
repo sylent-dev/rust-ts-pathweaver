@@ -18,7 +18,6 @@ const LINUX =
 
 beforeEach(async () => {
 	await page.viewport(1280, 900);
-	await commands.setMotion('no-preference');
 	mountForTest(GameFolders, { target: document.body });
 	flushSync();
 });
