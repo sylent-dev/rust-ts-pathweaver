@@ -97,6 +97,7 @@ Set aside at the wireframes (2026-11-16, see `docs/wireframes/archive.excalidraw
   - **Ember** (dark, amber on a neutral grey): nearly ready, a dark background as Frost Night; the colour of the graph paper (a pale blue) and the light of the page to tune by eye, every section checked.
   - **Frost** (light): the larger pass, the one of its own that `specs.md` (The style) asked for: about 25 colours that assumed a dark background (a black at 50 % laid over, a white at 5 %, the body of the cards mixed with 60 % of black) became tokens in 2n, to be given their light values; the shadows, the graph paper and the grey portraits, which don't carry over as they are; the named colours of the author's markup (a dark gold rather than a light one, The author's texts).
   - **How the user picks a style**: not specified; the style of the system (`prefers-color-scheme`) by default, and a choice kept in the browser, to decide then.
+- **The favicon in the accent of each style** (polish, noted on 2026-12-03 at the review of the favicon; depends on: Frost and Ember): `web/static/favicon.svg` draws the frame of the mark in the accent of Frost Night, written in the file, so a style with another accent changes the page and not its tab. A lead: the link of the icon set by the page in the accent of its style, as the mock-up does (`setFavicon` of `docs/mockups/pathweaver/sections/brand.js`), the static file kept for the first paint.
 
 ## Method and skills
 

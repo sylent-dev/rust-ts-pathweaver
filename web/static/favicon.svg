@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-119.22 -113.97 238.45 238.45">
+<!-- The favicon of Pathweaver (specs.md, The brand): the mark of src/lib/brand/logo-mark.ts, its
+     frame in the accent, its P dark or light after the scheme of the system, as the browser draws
+     its tabs: the colours of the text of a light and a dark browser, as the mock-up drew them
+     (BROWSER_CHROMES of docs/mockups/pathweaver/sections/brand.js). favicon.spec.ts keeps it the
+     same as the mark. -->
+<style>.p{fill:#15141a}@media (prefers-color-scheme:dark){.p{fill:#fbfbfe}}</style>
+<path fill="#60a5fa" d="M68.70 -98.00L84.87 -70.00L-84.87 -70.00L-68.70 -98.00ZM-119.22 -10.50L-50.52 108.50L-18.19 108.50L-103.06 -38.50ZM119.22 -10.50L56.58 98.00L40.41 70.00L103.06 -38.50Z"/>
+<path class="p" d="M-84.87 -49.00L6.06 108.50L38.39 108.50L-36.37 -21.00L36.37 -21.00L12.12 21.00L28.29 49.00L84.87 -49.00Z"/>
+</svg>
