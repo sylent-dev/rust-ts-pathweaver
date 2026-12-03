@@ -17,7 +17,6 @@ import BuildTabPanel from './BuildTabPanel.svelte';
 let elementsAddedToThePage: HTMLElement[] = [];
 
 afterEach(async () => {
-	await commands.setMotion('no-preference');
 	unmountEveryComponent();
 	for (const element of elementsAddedToThePage) {
 		element.remove();
@@ -193,7 +192,6 @@ describe('the header of a build', () => {
 	});
 
 	it('scrolls to the warnings smoothly when the system asks for no less motion', async () => {
-		await commands.setMotion('no-preference');
 		const pageWithTheTabs = await headerOverTabsOfAWarnedBuild();
 
 		pageWithTheTabs.querySelector<HTMLButtonElement>('header .warning-count')?.click();

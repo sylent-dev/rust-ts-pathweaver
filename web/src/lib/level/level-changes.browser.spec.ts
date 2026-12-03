@@ -21,7 +21,6 @@ import ChangeSign from './ChangeSign.svelte';
 import LevelBand from './LevelBand.svelte';
 
 afterEach(async () => {
-	await commands.setMotion('no-preference');
 	await userEvent.unhover(document.body);
 	unmountEveryComponent();
 	await resetPageState();

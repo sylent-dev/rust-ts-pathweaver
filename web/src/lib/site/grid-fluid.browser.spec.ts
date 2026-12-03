@@ -7,15 +7,13 @@ import { commands } from 'vitest/browser';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import GridFluid from './GridFluid.svelte';
 
-afterEach(async () => {
-	await commands.setMotion('no-preference');
+afterEach(() => {
 	unmountEveryComponent();
 	vi.restoreAllMocks();
 });
 
 describe('the fluid', () => {
 	it('takes its canvas away when the system asks for less motion during the visit', async () => {
-		await commands.setMotion('no-preference');
 		const host = document.createElement('div');
 		host.style.cssText = 'position: relative; width: 480px; height: 480px; --tile: 48px';
 		document.body.append(host);

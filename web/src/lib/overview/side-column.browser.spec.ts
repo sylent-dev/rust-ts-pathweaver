@@ -28,7 +28,6 @@ const COMET_ID = 'Metadata/Items/Gems/SkillGemComet';
 const UNKNOWN_SUPPORT_ID = 'Metadata/Items/Gems/SupportGemOfAnotherVersion';
 
 afterEach(async () => {
-	await commands.setMotion('no-preference');
 	unmountEveryComponent();
 	await resetPageState();
 	document.body.replaceChildren();
