@@ -3,10 +3,11 @@
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { HintedItem, ShownCell } from '#lib/core.ts';
+import type { ShownCell } from '#lib/core.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/tokens.css';
+import { cellHolding } from './shown-cells.test-helper.ts';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import UnplacedSlots from './UnplacedSlots.svelte';
 
@@ -14,20 +15,6 @@ afterEach(() => {
 	unmountEveryComponent();
 	document.body.replaceChildren();
 });
-
-/** A cell of a slot holding an item, its hint there from the start, without a note. */
-function cellHolding(slot: string, item: HintedItem, column = 0): ShownCell {
-	return {
-		cell: { slot, column, row: 0 },
-		shown: {
-			onSlot: { slot, item },
-			note: undefined,
-			isNew: false,
-			held: { since: { kind: 'theStart' }, until: undefined }
-		},
-		others: []
-	};
-}
 
 /** The list of the cells the drawing of the first weapon set has no place for. */
 async function listOf(cells: ShownCell[]): Promise<HTMLElement> {

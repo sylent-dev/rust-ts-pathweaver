@@ -1,6 +1,12 @@
 // A build as the core gives it, for the tests that open one in the page.
 
-import type { ReadBuild, ShownChanges, ShownInventory, ShownSkills } from '#lib/core.ts';
+import type {
+	CharmsOfTheGame,
+	ReadBuild,
+	ShownChanges,
+	ShownInventory,
+	ShownSkills
+} from '#lib/core.ts';
 
 /**
  * A build kept in a core of the tests, giving these changes, skills and inventory at each level, which
@@ -10,7 +16,7 @@ import type { ReadBuild, ShownChanges, ShownInventory, ShownSkills } from '#lib/
 export function keptInTests(
 	changesAt: (level: number) => ShownChanges = () => ({ changes: [], more: 0 }),
 	skillsAt: (level: number) => ShownSkills = () => ({ skills: [] }),
-	inventoryAt: (level: number) => ShownInventory = () => ({ cells: [] })
+	inventoryAt: (level: number, charms: CharmsOfTheGame) => ShownInventory = () => ({ cells: [] })
 ): ReadBuild['kept'] {
 	let isFreed = false;
 	const alive = (): void => {
@@ -27,9 +33,9 @@ export function keptInTests(
 			alive();
 			return skillsAt(level);
 		},
-		inventoryAt: (level) => {
+		inventoryAt: (level, charms) => {
 			alive();
-			return inventoryAt(level);
+			return inventoryAt(level, charms);
 		},
 		free: () => {
 			alive();

@@ -6,13 +6,16 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import type { HintedItem, ShownCell, ShownInventory } from '#lib/core.ts';
+import type { CharmsOfTheGame, ShownCell, ShownInventory } from '#lib/core.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { hearClick, hearKey } from '#lib/page/page-events.ts';
+import { popup } from '#lib/page/popup.svelte.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
+import { cellHolding } from './shown-cells.test-helper.ts';
 import InventoryDrawer from './InventoryDrawer.svelte';
 
 afterEach(async () => {
@@ -21,20 +24,6 @@ afterEach(async () => {
 	await resetPageState();
 	document.body.replaceChildren();
 });
-
-/** A cell of a slot holding an item, its hint there from the start, without a note. */
-function cellHolding(slot: string, item: HintedItem, column = 0): ShownCell {
-	return {
-		cell: { slot, column, row: 0 },
-		shown: {
-			onSlot: { slot, item },
-			note: undefined,
-			isNew: false,
-			held: { since: { kind: 'theStart' }, until: undefined }
-		},
-		others: []
-	};
-}
 
 /**
  * The cells of a build at every level: Widowhail in the weapon of set I, a free text in that of
@@ -51,13 +40,19 @@ const CELLS: ShownCell[] = [
 	)
 ];
 
-/** The drawer of a build of these cells and this count of hints, in a column of 330 pixels. */
-async function drawerOf(cells: ShownCell[], hintCount = cells.length): Promise<HTMLElement> {
+/** What the core gives of the inventory at a level, the charms of the game data given. */
+type InventoryAt = (level: number, charms: CharmsOfTheGame) => ShownInventory;
+
+/**
+ * The drawer of a build of these cells at every level, or of the cells the core gives, and of
+ * this count of hints, in a column of 330 pixels, the game data of the page loaded.
+ */
+async function drawerOf(cells: ShownCell[] | InventoryAt, hintCount = 1): Promise<HTMLElement> {
 	await pageGameData.load();
 	const target = document.createElement('div');
 	target.style.width = '330px';
 	document.body.append(target);
-	const inventoryAt = (): ShownInventory => ({ cells });
+	const inventoryAt: InventoryAt = Array.isArray(cells) ? () => ({ cells }) : cells;
 	const build = openedBuild('key');
 	mountForTest(InventoryDrawer, {
 		target,
@@ -71,6 +66,20 @@ async function drawerOf(cells: ShownCell[], hintCount = cells.length): Promise<H
 	});
 	flushSync();
 	return target;
+}
+
+/**
+ * Whether the drawing is unrolled: its sheet shown whole, and the drawing risen from behind the
+ * bar into it. Read once the motion is over, or with less motion.
+ */
+function isUnrolled(drawer: HTMLElement): boolean {
+	const [sheet, unrolled] = [drawer.querySelector('.sheet'), drawer.querySelector('.unrolled')];
+	return (
+		sheet !== null &&
+		unrolled !== null &&
+		getComputedStyle(sheet).clipPath === 'inset(0px)' &&
+		getComputedStyle(unrolled).transform === 'none'
+	);
 }
 
 /** What each thumbnail shows: an image by its text, a mark by its kind. */
@@ -163,14 +172,11 @@ describe('the bar of the drawer of the inventory', () => {
 	it('unrolls the drawing once the pointer has stayed 200 ms on the bar, and rolls it back at once', async () => {
 		await commands.setMotion('reduce');
 		const drawer = await drawerOf(CELLS);
-		const sheet = drawer.querySelector('.sheet');
-		const isUnrolled = (): boolean =>
-			sheet !== null && getComputedStyle(sheet).clipPath === 'inset(0px)';
-		expect(isUnrolled()).toBe(false);
+		expect(isUnrolled(drawer)).toBe(false);
 
 		await userEvent.hover(page.getByRole('heading', { name: 'Inventory' }));
-		expect(isUnrolled()).toBe(false);
-		await expect.poll(isUnrolled, { timeout: 1000 }).toBe(true);
+		expect(isUnrolled(drawer)).toBe(false);
+		await expect.poll(() => isUnrolled(drawer), { timeout: 1000 }).toBe(true);
 		expect(drawer.querySelector('[data-slot="Weapon1"] img')?.getAttribute('alt')).toBe(
 			'Widowhail'
 		);
@@ -178,42 +184,101 @@ describe('the bar of the drawer of the inventory', () => {
 		expect(drawer.querySelector('.unrolled li')?.textContent).toContain('Weapon3');
 
 		await userEvent.unhover(page.getByRole('heading', { name: 'Inventory' }));
-		expect(isUnrolled()).toBe(false);
+		expect(isUnrolled(drawer)).toBe(false);
 	});
 
-	it('unrolls the drawing at a tap on the bar of a touch screen, and rolls it back at a tap elsewhere', async () => {
+	it('unrolls the drawing at a tap on the bar of a touch screen, and rolls it back at a click or a tap elsewhere, or Esc', async () => {
 		await commands.setMotion('reduce');
-		const drawer = await drawerOf(CELLS);
-		const sheet = drawer.querySelector('.sheet');
-		const title = drawer.querySelector('h2');
-		const isUnrolled = (): boolean =>
-			sheet !== null && getComputedStyle(sheet).clipPath === 'inset(0px)';
-		const press = (target: Element | null, pointerType: string): void => {
-			target?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }));
-			flushSync();
-		};
+		document.addEventListener('click', hearClick);
+		document.addEventListener('keydown', hearKey);
+		try {
+			const drawer = await drawerOf(CELLS);
+			const title = drawer.querySelector('h2');
+			/** A press of a finger or of a mouse, then its click, as the browser sends them. */
+			const press = (target: Element | null, pointerType: 'touch' | 'mouse'): void => {
+				target?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }));
+				target?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+				flushSync();
+			};
 
-		press(title, 'mouse');
-		expect(isUnrolled()).toBe(false);
-		press(title, 'touch');
-		expect(isUnrolled()).toBe(true);
-		// A tap on the drawing unrolled keeps it: the card of a slot opens there (6f).
-		press(drawer.querySelector('[data-slot="Weapon1"]'), 'touch');
-		expect(isUnrolled()).toBe(true);
-		press(document.body, 'touch');
-		expect(isUnrolled()).toBe(false);
+			press(title, 'mouse');
+			expect(isUnrolled(drawer)).toBe(false);
+			press(title, 'touch');
+			expect(isUnrolled(drawer)).toBe(true);
+			// A tap on the drawing unrolled keeps it: the card of a slot opens there (6f).
+			press(drawer.querySelector('[data-slot="Weapon1"]'), 'touch');
+			expect(isUnrolled(drawer)).toBe(true);
+			press(document.body, 'touch');
+			expect(isUnrolled(drawer)).toBe(false);
+
+			// A laptop with a touch screen: a tap on the bar, then a click of its touchpad elsewhere.
+			press(title, 'touch');
+			press(document.body, 'mouse');
+			expect(isUnrolled(drawer)).toBe(false);
+
+			press(title, 'touch');
+			await userEvent.keyboard('{Escape}');
+			expect(isUnrolled(drawer)).toBe(false);
+
+			// Another window opened over the page takes its place.
+			press(title, 'touch');
+			popup.open('level-changes');
+			flushSync();
+			expect(isUnrolled(drawer)).toBe(false);
+		} finally {
+			document.removeEventListener('click', hearClick);
+			document.removeEventListener('keydown', hearKey);
+		}
 	});
 
 	it('cuts the sheet of the drawing to the bar while closed, the bar taking all the room it takes', async () => {
+		await commands.setMotion('reduce');
 		const drawer = await drawerOf(CELLS);
-		const sheet = drawer.querySelector('.sheet')?.getBoundingClientRect();
+		const sheet = drawer.querySelector<HTMLElement>('.sheet');
+		// The bar low on the page, at the bottom of the window: the room above it in the window.
+		drawer.style.marginTop = '480px';
+		drawer.querySelector('.bar')?.scrollIntoView({ block: 'end' });
 		const bar = drawer.querySelector('.bar')?.getBoundingClientRect();
 		const room = drawer.firstElementChild?.getBoundingClientRect();
+		const sheetBox = sheet?.getBoundingClientRect();
+		/** Whether the pointer reaches the sheet just above the bar, where the clip cuts it. */
+		const reachesTheSheetAboveTheBar = (): boolean =>
+			sheet?.contains(document.elementFromPoint((bar?.left ?? 0) + 40, (bar?.top ?? 0) - 10)) ===
+			true;
 
 		expect([room?.top, room?.bottom]).toEqual([bar?.top, bar?.bottom]);
-		expect(sheet?.bottom).toBe(bar?.bottom);
+		expect(sheetBox?.bottom).toBe(bar?.bottom);
 		// The drawing of 288 pixels and its margin above the bar.
-		expect((bar?.top ?? 0) - (sheet?.top ?? 0)).toBeGreaterThan(288);
+		expect((bar?.top ?? 0) - (sheetBox?.top ?? 0)).toBeGreaterThan(288);
+		// Measured in whole pixels, rounded.
+		const barHeightPixels = Number.parseFloat(
+			sheet ? getComputedStyle(sheet).getPropertyValue('--bar-height') : ''
+		);
+		expect(Math.abs(barHeightPixels - (bar?.height ?? 0))).toBeLessThanOrEqual(0.5);
+		expect(reachesTheSheetAboveTheBar()).toBe(false);
+
+		// Unrolled as a tap does, which leaves the page where it is: a hover scrolls the bar to the
+		// top of the window, the drawing above it out of the window.
+		popup.open('inventory-drawer');
+		flushSync();
+		expect(reachesTheSheetAboveTheBar()).toBe(true);
+	});
+
+	it('gives the core the charms of the game data, which draw a charm of Trinket1 in its box', async () => {
+		// The core places a charm of `Trinket1` in `Charm1` when the charms it is given name it.
+		const inventoryAt: InventoryAt = (_level, charms) => ({
+			cells: [
+				charms.bases.includes('Thawing Charm')
+					? cellHolding('Charm1', { kind: 'named', name: 'Thawing Charm' })
+					: cellHolding('Trinket1', { kind: 'named', name: 'Thawing Charm' }, 2)
+			]
+		});
+		const drawer = await drawerOf(inventoryAt);
+
+		expect([
+			drawer.querySelector('[data-slot="Charm1"] img')?.getAttribute('alt'),
+			drawer.querySelector('.unrolled li')
+		]).toEqual(['Thawing Charm', null]);
 	});
 
 	it('says that a file names no gear, without the switch nor thumbnails', async () => {
@@ -225,5 +290,11 @@ describe('the bar of the drawer of the inventory', () => {
 			drawer.querySelector('.bar .thumbnail'),
 			drawer.querySelector('.unrolled')
 		]).toEqual([null, null, null]);
+		// A tap opens nothing, and leaves a window open over the page as it is.
+		popup.open('level-changes');
+		drawer
+			.querySelector('h2')
+			?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+		expect(popup.openName).toBe('level-changes');
 	});
 });

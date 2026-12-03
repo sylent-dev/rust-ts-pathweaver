@@ -17,6 +17,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { tabName } from '#lib/page/build-tab.svelte.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import { isShownWithWeaponSet } from './inventory-layout.ts';
 	import InventoryDrawing from './InventoryDrawing.svelte';
@@ -55,26 +56,22 @@
 	);
 	/** The height of the bar, which the sheet is cut to while closed; none until measured. */
 	let barHeight = $state(0);
-	let drawer = $state<HTMLElement>();
 	/**
-	 * Whether a tap on a touch screen unrolled the drawing (2m, the owner, 2026-11-21): a tap on the
-	 * bar unrolls it, a tap elsewhere rolls it back. A touch screen has no pointer to stay on it.
+	 * A tap on a touch screen, which has no pointer to stay on the bar, unrolls the drawing at once
+	 * (2m, the owner, 2026-11-21), as a window open over the page: a click or a tap elsewhere, or
+	 * Esc, rolls it back (page-events.ts). A file that names no gear has nothing to unroll.
 	 */
-	let isUnrolledByTap = $state(false);
-
-	/** Hears a tap anywhere on the page: in the drawer it unrolls the drawing, elsewhere rolls it back. */
 	function hearTap(event: PointerEvent): void {
-		if (event.pointerType === 'touch') {
-			isUnrolledByTap = event.target instanceof Node && drawer?.contains(event.target) === true;
+		if (event.pointerType === 'touch' && namesGear) {
+			popup.open('inventory-drawer');
 		}
 	}
 </script>
 
-<svelte:document onpointerdown={hearTap} />
-
 <div
-	class={['drawer', namesGear && 'can-unroll', isUnrolledByTap && 'is-tapped']}
-	bind:this={drawer}
+	class={['drawer', namesGear && 'can-unroll', popup.isOpen('inventory-drawer') && 'is-tapped']}
+	{...popupArea('inventory-drawer')}
+	onpointerdown={hearTap}
 >
 	<div class="sheet graph-paper" style:--bar-height="{barHeight}px">
 		{#if namesGear}

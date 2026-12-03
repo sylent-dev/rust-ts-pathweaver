@@ -151,9 +151,15 @@ describe('popupArea', () => {
 describe('coversPage', () => {
 	it("covers the page with the box of What's next only, from either link, not with a menu or a window", () => {
 		expect(
-			(['whats-next', 'whats-next-from-foot', 'builds-menu', 'level-changes'] as const).map(
-				(name) => coversPage(name)
-			)
-		).toEqual([true, true, false, false]);
+			(
+				[
+					'whats-next',
+					'whats-next-from-foot',
+					'builds-menu',
+					'level-changes',
+					'inventory-drawer'
+				] as const
+			).map((name) => coversPage(name))
+		).toEqual([true, true, false, false, false]);
 	});
 });
