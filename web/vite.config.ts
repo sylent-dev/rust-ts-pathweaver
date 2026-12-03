@@ -69,7 +69,7 @@ export default defineConfig({
 				test: {
 					name: 'browser',
 					include: ['src/**/*.browser.{test,spec}.{js,ts}'],
-					// The motion given back after each test, whatever the file.
+					// The motion given back before each test, whatever the file.
 					setupFiles: ['src/browser-tests-setup.ts'],
 					browser: {
 						enabled: true,
