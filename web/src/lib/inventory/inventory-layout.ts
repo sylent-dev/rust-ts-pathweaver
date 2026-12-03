@@ -24,26 +24,31 @@ export const DRAWING_SIDE_UNITS = 216;
 export interface SlotBox {
 	/** The cell of the core it draws: a slot, and the cell of a slot of several. */
 	readonly cell: InventoryCell;
-	readonly left: number;
-	readonly top: number;
-	readonly width: number;
-	readonly height: number;
+	readonly leftUnits: number;
+	readonly topUnits: number;
+	readonly widthUnits: number;
+	readonly heightUnits: number;
 }
 
-/** A box whose slot follows the weapon set: `Weapon` is `Weapon1` with set I, `Weapon2` with II. */
+/**
+ * The slots that follow the weapon set, by the start of their id: `Weapon` is `Weapon1` with set
+ * I, `Weapon2` with set II; the other slots are the same with both.
+ */
+const SLOTS_OF_A_WEAPON_SET = ['Weapon', 'Offhand'];
+
+/** A box of the layout, its slot written without its weapon set. */
 interface BoxOfTheLayout extends Omit<SlotBox, 'cell'> {
 	readonly slot: string;
-	readonly followsWeaponSet: boolean;
 	readonly column: number;
 }
 
-/** A box of a slot of one cell, or of the first cell of a slot of several. */
+/** A box of a slot of one cell, or of a cell of a slot of several. */
 function box(
 	slot: string,
-	[left, top, width, height]: [number, number, number, number],
-	{ followsWeaponSet = false, column = 0 } = {}
+	[leftUnits, topUnits, widthUnits, heightUnits]: [number, number, number, number],
+	column = 0
 ): BoxOfTheLayout {
-	return { slot, left, top, width, height, followsWeaponSet, column };
+	return { slot, leftUnits, topUnits, widthUnits, heightUnits, column };
 }
 
 /**
@@ -53,9 +58,9 @@ function box(
  * three charms (specs.md, Inventory).
  */
 const LAYOUT: readonly BoxOfTheLayout[] = [
-	box('Weapon', [0, 0, 48, 96], { followsWeaponSet: true }),
+	box('Weapon', [0, 0, 48, 96]),
 	box('Helm1', [84, 0, 48, 48]),
-	box('Offhand', [168, 0, 48, 96], { followsWeaponSet: true }),
+	box('Offhand', [168, 0, 48, 96]),
 	box('Amulet1', [138, 24, 24, 24]),
 	box('Ring1', [54, 66, 24, 24]),
 	box('BodyArmour1', [84, 54, 48, 72]),
@@ -65,28 +70,27 @@ const LAYOUT: readonly BoxOfTheLayout[] = [
 	box('Boots1', [156, 108, 48, 48]),
 	box('Flask1', [32, 168, 24, 48]),
 	box('Charm1', [68, 180, 24, 24]),
-	box('Charm1', [96, 180, 24, 24], { column: 1 }),
-	box('Charm1', [124, 180, 24, 24], { column: 2 }),
-	box('Flask1', [160, 168, 24, 48], { column: 1 })
+	box('Charm1', [96, 180, 24, 24], 1),
+	box('Charm1', [124, 180, 24, 24], 2),
+	box('Flask1', [160, 168, 24, 48], 1)
 ];
 
 /** The id of a slot of the layout with a weapon set: `Weapon` and set II give `Weapon2`. */
-function slotWith({ slot, followsWeaponSet }: BoxOfTheLayout, weaponSet: WeaponSet): string {
-	return followsWeaponSet ? `${slot}${weaponSet}` : slot;
+function slotWith(slot: string, weaponSet: WeaponSet): string {
+	return SLOTS_OF_A_WEAPON_SET.includes(slot) ? `${slot}${weaponSet}` : slot;
 }
 
 /** The boxes of the drawing with a weapon set, from the top of the drawing down. */
 export function slotBoxes(weaponSet: WeaponSet): SlotBox[] {
-	return LAYOUT.map((layoutBox) => {
-		const { left, top, width, height, column } = layoutBox;
-		return {
-			cell: { slot: slotWith(layoutBox, weaponSet), column, row: 0 },
-			left,
-			top,
-			width,
-			height
-		};
-	});
+	return LAYOUT.map(({ slot, column, ...place }) => ({
+		cell: { slot: slotWith(slot, weaponSet), column, row: 0 },
+		...place
+	}));
+}
+
+/** The key of a cell among the others, for a list: its slot and its place in it. */
+export function cellKey({ slot, column, row }: InventoryCell): string {
+	return `${slot} ${column} ${row}`;
 }
 
 /** Whether two cells are the same, a slot and its place in it. */
@@ -104,7 +108,7 @@ export function isDrawn(cell: InventoryCell, weaponSet: WeaponSet): boolean {
 
 /** Whether a box has room for words, two cells wide; else for a mark alone. */
 export function hasRoomForWords(box: SlotBox): boolean {
-	return box.width >= 2 * UNITS_PER_CELL;
+	return box.widthUnits >= 2 * UNITS_PER_CELL;
 }
 
 /**
@@ -112,9 +116,6 @@ export function hasRoomForWords(box: SlotBox): boolean {
  * other set. A slot the drawing has no place for (an unknown id) is shown with both.
  */
 export function isShownWithWeaponSet(slot: string, weaponSet: WeaponSet): boolean {
-	return !LAYOUT.some(
-		(layoutBox) =>
-			layoutBox.followsWeaponSet &&
-			WEAPON_SETS.some((other) => other !== weaponSet && slotWith(layoutBox, other) === slot)
-	);
+	const otherWeaponSet: WeaponSet = weaponSet === 1 ? 2 : 1;
+	return !SLOTS_OF_A_WEAPON_SET.some((base) => slot === `${base}${otherWeaponSet}`);
 }

@@ -9,6 +9,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import {
+		cellKey,
 		DRAWING_SIDE_UNITS,
 		hasRoomForWords,
 		isSameCell,
@@ -36,7 +37,7 @@
 	const slots = $derived(
 		slotBoxes(weaponSet).map((box) => ({
 			box,
-			hinted: cells.find(({ cell }) => isSameCell(cell, box.cell))
+			hintedCell: cells.find(({ cell }) => isSameCell(cell, box.cell))
 		}))
 	);
 </script>
@@ -46,24 +47,24 @@
 	style:width={pixels(DRAWING_SIDE_UNITS)}
 	style:height={pixels(DRAWING_SIDE_UNITS)}
 >
-	{#each slots as { box, hinted } (`${box.cell.slot} ${box.cell.column}`)}
+	{#each slots as { box, hintedCell } (cellKey(box.cell))}
 		{@const room = hasRoomForWords(box) ? 'words' : 'mark'}
-		{@const content = hinted && slotContent(hinted.shown.onSlot.item, pageGameData.state)}
+		{@const content = hintedCell && slotContent(hintedCell.shown.onSlot.item, pageGameData.state)}
 		{@const slotName = t('slot-name', { slot: box.cell.slot })}
 		<div
 			class={[
 				'slot',
-				hinted === undefined && 'is-empty',
+				hintedCell === undefined && 'is-empty',
 				content?.kind === 'unknown' && 'is-unknown'
 			]}
-			style:left={pixels(box.left)}
-			style:top={pixels(box.top)}
-			style:width={pixels(box.width)}
-			style:height={pixels(box.height)}
+			style:left={pixels(box.leftUnits)}
+			style:top={pixels(box.topUnits)}
+			style:width={pixels(box.widthUnits)}
+			style:height={pixels(box.heightUnits)}
 			data-slot={box.cell.slot}
-			title={hinted === undefined ? t('inventory-empty-slot', { slot: slotName }) : undefined}
+			title={hintedCell === undefined ? t('inventory-empty-slot', { slotName }) : undefined}
 		>
-			{#if hinted !== undefined}
+			{#if hintedCell !== undefined}
 				<ItemInSlot {content} {room} />
 			{:else if room === 'words'}
 				<span class="empty-name">{slotName}</span>

@@ -1,10 +1,10 @@
 <!-- The right column of the Overview (specs.md, Window layout; css/overview.css of the mock-up,
      2j): 330 pixels, a shade darker than the tree, on the graph paper of the page; what is new at
-     the level, then the skills at the level in the room the drawer of the inventory leaves them
-     at the bottom of the column. A snapshot, the same at every level, has
-     no « New at N »: its skills start at the top (2k5). One card of a
-     gem and one of a note for the column, as one for the page in the mock-up (js/note-hover.js),
-     so that the notes of « New at N » and of the rows never show two cards at once. -->
+     the level, then the skills at the level in the room the drawer of the inventory leaves them at
+     the bottom of the column. A snapshot, the same at every level, has no « New at N »: its skills
+     start at the top (2k5). One card of a gem and one of a note for the column, as one for the page
+     in the mock-up (js/note-hover.js), so that the notes of « New at N » and of the rows never show
+     two cards at once. -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
 	import InventoryDrawer from '#lib/inventory/InventoryDrawer.svelte';

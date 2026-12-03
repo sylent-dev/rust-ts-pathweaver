@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+	cellKey,
 	DRAWING_SIDE_UNITS,
 	hasRoomForWords,
 	isSameCell,
 	isShownWithWeaponSet,
 	slotBoxes,
-	UNITS_PER_CELL
+	UNITS_PER_CELL,
+	type WeaponSet
 } from './inventory-layout.ts';
 
 /** The cells of the boxes of a weapon set, as `slot` or `slot:column`. */
-function drawnCells(weaponSet: 1 | 2): string[] {
+function drawnCells(weaponSet: WeaponSet): string[] {
 	return slotBoxes(weaponSet).map(({ cell }) =>
 		cell.column === 0 ? cell.slot : `${cell.slot}:${cell.column}`
 	);
@@ -43,18 +45,18 @@ describe('the layout of the inventory', () => {
 	it('keeps every box inside the drawing of nine cells, without two boxes on each other', () => {
 		const boxes = slotBoxes(1);
 		const overlaps = (a: (typeof boxes)[number], b: (typeof boxes)[number]): boolean =>
-			a.left < b.left + b.width &&
-			b.left < a.left + a.width &&
-			a.top < b.top + b.height &&
-			b.top < a.top + a.height;
+			a.leftUnits < b.leftUnits + b.widthUnits &&
+			b.leftUnits < a.leftUnits + a.widthUnits &&
+			a.topUnits < b.topUnits + b.heightUnits &&
+			b.topUnits < a.topUnits + a.heightUnits;
 		expect(DRAWING_SIDE_UNITS).toBe(9 * UNITS_PER_CELL);
 		expect(
 			boxes.filter(
 				(box) =>
-					box.left < 0 ||
-					box.top < 0 ||
-					box.left + box.width > DRAWING_SIDE_UNITS ||
-					box.top + box.height > DRAWING_SIDE_UNITS
+					box.leftUnits < 0 ||
+					box.topUnits < 0 ||
+					box.leftUnits + box.widthUnits > DRAWING_SIDE_UNITS ||
+					box.topUnits + box.heightUnits > DRAWING_SIDE_UNITS
 			)
 		).toEqual([]);
 		expect(
@@ -83,6 +85,16 @@ describe('the layout of the inventory', () => {
 			'Trinket1',
 			'Weapon3'
 		]);
+	});
+
+	it('keys a cell by its slot, its column and its row', () => {
+		expect(
+			[
+				{ slot: 'Charm1', column: 1, row: 0 },
+				{ slot: 'Charm1', column: 0, row: 1 },
+				{ slot: 'Charm1', column: 1, row: 0 }
+			].map(cellKey)
+		).toEqual(['Charm1 1 0', 'Charm1 0 1', 'Charm1 1 0']);
 	});
 
 	it('tells a cell by its slot, its column and its row', () => {

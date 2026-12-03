@@ -17,9 +17,9 @@ function dragFromNowhere(type: 'dragenter' | 'dragleave'): DragEvent {
 /**
  * Puts the state of the page back as a fresh page has it, for the `afterEach` of a test file: no
  * file refused, no file over the page, no build open, no window open over the page, the Overview
- * the tab shown, the first weapon set. Two values stay as the last test left them, which nothing reads before it writes
- * them again: the count of the files over the page and whether the files refused were the first
- * visit's.
+ * the tab shown, the first weapon set. Two values stay as the last test left them, which nothing
+ * reads before it writes them again: the count of the files over the page and whether the files
+ * refused were the first visit's.
  */
 export async function resetPageState(): Promise<void> {
 	// The files still being read first, which would write their refusals after.

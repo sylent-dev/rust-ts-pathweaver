@@ -19,7 +19,7 @@
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
-	import { isShownWithWeaponSet } from './inventory-layout.ts';
+	import { cellKey, isShownWithWeaponSet } from './inventory-layout.ts';
 	import InventoryDrawing from './InventoryDrawing.svelte';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { slotContent } from './slot-content.ts';
@@ -49,13 +49,13 @@
 
 	const namesGear = $derived(build.totals.hints > 0);
 	const charms = $derived(loadedGameData(pageGameData.state)?.charms ?? NO_CHARMS);
+	/** Asked of the core at each level, not at each change of the weapon set. */
+	const inventory = $derived(build.kept.inventoryAt(level, charms));
 	const cellsOfTheSet = $derived(
-		build.kept
-			.inventoryAt(level, charms)
-			.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
+		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
 	);
 	/** The height of the bar, which the sheet is cut to while closed; none until measured. */
-	let barHeight = $state(0);
+	let barHeightPixels = $state(0);
 	/**
 	 * A tap on a touch screen, which has no pointer to stay on the bar, unrolls the drawing at once
 	 * (2m, the owner, 2026-11-21), as a window open over the page: a click or a tap elsewhere, or
@@ -73,7 +73,7 @@
 	{...popupArea('inventory-drawer')}
 	onpointerdown={hearTap}
 >
-	<div class="sheet graph-paper" style:--bar-height="{barHeight}px">
+	<div class="sheet graph-paper" style:--bar-height="{barHeightPixels}px">
 		{#if namesGear}
 			<div class="blind">
 				<div class="unrolled">
@@ -87,14 +87,14 @@
 			</div>
 		{/if}
 	</div>
-	<div class="bar" bind:offsetHeight={barHeight}>
+	<div class="bar" bind:offsetHeight={barHeightPixels}>
 		<div class="head">
 			<h2 class="title title-font">{tabName('inventory')}</h2>
 			{#if namesGear}<WeaponSetSwitch />{/if}
 		</div>
 		{#if namesGear}
 			<div class="thumbnails">
-				{#each cellsOfTheSet as { cell, shown } (`${cell.slot} ${cell.column} ${cell.row}`)}
+				{#each cellsOfTheSet as { cell, shown } (cellKey(cell))}
 					<span class="thumbnail">
 						<ItemInSlot content={slotContent(shown.onSlot.item, pageGameData.state)} room="mark" />
 					</span>

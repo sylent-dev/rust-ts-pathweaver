@@ -295,8 +295,8 @@ inventory-no-gear = The file names no gear
 # « ? », written in capitals.
 inventory-hint-without-text = A hint without text
 inventory-unknown = Unknown
-# The tooltip of a slot of the drawing without a hint. $slot (String): its name (slot-name).
-inventory-empty-slot = { $slot }: nothing
+# The tooltip of a slot of the drawing without a hint. $slotName (String): its name (slot-name).
+inventory-empty-slot = { $slotName }: nothing
 
 ## The Skills tab: a card per skill at the level, its supports written out.
 

@@ -7,7 +7,7 @@
 	import type { HintedItem, ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
-	import { isDrawn, type WeaponSet } from './inventory-layout.ts';
+	import { cellKey, isDrawn, type WeaponSet } from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { slotContent } from './slot-content.ts';
 
@@ -29,7 +29,7 @@
 
 {#if unplaced.length > 0}
 	<ul class="unplaced">
-		{#each unplaced as { cell, shown } (`${cell.slot} ${cell.column} ${cell.row}`)}
+		{#each unplaced as { cell, shown } (cellKey(cell))}
 			{@const content = slotContent(shown.onSlot.item, pageGameData.state)}
 			<li class="line">
 				<span class="thumbnail"><ItemInSlot {content} room="mark" /></span>
