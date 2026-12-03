@@ -5,7 +5,7 @@
 	import SideColumn from './SideColumn.svelte';
 
 	interface Props {
-		build: Pick<ReadBuild, 'kept' | 'levels'>;
+		build: Pick<ReadBuild, 'kept' | 'levels' | 'totals'>;
 		/** The level shown. */
 		level: number;
 	}

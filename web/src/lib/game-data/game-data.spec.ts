@@ -5,7 +5,7 @@ import ascendancies from './0.5.5/en/ascendancies.json';
 import bases from './0.5.5/en/bases.json';
 import gems from './0.5.5/en/gems.json';
 import uniques from './0.5.5/en/uniques.json';
-import { loadGameData } from './game-data.ts';
+import { drawnItemOf, loadGameData } from './game-data.ts';
 
 describe('loadGameData', () => {
 	it('loads the game data of the version and language of the page', async () => {
@@ -94,6 +94,18 @@ describe('loadGameData', () => {
 		]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
 	});
 
+	it('draws a unique and a base alike, by what they have in common', async () => {
+		const data = await loadGameData();
+		const found = [
+			data.item({ kind: 'unique', name: 'Widowhail' }),
+			data.item({ kind: 'named', name: 'Warmonger Bow' })
+		];
+		expect(found.map((item) => item && drawnItemOf(item))).toEqual([
+			uniques.Widowhail,
+			bases['Warmonger Bow']
+		]);
+	});
+
 	it('gives the charms by name, its bases and its uniques, and no other item', async () => {
 		const data = await loadGameData();
 		// Each found as the page finds the item a hint names: a text among the bases, a unique
@@ -101,7 +113,7 @@ describe('loadGameData', () => {
 		const charmClasses = [
 			...data.charms.bases.map((name) => data.item({ kind: 'named', name })),
 			...data.charms.uniques.map((name) => data.item({ kind: 'unique', name }))
-		].map((found) => (found?.foundIn === 'uniques' ? found.unique : found?.base)?.itemClass);
+		].map((found) => found && drawnItemOf(found).itemClass);
 		expect(data.charms.bases).toContain('Thawing Charm');
 		expect(data.charms.uniques).toContain("Valako's Roar");
 		expect(new Set(charmClasses)).toEqual(new Set(['Charm']));

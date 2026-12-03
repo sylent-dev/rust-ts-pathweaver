@@ -278,6 +278,26 @@ more-skills-folded = { $count ->
    *[other] and { $count } more skills
 }
 
+## The inventory: the drawer at the bottom of the right column of the Overview, under its title
+## « Inventory » (tab-inventory), and the Inventory tab.
+
+# The name of the switch of the weapon set, for the screen readers.
+weapon-set = Weapon set
+# A half of the switch of the weapon set. $set (Number): 1 or 2.
+weapon-set-name = { $set ->
+    [1] Set I
+   *[other] Set II
+}
+# In the weak grey under the title, for a file whose hints name no gear.
+inventory-no-gear = The file names no gear
+# In the list of the slots the drawing has no place for, under it: the name of a hint without text,
+# and, after the name of a unique the game data don't know, in the yellow of its sticky note
+# « ? », written in capitals.
+inventory-hint-without-text = A hint without text
+inventory-unknown = Unknown
+# The tooltip of a slot of the drawing without a hint. $slotName (String): its name (slot-name).
+inventory-empty-slot = { $slotName }: nothing
+
 ## The Skills tab: a card per skill at the level, its supports written out.
 
 # On the top edge of the card of a skill new at the level, and at the right of the line of a

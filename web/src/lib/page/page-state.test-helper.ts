@@ -7,6 +7,7 @@ import { fileDrop } from './file-drop.svelte.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { opening } from './opening.svelte.ts';
 import { popup } from './popup.svelte.ts';
+import { shownWeaponSet } from './weapon-set.svelte.ts';
 
 /** A drag of a file heard by the page from no element, as no test fires one. */
 function dragFromNowhere(type: 'dragenter' | 'dragleave'): DragEvent {
@@ -16,9 +17,9 @@ function dragFromNowhere(type: 'dragenter' | 'dragleave'): DragEvent {
 /**
  * Puts the state of the page back as a fresh page has it, for the `afterEach` of a test file: no
  * file refused, no file over the page, no build open, no window open over the page, the Overview
- * the tab shown. Two values stay as the last test left them, which nothing reads before it writes
- * them again: the count of the files over the page and whether the files refused were the first
- * visit's.
+ * the tab shown, the first weapon set. Two values stay as the last test left them, which nothing
+ * reads before it writes them again: the count of the files over the page and whether the files
+ * refused were the first visit's.
  */
 export async function resetPageState(): Promise<void> {
 	// The files still being read first, which would write their refusals after.
@@ -32,4 +33,5 @@ export async function resetPageState(): Promise<void> {
 	}
 	popup.close();
 	shownTab.show('overview');
+	shownWeaponSet.show(1);
 }

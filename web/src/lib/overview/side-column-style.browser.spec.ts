@@ -66,7 +66,7 @@ const MORE_LINK = [
 ];
 
 describe('the right column of the Overview', () => {
-	it('draws its two titles in the font of the titles', async () => {
+	it('draws its three titles in the font of the titles', async () => {
 		const column = await crowdedColumn();
 		const titles = [...column.querySelectorAll('h2')].map((title) => [
 			title.textContent.trim(),
@@ -81,7 +81,8 @@ describe('the right column of the Overview', () => {
 		};
 		expect(titles).toEqual([
 			['New at 1', titleFont],
-			['Skills', titleFont]
+			['Skills', titleFont],
+			['Inventory', titleFont]
 		]);
 	});
 

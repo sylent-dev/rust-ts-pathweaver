@@ -6,9 +6,11 @@
  * A window or a menu that opens over the page: the menu of the open builds that the band has no
  * room for (« +N ▾ »), the window of what changes at the level (« N changes »), the box of What's
  * next, opened from the link at the top of the page or from the one of its foot: the link that
- * opened it draws it and takes the keyboard back once it is closed.
+ * opened it draws it and takes the keyboard back once it is closed; the drawing of the inventory
+ * of the Overview unrolled by a tap on a touch screen (a hover unrolls it without opening it).
  */
-export type PopupName = 'builds-menu' | 'level-changes' | 'whats-next' | 'whats-next-from-foot';
+export type PopupName =
+	'builds-menu' | 'level-changes' | 'whats-next' | 'whats-next-from-foot' | 'inventory-drawer';
 
 /**
  * Whether this one covers the page with a veil, under which the keys of the page don't reach: the
@@ -21,6 +23,7 @@ export function coversPage(name: PopupName): boolean {
 			return true;
 		case 'builds-menu':
 		case 'level-changes':
+		case 'inventory-drawer':
 			return false;
 	}
 }

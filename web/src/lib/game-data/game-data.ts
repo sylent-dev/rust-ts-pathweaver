@@ -46,6 +46,14 @@ const portraitFiles = import.meta.glob<string>('./*/portraits/*.webp', {
 export type ItemOfTheGame =
 	{ foundIn: 'uniques'; unique: Unique } | { foundIn: 'bases'; base: DrawnItem };
 
+/**
+ * What the inventory draws of an item, whichever table it was found in: its kind, its cells and
+ * its image (a unique is one too, with its tooltip besides).
+ */
+export function drawnItemOf(item: ItemOfTheGame): DrawnItem {
+	return item.foundIn === 'uniques' ? item.unique : item.base;
+}
+
 /** The class of the items RePoE names charms, which Maxroll writes in `Trinket1`. */
 const CHARM_ITEM_CLASS = 'Charm';
 
@@ -152,7 +160,7 @@ export async function loadGameData(
 			item,
 			itemImage: (hinted) => {
 				const found = item(hinted);
-				const image = found?.foundIn === 'uniques' ? found.unique.image : found?.base.image;
+				const image = found === undefined ? undefined : drawnItemOf(found).image;
 				// Built from the game data, as the icon of a gem.
 				return image === undefined
 					? undefined
