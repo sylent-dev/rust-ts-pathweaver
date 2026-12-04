@@ -1,6 +1,6 @@
 // 6f · The card of a unique of choices: the options of a unique the game rolls among several (Mageblood, four
 // Legacies of fourteen), which the game data keep all, by name (docs/game-data.md, 6c), and which no author of
-// the corpus names. How the card shows them is the open decision « Options of a unique » (js/page.js). The three
+// the corpus names: a chip per option, its lines in the tooltip (the owner, 2026-12-04; js/slot-hover.js). The three
 // uniques of choices of the corpus: Mageblood, Darkness Enthroned and Rite of Passage.
 
 // Their tooltips, as the game data of 0.5.5 give them (web/src/lib/game-data/0.5.5/en/uniques.json): the builds
@@ -14,7 +14,7 @@ Object.assign(BUILDS.items, {
 addSection(() => {
   const level = 70;
   const hint = (id, unique, note = "") => ({ id, x: 0, y: 0, levels: [65, 100], unique, base: "", note });
-  return ["6f · The options of a unique of choices: a list, a compact line or chips (the list « Options of a unique » above)", [
+  return ["6f · The options of a unique of choices: a chip per option, its lines whole in the tooltip of the browser", [
     ["Mageblood, four Legacies of fourteen, without a note (Mobalytics)", staticSlotCard(hint("Belt1", "Mageblood"), level)],
     ["Darkness Enthroned, one slot of five, with the note of its author (Maxroll)", staticSlotCard(hint("Belt1", "Darkness Enthroned", "<b>{<m>{Stat Priority}}\n-------------------\n<s>{1. base_maximum_life\n2. base_fire_damage_resistance_%\n3. base_lightning_damage_resistance_%\n4. base_chaos_damage_resistance_%}"), level)],
     ["Rite of Passage, one spirit of nine (Maxroll, Mobalytics)", staticSlotCard(hint("Charm1", "Rite of Passage"), level)],

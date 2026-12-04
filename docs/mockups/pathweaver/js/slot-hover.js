@@ -17,26 +17,16 @@ const ITEM_MISSING = {
   stats: "Its stats are not in the data yet",
 };
 
-// The options of a unique of choices (6f, open: the control « Options of a unique »), after its stats: each
-// choice under « 4 of these 14 » (Mageblood) or « One of these 5 », neutral words, since the game rolls the
-// options where Path of Building lets the player choose them. A list of their lines; a compact line of their
-// names; chips of their names, their lines in the tooltip of the browser; or chips of their lines, side by side
-// while they fit, a long one on a line of its own, cut by an ellipsis and whole in the tooltip, or wrapped.
+// The options of a unique of choices (6f, the owner, 2026-12-04: chips of their names, of five ways), after its
+// stats: each choice under « 4 of these 14 » (Mageblood) or « One of these 5 », neutral words, since the game rolls
+// the options where Path of Building lets the player choose them; a chip per option, its name, its lines whole in
+// the tooltip of the browser (the players mostly have a mouse; a tap on a touch screen waits in docs/backlog.md).
 function choicesHtml(choices = []) {
   return choices.map(({ count, options }) => {
     const head = `${count === 1 ? "One" : count} of these ${options.length}`;
-    const lines = option => option.lines.map(escapeHtml).join("<br>");
-    const shown = {
-      list: () => `<ul class="app-hover-stats">${options.map(option => `<li>${lines(option)}</li>`).join("")}</ul>`,
-      line: () => `<p class="app-item-choices-line">${options.map(option => escapeHtml(option.name)).join(" · ")}</p>`,
-      chips: () => `<p class="app-item-chips">${options.map(option =>
-        `<span class="app-item-chip" title="${escapeHtml(option.lines.join("\n"))}">${escapeHtml(option.name)}</span>`).join("")}</p>`,
-      chipsCut: () => `<p class="app-item-chips">${options.map(option =>
-        `<span class="app-item-chip is-line is-cut" title="${escapeHtml(option.lines.join("\n"))}">${option.lines.map(escapeHtml).join(" · ")}</span>`).join("")}</p>`,
-      chipsWrapped: () => `<p class="app-item-chips">${options.map(option =>
-        `<span class="app-item-chip is-line">${lines(option)}</span>`).join("")}</p>`,
-    }[chosen.itemChoices]();
-    return `<div class="app-item-choices"><p class="app-item-choices-head">${head}</p>${shown}</div>`;
+    const chips = options.map(option =>
+      `<span class="app-item-chip" title="${escapeHtml(option.lines.join("\n"))}">${escapeHtml(option.name)}</span>`).join("");
+    return `<div class="app-item-choices"><p class="app-item-choices-head">${head}</p><p class="app-item-chips">${chips}</p></div>`;
   }).join("");
 }
 
