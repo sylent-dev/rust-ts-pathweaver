@@ -18,6 +18,9 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
+  // How the card of a slot shows the options of a unique of choices (6f): the game data keep them all, by name
+  // (docs/game-data.md, 6c), and no author of the corpus says which the build takes.
+  itemChoices: { label: "Options of a unique", options: { list: "A list", line: "A compact line", chips: "Chips", chipsCut: "Chips, lines cut", chipsWrapped: "Chips, lines wrapped" }, fallback: "list" },
 };
 
 const SECTIONS = [];

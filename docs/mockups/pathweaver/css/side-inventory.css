@@ -81,3 +81,17 @@
    the game. */
 .app-slot.is-hinted, .app-inventory-others li[data-item] { cursor: default; }
 .app-item-implicits { padding-bottom: 5px; border-bottom: 1px solid var(--card-rule); }
+/* The options of a unique of choices (6f, open), under a line as the implicits are above one: their head
+   in the weak grey; a list of their lines, a compact line of their names, or chips of their names. */
+.app-item-choices { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--card-rule); }
+/* Right under the implicits (a unique without other stats: Rite of Passage), the line of the implicits is enough. */
+.app-item-implicits + .app-item-choices { padding-top: 0; border-top: 0; }
+.app-item-choices-head { margin: 0 0 4px; color: var(--on-band-weak); font-size: 11px; }
+.app-item-choices .app-hover-stats { margin: 0; }
+.app-item-choices-line { margin: 0; }
+.app-item-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.app-item-chip { padding: 1px 6px; border-radius: 2px; background: var(--hc-head); cursor: default; font-size: 11px; }
+/* A chip of the lines of an option: no wider than the card, cut by an ellipsis (its lines whole in the tooltip)
+   or wrapped. */
+.app-item-chip.is-line { max-width: 100%; box-sizing: border-box; }
+.app-item-chip.is-cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

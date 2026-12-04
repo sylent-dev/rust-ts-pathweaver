@@ -17,6 +17,29 @@ const ITEM_MISSING = {
   stats: "Its stats are not in the data yet",
 };
 
+// The options of a unique of choices (6f, open: the control « Options of a unique »), after its stats: each
+// choice under « 4 of these 14 » (Mageblood) or « One of these 5 », neutral words, since the game rolls the
+// options where Path of Building lets the player choose them. A list of their lines; a compact line of their
+// names; chips of their names, their lines in the tooltip of the browser; or chips of their lines, side by side
+// while they fit, a long one on a line of its own, cut by an ellipsis and whole in the tooltip, or wrapped.
+function choicesHtml(choices = []) {
+  return choices.map(({ count, options }) => {
+    const head = `${count === 1 ? "One" : count} of these ${options.length}`;
+    const lines = option => option.lines.map(escapeHtml).join("<br>");
+    const shown = {
+      list: () => `<ul class="app-hover-stats">${options.map(option => `<li>${lines(option)}</li>`).join("")}</ul>`,
+      line: () => `<p class="app-item-choices-line">${options.map(option => escapeHtml(option.name)).join(" · ")}</p>`,
+      chips: () => `<p class="app-item-chips">${options.map(option =>
+        `<span class="app-item-chip" title="${escapeHtml(option.lines.join("\n"))}">${escapeHtml(option.name)}</span>`).join("")}</p>`,
+      chipsCut: () => `<p class="app-item-chips">${options.map(option =>
+        `<span class="app-item-chip is-line is-cut" title="${escapeHtml(option.lines.join("\n"))}">${option.lines.map(escapeHtml).join(" · ")}</span>`).join("")}</p>`,
+      chipsWrapped: () => `<p class="app-item-chips">${options.map(option =>
+        `<span class="app-item-chip is-line">${lines(option)}</span>`).join("")}</p>`,
+    }[chosen.itemChoices]();
+    return `<div class="app-item-choices"><p class="app-item-choices-head">${head}</p>${shown}</div>`;
+  }).join("");
+}
+
 // What the card of a slot says, in parts, so that the card on hover and the detail of the Inventory tab
 // (js/inventory-detail.js) read one rule: its title, the name of the item, in gold for a unique; its
 // subtitle, its kind, and the base of a unique after it; its stats, the implicits and the stats of a
@@ -34,6 +57,7 @@ function slotCardParts({ name, slot, note, unknown, levels, level }) {
     subtitle: escapeHtml(item?.unique && item.base ? `${kind} · ${item.base}` : kind),
     stats: `${item?.implicits?.length ? `<div class="app-item-implicits">${lines(item.implicits)}</div>` : ""}
       ${lines(item?.stats)}
+      ${choicesHtml(item?.choices)}
       ${missing ? `<p class="app-hover-missing${unknown ? " is-unknown" : ""}">${missing}</p>` : ""}`,
     state: `${item ? `${escapeHtml(slot)} · ` : ""}${levelsWords({ levels }, level)}`,
     note: note ? markupHtml(withoutNumbers(note.replace(/\r/g, ""))) : "",
