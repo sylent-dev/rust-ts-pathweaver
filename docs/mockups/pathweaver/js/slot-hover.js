@@ -17,6 +17,19 @@ const ITEM_MISSING = {
   stats: "Its stats are not in the data yet",
 };
 
+// The options of a unique of choices (6f, the owner, 2026-12-04: chips of their names, of five ways), after its
+// stats: each choice under « 4 of these 14 » (Mageblood) or « One of these 5 », neutral words, since the game rolls
+// the options where Path of Building lets the player choose them; a chip per option, its name, its lines whole in
+// the tooltip of the browser (the players mostly have a mouse; a tap on a touch screen waits in docs/backlog.md).
+function choicesHtml(choices = []) {
+  return choices.map(({ count, options }) => {
+    const head = `${count === 1 ? "One" : count} of these ${options.length}`;
+    const chips = options.map(option =>
+      `<span class="app-item-chip" title="${escapeHtml(option.lines.join("\n"))}">${escapeHtml(option.name)}</span>`).join("");
+    return `<div class="app-item-choices"><p class="app-item-choices-head">${head}</p><p class="app-item-chips">${chips}</p></div>`;
+  }).join("");
+}
+
 // What the card of a slot says, in parts, so that the card on hover and the detail of the Inventory tab
 // (js/inventory-detail.js) read one rule: its title, the name of the item, in gold for a unique; its
 // subtitle, its kind, and the base of a unique after it; its stats, the implicits and the stats of a
@@ -34,6 +47,7 @@ function slotCardParts({ name, slot, note, unknown, levels, level }) {
     subtitle: escapeHtml(item?.unique && item.base ? `${kind} · ${item.base}` : kind),
     stats: `${item?.implicits?.length ? `<div class="app-item-implicits">${lines(item.implicits)}</div>` : ""}
       ${lines(item?.stats)}
+      ${choicesHtml(item?.choices)}
       ${missing ? `<p class="app-hover-missing${unknown ? " is-unknown" : ""}">${missing}</p>` : ""}`,
     state: `${item ? `${escapeHtml(slot)} · ` : ""}${levelsWords({ levels }, level)}`,
     note: note ? markupHtml(withoutNumbers(note.replace(/\r/g, ""))) : "",

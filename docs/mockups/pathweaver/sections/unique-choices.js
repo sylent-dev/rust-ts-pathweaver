@@ -1,0 +1,22 @@
+// 6f · The card of a unique of choices: the options of a unique the game rolls among several (Mageblood, four
+// Legacies of fourteen), which the game data keep all, by name (docs/game-data.md, 6c), and which no author of
+// the corpus names: a chip per option, its lines in the tooltip (the owner, 2026-12-04; js/slot-hover.js). The three
+// uniques of choices of the corpus: Mageblood, Darkness Enthroned and Rite of Passage.
+
+// Their tooltips, as the game data of 0.5.5 give them (web/src/lib/game-data/0.5.5/en/uniques.json): the builds
+// of the mock-up wear none of them.
+Object.assign(BUILDS.items, {
+  "Mageblood": {"kind": "Belt", "unique": true, "base": "Utility Belt", "implicits": ["Has (1-3) Charm Slot", "20% of Flask Recovery applied Instantly"], "stats": ["All Mage's Legacies have (25-50)% increased effect per duplicate Mage's Legacy you have"], "choices": [{"count": 4, "options": [{"name": "Legacy of Amethyst", "lines": ["Legacy of Amethyst"]}, {"name": "Legacy of Basalt", "lines": ["Legacy of Basalt"]}, {"name": "Legacy of Bismuth", "lines": ["Legacy of Bismuth"]}, {"name": "Legacy of Diamond", "lines": ["Legacy of Diamond"]}, {"name": "Legacy of Gold", "lines": ["Legacy of Gold"]}, {"name": "Legacy of Granite", "lines": ["Legacy of Granite"]}, {"name": "Legacy of Jade", "lines": ["Legacy of Jade"]}, {"name": "Legacy of Quicksilver", "lines": ["Legacy of Quicksilver"]}, {"name": "Legacy of Ruby", "lines": ["Legacy of Ruby"]}, {"name": "Legacy of Sapphire", "lines": ["Legacy of Sapphire"]}, {"name": "Legacy of Silver", "lines": ["Legacy of Silver"]}, {"name": "Legacy of Stibnite", "lines": ["Legacy of Stibnite"]}, {"name": "Legacy of Sulphur", "lines": ["Legacy of Sulphur"]}, {"name": "Legacy of Topaz", "lines": ["Legacy of Topaz"]}]}]},
+  "Darkness Enthroned": {"kind": "Belt", "unique": true, "base": "Fine Belt", "implicits": ["Has (1-3) Charm Slot", "Flasks gain 0.17 charges per Second"], "stats": ["(50-100)% increased effect of Socketed Augment Items"], "choices": [{"count": 1, "options": [{"name": "Helmet", "lines": ["This item gains bonuses from Socketed Items as though it was a Helmet"]}, {"name": "Body Armour", "lines": ["This item gains bonuses from Socketed Items as though it was a Body Armour"]}, {"name": "Gloves", "lines": ["This item gains bonuses from Socketed Items as though it was Gloves"]}, {"name": "Boots", "lines": ["This item gains bonuses from Socketed Items as though it was Boots"]}, {"name": "Shield", "lines": ["This item gains bonuses from Socketed Items as though it was a Shield"]}]}]},
+  "Rite of Passage": {"kind": "Charm", "unique": true, "base": "Golden Charm", "implicits": ["Used when you kill a Rare or Unique enemy"], "stats": [], "choices": [{"count": 1, "options": [{"name": "Owl", "lines": ["Possessed by Spirit Of The Owl for (10-20) seconds on use"]}, {"name": "Serpent", "lines": ["Possessed by Spirit Of The Serpent for (10-20) seconds on use"]}, {"name": "Primate", "lines": ["Possessed by Spirit Of The Primate for (10-20) seconds on use"]}, {"name": "Bear", "lines": ["Possessed by Spirit Of The Bear for (10-20) seconds on use"]}, {"name": "Boar", "lines": ["Possessed by Spirit Of The Boar for (10-20) seconds on use"]}, {"name": "Ox", "lines": ["Possessed by Spirit Of The Ox for (10-20) seconds on use"]}, {"name": "Wolf", "lines": ["Possessed by Spirit Of The Wolf for (10-20) seconds on use"]}, {"name": "Stag", "lines": ["Possessed by Spirit Of The Stag for (10-20) seconds on use"]}, {"name": "Cat", "lines": ["Possessed by Spirit Of The Cat for (10-20) seconds on use"]}]}]},
+});
+
+addSection(() => {
+  const level = 70;
+  const hint = (id, unique, note = "") => ({ id, x: 0, y: 0, levels: [65, 100], unique, base: "", note });
+  return ["6f · The options of a unique of choices: a chip per option, its lines whole in the tooltip of the browser", [
+    ["Mageblood, four Legacies of fourteen, without a note (Mobalytics)", staticSlotCard(hint("Belt1", "Mageblood"), level)],
+    ["Darkness Enthroned, one slot of five, with the note of its author (Maxroll)", staticSlotCard(hint("Belt1", "Darkness Enthroned", "<b>{<m>{Stat Priority}}\n-------------------\n<s>{1. base_maximum_life\n2. base_fire_damage_resistance_%\n3. base_lightning_damage_resistance_%\n4. base_chaos_damage_resistance_%}"), level)],
+    ["Rite of Passage, one spirit of nine (Maxroll, Mobalytics)", staticSlotCard(hint("Charm1", "Rite of Passage"), level)],
+  ]];
+});
