@@ -124,7 +124,7 @@
 		{#if namesGear}
 			<div class="thumbnails">
 				{#each cellsOfTheSet as hintedCell (cellKey(hintedCell.cell))}
-					<span class="thumbnail" {...hoverOf(hintedCell)}>
+					<span class="thumbnail slot-box" {...hoverOf(hintedCell)}>
 						<ItemInSlot
 							content={slotContent(hintedCell.shown.onSlot.item, pageGameData.state)}
 							room="mark"
@@ -237,10 +237,7 @@
 		cursor: default;
 		width: 32px;
 		height: 32px;
-		box-sizing: border-box;
 		padding: 2px;
-		background: var(--slot-box);
-		box-shadow: inset 0 0 0 1px var(--slot-line);
 	}
 
 	.no-gear {

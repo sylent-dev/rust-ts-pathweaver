@@ -12,6 +12,7 @@ import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
+import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { drawerOf, type InventoryAt, isUnrolled } from './inventory-drawer.test-helper.ts';
 import { cellHolding } from './shown-cells.test-helper.ts';

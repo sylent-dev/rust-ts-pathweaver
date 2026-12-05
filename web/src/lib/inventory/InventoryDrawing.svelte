@@ -58,6 +58,7 @@
 		<div
 			class={[
 				'slot',
+				'slot-box',
 				hintedCell === undefined ? 'is-empty' : 'is-hinted',
 				content?.kind === 'unknown' && 'is-unknown'
 			]}
@@ -83,16 +84,12 @@
 		position: relative;
 	}
 
-	/* B4 at 25 % (the owner, 2026-11-20, of seven looks): darker than its place, a line of 1 pixel. */
 	.slot {
 		position: absolute;
 		display: grid;
 		place-items: center;
-		box-sizing: border-box;
 		padding: 2px;
 		overflow: hidden;
-		background: var(--slot-box);
-		box-shadow: inset 0 0 0 1px var(--slot-line);
 	}
 
 	/* Its card on hover is the only thing to do on it. */

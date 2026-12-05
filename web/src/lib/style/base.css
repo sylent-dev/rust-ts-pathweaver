@@ -130,6 +130,17 @@
 	color: var(--text);
 }
 
+/* The box of a slot of the inventory, as every box of it, with square corners (2j3, B4 at a strength
+   of 25 %, the owner, 2026-11-20, of seven looks): darker than its place, a line of 1 pixel, drawn
+   inside its size; the slots of the drawing, the thumbnails of the bar of the drawer and of the list
+   of the slots the drawing has no place for. Not the thumbnail of a tile of « Upcoming », darker and
+   without its line (D3, 2k2). */
+:where(.slot-box) {
+	box-sizing: border-box;
+	background: var(--slot-box);
+	box-shadow: inset 0 0 0 1px var(--slot-line);
+}
+
 /* A caption in small capitals over what it names, in the weak grey of a band (the backlog, the
    review of the style sheets of 2n2): « LEVEL » over the number of the level band. */
 :where(.caption) {

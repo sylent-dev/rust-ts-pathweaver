@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { ShownCell } from '#lib/core.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { cellHolding } from './shown-cells.test-helper.ts';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
