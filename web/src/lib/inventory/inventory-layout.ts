@@ -1,7 +1,8 @@
 // The slots of the inventory as the game lays them out (specs.md, Window layout: the drawing;
 // js/side-inventory.js of the mock-up, 2j3), for one weapon set at a time: where each box is drawn
-// and the cell of the core it draws. The column, its drawer and the Inventory tab draw the same
-// layout at their own size of a cell.
+// and the cell of the core it draws, the weapon set of a slot, and the hinted cells of a set split
+// between the drawing and the list under it. The column, its drawer and the Inventory tab draw the
+// same layout at their own size of a cell.
 
 import type { InventoryCell, ShownCell } from '#lib/core.ts';
 import { isSameCell, type WeaponSet } from './inventory-cells.ts';

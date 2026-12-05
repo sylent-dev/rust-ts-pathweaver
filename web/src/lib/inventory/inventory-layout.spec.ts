@@ -101,6 +101,7 @@ describe('the layout of the inventory', () => {
 		const cells = [
 			{ slot: 'Weapon1', column: 0, row: 0 },
 			{ slot: 'Weapon2', column: 0, row: 0 },
+			{ slot: 'Offhand1', column: 0, row: 0 },
 			{ slot: 'Offhand2', column: 0, row: 0 },
 			{ slot: 'Weapon3', column: 0, row: 0 },
 			{ slot: 'Trinket1', column: 2, row: 0 },
@@ -109,9 +110,9 @@ describe('the layout of the inventory', () => {
 			{ slot: 'Helm1', column: 0, row: 0 }
 		];
 		expect(splitOfTheSet(cells, 1)).toEqual({
-			drawn: ['Weapon1', 'Helm1', 'Flask1:1'],
+			drawn: ['Weapon1', 'Helm1', 'Offhand1', 'Flask1:1'],
 			unplaced: ['Weapon3', 'Trinket1:2', 'Charm1:3'],
-			cells: ['Weapon1', 'Weapon3', 'Trinket1:2', 'Charm1:3', 'Flask1:1', 'Helm1']
+			cells: ['Weapon1', 'Offhand1', 'Weapon3', 'Trinket1:2', 'Charm1:3', 'Flask1:1', 'Helm1']
 		});
 		expect(splitOfTheSet(cells, 2)).toEqual({
 			drawn: ['Weapon2', 'Helm1', 'Offhand2', 'Flask1:1'],

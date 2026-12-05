@@ -35,7 +35,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	/** The width of the band of the open builds, none until it is measured. */
 	#bandWidthPixels = $state<number>();
 	/** Called with the key of each build closed: what another module keeps for a build goes with it. */
-	#whenClosed: ((contentKey: string) => void)[] = [];
+	#forgetWhenClosed: ((contentKey: string) => void)[] = [];
 
 	/**
 	 * The open builds, in the order of the band: the order they were opened, but that the build
@@ -160,7 +160,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 		if (this.#currentKey === contentKey) {
 			this.#currentKey = (this.#builds[index] ?? this.#builds.at(-1))?.contentKey;
 		}
-		for (const forget of this.#whenClosed) {
+		for (const forget of this.#forgetWhenClosed) {
 			forget(contentKey);
 		}
 	}
@@ -170,7 +170,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	 * (the hint chosen in it) is forgotten with its level: a build opened again starts afresh.
 	 */
 	whenClosed(forget: (contentKey: string) => void): void {
-		this.#whenClosed.push(forget);
+		this.#forgetWhenClosed.push(forget);
 	}
 
 	/**

@@ -2,11 +2,11 @@
      drawing; js/side-inventory.js of the mock-up, inventoryDrawing): the slots as in the game,
      each a box with square corners, darker than its place with a line of 1 pixel, holding the
      item of its hint (ItemInSlot), its words where the box is two cells wide; an empty slot its
-     name in the weak grey where it fits, and in its tooltip; a hinted slot opens the card of its
-     hint on hover where its parent gives one, or is chosen by a click where its parent gives a
-     choice (the Inventory tab): the slot whose hint the box shows has an edge of 1 pixel in the
-     accent, which flashes once when it is chosen, at once when the system asks for less motion
-     (S3, the owner, 2026-11-21); under the pointer, a slot's edge a little lighter.
+     name in the weak grey where it fits, and in its tooltip; a hinted slot does what its action
+     says (slot-action.ts): opens the card of its hint on hover (the drawer of the Overview), or is
+     chosen by a click (the Inventory tab), where the slot whose hint the box shows has an edge of
+     1 pixel in the accent, which flashes once when it is chosen, at once when the system asks for
+     less motion (S3, the owner, 2026-11-21); under the pointer, a slot's edge a little lighter.
 
      Its custom property, which its place sets:
      - --cell-pixels: the side of a cell of the game, 32px (the drawer of the Overview); the

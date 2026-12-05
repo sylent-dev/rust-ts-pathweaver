@@ -64,14 +64,6 @@ export class ChosenHint {
 	#choices = $state.raw<Readonly<Record<string, HintChoice>>>({});
 	#isJustChosen = $state(false);
 
-	constructor() {
-		openBuilds.whenClosed((contentKey) => {
-			this.#choices = Object.fromEntries(
-				Object.entries(this.#choices).filter(([key]) => key !== contentKey)
-			);
-		});
-	}
-
 	/** The hint chosen in the build shown, none until one is: the tab then shows the hint new at the level. */
 	get current(): HintChoice | undefined {
 		return this.#choices[shownBuildKey()];
@@ -98,6 +90,13 @@ export class ChosenHint {
 		this.#isJustChosen = false;
 	}
 
+	/** Forgets the hint chosen in a build, which a build opened again starts without. */
+	forgetIn(contentKey: string): void {
+		this.#choices = Object.fromEntries(
+			Object.entries(this.#choices).filter(([key]) => key !== contentKey)
+		);
+	}
+
 	/** Forgets the hints chosen, as a fresh page has none. */
 	forget(): void {
 		this.#choices = {};
@@ -112,6 +111,10 @@ function shownBuildKey(): string {
 
 /** The hint chosen in the Inventory tab. */
 export const chosenHint = new ChosenHint();
+// Forgotten with the level of its build when it closes, however it closes.
+openBuilds.whenClosed((contentKey) => {
+	chosenHint.forgetIn(contentKey);
+});
 
 /**
  * Chooses the hint a line of the window of « N changes » names, and shows the weapon set of a
