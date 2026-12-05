@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ShownCell, ShownUpcomingHint } from '#lib/core.ts';
+import type { ShownCell, ShownUpcomingHint, SlotHint } from '#lib/core.ts';
 import type { HintChoice } from '#lib/page/chosen-hint.svelte.ts';
 import { cellHolding } from './shown-cells.test-helper.ts';
 import { hintOfTheBox } from './box-hint.ts';
@@ -97,6 +97,21 @@ describe('the hint shown in the box of the Inventory tab', () => {
 		expect(
 			hintOfTheBox(drawn, [], { kind: 'change', hint: writtenInFlask2.shown.onSlot })?.cell.column
 		).toBe(1);
+	});
+
+	it('is the first hint its slot draws for a line of a slot of two cells whose hint is gone', () => {
+		// The mana flask gone from the cell 1 of `Flask1`: its line leads to the life flask of the
+		// cell 0, the first the slot draws (the owner, 2026-12-05).
+		const lifeFlask = cellHolding('Flask1', { kind: 'named', name: 'Any life flask' });
+		const manaFlaskGone: SlotHint = {
+			slot: 'Flask1',
+			item: { kind: 'named', name: 'Any mana flask' }
+		};
+		const shown = hintOfTheBox([BOW, lifeFlask, BELT], [], { kind: 'change', hint: manaFlaskGone });
+		expect([shown?.cell, shown?.hint.onSlot.item]).toEqual([
+			lifeFlask.cell,
+			{ kind: 'named', name: 'Any life flask' }
+		]);
 	});
 
 	it('is the hint shown at first when the level or the weapon set doesn’t show the one chosen', () => {

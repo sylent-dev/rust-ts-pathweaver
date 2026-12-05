@@ -62,7 +62,8 @@ export function isShownUpcoming(shown: BoxHint | undefined, upcoming: ShownUpcom
 /**
  * The hint chosen, none when the level or the weapon set doesn't show it: a slot by the hint it
  * draws; a hint upcoming, and once its level has come, the hint its slot draws; the hint of a line
- * of the changes where a slot draws it, else what its slot draws now (a hint gone).
+ * of the changes where a slot draws it, else what its slot draws now (a hint gone), on the first of
+ * its cells for a slot of two (a mana flask gone, the life flask).
  */
 function hintChosen(
 	cellsOfTheSet: readonly ShownCell[],
@@ -79,11 +80,10 @@ function hintChosen(
 			return upcoming ? { kind: 'upcoming', ...upcoming } : heldWith(cellsOfTheSet, choice.hint);
 		}
 		case 'change': {
-			const drawn = cellsOfTheSet.find(({ shown }) => shown.onSlot.slot === choice.hint.slot);
-			return (
-				heldWith(cellsOfTheSet, choice.hint) ??
-				(drawn && { kind: 'atLevel', cell: drawn.cell, hint: drawn.shown })
+			const heldOnItsSlot = cellsOfTheSet.find(
+				({ shown }) => shown.onSlot.slot === choice.hint.slot
 			);
+			return heldWith(cellsOfTheSet, choice.hint) ?? (heldOnItsSlot && atLevel(heldOnItsSlot));
 		}
 	}
 }
@@ -96,10 +96,10 @@ function boxHintAtFirst(
 	cellsOfTheSet: readonly ShownCell[],
 	upcomingHints: readonly ShownUpcomingHint[]
 ): HintFound | undefined {
-	const drawn =
+	const held =
 		cellsOfTheSet.find(({ shown }) => shown.held.since.kind === 'comesAtLevel') ?? cellsOfTheSet[0];
-	if (drawn !== undefined) {
-		return { kind: 'atLevel', cell: drawn.cell, hint: drawn.shown };
+	if (held !== undefined) {
+		return atLevel(held);
 	}
 	const upcoming = upcomingHints[0];
 	return upcoming && { kind: 'upcoming', ...upcoming };
@@ -107,12 +107,17 @@ function boxHintAtFirst(
 
 /** The hint a slot holds on a cell, none on a cell without one. */
 function heldOn(cellsOfTheSet: readonly ShownCell[], cell: InventoryCell): HintFound | undefined {
-	const drawn = cellsOfTheSet.find((shownCell) => isSameCell(shownCell.cell, cell));
-	return drawn && { kind: 'atLevel', cell: drawn.cell, hint: drawn.shown };
+	const held = cellsOfTheSet.find((shownCell) => isSameCell(shownCell.cell, cell));
+	return held && atLevel(held);
 }
 
 /** The slot that holds this hint of the file, none when no slot holds it at the level. */
 function heldWith(cellsOfTheSet: readonly ShownCell[], hint: SlotHint): HintFound | undefined {
-	const drawn = cellsOfTheSet.find(({ shown }) => isSameHintOnSlot(shown.onSlot, hint));
-	return drawn && { kind: 'atLevel', cell: drawn.cell, hint: drawn.shown };
+	const held = cellsOfTheSet.find(({ shown }) => isSameHintOnSlot(shown.onSlot, hint));
+	return held && atLevel(held);
+}
+
+/** The hint a cell of the weapon set shown holds at the level. */
+function atLevel({ cell, shown }: ShownCell): HintFound {
+	return { kind: 'atLevel', cell, hint: shown };
 }
