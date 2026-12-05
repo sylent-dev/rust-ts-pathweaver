@@ -17,6 +17,7 @@ The project is being built: see [specs.md](specs.md) for what the application do
 ## Layout
 
 - `crates/build-file`: the `.build` files, read, checked and written back without loss, a plain Rust library.
+- `crates/passive-tree`: the passive tree of a version of the game, its passives and their links, a plain Rust library.
 - `crates/wasm`: the bridge that exposes the core to the interface, compiled to WebAssembly.
 - `deploy`: Wrangler and its configuration, which upload `web/build` to Cloudflare.
 - `web`: the interface, a SvelteKit application in TypeScript built as a static website; its texts in `web/locales/`.

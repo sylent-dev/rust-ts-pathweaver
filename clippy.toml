@@ -1,7 +1,7 @@
-# Methods that panic on an index out of bounds or inside a character, which the lints of
-# `crates/core` and `crates/wasm` don't catch: `indexing_slicing` only sees the `x[i]` syntax.
-# The core must never panic (see crates/core/src/lib.rs). Forbidden in the whole workspace,
-# tests included: each has a safe variant that returns an `Option` or checks first.
+# Methods that panic on an index out of bounds or inside a character, which the lints of the
+# crates of the core and of `crates/wasm` don't catch: `indexing_slicing` only sees the `x[i]`
+# syntax. The core must never panic (see crates/build-file/src/lib.rs). Forbidden in the whole
+# workspace, tests included: each has a safe variant that returns an `Option` or checks first.
 disallowed-methods = [
     { path = "str::split_at", reason = "panics inside a character: use split_at_checked or split_once" },
     { path = "str::split_at_mut", reason = "panics inside a character: use split_at_mut_checked" },

@@ -141,7 +141,7 @@ Follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.
 
 ## Development
 
-- The Rust code is a Cargo workspace of plain libraries tested without a browser, the core: `crates/build-file` (`pathweaver-build-file`), the `.build` files read, checked and written back without loss; the crates of the steps to come (the passive tree…) beside it. `crates/wasm` (`pathweaver-wasm`) is the bridge that exposes the core to the interface in WebAssembly, which only converts the arguments and the results.
+- The Rust code is a Cargo workspace of plain libraries tested without a browser, the core: `crates/build-file` (`pathweaver-build-file`), the `.build` files read, checked and written back without loss; `crates/passive-tree` (`pathweaver-passive-tree`), the passive tree of a version of the game read from its `tree.json`; the crates of the steps to come beside them. `crates/wasm` (`pathweaver-wasm`) is the bridge that exposes the core to the interface in WebAssembly, which only converts the arguments and the results.
 - The interface is the SvelteKit application of `web/`, in TypeScript strict; its npm commands run from `web/`. `npm run wasm` builds the core and its JavaScript glue into `web/src/lib/wasm/` (ignored by Git); `dev`, `build`, `check` and `test` run it first.
 - Before committing, run and make sure all of these pass:
   - `cargo fmt --all --check`
