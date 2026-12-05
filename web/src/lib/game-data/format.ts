@@ -140,6 +140,67 @@ export interface Unique extends DrawnItem {
 /** The uniques by their name, in `<version>/<language>/uniques.json`. */
 export type Uniques = Record<string, Unique>;
 
+/**
+ * What a passive of the tree is, which its frame shows (`specs.md`, Passive tree): an attribute is
+ * a small passive whose attribute the player chooses; the start of a class or of an ascendancy is
+ * where its passives are taken from, never taken itself.
+ */
+export type PassiveKind =
+	'small' | 'attribute' | 'notable' | 'keystone' | 'jewelSocket' | 'classStart' | 'ascendancyStart';
+
+/**
+ * What a build must have for the game to offer it a passive: the passives named, all taken, and
+ * the ascendancy named when there is one (the passives of the Oracle, which the tree shows in a
+ * build of the Oracle only).
+ */
+export interface PassiveCondition {
+	/** The id of the ascendancy of the build, such as `Druid1`; absent when any will do. */
+	ascendancy?: string;
+	/** The ids of the passives to take first. */
+	passives: string[];
+}
+
+/**
+ * A place of the tree in the units of the tree export, `x` to the right and `y` down from the
+ * centre of the tree.
+ */
+export interface TreePlace {
+	x: number;
+	y: number;
+}
+
+/** A passive of the tree, at its place, and what it is. */
+export interface TreePassive extends TreePlace {
+	kind: PassiveKind;
+	/** The id of its ascendancy, such as `Ranger1`; absent for a passive every class can take. */
+	ascendancy?: string;
+	/** Absent for a passive the game offers to every build. */
+	unlockedBy?: PassiveCondition;
+}
+
+/** A link between two passives of the tree, by their ids, in the direction the tree export gives. */
+export interface TreeLink {
+	from: string;
+	to: string;
+	/**
+	 * The centre of the circle a curved link follows, between its two passives, both as far from
+	 * it; absent for a straight link.
+	 */
+	curveCentre?: TreePlace;
+}
+
+/**
+ * The passive tree of a version of the game, in `<version>/tree.json`, without its texts
+ * ({@link GAME_LANGUAGE}): read by the core, which the page gives the file to.
+ */
+export interface PassiveTree {
+	/** The passives a build can name, by their id, such as `projectiles15`. */
+	passives: Record<string, TreePassive>;
+	links: TreeLink[];
+	/** For the id of each ascendancy, the id of the passive its class starts from. */
+	classStartByAscendancy: Record<string, string>;
+}
+
 /** The versions of the sources a folder was converted from, in `<version>/sources.json`. */
 export interface Sources {
 	/** The commit of the tree export of Grinding Gear Games, that of the version of the game. */
