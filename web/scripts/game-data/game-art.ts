@@ -9,9 +9,20 @@ import { type Downloads, repoeFile } from './sources.ts';
 /** How many files are downloaded at once: RePoE is a static website, kept by volunteers. */
 const PARALLEL_DOWNLOADS = 8;
 
+/** The extension of the art in the files of the game, in any case (« ….DDS » at times). */
+const DDS_EXTENSION = /\.dds$/i;
+
+/**
+ * Whether a path of the game data names a `.dds` file: a name before its extension. Any other path
+ * stops the script, rather than leave every entry without its art when RePoE changes its paths.
+ */
+export function isDdsFilePath(path: string): boolean {
+	return /[^/]\.dds$/i.test(path);
+}
+
 /** The file of RePoE that serves the art at a path of the game, `….dds` as `….webp`. */
 export function artSource(ddsPath: string): string {
-	return `${ddsPath.replace(/\.dds$/i, '')}.webp`;
+	return `${ddsPath.replace(DDS_EXTENSION, '')}.webp`;
 }
 
 /**
@@ -22,7 +33,7 @@ export function artSource(ddsPath: string): string {
 export function artFileName(ddsPath: string, folder: string): string {
 	const underFolder = ddsPath.split(folder).at(-1) ?? ddsPath;
 	const words = underFolder
-		.replace(/\.dds$/i, '')
+		.replace(DDS_EXTENSION, '')
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '');

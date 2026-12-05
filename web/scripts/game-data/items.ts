@@ -5,7 +5,7 @@
 // (game-art.ts).
 
 import type { DrawnItem, DrawnItems } from '#lib/game-data/format.ts';
-import { ArtFiles, artFileName } from './game-art.ts';
+import { ArtFiles, artFileName, isDdsFilePath } from './game-art.ts';
 import { gameWords } from './game-words.ts';
 import { type JsonObject, numberAt, objectAt, ShapeError, stringAt } from './json-shape.ts';
 
@@ -100,11 +100,19 @@ export function itemImageFile(ddsPath: string): string {
 	return artFileName(ddsPath, '2DItems/');
 }
 
-/** The path of the art of an item in the files of the game, `visual_identity.dds_file`. */
-function artPath(entry: JsonObject, place: string): string {
+/** The images of the items, each named by {@link itemImageFile}. */
+function itemImages(): ArtFiles {
+	return new ArtFiles(itemImageFile);
+}
+
+/**
+ * The path of the image of an item in the files of the game, `visual_identity.dds_file`; any path
+ * not of a `.dds` file stops the script ({@link isDdsFilePath}).
+ */
+function itemImagePath(entry: JsonObject, place: string): string {
 	const visual = objectAt(entry.visual_identity, `${place}.visual_identity`);
 	const ddsPath = stringAt(visual.dds_file, `${place}.visual_identity.dds_file`);
-	if (!/[^/]\.dds$/i.test(ddsPath)) {
+	if (!isDdsFilePath(ddsPath)) {
 		throw new ShapeError(
 			`${place}.visual_identity.dds_file`,
 			`the path of a .dds file, not « ${ddsPath} »`
@@ -124,7 +132,7 @@ function drawnItem(
 		itemClass,
 		widthInCells: numberAt(entry.inventory_width, `${place}.inventory_width`),
 		heightInCells: numberAt(entry.inventory_height, `${place}.inventory_height`),
-		image: images.add(artPath(entry, place))
+		image: images.add(itemImagePath(entry, place))
 	};
 }
 
@@ -287,7 +295,7 @@ export function convertItems(
 	itemClasses: unknown
 ): ConvertedItems {
 	const itemClassTable = objectAt(itemClasses, 'item_classes');
-	const images = new ArtFiles(itemImageFile);
+	const images = itemImages();
 	const sharedNames = new Set<string>();
 	const bases = convertBases(
 		objectAt(baseItems, 'base_items'),

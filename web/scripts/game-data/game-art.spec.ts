@@ -23,6 +23,12 @@ it('names the art after its path under its folder, or after its whole path elsew
 	]);
 });
 
+it('names the art in letters, digits and hyphens only, its extension in any case', () => {
+	expect(artFileName('Art/2DArt/SkillIcons/4k/Walker of the Wilds (II).DDS', 'SkillIcons/')).toBe(
+		'4k-walker-of-the-wilds-ii.webp'
+	);
+});
+
 describe('ArtFiles', () => {
 	it('keeps one file for an art several entries share, sorted by name', () => {
 		const sources = gemIcons();
