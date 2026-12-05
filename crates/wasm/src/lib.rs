@@ -20,6 +20,7 @@
 )]
 
 mod changes;
+mod drawn_tree;
 #[cfg(test)]
 mod fixtures;
 mod gem_entries;
