@@ -138,11 +138,12 @@ paste-call = Ctrl+V: it opens at once · Esc: back to the files
 # refused-unreadable, which a text pasted can't be.
 paste-refused = This text { $reason }
 
-## The phone page: one message in place of every page, under 600 pixels. One sentence a line.
+## The phone page: one message in place of every page, under 600 pixels. Never « computer »: a
+## phone turned sideways is wider and shows the website.
 
-phone-title = Pathweaver needs a computer
-phone-why-computer = It is made for a computer next to the game:
-phone-why-screen = its passive tree needs a large screen.
+phone-title = It needs a wider screen
+# Under the title, in the weak grey, without a final dot.
+phone-why = The passive tree needs room to unfold
 
 ## The band of the open builds, under the band of the site.
 

@@ -2,11 +2,14 @@
 // page (the owner, 2026-11-21: the players use a computer, no window drawn again for the phone), as the message
 // under the disappointed robot of Stepwise. Its look in css/phone-page.css.
 
-// The texts, in the translation file like every text: one sentence a line (the owner, 2026-11-21), without the
-// address of the website.
+// Its texts, in the translation file like every text: a title and one sentence under it, without a final dot (the owner, 2026-12-05:
+// a phone turned sideways is wider than 600 px and shows the website, so the page says the width it needs,
+// never « computer »; « Pathweaver needs a computer » and its two sentences, « Pathweaver needs a wider screen »
+// on two lines, a line « Turn your phone sideways », « Built to sit beside the game on a wide screen » and « Its
+// passive tree needs more room » set aside).
 const PHONE_TEXT = {
-  title: "Pathweaver needs a computer",
-  why: ["It is made for a computer next to the game:", "its passive tree needs a large screen."],
+  title: "It needs a wider screen",
+  why: "The passive tree needs room to unfold",
 };
 
 // The face (2m, U14 of twenty-three, the owner, 2026-11-21): the sticky note of an unknown id, in its yellow,
@@ -26,6 +29,6 @@ const phoneWindow = () => `<div class="app-window ph-window graph-paper" style="
   <div class="ph-message">
     ${phoneFace()}
     <h2 class="ph-title">${PHONE_TEXT.title}</h2>
-    ${PHONE_TEXT.why.map(line => `<p>${line}</p>`).join("")}
+    <p>${PHONE_TEXT.why}</p>
   </div>
 </div>`;
