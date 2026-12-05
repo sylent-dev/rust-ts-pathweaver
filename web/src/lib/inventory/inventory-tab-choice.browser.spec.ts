@@ -83,6 +83,19 @@ describe('the hint chosen in the Inventory tab', () => {
 		expect(getComputedStyle(thumbnail).boxShadow).toContain(tokenColour('--accent'));
 	});
 
+	it('never flashes again when the tab is left during the flash and shown again', async () => {
+		const cells = [BOW, NEW_BELT, GLOVES];
+		await userEvent.click(partOf(await tabOf(cells), '[data-slot="Gloves1"]'));
+		unmountEveryComponent();
+		document.body.replaceChildren();
+		const tab = await tabOf(cells);
+		expect([
+			boxName(tab),
+			partOf(tab, '[data-slot="Gloves1"]').classList.contains('is-flashing'),
+			chosenHint.isJustChosen
+		]).toEqual(['Any gloves', false, false]);
+	});
+
 	it('never flashes again when its slot is drawn again for the weapon set', async () => {
 		const tab = await tabOf([BOW, NEW_BELT]);
 		await userEvent.click(partOf(tab, '[data-slot="Weapon1"]'));

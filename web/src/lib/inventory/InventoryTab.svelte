@@ -12,6 +12,7 @@
      No card on hover: the box says the hint. A file whose hints name no gear: its slots empty, without the switch, nothing in the
      box. -->
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { chosenHint } from '#lib/page/chosen-hint.svelte.ts';
 	import { charmsOfTheGame, pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -55,6 +56,10 @@
 		if (chosenHint.isJustChosen && !flashesTheSlotShown) {
 			chosenHint.settle();
 		}
+	});
+	// A tab left during the flash settles it, which its slot would play again when shown again.
+	onDestroy(() => {
+		chosenHint.settle();
 	});
 	const slotChoice: SlotChoice = {
 		get shownCell() {

@@ -79,8 +79,8 @@ export class ChosenHint {
 	/**
 	 * Whether the hint was just chosen, another than before: the edge of its slot flashes once,
 	 * never when it is drawn again for another reason (the level, the weapon set). The tab settles
-	 * it once its slot has flashed, or at once when no slot draws it; with less motion, where
-	 * nothing flashes, it stays until the next choice, without a trace.
+	 * it once its slot has flashed, at once when no slot draws it, and when it is left; with less
+	 * motion, where nothing flashes, it stays until then, without a trace.
 	 */
 	get isJustChosen(): boolean {
 		return this.#isJustChosen;
