@@ -4,7 +4,7 @@
 use crate::InventorySlot;
 
 /// The ids of the slots of the `Inventories` table of the game, the 16 the tools write, the same
-/// in every tool (`docs/build-files-in-the-wild.md`, measured on the corpus of 2026-11-16); an id
+/// in every tool (`docs/build-files-in-the-wild.md`, measured on the corpus by `corpus.rs`); an id
 /// out of them is a slot the game doesn't have (`specs.md`, Unknown and invalid entries).
 const INVENTORY_IDS: [&str; 16] = [
     "Weapon1",
@@ -33,5 +33,7 @@ impl InventorySlot {
     }
 }
 
+#[cfg(test)]
+mod corpus;
 #[cfg(test)]
 mod tests;
