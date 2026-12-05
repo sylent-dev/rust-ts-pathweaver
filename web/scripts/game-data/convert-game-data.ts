@@ -126,6 +126,12 @@ async function main(): Promise<void> {
 		`${Object.keys(bases).length} bases and ${Object.keys(uniques).length} uniques; ` +
 			`a name several share, taken from the first: ${items.sharedNames.join(', ')}`
 	);
+	const classesLeftOut = items.classesLeftOut.map(
+		({ classId, baseCount, uniqueCount }) => `${classId} (${baseCount}, ${uniqueCount})`
+	);
+	console.log(
+		`the item classes left out, not being equipment (bases, uniques): ${classesLeftOut.join(', ')}`
+	);
 	const withoutDescription = Object.values(gems).filter(
 		(gem) => gem.description === undefined
 	).length;

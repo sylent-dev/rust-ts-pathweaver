@@ -138,6 +138,29 @@ describe('convertItems', () => {
 		expect(sharedNames).toEqual(['Guiding Palm']);
 	});
 
+	it('names the item classes it leaves out by id, with how many bases and uniques are of each', () => {
+		const { classesLeftOut } = convertItems(
+			{
+				// A class of equipment the script doesn't know yet, which it would leave out unseen.
+				'Metadata/Trap1': base('Simple Trap', 'Trap', 'Traps/Simple'),
+				'Metadata/Sword1': base('Short Sword', 'One Hand Sword', 'Swords/Sword1'),
+				'Metadata/Helmet9': base('Veiled Mask', 'Helmet', 'Helmets/Veiled', 'unreleased'),
+				'Metadata/Ruby': base('Ruby', 'Jewel', 'Jewels/Ruby'),
+				'Metadata/Emerald': base('Emerald', 'Jewel', 'Jewels/Emerald')
+			},
+			{
+				'1': unique('Grand Spectrum', 'Jewel', 'Jewels/GrandSpectrum'),
+				'2': unique('Mirror', 'StackableCurrency', 'Currency/Mirror')
+			},
+			{ ...ITEM_CLASSES, Trap: { category: 'Trap', name: 'Traps' } }
+		);
+		expect(classesLeftOut).toEqual([
+			{ classId: 'Jewel', baseCount: 2, uniqueCount: 1 },
+			{ classId: 'StackableCurrency', baseCount: 0, uniqueCount: 1 },
+			{ classId: 'Trap', baseCount: 1, uniqueCount: 0 }
+		]);
+	});
+
 	it('keeps a base and a unique of the same name apart', () => {
 		const { bases, uniques } = convertItems(
 			{ 'Metadata/Sword1': base('Golden Blade', 'One Hand Sword', 'Swords/Basetype') },

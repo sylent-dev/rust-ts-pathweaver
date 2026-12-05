@@ -71,13 +71,28 @@ const RELEASE_STATES: readonly string[] = ['released', 'unique_only', 'legacy'];
 /** The release state of a base the game doesn't have yet, left out. */
 const UNRELEASED = 'unreleased';
 
-/** The items of the game by name, the images they name, and the names several entries share. */
+/** An item class of `item_classes.json` left out, not being equipment, and how many bases and uniques are of it. */
+export interface ClassLeftOut {
+	classId: string;
+	baseCount: number;
+	uniqueCount: number;
+}
+
+/**
+ * The items of the game by name, the images they name, the names several entries share, and the
+ * item classes left out.
+ */
 export interface ConvertedItems {
 	bases: DrawnItems;
 	uniques: DrawnItems;
 	images: ArtFiles;
 	/** The names several bases, or several uniques, share: each is the first of its entries. */
 	sharedNames: string[];
+	/**
+	 * The item classes of the bases and uniques left out, by id, printed by the script: a new class
+	 * of equipment would be among them rather than stop it (the `update-game-data` skill).
+	 */
+	classesLeftOut: ClassLeftOut[];
 }
 
 /** The name of the file of the image of an item, after its path under `2DItems/`. */
@@ -170,19 +185,30 @@ function byId(first: Candidate, second: Candidate): number {
 	return first.id.localeCompare(second.id, 'en', { numeric: true });
 }
 
+/** Drawn items by name, and the item class id of each entry left out, not being equipment. */
+interface ConvertedTable {
+	items: DrawnItems;
+	leftOutClassIds: string[];
+}
+
 /** The bases of the equipment by name: for a name several share, the most released, then the first by id. */
 function convertBases(
 	baseItems: JsonObject,
 	itemClassTable: JsonObject,
 	images: ArtFiles,
 	sharedNames: Set<string>
-): DrawnItems {
+): ConvertedTable {
 	const candidates: (Candidate & { releaseRank: number })[] = [];
+	const leftOutClassIds: string[] = [];
 	for (const [id, value] of Object.entries(baseItems)) {
 		const place = `base_items.${id}`;
 		const entry = objectAt(value, place);
 		const classId = stringAt(entry.item_class, `${place}.item_class`);
-		const rank = EQUIPMENT_CLASS_IDS.has(classId) ? releaseRank(entry, place) : undefined;
+		if (!EQUIPMENT_CLASS_IDS.has(classId)) {
+			leftOutClassIds.push(classId);
+			continue;
+		}
+		const rank = releaseRank(entry, place);
 		if (rank !== undefined) {
 			candidates.push({ id, entry, place, releaseRank: rank });
 		}
@@ -193,7 +219,7 @@ function convertBases(
 		const classId = stringAt(entry.item_class, `${place}.item_class`);
 		bases[name] = drawnItem(entry, itemClassOf(itemClassTable, classId), images, place);
 	}
-	return bases;
+	return { items: bases, leftOutClassIds };
 }
 
 /**
@@ -221,8 +247,9 @@ function convertUniques(
 	itemClassTable: JsonObject,
 	images: ArtFiles,
 	sharedNames: Set<string>
-): DrawnItems {
+): ConvertedTable {
 	const candidates: (Candidate & { itemClass: string })[] = [];
+	const leftOutClassIds: string[] = [];
 	for (const [id, value] of Object.entries(uniqueItems)) {
 		const place = `uniques.${id}`;
 		const entry = objectAt(value, place);
@@ -231,7 +258,9 @@ function convertUniques(
 		}
 		const classId = stringAt(entry.item_class, `${place}.item_class`);
 		const itemClass = uniqueItemClass(itemClassTable, classId, place);
-		if (itemClass !== undefined) {
+		if (itemClass === undefined) {
+			leftOutClassIds.push(classId);
+		} else {
 			candidates.push({ id, entry, place, itemClass });
 		}
 	}
@@ -240,7 +269,16 @@ function convertUniques(
 	for (const [name, { entry, place, itemClass }] of firstByName(candidates, sharedNames)) {
 		uniques[name] = drawnItem(entry, itemClass, images, place);
 	}
-	return uniques;
+	return { items: uniques, leftOutClassIds };
+}
+
+/** The item classes left out, by id, with how many of the bases and of the uniques left out are of each. */
+function classesLeftOut(baseClassIds: string[], uniqueClassIds: string[]): ClassLeftOut[] {
+	return [...new Set([...baseClassIds, ...uniqueClassIds])].sort().map((classId) => ({
+		classId,
+		baseCount: baseClassIds.filter((id) => id === classId).length,
+		uniqueCount: uniqueClassIds.filter((id) => id === classId).length
+	}));
 }
 
 /** The bases and the uniques of the equipment by name, from the three files of RePoE. */
@@ -264,5 +302,11 @@ export function convertItems(
 		images,
 		sharedNames
 	);
-	return { bases, uniques, images, sharedNames: [...sharedNames].sort() };
+	return {
+		bases: bases.items,
+		uniques: uniques.items,
+		images,
+		sharedNames: [...sharedNames].sort(),
+		classesLeftOut: classesLeftOut(bases.leftOutClassIds, uniques.leftOutClassIds)
+	};
 }
