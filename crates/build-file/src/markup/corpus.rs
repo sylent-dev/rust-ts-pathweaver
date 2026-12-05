@@ -253,7 +253,8 @@ fn the_hints_of_the_corpus_number_their_lines_and_their_cards_lose_the_numbers()
         .map(|text| numbered_lines(Markup::of(text)))
         .filter(|&count| count > 0)
         .collect();
-    // Measured on 2026-12-05, on the 32 files of 2026-11-16 (`Markup::of_hint_note`).
+    // Measured on 2026-12-05, on the 32 files of 2026-11-16: the lines numbered as written
+    // (`Markup::of`), then those `Markup::of_hint_note` leaves.
     assert_eq!(
         (numbered.iter().sum::<usize>(), numbered.len()),
         (590, 217),

@@ -34,9 +34,11 @@ const CELLS: ShownCell[] = [
  * The drawer of these cells in a window of 960 pixels, its column 400 pixels from the left of the
  * window, the room of its drawing above it.
  */
-async function drawerWithRoomOnItsLeft(): Promise<HTMLElement> {
+async function drawerWithRoomOnItsLeft(
+	cells: Parameters<typeof drawerOf>[0] = CELLS
+): Promise<HTMLElement> {
 	await page.viewport(960, 900);
-	const drawer = await drawerOf(CELLS);
+	const drawer = await drawerOf(cells);
 	drawer.style.margin = '480px 0 0 400px';
 	return drawer;
 }
@@ -92,7 +94,15 @@ describe('the card of a hinted slot', () => {
 		await commands.setMotion('reduce');
 		openBuilds.open({ ...openedBuild('key'), kept: keptInTests() });
 		openBuilds.showLevel(40);
-		const drawer = await drawerWithRoomOnItsLeft();
+		// Widowhail new at level 40, then held from it.
+		const widowhail = cellHolding('Weapon1', { kind: 'unique', name: 'Widowhail' });
+		const drawer = await drawerWithRoomOnItsLeft((level) => {
+			const since =
+				level === 40 ? { kind: 'comesAtLevel' as const } : { kind: 'level' as const, level: 40 };
+			return {
+				cells: [{ ...widowhail, shown: { ...widowhail.shown, held: { since, until: undefined } } }]
+			};
+		});
 		await unroll(drawer);
 		const slot = drawer.querySelector<HTMLElement>('[data-slot="Weapon1"]') ?? drawer;
 		/** The line of the slot and the levels of the card, open or fading out. */
@@ -100,11 +110,10 @@ describe('the card of a hinted slot', () => {
 			document.querySelector('.pinned-card .slot-and-levels')?.textContent;
 
 		await userEvent.hover(slot);
-		expect(openCardTitle()).toBe('Widowhail');
-		const saidAtOpening = slotAndLevels();
+		expect([openCardTitle(), slotAndLevels()]).toEqual(['Widowhail', 'Weapon · New at level 40']);
 		openBuilds.showLevel(41);
 		flushSync();
-		expect([openCardTitle(), slotAndLevels()]).toEqual([undefined, saidAtOpening]);
+		expect([openCardTitle(), slotAndLevels()]).toEqual([undefined, 'Weapon · New at level 40']);
 
 		// The thumbnail of the bar, which stays where it is as the pointer moves onto it.
 		await userEvent.hover(drawer.querySelector<HTMLElement>('.bar .thumbnail') ?? drawer);

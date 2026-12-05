@@ -396,7 +396,8 @@ impl Markup {
     /// layout): without the numbers at the start of its lines (« 1. 88% increased Spell Damage »),
     /// behind the tags that open a line too, which authors write before the stats they aim for
     /// (590 lines of 217 hints of the corpus, `markup::corpus`), the format having no field for
-    /// them: they would read as the stats of the item. A line that holds its number alone keeps nothing of it.
+    /// them: they would read as the stats of the item. A line that holds its number alone keeps
+    /// nothing of it.
     #[must_use]
     pub fn of_hint_note(text: &str) -> Self {
         let mut markup = Self::of(text);
