@@ -40,7 +40,7 @@ describe('the slots the drawing has no place for', () => {
 		const lines = [...list.querySelectorAll('li')].map((line) => [
 			line.querySelector('img')?.alt ??
 				(line.querySelector('.warning-mark') === null ? 'grey note' : '?'),
-			...[...line.querySelectorAll('span:not(.thumbnail):not(.thumbnail *)')].map((part) =>
+			...[...line.querySelectorAll('span:not(.line, .thumbnail, .thumbnail *)')].map((part) =>
 				part.textContent.trim()
 			)
 		]);

@@ -136,9 +136,38 @@
    of the slots the drawing has no place for. Not the thumbnail of a tile of « Upcoming », darker and
    without its line (D3, 2k2). */
 :where(.slot-box) {
+	--slot-line-hover: inset 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent);
 	box-sizing: border-box;
 	background: var(--slot-box);
 	box-shadow: inset 0 0 0 1px var(--slot-line);
+}
+
+/* The box of the slot whose hint the box of the Inventory tab shows, a slot of the drawing or a line
+   of the slots it has no place for (the owner, 2026-12-05: as the slots), edged in the accent; a
+   light from its edge that fades to the accent once, when it is chosen (S3, the owner, 2026-11-21:
+   2 pixels, 1 pixel still and a light running around it set aside); at once with less motion.
+   Under the pointer, its edge a little lighter (--slot-line-hover), to say a click chooses it. */
+:where(.slot-box.is-shown) {
+	box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+:where(.slot-box.is-flashing) {
+	animation: chosen-flash 0.6s ease-out;
+}
+
+@keyframes chosen-flash {
+	from {
+		box-shadow:
+			inset 0 0 0 1px var(--highlight),
+			inset 0 0 14px color-mix(in srgb, var(--accent) 70%, transparent),
+			0 0 14px var(--accent);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:where(.slot-box.is-flashing) {
+		animation: none;
+	}
 }
 
 /* A caption in small capitals over what it names, in the weak grey of a band (the backlog, the

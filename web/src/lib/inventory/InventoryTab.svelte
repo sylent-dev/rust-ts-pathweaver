@@ -18,7 +18,8 @@
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import HintBox from './HintBox.svelte';
 	import { isShownWithWeaponSet } from './inventory-layout.ts';
-	import InventoryDrawing, { type SlotChoice } from './InventoryDrawing.svelte';
+	import InventoryDrawing from './InventoryDrawing.svelte';
+	import type { SlotChoice } from './slot-choice.ts';
 	import { hintOfTheBox, isShownUpcoming } from './box-hint.ts';
 	import UnplacedSlots from './UnplacedSlots.svelte';
 	import UpcomingHints from './UpcomingHints.svelte';
@@ -84,7 +85,7 @@
 					choice={slotChoice}
 				/>
 			</div>
-			<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
+			<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} choice={slotChoice} />
 			<UpcomingHints
 				hints={upcomingHints}
 				isShown={(upcoming) => isShownUpcoming(boxHint, upcoming)}

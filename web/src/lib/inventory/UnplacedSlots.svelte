@@ -2,14 +2,17 @@
      drawing; js/side-inventory.js of the mock-up, inventoryOthers): an id the game doesn't have, a
      charm of `Trinket1` the game data don't know; a line each, its thumbnail, its slot, the name of
      its item, « Unknown » in the yellow of the sticky note « ? » after a unique the game data
-     don't know; a line opens the card of its hint on hover where its parent gives one. Nothing when
-     the drawing has a place for every cell. -->
+     don't know; a line opens the card of its hint on hover where its parent gives one; in the
+     Inventory tab, a line is a button that shows its hint in the box, its thumbnail then edged as a
+     slot of the drawing, flashing once when it is chosen (the owner, 2026-12-05). Nothing when the
+     drawing has a place for every cell. -->
 <script lang="ts">
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { cellKey, isDrawn, type WeaponSet } from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
+	import { isShownCell, type SlotChoice, settlesAfterItsFlash } from './slot-choice.ts';
 	import { slotContent } from './slot-content.ts';
 	import type { SlotHover } from './slot-on-hover.ts';
 	import { hintedItemName } from './slot-words.ts';
@@ -20,9 +23,11 @@
 		weaponSet: WeaponSet;
 		/** What a line does on hover; none where its card isn't shown. */
 		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
+		/** What a click on a line does, where it chooses its hint (the Inventory tab). */
+		choice?: SlotChoice | undefined;
 	}
 
-	let { cells, weaponSet, hoverOf }: Props = $props();
+	let { cells, weaponSet, hoverOf, choice }: Props = $props();
 
 	const unplaced = $derived(cells.filter(({ cell }) => !isDrawn(cell, weaponSet)));
 </script>
@@ -32,8 +37,17 @@
 		{#each unplaced as hintedCell (cellKey(hintedCell.cell))}
 			{@const { cell, shown } = hintedCell}
 			{@const content = slotContent(shown.onSlot.item, pageGameData.state)}
-			<li class="line" {...hoverOf?.(hintedCell)}>
-				<span class="thumbnail slot-box">
+			{@const isShown = isShownCell(choice, cell)}
+			{#snippet lineContent()}
+				<span
+					class={[
+						'thumbnail',
+						'slot-box',
+						isShown && 'is-shown',
+						isShown && choice?.isJustChosen && 'is-flashing'
+					]}
+					{@attach choice && settlesAfterItsFlash(choice)}
+				>
 					<ItemInSlot {content} room="mark" explainsTheNote={hoverOf === undefined} />
 				</span>
 				<span class="slot">{t('slot-name', { slot: cell.slot })}</span>
@@ -41,6 +55,20 @@
 				{#if content?.kind === 'unknown'}<span class="unknown-word">
 						{t('inventory-unknown')}
 					</span>{/if}
+			{/snippet}
+			<li {...hoverOf?.(hintedCell)}>
+				{#if choice}
+					<button
+						type="button"
+						class="line"
+						aria-pressed={isShown}
+						onclick={() => choice.choose(cell)}
+					>
+						{@render lineContent()}
+					</button>
+				{:else}
+					<span class="line">{@render lineContent()}</span>
+				{/if}
 			</li>
 		{/each}
 	</ul>
@@ -60,6 +88,24 @@
 		align-items: center;
 		gap: 8px;
 		min-height: 24px;
+	}
+
+	/* Chosen by a click, in the Inventory tab. */
+	button.line {
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	/* Under the pointer, the edge of its thumbnail a little lighter, to say a click chooses it. */
+	button.line:hover .thumbnail:not(.is-shown) {
+		box-shadow: var(--slot-line-hover);
 	}
 
 	.thumbnail {

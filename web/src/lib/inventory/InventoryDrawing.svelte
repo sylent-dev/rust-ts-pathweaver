@@ -12,24 +12,7 @@
      - --cell-pixels: the side of a cell of the game, 32px (the drawer of the Overview); the
        Inventory tab sets 44px, 56px in a wide window, which a container query of its place
        chooses. -->
-<script lang="ts" module>
-	import type { InventoryCell } from '#lib/core.ts';
-
-	/** What a click on a hinted slot does, where its hint is chosen (the Inventory tab). */
-	export interface SlotChoice {
-		/** The cell whose hint the box shows; none when it shows a hint upcoming. */
-		readonly shownCell: InventoryCell | undefined;
-		/** Whether the hint shown was just chosen: the edge of its slot flashes once. */
-		readonly isJustChosen: boolean;
-		choose(cell: InventoryCell): void;
-		/** Once the edge has flashed, or its flash was cut short. */
-		settle(): void;
-	}
-</script>
-
 <script lang="ts">
-	import type { Attachment } from 'svelte/attachments';
-	import { on } from 'svelte/events';
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -43,6 +26,7 @@
 		type WeaponSet
 	} from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
+	import { isShownCell, type SlotChoice, settlesAfterItsFlash } from './slot-choice.ts';
 	import { slotContent } from './slot-content.ts';
 	import { cellInWords, hintedItemName } from './slot-words.ts';
 	import type { SlotHover } from './slot-on-hover.ts';
@@ -58,27 +42,6 @@
 	}
 
 	let { cells, weaponSet, hoverOf, choice }: Props = $props();
-
-	/**
-	 * Settles the choice once the flash of the slot has ended, or was cut short (the level or the
-	 * weapon set changed during it): its own animation, not one of its content, which bubbles up
-	 * to it.
-	 */
-	function settlesAfterItsFlash(slotChoice: SlotChoice): Attachment<HTMLElement> {
-		return (slot) => {
-			const settleOwn = (event: AnimationEvent): void => {
-				if (event.target === slot) {
-					slotChoice.settle();
-				}
-			};
-			const stopEnd = on(slot, 'animationend', settleOwn);
-			const stopCancel = on(slot, 'animationcancel', settleOwn);
-			return () => {
-				stopEnd();
-				stopCancel();
-			};
-		};
-	}
 
 	/**
 	 * A length of the layout at the side of a cell its place sets, rounded so that the edges fall on
@@ -105,7 +68,7 @@
 		{@const content = hintedCell && slotContent(hintedCell.shown.onSlot.item, pageGameData.state)}
 		{@const slotName = t('slot-name', { slot: box.cell.slot })}
 		{@const choiceOfTheSlot = hintedCell && choice}
-		{@const isShown = choice?.shownCell !== undefined && isSameCell(choice.shownCell, box.cell)}
+		{@const isShown = isShownCell(choice, box.cell)}
 		<svelte:element
 			this={choiceOfTheSlot ? 'button' : 'div'}
 			type={choiceOfTheSlot ? 'button' : undefined}
@@ -170,32 +133,7 @@
 
 	/* Under the pointer, a slot's edge a little lighter, to say a click chooses it. */
 	button.slot:not(.is-shown):hover {
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent);
-	}
-
-	.slot.is-shown {
-		box-shadow: inset 0 0 0 1px var(--accent);
-	}
-
-	/* Once, when it is chosen: a light from the edge that fades to the accent (S3, the owner,
-	   2026-11-21: 2 pixels, 1 pixel still and a light running around it set aside). */
-	.slot.is-flashing {
-		animation: chosen-flash 0.6s ease-out;
-	}
-
-	@keyframes chosen-flash {
-		from {
-			box-shadow:
-				inset 0 0 0 1px var(--highlight),
-				inset 0 0 14px color-mix(in srgb, var(--accent) 70%, transparent),
-				0 0 14px var(--accent);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.slot.is-flashing {
-			animation: none;
-		}
+		box-shadow: var(--slot-line-hover);
 	}
 
 	/* The sticky note « ? » pinned over the corner of the box. */

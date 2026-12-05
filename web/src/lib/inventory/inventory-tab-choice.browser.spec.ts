@@ -11,7 +11,15 @@ import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
-import { BOW, NEW_BELT, partOf, tabOf, UPCOMING, upcomingAt } from './inventory-tab.test-helper.ts';
+import {
+	BOW,
+	NEW_BELT,
+	partOf,
+	tabOf,
+	UNKNOWN_SLOT,
+	UPCOMING,
+	upcomingAt
+} from './inventory-tab.test-helper.ts';
 import { cellHolding } from './shown-cells.test-helper.ts';
 import { tabLevel } from './tab-level.test-helper.svelte.ts';
 
@@ -58,6 +66,21 @@ describe('the hint chosen in the Inventory tab', () => {
 			true
 		]);
 		await expect.poll(() => gloves.classList.contains('is-flashing')).toBe(false);
+	});
+
+	it('is the line of a slot the drawing has no place for, its thumbnail edged and flashing once', async () => {
+		const tab = await tabOf([BOW, NEW_BELT, UNKNOWN_SLOT]);
+		const line = partOf(tab, '.unplaced button');
+		await userEvent.click(line);
+		const thumbnail = partOf(line, '.thumbnail');
+		expect([
+			boxName(tab),
+			shownOf(tab),
+			line.getAttribute('aria-pressed'),
+			thumbnail.classList.contains('is-flashing')
+		]).toEqual(['A lucky coin', [], 'true', true]);
+		await expect.poll(() => thumbnail.classList.contains('is-flashing')).toBe(false);
+		expect(getComputedStyle(thumbnail).boxShadow).toContain(tokenColour('--accent'));
 	});
 
 	it('never flashes again when its slot is drawn again for the weapon set', async () => {
