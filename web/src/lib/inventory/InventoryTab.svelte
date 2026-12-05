@@ -13,14 +13,14 @@
      the hint. A file whose hints name no gear: its slots empty, without the switch, nothing in the
      box. -->
 <script lang="ts">
-	import type { ReadBuild, ShownUpcomingHint } from '#lib/core.ts';
+	import type { ReadBuild } from '#lib/core.ts';
 	import { chosenHint } from '#lib/page/chosen-hint.svelte.ts';
 	import { charmsOfTheGame, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import HintBox from './HintBox.svelte';
-	import { isSameCell, isShownWithWeaponSet } from './inventory-layout.ts';
+	import { isShownWithWeaponSet } from './inventory-layout.ts';
 	import InventoryDrawing, { type SlotChoice } from './InventoryDrawing.svelte';
-	import { hintShown } from './shown-hint.ts';
+	import { hintShown, isShownUpcoming } from './shown-hint.ts';
 	import UnplacedSlots from './UnplacedSlots.svelte';
 	import UpcomingHints from './UpcomingHints.svelte';
 	import WeaponSetSwitch from './WeaponSetSwitch.svelte';
@@ -45,12 +45,23 @@
 		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
 	);
 	const shownHint = $derived(hintShown(cellsOfTheSet, upcomingHints, chosenHint.current));
+	/** Only a slot that draws the hint just chosen flashes, never one shown at first instead. */
+	const flashesTheSlotShown = $derived(
+		chosenHint.isJustChosen && shownHint?.kind === 'drawn' && shownHint.isChosen
+	);
+	// A hint just chosen that no slot draws (a tile, a line of the changes whose slot draws another
+	// hint) settles at once: its slot would flash later, when the level brings it.
+	$effect(() => {
+		if (chosenHint.isJustChosen && !flashesTheSlotShown) {
+			chosenHint.settle();
+		}
+	});
 	const slotChoice: SlotChoice = {
 		get shownCell() {
 			return shownHint?.kind === 'drawn' ? shownHint.cell : undefined;
 		},
 		get isJustChosen() {
-			return chosenHint.isJustChosen;
+			return flashesTheSlotShown;
 		},
 		choose: (cell) => {
 			chosenHint.choose({ kind: 'slot', cell });
@@ -59,15 +70,6 @@
 			chosenHint.settle();
 		}
 	};
-
-	/** Whether the box shows this hint upcoming, its tile then marked. */
-	function isShownUpcoming({ cell, level }: ShownUpcomingHint): boolean {
-		return (
-			shownHint?.kind === 'upcoming' &&
-			isSameCell(shownHint.cell, cell) &&
-			shownHint.level === level
-		);
-	}
 </script>
 
 <div class="inventory-tab">
@@ -86,9 +88,9 @@
 			<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
 			<UpcomingHints
 				hints={upcomingHints}
-				isShown={isShownUpcoming}
-				choose={({ cell, level }) => {
-					chosenHint.choose({ kind: 'upcoming', cell, level });
+				isShown={(upcoming) => isShownUpcoming(shownHint, upcoming)}
+				choose={({ hint, level }) => {
+					chosenHint.choose({ kind: 'upcoming', hint: hint.onSlot, level });
 				}}
 			/>
 		</div>

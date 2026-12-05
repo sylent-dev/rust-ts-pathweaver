@@ -22,12 +22,14 @@
 		/** Whether the hint shown was just chosen: the edge of its slot flashes once. */
 		readonly isJustChosen: boolean;
 		choose(cell: InventoryCell): void;
-		/** Once the edge has flashed. */
+		/** Once the edge has flashed, or its flash was cut short. */
 		settle(): void;
 	}
 </script>
 
 <script lang="ts">
+	import type { Attachment } from 'svelte/attachments';
+	import { on } from 'svelte/events';
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -55,6 +57,27 @@
 	}
 
 	let { cells, weaponSet, hoverOf, choice }: Props = $props();
+
+	/**
+	 * Settles the choice once the flash of the slot has ended, or was cut short (the level or the
+	 * weapon set changed during it): its own animation, not one of its content, which bubbles up
+	 * to it.
+	 */
+	function settlesAfterItsFlash(slotChoice: SlotChoice): Attachment<HTMLElement> {
+		return (slot) => {
+			const settleOwn = (event: AnimationEvent): void => {
+				if (event.target === slot) {
+					slotChoice.settle();
+				}
+			};
+			const stopEnd = on(slot, 'animationend', settleOwn);
+			const stopCancel = on(slot, 'animationcancel', settleOwn);
+			return () => {
+				stopEnd();
+				stopCancel();
+			};
+		};
+	}
 
 	/**
 	 * A length of the layout at the side of a cell its place sets, rounded so that the edges fall on
@@ -95,7 +118,7 @@
 			]}
 			aria-pressed={choiceOfTheSlot ? isShown : undefined}
 			onclick={choiceOfTheSlot ? () => choiceOfTheSlot.choose(box.cell) : undefined}
-			onanimationend={choiceOfTheSlot ? () => choiceOfTheSlot.settle() : undefined}
+			{@attach choiceOfTheSlot && settlesAfterItsFlash(choiceOfTheSlot)}
 			style:left={pixels(box.leftUnits)}
 			style:top={pixels(box.topUnits)}
 			style:width={pixels(box.widthUnits)}

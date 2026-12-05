@@ -2,8 +2,14 @@
 // the slots drawn at the level, or one of the hints upcoming; the one chosen, else the one new at
 // the level.
 
-import type { InventoryCell, ShownCell, ShownCellHint, ShownUpcomingHint } from '#lib/core.ts';
-import { type HintChoice, isSameHintOnSlot } from '#lib/page/chosen-hint.svelte.ts';
+import type {
+	InventoryCell,
+	ShownCell,
+	ShownCellHint,
+	ShownUpcomingHint,
+	SlotHint
+} from '#lib/core.ts';
+import { type HintChoice, isSameHintOnSlot, isSameUpcoming } from '#lib/page/chosen-hint.svelte.ts';
 import { isSameCell } from './inventory-layout.ts';
 
 /** A hint on its cell, as the box of the Inventory tab shows it. */
@@ -12,13 +18,17 @@ export interface HintOnCell {
 	readonly hint: ShownCellHint;
 }
 
-/**
- * The hint the box shows: one a slot draws, whose edge is then in the accent, or one upcoming,
- * whose tile is then marked.
- */
-export type HintShown =
+/** A hint the box may show: one a slot draws, or one upcoming. */
+type HintFound =
 	| (HintOnCell & { readonly kind: 'drawn' })
 	| (HintOnCell & { readonly kind: 'upcoming'; readonly level: number });
+
+/**
+ * The hint the box shows: one a slot draws, whose edge is then in the accent, or one upcoming,
+ * whose tile is then marked; `isChosen`, whether it is the one chosen, not the one shown at first
+ * (only a slot chosen flashes).
+ */
+export type HintShown = HintFound & { readonly isChosen: boolean };
 
 /**
  * The hint shown: the one chosen, while the level and the weapon set show it; else the hint shown
@@ -29,9 +39,25 @@ export function hintShown(
 	upcomingHints: readonly ShownUpcomingHint[],
 	choice: HintChoice | undefined
 ): HintShown | undefined {
+	const chosen = choice && hintChosen(drawnCells, upcomingHints, choice);
+	if (chosen !== undefined) {
+		return { ...chosen, isChosen: true };
+	}
+	const atFirst = hintShownAtFirst(drawnCells, upcomingHints);
+	return atFirst && { ...atFirst, isChosen: false };
+}
+
+/** Whether the box shows this hint upcoming, its tile then marked. */
+export function isShownUpcoming(
+	shown: HintShown | undefined,
+	upcoming: ShownUpcomingHint
+): boolean {
 	return (
-		(choice && hintChosen(drawnCells, upcomingHints, choice)) ??
-		hintShownAtFirst(drawnCells, upcomingHints)
+		shown?.kind === 'upcoming' &&
+		isSameUpcoming(
+			{ hint: shown.hint.onSlot, level: shown.level },
+			{ hint: upcoming.hint.onSlot, level: upcoming.level }
+		)
 	);
 }
 
@@ -44,21 +70,22 @@ function hintChosen(
 	drawnCells: readonly ShownCell[],
 	upcomingHints: readonly ShownUpcomingHint[],
 	choice: HintChoice
-): HintShown | undefined {
+): HintFound | undefined {
 	switch (choice.kind) {
 		case 'slot':
 			return drawnOn(drawnCells, choice.cell);
 		case 'upcoming': {
-			const upcoming = upcomingHints.find(
-				({ cell, level }) => isSameCell(cell, choice.cell) && level === choice.level
+			const upcoming = upcomingHints.find(({ hint, level }) =>
+				isSameUpcoming(choice, { hint: hint.onSlot, level })
 			);
-			return upcoming ? { kind: 'upcoming', ...upcoming } : drawnOn(drawnCells, choice.cell);
+			return upcoming ? { kind: 'upcoming', ...upcoming } : drawnWith(drawnCells, choice.hint);
 		}
 		case 'change': {
-			const drawn =
-				drawnCells.find(({ shown }) => isSameHintOnSlot(shown.onSlot, choice.hint)) ??
-				drawnCells.find(({ shown }) => shown.onSlot.slot === choice.hint.slot);
-			return drawn && { kind: 'drawn', cell: drawn.cell, hint: drawn.shown };
+			const drawn = drawnCells.find(({ shown }) => shown.onSlot.slot === choice.hint.slot);
+			return (
+				drawnWith(drawnCells, choice.hint) ??
+				(drawn && { kind: 'drawn', cell: drawn.cell, hint: drawn.shown })
+			);
 		}
 	}
 }
@@ -70,7 +97,7 @@ function hintChosen(
 function hintShownAtFirst(
 	drawnCells: readonly ShownCell[],
 	upcomingHints: readonly ShownUpcomingHint[]
-): HintShown | undefined {
+): HintFound | undefined {
 	const drawn = drawnCells.find(({ shown }) => shown.isNew) ?? drawnCells[0];
 	if (drawn !== undefined) {
 		return { kind: 'drawn', cell: drawn.cell, hint: drawn.shown };
@@ -80,7 +107,13 @@ function hintShownAtFirst(
 }
 
 /** The hint a slot draws on a cell, none on a cell without one. */
-function drawnOn(drawnCells: readonly ShownCell[], cell: InventoryCell): HintShown | undefined {
+function drawnOn(drawnCells: readonly ShownCell[], cell: InventoryCell): HintFound | undefined {
 	const drawn = drawnCells.find((shownCell) => isSameCell(shownCell.cell, cell));
+	return drawn && { kind: 'drawn', cell: drawn.cell, hint: drawn.shown };
+}
+
+/** The slot that draws this hint of the file, none when no slot draws it at the level. */
+function drawnWith(drawnCells: readonly ShownCell[], hint: SlotHint): HintFound | undefined {
+	const drawn = drawnCells.find(({ shown }) => isSameHintOnSlot(shown.onSlot, hint));
 	return drawn && { kind: 'drawn', cell: drawn.cell, hint: drawn.shown };
 }

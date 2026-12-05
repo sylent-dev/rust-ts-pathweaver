@@ -6,6 +6,8 @@ import {
 	isSameChoice,
 	isSameHintOnSlot
 } from './chosen-hint.svelte.ts';
+import { openBuilds } from './open-builds.svelte.ts';
+import { openedBuild } from './opened-build.test-helper.ts';
 import { shownWeaponSet } from './weapon-set.svelte.ts';
 
 const RING = { slot: 'Ring1', column: 0, row: 0 };
@@ -14,26 +16,38 @@ const MANA_FLASK = { slot: 'Flask1', column: 1, row: 0 };
 afterEach(() => {
 	chosenHint.forget();
 	shownWeaponSet.show(1);
+	for (const { contentKey } of openBuilds.all) {
+		openBuilds.close(contentKey);
+	}
 });
 
 const ROBE = { slot: 'BodyArmour1', item: { kind: 'named', name: 'Sacramental Robe' } } as const;
+const IRON_RING = { slot: 'Ring1', item: { kind: 'named', name: 'Iron Ring' } } as const;
 
 describe('the hint chosen in the Inventory tab', () => {
-	it('is the same choice on the same cell, and for a hint upcoming at the same level', () => {
+	it('is the same choice on the same cell, and for the same hint upcoming at the same level', () => {
 		expect([
 			isSameChoice({ kind: 'slot', cell: RING }, { kind: 'slot', cell: { ...RING } }),
 			isSameChoice({ kind: 'slot', cell: RING }, { kind: 'slot', cell: MANA_FLASK }),
-			isSameChoice({ kind: 'slot', cell: RING }, { kind: 'upcoming', cell: RING, level: 65 }),
+			isSameChoice({ kind: 'slot', cell: RING }, { kind: 'upcoming', hint: IRON_RING, level: 65 }),
 			isSameChoice(
-				{ kind: 'upcoming', cell: RING, level: 65 },
-				{ kind: 'upcoming', cell: RING, level: 65 }
+				{ kind: 'upcoming', hint: IRON_RING, level: 65 },
+				{ kind: 'upcoming', hint: { ...IRON_RING }, level: 65 }
 			),
 			isSameChoice(
-				{ kind: 'upcoming', cell: RING, level: 65 },
-				{ kind: 'upcoming', cell: RING, level: 70 }
+				{ kind: 'upcoming', hint: IRON_RING, level: 65 },
+				{ kind: 'upcoming', hint: IRON_RING, level: 70 }
+			),
+			isSameChoice(
+				{ kind: 'upcoming', hint: IRON_RING, level: 65 },
+				{
+					kind: 'upcoming',
+					hint: { ...IRON_RING, item: { kind: 'unique', name: 'Ventor’s Gamble' } },
+					level: 65
+				}
 			),
 			isSameChoice({ kind: 'slot', cell: RING }, undefined)
-		]).toEqual([true, false, false, true, false, false]);
+		]).toEqual([true, false, false, true, false, false, false]);
 	});
 
 	it('is the same hint of a line of the changes on the same slot of the file, with the same item', () => {
@@ -62,6 +76,17 @@ describe('the hint chosen in the Inventory tab', () => {
 			{ kind: 'change', hint: ROBE },
 			2
 		]);
+	});
+
+	it('is kept by each build, none in a build where none was chosen', () => {
+		openBuilds.openAll([openedBuild('Ember'), openedBuild('Frost')]);
+		openBuilds.show('Ember');
+		chosenHint.choose({ kind: 'slot', cell: RING });
+		openBuilds.show('Frost');
+		const inFrost = chosenHint.current;
+		chosenHint.choose({ kind: 'slot', cell: MANA_FLASK });
+		openBuilds.show('Ember');
+		expect([inFrost, chosenHint.current]).toEqual([undefined, { kind: 'slot', cell: RING }]);
 	});
 
 	it('is just chosen when another is chosen, until its edge has flashed', () => {

@@ -9,18 +9,24 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import InventoryTab from './InventoryTab.svelte';
 import { cellHolding } from './shown-cells.test-helper.ts';
+import { tabLevel } from './tab-level.test-helper.svelte.ts';
 
 /**
- * The tab of a build of these cells and these hints upcoming at every level, and of this count of
- * hints, alone on the page, the game data of the page loaded, in a window of this width.
+ * The tab of a build of these cells and these hints upcoming, at every level or at each, and of
+ * this count of hints, alone on the page at the level of `tabLevel`, the game data of the page
+ * loaded, in a window of this width.
  */
 export async function tabOf(
-	cells: ShownCell[],
+	cells: ShownCell[] | ((level: number) => ShownCell[]),
 	{
 		upcoming = [],
-		hintCount = cells.length + upcoming.length,
+		hintCount = 1,
 		windowWidth = 960
-	}: { upcoming?: ShownUpcomingHint[]; hintCount?: number; windowWidth?: number } = {}
+	}: {
+		upcoming?: ShownUpcomingHint[] | ((level: number) => ShownUpcomingHint[]);
+		hintCount?: number;
+		windowWidth?: number;
+	} = {}
 ): Promise<HTMLElement> {
 	await pageGameData.load();
 	const target = document.createElement('div');
@@ -28,6 +34,9 @@ export async function tabOf(
 	target.style.width = `${windowWidth}px`;
 	document.body.append(target);
 	const build = openedBuild('key');
+	const atLevel = <T>(given: T[] | ((level: number) => T[]), level: number): T[] =>
+		typeof given === 'function' ? given(level) : given;
+	tabLevel.current = 1;
 	mountForTest(InventoryTab, {
 		target,
 		props: {
@@ -36,11 +45,13 @@ export async function tabOf(
 				kept: keptInTests(
 					undefined,
 					undefined,
-					() => ({ cells }),
-					() => ({ hints: upcoming })
+					(level) => ({ cells: atLevel(cells, level) }),
+					(level) => ({ hints: atLevel(upcoming, level) })
 				)
 			},
-			level: 1
+			get level() {
+				return tabLevel.current;
+			}
 		}
 	});
 	flushSync();

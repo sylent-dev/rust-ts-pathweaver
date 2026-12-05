@@ -46,14 +46,23 @@ describe('the hint shown in the box of the Inventory tab', () => {
 		const drawn = [newAtTheLevel(BOW), BELT];
 		expect([
 			shownOf(drawn, UPCOMING, { kind: 'slot', cell: BELT.cell }),
-			shownOf(drawn, UPCOMING, { kind: 'upcoming', cell: BELT.cell, level: 70 })
+			shownOf(drawn, UPCOMING, { kind: 'upcoming', hint: BELT.shown.onSlot, level: 70 })
 		]).toEqual(['drawn Belt1', 'upcoming Belt1 70']);
 	});
 
+	it('says whether it is the one chosen, not the one shown at first', () => {
+		const drawn = [newAtTheLevel(BOW), BELT];
+		expect([
+			hintShown(drawn, [], { kind: 'slot', cell: BELT.cell })?.isChosen,
+			hintShown(drawn, [], undefined)?.isChosen,
+			hintShown(drawn, [], { kind: 'slot', cell: HELMET.cell })?.isChosen
+		]).toEqual([true, false, false]);
+	});
+
 	it('is the hint its slot draws once the level of a hint upcoming chosen has come', () => {
-		expect(shownOf([BOW, HELMET], [], { kind: 'upcoming', cell: HELMET.cell, level: 65 })).toBe(
-			'drawn Helm1'
-		);
+		expect(
+			shownOf([BOW, HELMET], [], { kind: 'upcoming', hint: HELMET.shown.onSlot, level: 65 })
+		).toBe('drawn Helm1');
 	});
 
 	it('is the hint of a line of the changes where a slot draws it, else what its slot draws now', () => {
@@ -81,7 +90,7 @@ describe('the hint shown in the box of the Inventory tab', () => {
 	it('is the hint shown at first when the level or the weapon set doesn’t show the one chosen', () => {
 		expect([
 			shownOf([newAtTheLevel(BELT)], [], { kind: 'slot', cell: BOW.cell }),
-			shownOf([newAtTheLevel(BELT)], [], { kind: 'upcoming', cell: BOW.cell, level: 80 })
+			shownOf([newAtTheLevel(BELT)], [], { kind: 'upcoming', hint: BOW.shown.onSlot, level: 80 })
 		]).toEqual(['drawn Belt1', 'drawn Belt1']);
 	});
 });
