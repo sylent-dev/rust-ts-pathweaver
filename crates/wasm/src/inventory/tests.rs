@@ -13,8 +13,7 @@ fn charms() -> CharmNames {
 }
 
 #[test]
-fn the_cells_of_a_level_cross_with_the_hint_they_show_and_the_others_their_notes_under_their_items()
-{
+fn the_cells_of_a_level_cross_with_their_hints_and_notes() {
     let build = kept_json(&json!({
         "name": "Bows",
         "inventory_slots": [
