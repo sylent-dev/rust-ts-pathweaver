@@ -18,6 +18,12 @@ export const TREE_COMMIT = 'bd87e6512c92b868542eddfb1ba4ea8b6dc2da36';
  */
 export const POB_COMMIT = '48420bae3f19f3230d15f9f7f0d5002009776203';
 
+/**
+ * The folder of the uniques of Path of Building, a file of Lua per kind of item (`ring.lua`,
+ * `belt.lua`).
+ */
+export const POB_UNIQUES_FOLDER = 'src/Data/Uniques';
+
 /** A file to download: its address, and its name in the cache. */
 export interface SourceFile {
 	url: string;

@@ -5,9 +5,16 @@
 // (game-art.ts).
 
 import type { DrawnItem, DrawnItems } from '#lib/game-data/format.ts';
-import { ArtFiles, artFileName } from './game-art.ts';
+import { ArtFiles, artFileName, isDdsFilePath } from './game-art.ts';
 import { gameWords } from './game-words.ts';
-import { type JsonObject, numberAt, objectAt, ShapeError, stringAt } from './json-shape.ts';
+import {
+	type JsonObject,
+	numberAt,
+	objectAt,
+	optionalBooleanAt,
+	ShapeError,
+	stringAt
+} from './json-shape.ts';
 
 /**
  * The ids of `item_classes.json` of the items that go into a slot of the inventory: the
@@ -71,13 +78,31 @@ const RELEASE_STATES: readonly string[] = ['released', 'unique_only', 'legacy'];
 /** The release state of a base the game doesn't have yet, left out. */
 const UNRELEASED = 'unreleased';
 
-/** The items of the game by name, the images they name, and the names several entries share. */
+/**
+ * An item class of `item_classes.json` left out, not in {@link EQUIPMENT_CLASS_IDS}, and how many
+ * bases and uniques are of it.
+ */
+export interface ClassLeftOut {
+	classId: string;
+	baseCount: number;
+	uniqueCount: number;
+}
+
+/**
+ * The items of the game by name, the images they name, the names several entries share, and the
+ * item classes left out.
+ */
 export interface ConvertedItems {
 	bases: DrawnItems;
 	uniques: DrawnItems;
 	images: ArtFiles;
 	/** The names several bases, or several uniques, share: each is the first of its entries. */
 	sharedNames: string[];
+	/**
+	 * The item classes of the bases and uniques left out, by id, printed by the script: a new class
+	 * of equipment would be among them rather than stop it (the `update-game-data` skill).
+	 */
+	classesLeftOut: ClassLeftOut[];
 }
 
 /** The name of the file of the image of an item, after its path under `2DItems/`. */
@@ -85,11 +110,19 @@ export function itemImageFile(ddsPath: string): string {
 	return artFileName(ddsPath, '2DItems/');
 }
 
-/** The path of the art of an item in the files of the game, `visual_identity.dds_file`. */
-function artPath(entry: JsonObject, place: string): string {
+/** The images of the items, each named by {@link itemImageFile}. */
+function itemImages(): ArtFiles {
+	return new ArtFiles(itemImageFile);
+}
+
+/**
+ * The path of the image of an item in the files of the game, `visual_identity.dds_file`; any path
+ * not of a `.dds` file stops the script ({@link isDdsFilePath}).
+ */
+function itemImagePath(entry: JsonObject, place: string): string {
 	const visual = objectAt(entry.visual_identity, `${place}.visual_identity`);
 	const ddsPath = stringAt(visual.dds_file, `${place}.visual_identity.dds_file`);
-	if (!/[^/]\.dds$/i.test(ddsPath)) {
+	if (!isDdsFilePath(ddsPath)) {
 		throw new ShapeError(
 			`${place}.visual_identity.dds_file`,
 			`the path of a .dds file, not « ${ddsPath} »`
@@ -109,7 +142,7 @@ function drawnItem(
 		itemClass,
 		widthInCells: numberAt(entry.inventory_width, `${place}.inventory_width`),
 		heightInCells: numberAt(entry.inventory_height, `${place}.inventory_height`),
-		image: images.add(artPath(entry, place))
+		image: images.add(itemImagePath(entry, place))
 	};
 }
 
@@ -147,7 +180,7 @@ function firstByName<Entry extends Candidate>(
 }
 
 /**
- * The place of the release state of a base in {@link RELEASE_STATES}, `undefined` for a base
+ * The rank of the release state of a base in {@link RELEASE_STATES}, `undefined` for a base
  * {@link UNRELEASED}; any other state stops the script.
  */
 function releaseRank(entry: JsonObject, place: string): number | undefined {
@@ -170,30 +203,40 @@ function byId(first: Candidate, second: Candidate): number {
 	return first.id.localeCompare(second.id, 'en', { numeric: true });
 }
 
+/** Drawn items by name, and the item class id of each entry left out, not of the equipment. */
+interface ConvertedTable {
+	items: DrawnItems;
+	leftOutClassIds: string[];
+}
+
 /** The bases of the equipment by name: for a name several share, the most released, then the first by id. */
 function convertBases(
 	baseItems: JsonObject,
 	itemClassTable: JsonObject,
 	images: ArtFiles,
 	sharedNames: Set<string>
-): DrawnItems {
-	const candidates: (Candidate & { releaseRank: number })[] = [];
+): ConvertedTable {
+	const candidates: (Candidate & { classId: string; releaseRank: number })[] = [];
+	const leftOutClassIds: string[] = [];
 	for (const [id, value] of Object.entries(baseItems)) {
 		const place = `base_items.${id}`;
 		const entry = objectAt(value, place);
 		const classId = stringAt(entry.item_class, `${place}.item_class`);
-		const rank = EQUIPMENT_CLASS_IDS.has(classId) ? releaseRank(entry, place) : undefined;
+		if (!EQUIPMENT_CLASS_IDS.has(classId)) {
+			leftOutClassIds.push(classId);
+			continue;
+		}
+		const rank = releaseRank(entry, place);
 		if (rank !== undefined) {
-			candidates.push({ id, entry, place, releaseRank: rank });
+			candidates.push({ id, entry, place, classId, releaseRank: rank });
 		}
 	}
 	candidates.sort((first, second) => first.releaseRank - second.releaseRank || byId(first, second));
 	const bases: DrawnItems = {};
-	for (const [name, { entry, place }] of firstByName(candidates, sharedNames)) {
-		const classId = stringAt(entry.item_class, `${place}.item_class`);
+	for (const [name, { entry, place, classId }] of firstByName(candidates, sharedNames)) {
 		bases[name] = drawnItem(entry, itemClassOf(itemClassTable, classId), images, place);
 	}
-	return bases;
+	return { items: bases, leftOutClassIds };
 }
 
 /**
@@ -221,17 +264,20 @@ function convertUniques(
 	itemClassTable: JsonObject,
 	images: ArtFiles,
 	sharedNames: Set<string>
-): DrawnItems {
+): ConvertedTable {
 	const candidates: (Candidate & { itemClass: string })[] = [];
+	const leftOutClassIds: string[] = [];
 	for (const [id, value] of Object.entries(uniqueItems)) {
 		const place = `uniques.${id}`;
 		const entry = objectAt(value, place);
-		if (entry.is_alternate_art === true) {
+		if (optionalBooleanAt(entry.is_alternate_art, `${place}.is_alternate_art`)) {
 			continue;
 		}
 		const classId = stringAt(entry.item_class, `${place}.item_class`);
 		const itemClass = uniqueItemClass(itemClassTable, classId, place);
-		if (itemClass !== undefined) {
+		if (itemClass === undefined) {
+			leftOutClassIds.push(classId);
+		} else {
 			candidates.push({ id, entry, place, itemClass });
 		}
 	}
@@ -240,7 +286,16 @@ function convertUniques(
 	for (const [name, { entry, place, itemClass }] of firstByName(candidates, sharedNames)) {
 		uniques[name] = drawnItem(entry, itemClass, images, place);
 	}
-	return uniques;
+	return { items: uniques, leftOutClassIds };
+}
+
+/** The item classes left out, by id, with how many of the bases and of the uniques left out are of each. */
+function classesLeftOut(baseClassIds: string[], uniqueClassIds: string[]): ClassLeftOut[] {
+	return [...new Set([...baseClassIds, ...uniqueClassIds])].sort().map((classId) => ({
+		classId,
+		baseCount: baseClassIds.filter((id) => id === classId).length,
+		uniqueCount: uniqueClassIds.filter((id) => id === classId).length
+	}));
 }
 
 /** The bases and the uniques of the equipment by name, from the three files of RePoE. */
@@ -250,7 +305,7 @@ export function convertItems(
 	itemClasses: unknown
 ): ConvertedItems {
 	const itemClassTable = objectAt(itemClasses, 'item_classes');
-	const images = new ArtFiles(itemImageFile);
+	const images = itemImages();
 	const sharedNames = new Set<string>();
 	const bases = convertBases(
 		objectAt(baseItems, 'base_items'),
@@ -264,5 +319,11 @@ export function convertItems(
 		images,
 		sharedNames
 	);
-	return { bases, uniques, images, sharedNames: [...sharedNames].sort() };
+	return {
+		bases: bases.items,
+		uniques: uniques.items,
+		images,
+		sharedNames: [...sharedNames].sort(),
+		classesLeftOut: classesLeftOut(bases.leftOutClassIds, uniques.leftOutClassIds)
+	};
 }

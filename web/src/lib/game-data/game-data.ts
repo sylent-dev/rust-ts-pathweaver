@@ -47,8 +47,8 @@ export type ItemOfTheGame =
 	{ foundIn: 'uniques'; unique: Unique } | { foundIn: 'bases'; base: DrawnItem };
 
 /**
- * What the inventory draws of an item, whichever table it was found in: its kind, its cells and
- * its image (a unique is one too, with its tooltip besides).
+ * What the inventory draws of an item, whichever table it was found in: its item class, its cells
+ * and its image (a unique is one too, with its tooltip besides).
  */
 export function drawnItemOf(item: ItemOfTheGame): DrawnItem {
 	return item.foundIn === 'uniques' ? item.unique : item.base;
@@ -137,6 +137,10 @@ export async function loadGameData(
 					return base === undefined ? undefined : { foundIn: 'bases', base };
 				}
 				case 'unnamed':
+					return undefined;
+				default:
+					// A kind added to `HintedItem` and not looked up here stops the type check.
+					hinted satisfies never;
 					return undefined;
 			}
 		};

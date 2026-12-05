@@ -165,6 +165,32 @@ describe('uniqueBlocks', () => {
 		);
 	});
 
+	it('counts the implicits of every variant in Implicits: N', () => {
+		const [unique] = uniqueBlocks(
+			uniqueFile(
+				[
+					'Igniferis',
+					'Crimson Amulet',
+					'Variant: Pre 0.4.0',
+					'Variant: Current',
+					'Implicits: 2',
+					'{variant:1}Old implicit',
+					'{variant:2}New implicit',
+					'Skills have +1 to Limit'
+				].join('\n')
+			),
+			BASE_NAMES,
+			'amulet.lua'
+		);
+		expect([unique?.implicits, unique?.explicits]).toEqual([
+			[
+				{ text: 'Old implicit', selection: { variants: new Set([1]) } },
+				{ text: 'New implicit', selection: { variants: new Set([2]) } }
+			],
+			[{ text: 'Skills have +1 to Limit', selection: {} }]
+		]);
+	});
+
 	it('leaves out the requirements and every line of the state of the item, which are no stats', () => {
 		const [ring] = uniqueBlocks(
 			uniqueFile(

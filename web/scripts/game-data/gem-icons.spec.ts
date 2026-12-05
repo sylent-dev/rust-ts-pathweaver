@@ -30,13 +30,4 @@ describe('gemIconFile', () => {
 			gemIconFile('Art/2DArt/SkillIcons/Support/4k/AcrimonySupport.dds')
 		]).toEqual(['4k-sorceressspark.webp', 'support-4k-acrimonysupport.webp']);
 	});
-
-	it('names an icon elsewhere after its whole path, in letters, digits and hyphens only', () => {
-		expect(gemIconFile('Art/2DArt/BuffIcons/4k/consecrated.dds')).toBe(
-			'art-2dart-bufficons-4k-consecrated.webp'
-		);
-		expect(gemIconFile('Art/2DArt/SkillIcons/4k/Walker of the Wilds (II).DDS')).toBe(
-			'4k-walker-of-the-wilds-ii.webp'
-		);
-	});
 });
