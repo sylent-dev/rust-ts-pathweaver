@@ -17,19 +17,19 @@
 	import { weaponSetOf } from './inventory-layout.ts';
 	import { hasItemStats, itemKindWords, itemOnCard } from './item-on-card.ts';
 	import ItemStats from './ItemStats.svelte';
-	import type { HintShown } from './shown-hint.ts';
+	import type { BoxHint } from './box-hint.ts';
 	import { cellInWords, hintedItemName } from './slot-words.ts';
 
 	interface Props {
-		hintShown: HintShown;
+		boxHint: BoxHint;
 		/** The level shown. */
 		level: number;
 	}
 
-	let { hintShown, level }: Props = $props();
-	const { cell, hint } = $derived(hintShown);
+	let { boxHint, level }: Props = $props();
+	const { cell, hint } = $derived(boxHint);
 	/** The level its levels are said at: the core says those of a hint upcoming at its own. */
-	const levelOfItsWords = $derived(hintShown.kind === 'upcoming' ? hintShown.level : level);
+	const levelOfItsWords = $derived(boxHint.kind === 'upcoming' ? boxHint.level : level);
 
 	const item = $derived(hint.onSlot.item);
 	const namedItem = $derived(itemOnCard(item, pageGameData.state));

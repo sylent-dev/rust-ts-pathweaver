@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ShownCell, ShownUpcomingHint } from '#lib/core.ts';
 import type { HintChoice } from '#lib/page/chosen-hint.svelte.ts';
 import { cellHolding } from './shown-cells.test-helper.ts';
-import { hintShown } from './shown-hint.ts';
+import { hintOfTheBox } from './box-hint.ts';
 
 const BOW = cellHolding('Weapon1', { kind: 'unique', name: 'Widowhail' });
 const BELT = cellHolding('Belt1', { kind: 'named', name: 'Any Belt' });
@@ -19,11 +19,11 @@ function newAtTheLevel(cell: ShownCell): ShownCell {
 
 /** The hint the box shows, as where it is, its slot and, upcoming, its level. */
 function shownOf(
-	drawnCells: ShownCell[],
+	cellsOfTheSet: ShownCell[],
 	upcomingHints: ShownUpcomingHint[],
 	choice?: HintChoice
 ): string | undefined {
-	const shown = hintShown(drawnCells, upcomingHints, choice);
+	const shown = hintOfTheBox(cellsOfTheSet, upcomingHints, choice);
 	return (
 		shown &&
 		[shown.kind, shown.cell.slot, shown.kind === 'upcoming' ? shown.level : ''].join(' ').trim()
@@ -35,7 +35,7 @@ describe('the hint shown in the box of the Inventory tab', () => {
 		expect([
 			shownOf([BOW, newAtTheLevel(BELT), newAtTheLevel(HELMET)], UPCOMING),
 			shownOf([BOW, BELT], UPCOMING)
-		]).toEqual(['drawn Belt1', 'drawn Weapon1']);
+		]).toEqual(['atLevel Belt1', 'atLevel Weapon1']);
 	});
 
 	it('is at first the first upcoming without a slot drawn, none without either', () => {
@@ -47,22 +47,22 @@ describe('the hint shown in the box of the Inventory tab', () => {
 		expect([
 			shownOf(drawn, UPCOMING, { kind: 'slot', cell: BELT.cell }),
 			shownOf(drawn, UPCOMING, { kind: 'upcoming', hint: BELT.shown.onSlot, level: 70 })
-		]).toEqual(['drawn Belt1', 'upcoming Belt1 70']);
+		]).toEqual(['atLevel Belt1', 'upcoming Belt1 70']);
 	});
 
 	it('says whether it is the one chosen, not the one shown at first', () => {
 		const drawn = [newAtTheLevel(BOW), BELT];
 		expect([
-			hintShown(drawn, [], { kind: 'slot', cell: BELT.cell })?.isChosen,
-			hintShown(drawn, [], undefined)?.isChosen,
-			hintShown(drawn, [], { kind: 'slot', cell: HELMET.cell })?.isChosen
+			hintOfTheBox(drawn, [], { kind: 'slot', cell: BELT.cell })?.isChosen,
+			hintOfTheBox(drawn, [], undefined)?.isChosen,
+			hintOfTheBox(drawn, [], { kind: 'slot', cell: HELMET.cell })?.isChosen
 		]).toEqual([true, false, false]);
 	});
 
 	it('is the hint its slot draws once the level of a hint upcoming chosen has come', () => {
 		expect(
 			shownOf([BOW, HELMET], [], { kind: 'upcoming', hint: HELMET.shown.onSlot, level: 65 })
-		).toBe('drawn Helm1');
+		).toBe('atLevel Helm1');
 	});
 
 	it('is the hint of a line of the changes where a slot draws it, else what its slot draws now', () => {
@@ -81,9 +81,9 @@ describe('the hint shown in the box of the Inventory tab', () => {
 				hint: { slot: 'Belt1', item: { kind: 'unique', name: 'Headhunter' } }
 			}),
 			shownOf(drawn, [], { kind: 'change', hint: { slot: 'Helm1', item: { kind: 'unnamed' } } })
-		]).toEqual(['drawn Flask1', 'drawn Belt1', 'drawn Weapon1']);
+		]).toEqual(['atLevel Flask1', 'atLevel Belt1', 'atLevel Weapon1']);
 		expect(
-			hintShown(drawn, [], { kind: 'change', hint: writtenInFlask2.shown.onSlot })?.cell.column
+			hintOfTheBox(drawn, [], { kind: 'change', hint: writtenInFlask2.shown.onSlot })?.cell.column
 		).toBe(1);
 	});
 
@@ -91,6 +91,6 @@ describe('the hint shown in the box of the Inventory tab', () => {
 		expect([
 			shownOf([newAtTheLevel(BELT)], [], { kind: 'slot', cell: BOW.cell }),
 			shownOf([newAtTheLevel(BELT)], [], { kind: 'upcoming', hint: BOW.shown.onSlot, level: 80 })
-		]).toEqual(['drawn Belt1', 'drawn Belt1']);
+		]).toEqual(['atLevel Belt1', 'atLevel Belt1']);
 	});
 });

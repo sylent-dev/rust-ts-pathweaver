@@ -44,6 +44,7 @@
 	} from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { slotContent } from './slot-content.ts';
+	import { cellInWords, hintedItemName } from './slot-words.ts';
 	import type { SlotHover } from './slot-on-hover.ts';
 
 	interface Props {
@@ -117,6 +118,12 @@
 				isShown && choice?.isJustChosen && 'is-flashing'
 			]}
 			aria-pressed={choiceOfTheSlot ? isShown : undefined}
+			aria-label={choiceOfTheSlot
+				? t('inventory-slot-choice', {
+						item: hintedItemName(hintedCell.shown.onSlot.item),
+						slot: cellInWords(box.cell)
+					})
+				: undefined}
 			onclick={choiceOfTheSlot ? () => choiceOfTheSlot.choose(box.cell) : undefined}
 			{@attach choiceOfTheSlot && settlesAfterItsFlash(choiceOfTheSlot)}
 			style:left={pixels(box.leftUnits)}

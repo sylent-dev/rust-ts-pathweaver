@@ -20,7 +20,7 @@
 	import HintBox from './HintBox.svelte';
 	import { isShownWithWeaponSet } from './inventory-layout.ts';
 	import InventoryDrawing, { type SlotChoice } from './InventoryDrawing.svelte';
-	import { hintShown, isShownUpcoming } from './shown-hint.ts';
+	import { hintOfTheBox, isShownUpcoming } from './box-hint.ts';
 	import UnplacedSlots from './UnplacedSlots.svelte';
 	import UpcomingHints from './UpcomingHints.svelte';
 	import WeaponSetSwitch from './WeaponSetSwitch.svelte';
@@ -44,10 +44,10 @@
 	const cellsOfTheSet = $derived(
 		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
 	);
-	const shownHint = $derived(hintShown(cellsOfTheSet, upcomingHints, chosenHint.current));
+	const boxHint = $derived(hintOfTheBox(cellsOfTheSet, upcomingHints, chosenHint.current));
 	/** Only a slot that draws the hint just chosen flashes, never one shown at first instead. */
 	const flashesTheSlotShown = $derived(
-		chosenHint.isJustChosen && shownHint?.kind === 'drawn' && shownHint.isChosen
+		chosenHint.isJustChosen && boxHint?.kind === 'atLevel' && boxHint.isChosen
 	);
 	// A hint just chosen that no slot draws (a tile, a line of the changes whose slot draws another
 	// hint) settles at once: its slot would flash later, when the level brings it.
@@ -58,7 +58,7 @@
 	});
 	const slotChoice: SlotChoice = {
 		get shownCell() {
-			return shownHint?.kind === 'drawn' ? shownHint.cell : undefined;
+			return boxHint?.kind === 'atLevel' ? boxHint.cell : undefined;
 		},
 		get isJustChosen() {
 			return flashesTheSlotShown;
@@ -88,14 +88,14 @@
 			<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
 			<UpcomingHints
 				hints={upcomingHints}
-				isShown={(upcoming) => isShownUpcoming(shownHint, upcoming)}
+				isShown={(upcoming) => isShownUpcoming(boxHint, upcoming)}
 				choose={({ hint, level }) => {
 					chosenHint.choose({ kind: 'upcoming', hint: hint.onSlot, level });
 				}}
 			/>
 		</div>
 		<div class="hint-pane">
-			{#if shownHint !== undefined}<HintBox hintShown={shownHint} {level} />{/if}
+			{#if boxHint !== undefined}<HintBox {boxHint} {level} />{/if}
 		</div>
 	</div>
 </div>
@@ -119,6 +119,7 @@
 	/* The cut at 460 pixels (the owner, 2026-11-21, on a slider). */
 	.drawing-half {
 		--cell-pixels: 44px;
+		/* The drawing nine cells a side (DRAWING_SIDE_UNITS / UNITS_PER_CELL, inventory-layout.ts). */
 		--drawing-pixels: calc(9 * var(--cell-pixels));
 		display: flex;
 		flex: none;

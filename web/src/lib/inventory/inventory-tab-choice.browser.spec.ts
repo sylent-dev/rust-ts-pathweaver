@@ -125,6 +125,16 @@ describe('the hint chosen in the Inventory tab', () => {
 		expect([boxName(tab), shownOf(tab)]).toEqual(['Ventor’s Gamble', ['Ventor’s Gamble']]);
 	});
 
+	it('says the item and the slot of a slot that chooses its hint', async () => {
+		await tabOf([BOW, cellHolding('Ring1', { kind: 'named', name: 'Any ring' })]);
+		await expect
+			.element(page.getByRole('button', { name: 'Any ring, Ring · left' }))
+			.toHaveAttribute('data-slot', 'Ring1');
+		await expect
+			.element(page.getByRole('button', { name: 'Widowhail, Weapon · Set I' }))
+			.toBeVisible();
+	});
+
 	it('is chosen by a slot with a hint only', async () => {
 		const tab = await tabOf([BOW]);
 		expect([
