@@ -1,11 +1,11 @@
-# The inventory: the tests (6e, 6e2, 6f3)
+# The inventory: the tests (6e, 6e2, 6f3, 6g2)
 
-The right column of the Overview ends with the drawer of the inventory: a bar, always there, with « Inventory », the switch of the weapon set and a thumbnail per hinted slot; the drawing of the slots unrolls over the skills from the bar, like a roller blind, once the pointer has stayed on it, or at a tap on a touch screen; a hinted slot opens the card of its hint at the left of the column. These tests check what only a real browser shows: the hover and its wait, the motion, a touch screen. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+The right column of the Overview ends with the drawer of the inventory: a bar, always there, with « Inventory », the switch of the weapon set and a thumbnail per hinted slot; the drawing of the slots unrolls over the skills from the bar, like a roller blind, once the pointer has stayed on it, or at a tap on a touch screen; a hinted slot opens the card of its hint at the left of the column. The Inventory tab draws the slots larger, the hints upcoming as tiles under them and the hint chosen in a box at the right; a click on a slot or a tile chooses it, and a line of the gear in the window of « N changes » leads to its slot. These tests check what only a real browser shows: the hover and its wait, the motion, a touch screen, the flash of the slot chosen. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
-2. Run every test in Firefox, then the tests 1, 2, 4 and 5 again in a Chromium (Chrome, Edge, Brave).
+2. Run every test in Firefox, then the tests 1, 2, 4, 5 and 6 again in a Chromium (Chrome, Edge, Brave).
 3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
 4. The sample build, opened by **Open a sample build** on the first visit, and the files of `inputs/builds/`: `pob-twobyul-deadeye.build`, `maxroll-aer0-ice-shot-amazon.build`.
 
@@ -26,7 +26,13 @@ The right column of the Overview ends with the drawer of the inventory: a bar, a
 5. **The card of a slot**: on the sample build at level 100, unroll the drawing and leave the pointer on the gloves, then move it slowly onto the card and over its stats; then out of the card, over the tree. Leave it on the last thumbnail of the bar, then on Widowhail in the drawing, and press ← on the keyboard while the card is open, the pointer still on Widowhail. Then, on a touch screen as in test 4, tap the bar, tap the gloves, wait two seconds, and tap the tree.
    ✅ On the gloves, at once, a card at the left of the column, over the tree, which shows through it a little, its middle at the height of the gloves: « Maligaro's Virtuosity » in gold, « Unique gloves · Fine Bracers » in grey, six lines of stats, « Gloves · From level 70 », then « From the author » and the note, « The critical hits » in gold. It stays while the pointer moves onto it, and closes a moment after the pointer leaves it. The last thumbnail opens the card of « Nascent Hope », « Unique charm · Thawing Charm », its middle at the height of the thumbnail; Widowhail, a card with « Its quiver counts twice: take the best one. »; at ← the level moves to the marker before and the card closes at once, the pointer still on Widowhail. On the touch screen, the card of the gloves stays after the finger lifts, and goes away with the drawing at the tap on the tree.
 
-6. **Your own scenarios**: whatever else you want to try: other builds of `inputs/builds/`, the level moved while the drawing is open, a narrow window, the zoom of the browser.
+6. **The Inventory tab**: open the sample build, press ← four times (the level band says 70), then click the **Inventory** tab. Move the pointer over the boots without clicking, then click them. Click the tile **Headhunter**. Click the boots again, wait a second, then click **Set II** and **Set I**. Then turn on the reduced motion of the system as in test 3, reload, do the same ← four times, open the tab and click the boots.
+   ✅ The drawing at the left, larger than in the drawer, the switch alone above its right edge, no title. At the right, on a darker pane: « Maligaro's Virtuosity » in gold, large, « Unique gloves · Fine Bracers » in grey, « New at level 70 » in blue, six lines of stats, then « From the author » and the note; the gloves edged in blue, still. Under the drawing, « Upcoming » on a lighter background down to the bottom of the tab, four tiles in two columns: « Obliterator Bow » with « 72 · Weapon · Set II », « Visceral Quiver » with « 72 · Offhand · Set II », « Widowhail » in gold with « 80 · Weapon · Set I », « Headhunter » in gold with « 85 · Belt ». Under the pointer, the edge of the boots a little lighter. At the click, their edge flashes once, a white light that fades to blue in about half a second, and the box says « Ghostmarch », « Unique boots · Threaded Shoes », « From level 65 »; the gloves lose their edge. At the tile, the tile turns bluish and its name bold, no slot is edged, and the box says « Headhunter », « Unique belt · Heavy Belt », « New at level 85 ». After **Set II** and **Set I**, the boots are edged again and don't flash. With reduced motion, their edge turns blue at once, without the light. Turn the reduced motion off again after the test.
+
+7. **From « N changes » to its slot**: open the sample build, press ← three times (the level band says 72) and click **4 changes**. Leave the pointer on the line « Visceral Quiver », then click it. Click the **Overview** tab, **Set I** in the drawer, **4 changes** again and the line « Obliterator Bow ».
+   ✅ On the line, « Inventory » in blue in place of « Offhand ». At the click the window closes and the Inventory tab shows **Set II** in green, the quiver at the top right edged and flashing once, and the box says « Visceral Quiver », « Quiver », « New at level 72 » with a green « Set II » beside it. From « Obliterator Bow », the tab shows **Set II** again, the bow at the top left edged and flashing, the box « Obliterator Bow ».
+
+8. **Your own scenarios**: whatever else you want to try: other builds of `inputs/builds/`, the level moved while the drawing is open or while a hint is chosen in the tab, a narrow window, a wide window (1,600 pixels or more, where the drawing of the tab grows again), the zoom of the browser.
 
 ## Results
 
@@ -37,4 +43,6 @@ The right column of the Overview ends with the drawer of the inventory: a bar, a
 | 3. Less motion | | |
 | 4. A touch screen | | |
 | 5. The card of a slot | | |
-| 6. Your own scenarios | | |
+| 6. The Inventory tab | | |
+| 7. From « N changes » to its slot | | |
+| 8. Your own scenarios | | |
