@@ -178,9 +178,11 @@ describe('uniqueTooltip', () => {
 				line('Cold', { variants: [3] })
 			]
 		});
-		expect([tooltipOf(guidingPalm).explicits, tooltipOf(guidingPalm).choices]).toEqual([
-			['(20-30)% increased Cast Speed'],
-			[
+		expect(tooltipOf(guidingPalm)).toEqual({
+			base: 'Moulded Mitts',
+			implicits: [],
+			explicits: ['(20-30)% increased Cast Speed'],
+			choices: [
 				{
 					chosenCount: 1,
 					options: [
@@ -189,7 +191,7 @@ describe('uniqueTooltip', () => {
 					]
 				}
 			]
-		]);
+		});
 	});
 
 	it('reads the version of a line before its option', () => {
@@ -202,10 +204,20 @@ describe('uniqueTooltip', () => {
 				line('Cold', { variants: [2] })
 			]
 		});
-		expect(tooltipOf(unique).choices?.[0]?.options).toEqual([
-			{ name: 'Fire', implicits: [], explicits: ['Fire'] },
-			{ name: 'Cold', implicits: [], explicits: ['Cold'] }
-		]);
+		expect(tooltipOf(unique)).toEqual({
+			base: 'Moulded Mitts',
+			implicits: [],
+			explicits: [],
+			choices: [
+				{
+					chosenCount: 1,
+					options: [
+						{ name: 'Fire', implicits: [], explicits: ['Fire'] },
+						{ name: 'Cold', implicits: [], explicits: ['Cold'] }
+					]
+				}
+			]
+		});
 	});
 
 	it('puts a line of an older version variant and of an option on that option alone', () => {

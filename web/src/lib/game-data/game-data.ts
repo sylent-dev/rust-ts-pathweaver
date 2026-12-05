@@ -140,7 +140,8 @@ export async function loadGameData(
 					return undefined;
 				default:
 					// A kind added to `HintedItem` and not looked up here stops the type check.
-					return hinted satisfies never;
+					hinted satisfies never;
+					return undefined;
 			}
 		};
 		return {

@@ -150,7 +150,9 @@ describe('convertItems', () => {
 			},
 			{
 				'1': unique('Grand Spectrum', 'Jewel', 'Jewels/GrandSpectrum'),
-				'2': unique('Mirror', 'StackableCurrency', 'Currency/Mirror')
+				// An alternate art, left out before its item class is read: not counted.
+				'2': unique('Grand Spectrum', 'Jewel', 'Jewels/GrandSpectrumAlt', true),
+				'3': unique('Mirror', 'StackableCurrency', 'Currency/Mirror')
 			},
 			{ ...ITEM_CLASSES, Trap: { category: 'Trap', name: 'Traps' } }
 		);

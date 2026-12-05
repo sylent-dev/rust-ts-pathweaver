@@ -78,7 +78,10 @@ const RELEASE_STATES: readonly string[] = ['released', 'unique_only', 'legacy'];
 /** The release state of a base the game doesn't have yet, left out. */
 const UNRELEASED = 'unreleased';
 
-/** An item class of `item_classes.json` left out, not being equipment, and how many bases and uniques are of it. */
+/**
+ * An item class of `item_classes.json` left out, not in {@link EQUIPMENT_CLASS_IDS}, and how many
+ * bases and uniques are of it.
+ */
 export interface ClassLeftOut {
 	classId: string;
 	baseCount: number;
@@ -200,7 +203,7 @@ function byId(first: Candidate, second: Candidate): number {
 	return first.id.localeCompare(second.id, 'en', { numeric: true });
 }
 
-/** Drawn items by name, and the item class id of each entry left out, not being equipment. */
+/** Drawn items by name, and the item class id of each entry left out, not of the equipment. */
 interface ConvertedTable {
 	items: DrawnItems;
 	leftOutClassIds: string[];

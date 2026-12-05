@@ -78,7 +78,7 @@ interface CopiedArt {
 	missing: Set<string>;
 }
 
-/** Copies the art into a folder of the static files of the version (`static/<folder>`). */
+/** Copies the art into `static/<staticFolder>`, a folder of the static files of the version. */
 async function copyArt(
 	downloads: Downloads,
 	art: ArtFiles,
@@ -119,47 +119,53 @@ async function readUniqueBlocks(
 	return blocks;
 }
 
-/** The gems of the game data, without the icons RePoE doesn't serve. */
+/**
+ * The gems of the game data, without the icons RePoE doesn't serve, their icons written into the
+ * static files.
+ */
 async function convertGemsAndIcons(
 	downloads: Downloads
-): Promise<{ gems: Gems; gemIcons: CopiedArt }> {
+): Promise<{ gems: Gems; copiedGemIcons: CopiedArt }> {
 	const { gems, icons } = convertGems(
 		await downloads.json(repoeFile('skill_gems.min.json')),
 		await downloads.json(repoeFile('skills.min.json')),
 		await downloads.json(repoeFile('gem_tags.min.json'))
 	);
-	const gemIcons = await copyArt(downloads, icons, gemIconFolder(GAME_VERSION));
-	return { gems: withoutMissingArt(gems, 'icon', gemIcons.missing), gemIcons };
+	const copiedGemIcons = await copyArt(downloads, icons, gemIconFolder(GAME_VERSION));
+	return { gems: withoutMissingArt(gems, 'icon', copiedGemIcons.missing), copiedGemIcons };
 }
 
 /** The items, without the images RePoE doesn't serve, the uniques with their tooltips. */
 interface ItemsWithTooltips {
 	bases: DrawnItems;
-	itemImages: CopiedArt;
+	copiedItemImages: CopiedArt;
 	sharedNames: string[];
 	classesLeftOut: ClassLeftOut[];
 	uniques: Uniques;
 	uniquesWithoutACurrentBase: string[];
 }
 
-/** The items of RePoE, their images, and the tooltips of the uniques from Path of Building. */
+/**
+ * The items of RePoE, their images written into the static files, and the tooltips of the uniques
+ * from Path of Building.
+ */
 async function convertItemsAndTooltips(downloads: Downloads): Promise<ItemsWithTooltips> {
 	const items = convertItems(
 		await downloads.json(repoeFile('base_items.min.json')),
 		await downloads.json(repoeFile('uniques.min.json')),
 		await downloads.json(repoeFile('item_classes.min.json'))
 	);
-	const itemImages = await copyArt(downloads, items.images, itemImageFolder(GAME_VERSION));
+	const copiedItemImages = await copyArt(downloads, items.images, itemImageFolder(GAME_VERSION));
 	const blocks = await readUniqueBlocks(downloads, new Set(Object.keys(items.bases)));
 	const { uniques, uniquesWithoutACurrentBase } = withTooltips(
-		withoutMissingArt(items.uniques, 'image', itemImages.missing),
+		withoutMissingArt(items.uniques, 'image', copiedItemImages.missing),
 		blocks,
 		items.bases,
 		POB_UNIQUES_FOLDER
 	);
 	return {
-		bases: withoutMissingArt(items.bases, 'image', itemImages.missing),
-		itemImages,
+		bases: withoutMissingArt(items.bases, 'image', copiedItemImages.missing),
+		copiedItemImages,
 		sharedNames: items.sharedNames,
 		classesLeftOut: items.classesLeftOut,
 		uniques,
@@ -187,11 +193,11 @@ function reportItems(items: ItemsWithTooltips): void {
 		`${Object.keys(items.bases).length} bases and ${Object.keys(items.uniques).length} uniques; ` +
 			`a name several share, taken from the first: ${items.sharedNames.join(', ')}`
 	);
-	const classesLeftOut = items.classesLeftOut.map(
+	const classesLeftOutWords = items.classesLeftOut.map(
 		({ classId, baseCount, uniqueCount }) => `${classId} (${baseCount}, ${uniqueCount})`
 	);
 	console.log(
-		`the item classes left out, not being equipment (bases, uniques): ${classesLeftOut.join(', ')}`
+		`the item classes left out, not in EQUIPMENT_CLASS_IDS of items.ts (bases, uniques): ${classesLeftOutWords.join(', ')}`
 	);
 }
 
@@ -199,11 +205,11 @@ async function main(): Promise<void> {
 	const downloads = await downloadsOfTheRun();
 	checkMagick();
 	const sources = await readSources(downloads);
-	const { gems, gemIcons } = await convertGemsAndIcons(downloads);
 	const { ascendancies, portraits } = convertAscendancies(
 		await downloads.json(treeFile('data.json'))
 	);
 	const cuts = await portraitCuts(downloads, portraits);
+	const { gems, copiedGemIcons } = await convertGemsAndIcons(downloads);
 	const items = await convertItemsAndTooltips(downloads);
 
 	await write('sources.json', `${JSON.stringify(sources, null, '\t')}\n`);
@@ -214,8 +220,8 @@ async function main(): Promise<void> {
 	await writePortraits(cuts, path.join(versionDirectory, 'portraits'));
 	console.log(`wrote ${portraits.length} portraits`);
 
-	reportArt(gemIcons, { files: 'icons of gems', file: 'icon', artOf: 'gems' });
-	reportArt(items.itemImages, { files: 'images of items', file: 'image', artOf: 'items' });
+	reportArt(copiedGemIcons, { files: 'icons of gems', file: 'icon', artOf: 'gems' });
+	reportArt(items.copiedItemImages, { files: 'images of items', file: 'image', artOf: 'items' });
 	reportTooltips(items.uniques, items.uniquesWithoutACurrentBase);
 	reportItems(items);
 	const withoutDescription = Object.values(gems).filter(

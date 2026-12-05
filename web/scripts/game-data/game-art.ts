@@ -13,8 +13,9 @@ const PARALLEL_DOWNLOADS = 8;
 const DDS_EXTENSION = /\.dds$/i;
 
 /**
- * Whether a path of the game data names a `.dds` file: a name before its extension. Any other path
- * stops the script, rather than leave every entry without its art when RePoE changes its paths.
+ * Whether a path of the game data names a `.dds` file: a name before its extension. Its callers
+ * stop the script on any other path, rather than leave every entry without its art when RePoE
+ * changes its paths.
  */
 export function isDdsFilePath(path: string): boolean {
 	return /[^/]\.dds$/i.test(path);
