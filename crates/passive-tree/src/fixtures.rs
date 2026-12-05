@@ -1,8 +1,39 @@
-//! What the tests of several modules share: a small tree written as in `tree.json`.
+//! What the tests of several modules share: a small tree written as in `tree.json`, the tree of
+//! the version of the game, and a walk along the links.
+
+use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
 
 use crate::{PassiveTree, TreeError};
+
+/// The file of the version of the game the website shows, `GAME_VERSION` of
+/// `web/src/lib/game-data/format.ts`.
+const TREE_JSON: &str = include_str!("../../../web/src/lib/game-data/0.5.5/tree.json");
+
+/// The tree of the version, read.
+pub fn tree_of_the_version() -> PassiveTree {
+    PassiveTree::read(TREE_JSON).unwrap()
+}
+
+/// The ids of the passives a walk along the links reaches from the passive `start`, itself
+/// among them, through the passives `may_walk_through` lets it through alone.
+pub fn ids_reached_from<'tree>(
+    tree: &'tree PassiveTree,
+    start: &'tree str,
+    may_walk_through: impl Fn(&str) -> bool,
+) -> BTreeSet<&'tree str> {
+    let mut reached = BTreeSet::from([start]);
+    let mut ids_to_walk_from = vec![start];
+    while let Some(id) = ids_to_walk_from.pop() {
+        for neighbour in tree.neighbours(id).unwrap() {
+            if may_walk_through(&neighbour.id) && reached.insert(&neighbour.id) {
+                ids_to_walk_from.push(&neighbour.id);
+            }
+        }
+    }
+    reached
+}
 
 /// A tree of one class, the Witch, that holds every field of the format and names each kind of
 /// id from each part that can: four passives, two links, an ascendancy with a passive of its

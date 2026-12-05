@@ -14,5 +14,9 @@ publish.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+[dev-dependencies]
+# The sample build of the website, whose passives the tests walk along the tree.
+pathweaver-build-file.workspace = true
+
 [lints]
 workspace = true

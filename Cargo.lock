@@ -102,6 +102,7 @@ dependencies = [
 name = "pathweaver-passive-tree"
 version = "0.1.0"
 dependencies = [
+ "pathweaver-build-file",
  "serde",
  "serde_json",
 ]

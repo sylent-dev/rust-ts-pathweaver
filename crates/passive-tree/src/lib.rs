@@ -28,6 +28,8 @@ mod game_version;
 mod named_ids;
 mod neighbours;
 #[cfg(test)]
+mod sample_build;
+#[cfg(test)]
 mod tests;
 mod tree_error;
 

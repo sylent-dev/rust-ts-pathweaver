@@ -3,17 +3,8 @@
 //! converted (the `update-game-data` skill). The numbers of the file itself are recorded by
 //! `web/src/lib/game-data/passive-tree.version.spec.ts`; here, what the core makes of it.
 
-use std::collections::BTreeSet;
-
+use crate::fixtures::{ids_reached_from, tree_of_the_version};
 use crate::{PassiveKind, PassiveTree, TreePassive, TreePosition};
-
-/// The file of the version, `GAME_VERSION` of `web/src/lib/game-data/format.ts`.
-const TREE_JSON: &str = include_str!("../../../web/src/lib/game-data/0.5.5/tree.json");
-
-/// The tree of the version, read.
-fn tree_of_the_version() -> PassiveTree {
-    PassiveTree::read(TREE_JSON).unwrap()
-}
 
 /// The ids of the neighbours of the passive `id`, sorted.
 fn sorted_neighbour_ids<'tree>(tree: &'tree PassiveTree, id: &str) -> Vec<&'tree str> {
@@ -21,21 +12,6 @@ fn sorted_neighbour_ids<'tree>(tree: &'tree PassiveTree, id: &str) -> Vec<&'tree
     let mut ids: Vec<&str> = neighbours.map(|passive| passive.id.as_str()).collect();
     ids.sort_unstable();
     ids
-}
-
-/// The ids of the passives a walk along the links reaches from the passive `start`, itself
-/// among them.
-fn ids_reached_from<'tree>(tree: &'tree PassiveTree, start: &'tree str) -> BTreeSet<&'tree str> {
-    let mut reached = BTreeSet::from([start]);
-    let mut ids_to_walk_from = vec![start];
-    while let Some(id) = ids_to_walk_from.pop() {
-        for neighbour in tree.neighbours(id).unwrap() {
-            if reached.insert(&neighbour.id) {
-                ids_to_walk_from.push(&neighbour.id);
-            }
-        }
-    }
-    reached
 }
 
 // Measured on 2026-12-05 at 0.5.5 (the tree export at `bd87e65`), as the tests below.
@@ -171,7 +147,7 @@ fn the_links_of_the_version_join_every_passive_to_the_start_of_each_class_but_22
     // of a class to the start of each of its ascendancies.
     for class in tree.classes().values() {
         assert_eq!(
-            ids_reached_from(&tree, &class.start).len(),
+            ids_reached_from(&tree, &class.start, |_| true).len(),
             4_544 - 22,
             "{}",
             class.start
