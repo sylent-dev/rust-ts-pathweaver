@@ -4,6 +4,7 @@
 // Overview and scrolling inside.
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { commands, page, userEvent } from 'vitest/browser';
 import type { CharmsOfTheGame, ShownCell } from '#lib/core.ts';
 import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
@@ -129,6 +130,32 @@ describe('the Inventory tab', () => {
 			'From the start Set I'
 		]);
 		expect(tab.querySelector('.hint-box .weapon-set-tag')?.textContent.trim()).toBe('Set I');
+	});
+
+	it('shows set II pressed in its colour on its colour at 20 %, hovered too, as the tag of the box', async () => {
+		// No fade of the set just chosen, so that its colour is read settled.
+		await commands.setMotion('reduce');
+		const tab = await tabOf([BOW, cellHolding('Weapon2', { kind: 'named', name: 'Any staff' })]);
+		await userEvent.click(page.getByRole('button', { name: 'Set II' }));
+		const setTwo = partOf(tab, '.sets [aria-pressed="true"]');
+		await userEvent.hover(setTwo);
+		const looks = (element: Element): string[] => {
+			const style = getComputedStyle(element);
+			return [style.color, style.backgroundColor];
+		};
+		const atTwentyPercent = document.createElement('div');
+		atTwentyPercent.style.background = 'color-mix(in srgb, var(--tree-set-2) 20%, transparent)';
+		document.body.append(atTwentyPercent);
+		const setTwoLooks = [
+			tokenColour('--tree-set-2'),
+			getComputedStyle(atTwentyPercent).backgroundColor
+		];
+		expect([
+			setTwo.textContent.trim(),
+			setTwo.matches(':hover'),
+			looks(setTwo),
+			looks(partOf(tab, '.hint-box .weapon-set-tag'))
+		]).toEqual(['Set II', true, setTwoLooks, setTwoLooks]);
 	});
 
 	it('says the slot of an item the game data don’t know, and the first hint upcoming without a slot drawn', async () => {
