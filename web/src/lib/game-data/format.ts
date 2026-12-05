@@ -140,6 +140,178 @@ export interface Unique extends DrawnItem {
 /** The uniques by their name, in `<version>/<language>/uniques.json`. */
 export type Uniques = Record<string, Unique>;
 
+/**
+ * What a passive of the tree is, which its frame shows (`specs.md`, Passive tree): an attribute is
+ * a small passive whose attribute the player chooses; the start of a class or of an ascendancy is
+ * where its passives are taken from, never taken itself.
+ */
+export type PassiveKind =
+	'small' | 'attribute' | 'notable' | 'keystone' | 'jewelSocket' | 'classStart' | 'ascendancyStart';
+
+/**
+ * What a build must have for the game to offer it a passive: the passives named, all taken, and
+ * the ascendancy named when there is one (the passives of the Oracle, which the tree shows in a
+ * build of the Oracle only).
+ */
+export interface PassiveCondition {
+	/** The id of the ascendancy of the build, such as `Druid1`; absent when any will do. */
+	ascendancy?: string;
+	/** The ids of the passives to take first. */
+	passives: string[];
+}
+
+/**
+ * A position in the tree, in the units of the tree export, `x` to the right and `y` down from
+ * the centre of the tree.
+ */
+export interface TreePosition {
+	x: number;
+	y: number;
+}
+
+/**
+ * A passive of the tree, at its position, and what it is; a passive of an ascendancy at the
+ * position the tree draws it at, around its centre (`specs.md`, Passive tree).
+ */
+export interface TreePassive extends TreePosition {
+	kind: PassiveKind;
+	/**
+	 * The index of its icon among those of {@link PassiveSheets}; absent for the kinds the tree
+	 * draws by their frame alone, a jewel socket and the starts.
+	 */
+	iconIndex?: number;
+	/** The id of its ascendancy, such as `Ranger1`; absent for a passive every class can take. */
+	ascendancy?: string;
+	/** Absent for a passive the game offers to every build. */
+	unlockedBy?: PassiveCondition;
+	/**
+	 * Set for a passive whose links the game doesn't draw (`hideConnection` of the tree export:
+	 * the twelve notables around « Smith's Masterwork » at 0.5.5); the links are in
+	 * {@link PassiveTree}, as the others.
+	 */
+	hidesItsLinks?: true;
+}
+
+/** A link between two passives of the tree, by their ids, in the direction the tree export gives. */
+export interface TreeLink {
+	from: string;
+	to: string;
+	/**
+	 * The centre of the circle a curved link follows, between its two passives, both as far from
+	 * it; absent for a straight link.
+	 */
+	curveCentre?: TreePosition;
+}
+
+/** The kinds of the passives a class or an ascendancy has another in place of, and of that other. */
+export type ReplaceableKind = Extract<PassiveKind, 'small' | 'notable'>;
+
+/**
+ * The passive a class or an ascendancy has in place of another, at its position and with its
+ * links: another name and other stats ({@link PassiveTexts}, by its id), sometimes another kind
+ * (a notable in place of a small passive). A build file names the passive replaced.
+ */
+export interface ReplacementPassive {
+	/** Its id, such as `spell_and_minion_damage1`, the id of no passive of the tree. */
+	id: string;
+	kind: ReplaceableKind;
+	/** The index of its icon among those of {@link PassiveSheets}. */
+	iconIndex: number;
+}
+
+/** The passives a class or an ascendancy has in place of others, by the id of the passive replaced. */
+export type Replacements = Record<string, ReplacementPassive>;
+
+/** An ascendancy of a class, by what its builds have that the tree doesn't say of its passives. */
+export interface TreeAscendancy {
+	/**
+	 * The id of the ascendancy whose passives it has, for an ascendancy without a passive of its
+	 * own (`Witch3` for `Witch3b`, the Abyssal Lich); absent when it has its own, those of
+	 * {@link PassiveTree} that name it.
+	 */
+	passivesOf?: string;
+	/** Absent when none. */
+	replacements?: Replacements;
+}
+
+/** A class of the tree: where it starts, its ascendancies, and the passives it alone has. */
+export interface TreeClass {
+	/** The id of the passive it starts from, the same for two classes. */
+	start: string;
+	/** Its ascendancies by their id, such as `Witch3b`. */
+	ascendancies: Record<string, TreeAscendancy>;
+	/** Absent when none. */
+	replacements?: Replacements;
+}
+
+/**
+ * The passive tree of a version of the game, in `<version>/tree.json`, without its texts
+ * ({@link GAME_LANGUAGE}): read by the core, which the page gives the file to.
+ */
+export interface PassiveTree {
+	/** The passives a build can name, by their id, such as `projectiles15`. */
+	passives: Record<string, TreePassive>;
+	links: TreeLink[];
+	/**
+	 * The classes a build can be of, by their name, such as `Witch`: a build file names its
+	 * ascendancy alone.
+	 */
+	classes: Record<string, TreeClass>;
+}
+
+/**
+ * The texts of a passive in a language, with the markup of the game (`[Spell]`,
+ * `[Critical|Critical Hit]`): its name, and its stats, a line each, a list that may be empty (a
+ * start, most jewel sockets, a notable that is a choice between others).
+ */
+export interface PassiveText {
+	name: string;
+	stats: string[];
+}
+
+/**
+ * The texts of the passives by their id, in `<version>/<language>/passives.json`: those of
+ * {@link PassiveTree}, and those a class or an ascendancy has in place of others
+ * ({@link ReplacementPassive}).
+ */
+export type PassiveTexts = Record<string, PassiveText>;
+
+/** A rectangle of a sprite or a sheet of the tree export, in pixels of its image. */
+export interface Rectangle {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+/** The folder of the sheets of the passives in the folder of a version, with their index. */
+export const PASSIVE_SHEETS_FOLDER = 'passive-sheets';
+
+/**
+ * The files of {@link PASSIVE_SHEETS_FOLDER}: the sheets of the tree export, whole, the icons in
+ * colour for a passive taken and greyed for the others, in the same rectangles in both, and the
+ * frames; and their index ({@link PassiveSheets}).
+ */
+export const PASSIVE_SHEET_FILES = {
+	icons: 'icons.webp',
+	greyedIcons: 'icons-greyed.webp',
+	frames: 'frames.webp',
+	index: 'sheets.json'
+} as const;
+
+/** Where the icons and the frames of the passives are in their sheets. */
+export interface PassiveSheets {
+	/**
+	 * How many pixels of a sheet make one pixel of the art of the game: 0.5 at 0.5.5, an icon of
+	 * a small passive 34 pixels wide, of a notable 49, of a keystone 68.
+	 */
+	scale: number;
+	/** The icons, in both sheets of icons; a passive names its own by its index in this list. */
+	icons: Rectangle[];
+	/** The frames by the name the tree export gives them, such as `NotableFrameAllocated`. */
+	frames: Record<string, Rectangle>;
+}
+
 /** The versions of the sources a folder was converted from, in `<version>/sources.json`. */
 export interface Sources {
 	/** The commit of the tree export of Grinding Gear Games, that of the version of the game. */

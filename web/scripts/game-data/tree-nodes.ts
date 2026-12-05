@@ -1,0 +1,101 @@
+// The nodes of the tree export of Grinding Gear Games (docs/game-data.md): `data.json` lists them
+// by a key of their own, a number, which its edges, its conditions and the passives of its classes
+// name; a build file names a passive by its id (`projectiles15`).
+
+import type { PassiveKind } from '#lib/game-data/format.ts';
+import {
+	type JsonObject,
+	objectAt,
+	optionalBooleanAt,
+	optionalStringAt,
+	ShapeError,
+	stringAt
+} from './json-shape.ts';
+
+/** A node of the export a build can name: its id, its entry and the place of that entry. */
+export interface PassiveNode {
+	id: string;
+	entry: JsonObject;
+	place: string;
+}
+
+/** The nodes of the export the tree leaves out, counted for the report of the script. */
+export interface NodesLeftOut {
+	/** The masteries, the art at the centre of a group, never taken nor linked to a passive taken. */
+	masteryCount: number;
+	/** The nodes no build can name: the root, and the places of the ascendancies to come. */
+	withoutIdCount: number;
+}
+
+/** The key of a node as an edge or a condition writes it, a number or `root`, as a string. */
+export function nodeKeyAt(value: unknown, place: string): string {
+	if (typeof value === 'number') {
+		return String(value);
+	}
+	return stringAt(value, place);
+}
+
+/** The nodes of the export: all of them by their key, and those a build can name. */
+export interface ExportNodes {
+	nodes: JsonObject;
+	passiveNodes: ReadonlyMap<string, PassiveNode>;
+}
+
+/**
+ * The nodes of the export a build can name, by their key, and the count of the others. A node
+ * without an id has no name either: one with a name would be a passive of the game no build file
+ * could take, which stops the script.
+ */
+export function readPassiveNodes(nodes: JsonObject): {
+	passiveNodes: Map<string, PassiveNode>;
+	nodesLeftOut: NodesLeftOut;
+} {
+	const passiveNodes = new Map<string, PassiveNode>();
+	const nodesLeftOut: NodesLeftOut = { masteryCount: 0, withoutIdCount: 0 };
+	const nodeKeyById = new Map<string, string>();
+	for (const [nodeKey, nodeEntry] of Object.entries(nodes)) {
+		const place = `tree.nodes.${nodeKey}`;
+		const entry = objectAt(nodeEntry, place);
+		const id = optionalStringAt(entry.id, `${place}.id`);
+		if (id === undefined) {
+			if ((optionalStringAt(entry.name, `${place}.name`) ?? '') !== '') {
+				throw new ShapeError(`${place}.id`, 'an id, for a node with a name');
+			}
+			nodesLeftOut.withoutIdCount += 1;
+		} else if (optionalBooleanAt(entry.isMastery, `${place}.isMastery`)) {
+			nodesLeftOut.masteryCount += 1;
+		} else if (nodeKeyById.has(id)) {
+			throw new ShapeError(
+				`${place}.id`,
+				`an id of its own, not that of node ${nodeKeyById.get(id)}`
+			);
+		} else {
+			nodeKeyById.set(id, nodeKey);
+			passiveNodes.set(nodeKey, { id, entry, place });
+		}
+	}
+	return { passiveNodes, nodesLeftOut };
+}
+
+/**
+ * The kind a flag of a node gives its passive, the first that holds: a keystone or a jewel socket
+ * may be flagged a notable too.
+ */
+const KIND_BY_FLAG: readonly (readonly [string, PassiveKind])[] = [
+	['isAscendancyStart', 'ascendancyStart'],
+	['isKeystone', 'keystone'],
+	['isJewelSocket', 'jewelSocket'],
+	['isNotable', 'notable'],
+	['isGenericAttribute', 'attribute']
+];
+
+/** What the passive of a node is, from its flags; a small passive when it has none. */
+export function kindOf({ entry, place }: PassiveNode): PassiveKind {
+	if (entry.classStartIndex !== undefined) {
+		return 'classStart';
+	}
+	const flagAndKind = KIND_BY_FLAG.find(([flag]) =>
+		optionalBooleanAt(entry[flag], `${place}.${flag}`)
+	);
+	return flagAndKind === undefined ? 'small' : flagAndKind[1];
+}

@@ -5,21 +5,19 @@
 import { execFileSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { PORTRAIT_SIDES, portraitFile, type PortraitSide } from '#lib/game-data/format.ts';
+import {
+	PORTRAIT_SIDES,
+	portraitFile,
+	type PortraitSide,
+	type Rectangle
+} from '#lib/game-data/format.ts';
 import type { PortraitPlace } from './ascendancies.ts';
-import { numberAt, objectAt, ShapeError } from './json-shape.ts';
+import { objectAt, ShapeError } from './json-shape.ts';
 import { type Downloads, treeFile } from './sources.ts';
+import { rectangleAt } from './sprite-index.ts';
 
 /** The quality of the WebP of a portrait, as in the mock-up. */
 const WEBP_QUALITY = 82;
-
-/** A rectangle of a sprite, in pixels. */
-export interface Rectangle {
-	x: number;
-	y: number;
-	width: number;
-	height: number;
-}
 
 /** The largest square inside the disc of a frame, centred, in whole pixels. */
 export function squareInDisc(frame: Rectangle): Rectangle {
@@ -34,17 +32,11 @@ export function frameAt(sprite: unknown, frame: string, place: string): Rectangl
 	if (!(frame in frames)) {
 		throw new ShapeError(`${place}.frames`, `a frame « ${frame} »`);
 	}
-	const rectangle = objectAt(
-		objectAt(frames[frame], `${place}.frames.${frame}`).frame,
-		`${place}.frames.${frame}.frame`
-	);
-	const at = (field: string) =>
-		numberAt(rectangle[field], `${place}.frames.${frame}.frame.${field}`);
-	const [x, y, width, height] = [at('x'), at('y'), at('w'), at('h')];
-	if (width !== height) {
+	const rectangle = rectangleAt(frames[frame], `${place}.frames.${frame}`);
+	if (rectangle.width !== rectangle.height) {
 		throw new ShapeError(`${place}.frames.${frame}.frame`, 'a square');
 	}
-	return { x, y, width, height };
+	return rectangle;
 }
 
 /** The arguments of `magick` that cut a square of a sprite and make it `side` pixels wide. */

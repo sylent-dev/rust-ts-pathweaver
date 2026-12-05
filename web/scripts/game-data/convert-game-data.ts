@@ -1,6 +1,7 @@
 // Converts the game data of one version of the game into the files of the website (see
-// docs/game-data.md and the `update-game-data` skill), in `src/lib/game-data/<version>/`, and the
-// icons of the gems and the images of the items in `static/game-data/<version>/`:
+// docs/game-data.md and the `update-game-data` skill), in `src/lib/game-data/<version>/`, the
+// passive tree among them, and the icons of the gems and the images of the items in
+// `static/game-data/<version>/`:
 //
 //     node scripts/game-data/convert-game-data.ts [--cache <folder>]
 //
@@ -8,7 +9,7 @@
 // folder again to run the script once more without downloading, never across versions of RePoE,
 // which serves its latest data under the same names.
 
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -19,13 +20,24 @@ import {
 	type Gems,
 	gemIconFolder,
 	itemImageFolder,
+	PASSIVE_SHEET_FILES,
+	PASSIVE_SHEETS_FOLDER,
 	type Sources,
 	type Uniques
 } from '#lib/game-data/format.ts';
 import { convertAscendancies } from './ascendancies.ts';
+import { withAscendanciesAtTheCentre } from './ascendancies-at-the-centre.ts';
 import { type ArtFiles, withoutMissingArt, writeArtFiles } from './game-art.ts';
 import { convertGems } from './gems.ts';
 import { type ClassLeftOut, convertItems } from './items.ts';
+import {
+	type ConvertedPassiveSheets,
+	convertPassiveSheets,
+	EXPORT_SHEET_NAMES,
+	passiveSheetsJson
+} from './passive-sheets.ts';
+import { convertPassiveTexts } from './passive-texts.ts';
+import { type ConvertedPassiveTree, convertPassiveTree, passiveTreeJson } from './passive-tree.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
 import { type UniqueBlock, uniqueBlocks, uniqueFileNames } from './unique-blocks.ts';
 import { withTooltips } from './unique-tooltips.ts';
@@ -201,25 +213,83 @@ function reportItems(items: ItemsWithTooltips): void {
 	);
 }
 
+/** The index of the sheets of the passives, from the `.json` of each sheet of the tree export. */
+async function convertSheetIndexes(downloads: Downloads): Promise<ConvertedPassiveSheets> {
+	const indexOf = (sheetName: string) => downloads.json(treeFile(`assets/${sheetName}.json`));
+	return convertPassiveSheets({
+		icons: await indexOf(EXPORT_SHEET_NAMES.icons),
+		greyedIcons: await indexOf(EXPORT_SHEET_NAMES.greyedIcons),
+		frames: await indexOf(EXPORT_SHEET_NAMES.frames)
+	});
+}
+
+/** Copies the sheets of the passives, whole, into their folder of the version. */
+async function copyPassiveSheets(downloads: Downloads): Promise<void> {
+	const folder = path.join(versionDirectory, PASSIVE_SHEETS_FOLDER);
+	await mkdir(folder, { recursive: true });
+	for (const sheet of ['icons', 'greyedIcons', 'frames'] as const) {
+		const source = await downloads.path(treeFile(`assets/${EXPORT_SHEET_NAMES[sheet]}.webp`));
+		const target = path.join(folder, PASSIVE_SHEET_FILES[sheet]);
+		await copyFile(source, target);
+		console.log(`wrote ${path.relative(webDirectory, target)}`);
+	}
+}
+
+/** Prints the counts of the passive tree, and of what the tree export has that it leaves out. */
+function reportPassiveTree(converted: ConvertedPassiveTree): void {
+	const { tree, nodesLeftOut } = converted;
+	const curvedLinkCount = tree.links.filter((link) => link.curveCentre !== undefined).length;
+	const replacementCountWords = Object.entries(tree.classes)
+		.flatMap(([name, treeClass]) => [
+			{ name, replacements: treeClass.replacements },
+			...Object.entries(treeClass.ascendancies).map(([id, ascendancy]) => ({
+				name: id,
+				replacements: ascendancy.replacements
+			}))
+		])
+		.flatMap(({ name, replacements }) =>
+			replacements === undefined ? [] : [`${name} ${Object.keys(replacements).length}`]
+		);
+	console.log(
+		`${Object.keys(tree.passives).length} passives and ${tree.links.length} links of the tree ` +
+			`(${curvedLinkCount} curved); the passives a class or an ascendancy has in place of others: ` +
+			`${replacementCountWords.join(', ')}; left out: masteries ${nodesLeftOut.masteryCount}, ` +
+			`nodes without an id ${nodesLeftOut.withoutIdCount}, ` +
+			`edges from a node to itself ${converted.edgeToItselfCount}, ` +
+			`passives in place of a node the export doesn't have ${converted.replacementOfNoNodeCount}`
+	);
+}
+
 async function main(): Promise<void> {
 	const downloads = await downloadsOfTheRun();
 	checkMagick();
 	const sources = await readSources(downloads);
-	const { ascendancies, portraits } = convertAscendancies(
-		await downloads.json(treeFile('data.json'))
-	);
+	const treeExport = await downloads.json(treeFile('data.json'));
+	const { ascendancies, portraits } = convertAscendancies(treeExport);
+	const passiveSheets = await convertSheetIndexes(downloads);
+	const passiveTree = convertPassiveTree(treeExport, passiveSheets.iconIndexByKey);
+	const drawnTree = withAscendanciesAtTheCentre(passiveTree.tree);
+	const passiveTexts = convertPassiveTexts(treeExport);
 	const cuts = await portraitCuts(downloads, portraits);
 	const { gems, copiedGemIcons } = await convertGemsAndIcons(downloads);
 	const items = await convertItemsAndTooltips(downloads);
 
 	await write('sources.json', `${JSON.stringify(sources, null, '\t')}\n`);
+	await write('tree.json', passiveTreeJson(drawnTree));
+	await write(
+		path.join(PASSIVE_SHEETS_FOLDER, PASSIVE_SHEET_FILES.index),
+		passiveSheetsJson(passiveSheets.sheets)
+	);
+	await copyPassiveSheets(downloads);
 	await write(path.join(GAME_LANGUAGE, 'gems.json'), tableJson(gems));
 	await write(path.join(GAME_LANGUAGE, 'ascendancies.json'), tableJson(ascendancies));
+	await write(path.join(GAME_LANGUAGE, 'passives.json'), tableJson(passiveTexts));
 	await write(path.join(GAME_LANGUAGE, 'bases.json'), tableJson(items.bases));
 	await write(path.join(GAME_LANGUAGE, 'uniques.json'), tableJson(items.uniques));
 	await writePortraits(cuts, path.join(versionDirectory, 'portraits'));
 	console.log(`wrote ${portraits.length} portraits`);
 
+	reportPassiveTree(passiveTree);
 	reportArt(copiedGemIcons, { files: 'icons of gems', file: 'icon', artOf: 'gems' });
 	reportArt(items.copiedItemImages, { files: 'images of items', file: 'image', artOf: 'items' });
 	reportTooltips(items.uniques, items.uniquesWithoutACurrentBase);
