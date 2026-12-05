@@ -49,7 +49,7 @@
 	{subtitle}
 	{over}
 	{body}
-	notes={hint.note === undefined ? [] : [hint.note]}
+	notes={hint.noteUnderItem === undefined ? [] : [hint.noteUnderItem]}
 	--title-colour={namedItem.kind === 'unique' ? 'var(--unique)' : 'var(--on-band)'}
 />
 

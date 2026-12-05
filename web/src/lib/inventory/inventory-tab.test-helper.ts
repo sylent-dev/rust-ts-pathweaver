@@ -101,7 +101,7 @@ export const NEW_BELT: ShownCell = (() => {
 			...belt.shown,
 			isNew: true,
 			held: { since: { kind: 'comesAtLevel' }, until: undefined },
-			note: plainText('Swap at 85.')
+			noteUnderItem: plainText('Swap at 85.')
 		}
 	};
 })();

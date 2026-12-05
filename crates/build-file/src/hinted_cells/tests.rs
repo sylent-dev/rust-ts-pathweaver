@@ -188,7 +188,7 @@ fn the_same_item_in_two_entries_on_one_cell_is_two_hints_on_it() {
         items_of(&cells[0]),
         [HintItem::Named("Iron Ring"), HintItem::Named("Iron Ring")]
     );
-    assert_eq!(cells[0].shown.note, Some("Life"));
+    assert_eq!(cells[0].shown.note_under_item, Some("Life"));
 }
 
 #[test]
@@ -335,12 +335,12 @@ fn a_hint_says_whether_it_comes_at_the_level_and_the_levels_of_its_item_on_its_s
     assert!(!helmet.is_new());
     assert_eq!(helmet.held.since, HeldSince::TheStart);
     assert_eq!(helmet.held.until, Some(30));
-    assert_eq!(helmet.note, Some("With life"));
+    assert_eq!(helmet.note_under_item, Some("With life"));
     let boots = &cells[1].shown;
     assert!(boots.is_new());
     assert_eq!(boots.held.since, HeldSince::ComesAtLevel);
     assert_eq!(boots.held.until, None);
-    assert_eq!(boots.note, None);
+    assert_eq!(boots.note_under_item, None);
 }
 
 #[test]
@@ -481,7 +481,7 @@ fn an_upcoming_hint_says_the_levels_of_its_item_from_the_level_it_comes_at() {
     assert_eq!(upcoming.len(), 1);
     assert_eq!(upcoming[0].hint.held.since, HeldSince::ComesAtLevel);
     assert_eq!(upcoming[0].hint.held.until, Some(70));
-    assert_eq!(upcoming[0].hint.note, None);
+    assert_eq!(upcoming[0].hint.note_under_item, None);
 }
 
 #[test]

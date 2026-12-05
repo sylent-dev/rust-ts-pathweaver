@@ -73,7 +73,7 @@ pub struct CellHint<'a> {
     pub on_slot: HintOnSlot<'a>,
     /// Its text as its card shows it under the item, without its first line for a hint without
     /// a unique ([`InventorySlot::note_under_item`]); none when nothing is left.
-    pub note: Option<&'a str>,
+    pub note_under_item: Option<&'a str>,
     /// The levels the item is held at on its slot around the level, its entries merged; its
     /// `since` is `ComesAtLevel` when it comes at the level ([`CellHint::is_new`]).
     pub held: HeldLevels,
@@ -187,7 +187,7 @@ impl<'b, 'a> HintPlacing<'b, 'a> {
         let comes_at_level = held_over.first() == level && level > self.lowest_covered_level;
         let cell_hint = CellHint {
             on_slot,
-            note: entry.note_under_item(),
+            note_under_item: entry.note_under_item(),
             held: HeldLevels::of(held_over, Arrival::of(comes_at_level)),
         };
         (entry.cell(self.charms), cell_hint)

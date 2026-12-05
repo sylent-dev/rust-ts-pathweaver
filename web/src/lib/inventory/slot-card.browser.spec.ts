@@ -24,10 +24,10 @@ afterEach(() => {
 });
 
 /** A hint of an item on its slot, held from level 16 to the last level. */
-function hintOf(slot: string, item: HintedItem, note?: MarkupText): ShownCellHint {
+function hintOf(slot: string, item: HintedItem, noteUnderItem?: MarkupText): ShownCellHint {
 	return {
 		onSlot: { slot, item },
-		note,
+		noteUnderItem,
 		isNew: false,
 		held: { since: { kind: 'level', level: 16 }, until: undefined }
 	};
