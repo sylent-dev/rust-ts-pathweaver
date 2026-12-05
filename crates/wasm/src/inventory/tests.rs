@@ -31,13 +31,11 @@ fn the_cells_of_a_level_cross_with_their_hints_and_notes() {
                 "shown": {
                     "onSlot": { "slot": "Weapon1", "item": { "kind": "unique", "name": "Widowhail" } },
                     "noteUnderItem": null,
-                    "isNew": true,
                     "held": { "since": { "kind": "comesAtLevel" }, "until": null }
                 },
                 "others": [{
                     "onSlot": { "slot": "Weapon1", "item": { "kind": "named", "name": "Shortbow" } },
                     "noteUnderItem": plain_note("Attack speed"),
-                    "isNew": false,
                     "held": { "since": { "kind": "theStart" }, "until": 32 }
                 }]
             },
@@ -46,7 +44,6 @@ fn the_cells_of_a_level_cross_with_their_hints_and_notes() {
                 "shown": {
                     "onSlot": { "slot": "Trinket1", "item": { "kind": "named", "name": "Thawing Charm" } },
                     "noteUnderItem": null,
-                    "isNew": false,
                     "held": { "since": { "kind": "theStart" }, "until": null }
                 },
                 "others": []
@@ -74,7 +71,6 @@ fn the_hints_that_come_after_a_level_cross_with_their_level_and_their_cell() {
             "hint": {
                 "onSlot": { "slot": "Flask2", "item": { "kind": "named", "name": "Mana Flask" } },
                 "noteUnderItem": plain_note("Refill at bosses"),
-                "isNew": true,
                 "held": { "since": { "kind": "comesAtLevel" }, "until": null }
             }
         }] })

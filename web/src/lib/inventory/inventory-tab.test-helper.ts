@@ -81,7 +81,7 @@ export function upcomingAt(level: number, { cell, shown }: ShownCell): ShownUpco
 	return {
 		level,
 		cell,
-		hint: { ...shown, isNew: true, held: { since: { kind: 'comesAtLevel' }, until: undefined } }
+		hint: { ...shown, held: { since: { kind: 'comesAtLevel' }, until: undefined } }
 	};
 }
 
@@ -99,7 +99,6 @@ export const NEW_BELT: ShownCell = (() => {
 		...belt,
 		shown: {
 			...belt.shown,
-			isNew: true,
 			held: { since: { kind: 'comesAtLevel' }, until: undefined },
 			noteUnderItem: plainText('Swap at 85.')
 		}

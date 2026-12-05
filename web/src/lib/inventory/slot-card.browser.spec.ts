@@ -28,7 +28,6 @@ function hintOf(slot: string, item: HintedItem, noteUnderItem?: MarkupText): Sho
 	return {
 		onSlot: { slot, item },
 		noteUnderItem,
-		isNew: false,
 		held: { since: { kind: 'level', level: 16 }, until: undefined }
 	};
 }

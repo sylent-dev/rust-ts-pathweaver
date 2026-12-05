@@ -9,7 +9,6 @@ export function cellHolding(slot: string, item: HintedItem, column = 0): ShownCe
 		shown: {
 			onSlot: { slot, item },
 			noteUnderItem: undefined,
-			isNew: false,
 			held: { since: { kind: 'theStart' }, until: undefined }
 		},
 		others: []
