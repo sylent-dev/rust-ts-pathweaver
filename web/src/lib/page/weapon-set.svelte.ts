@@ -1,7 +1,7 @@
 // The weapon set the inventory shows (specs.md, Window layout: the switch of the weapon set): one
 // source, which the drawer of the Overview and the Inventory tab both show the slots by.
 
-import type { WeaponSet } from '#lib/inventory/inventory-layout.ts';
+import type { WeaponSet } from '#lib/inventory/inventory-cells.ts';
 
 /** The weapon set shown, the same whichever build is shown. */
 export class ShownWeaponSet {

@@ -32,7 +32,11 @@
 	{:else if shownTab.current === 'skills'}
 		<SkillsTab {build} {level} />
 	{:else if shownTab.current === 'inventory'}
-		<InventoryTab {build} {level} />
+		<!-- Drawn again for each build shown, as the Overview: the flash of a slot just chosen in one
+		     build settles as the tab is left, never playing on the slot chosen in another. -->
+		{#key build.contentKey}
+			<InventoryTab {build} {level} />
+		{/key}
 	{:else if shownTab.current === 'about'}
 		<AboutTab {build} />
 	{/if}

@@ -24,10 +24,12 @@
 	import { charmsOfTheGame, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
-	import { cellKey, isShownWithWeaponSet } from './inventory-layout.ts';
+	import { cellKey } from './inventory-cells.ts';
+	import { slotsOfTheSet } from './inventory-layout.ts';
 	import InventoryDrawing from './InventoryDrawing.svelte';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import SlotCard from './SlotCard.svelte';
+	import type { SlotAction } from './slot-action.ts';
 	import { slotContent } from './slot-content.ts';
 	import { type SlotOnHover, slotHover } from './slot-on-hover.ts';
 	import UnplacedSlots from './UnplacedSlots.svelte';
@@ -48,12 +50,10 @@
 	const namesGear = $derived(build.totals.hints > 0);
 	/** Asked of the core at each level, not at each change of the weapon set. */
 	const inventory = $derived(build.kept.inventoryAt(level, charmsOfTheGame(pageGameData.state)));
-	const cellsOfTheSet = $derived(
-		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
-	);
+	const slots = $derived(slotsOfTheSet(inventory.cells, shownWeaponSet.current));
 	const slotCard = new CardOnHover<SlotOnHover>();
 	// What carried it may now be another hint, or gone: the level moved, the set changed.
-	slotCard.closeWhenChanged(() => cellsOfTheSet);
+	slotCard.closeWhenChanged(() => slots.cells);
 	/** Whether a tap unrolled the drawer, as last seen; another window opened or closed isn't. */
 	let wasUnrolledByTap = false;
 	// After a tap, it stays until the drawer rolls back: a tap elsewhere, or Esc.
@@ -69,6 +69,8 @@
 			{ hint: hintedCell.shown, slot: hintedCell.cell.slot, level },
 			() => column
 		);
+	/** A hinted slot of the drawing or of the list opens the card of its hint on hover. */
+	const slotAction: SlotAction = { kind: 'card', hoverOf };
 
 	/** The height of the bar, which the sheet is cut to while closed; none until measured. */
 	let barHeightPixels = $state(0);
@@ -93,8 +95,8 @@
 		{#if namesGear}
 			<div class="blind">
 				<div class="unrolled">
-					<InventoryDrawing cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} {hoverOf} />
-					<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} {hoverOf} />
+					<InventoryDrawing boxes={slots.boxes} action={slotAction} />
+					<UnplacedSlots unplaced={slots.unplaced} action={slotAction} />
 				</div>
 			</div>
 		{/if}
@@ -106,7 +108,7 @@
 		</div>
 		{#if namesGear}
 			<div class="thumbnails">
-				{#each cellsOfTheSet as hintedCell (cellKey(hintedCell.cell))}
+				{#each slots.cells as hintedCell (cellKey(hintedCell.cell))}
 					<span class="thumbnail slot-box" {...hoverOf(hintedCell)}>
 						<ItemInSlot
 							content={slotContent(hintedCell.shown.onSlot.item, pageGameData.state)}

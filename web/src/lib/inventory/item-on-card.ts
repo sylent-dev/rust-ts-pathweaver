@@ -5,6 +5,7 @@
 
 import type { HintedItem } from '#lib/core.ts';
 import type { UniqueOption, UniqueTooltip } from '#lib/game-data/format.ts';
+import { unknownUnique } from '#lib/game-data/game-data.ts';
 import { t } from '#lib/i18n.ts';
 import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
 
@@ -28,11 +29,12 @@ export function itemOnCard(hinted: HintedItem, gameData: GameDataState): ItemOnC
 	if (loaded === undefined) {
 		return { kind: 'not-looked-up' };
 	}
+	if (unknownUnique(hinted, loaded) !== undefined) {
+		return { kind: 'unknown-unique', gameDataVersion: loaded.version };
+	}
 	const found = loaded.item(hinted);
 	if (found === undefined) {
-		return hinted.kind === 'unique'
-			? { kind: 'unknown-unique', gameDataVersion: loaded.version }
-			: { kind: 'not-looked-up' };
+		return { kind: 'not-looked-up' };
 	}
 	switch (found.foundIn) {
 		case 'uniques':

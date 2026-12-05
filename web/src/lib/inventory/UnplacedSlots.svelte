@@ -10,26 +10,23 @@
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
-	import { cellKey, isDrawn, type WeaponSet } from './inventory-layout.ts';
+	import { cellKey } from './inventory-cells.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
-	import { isShownCell, type SlotChoice, settlesAfterItsFlash } from './slot-choice.ts';
+	import { choiceOfSlots, explainsTheNote, hoverOfSlots, type SlotAction } from './slot-action.ts';
+	import { isShownCell, settlesAfterItsFlash } from './slot-choice.ts';
 	import { slotContent } from './slot-content.ts';
-	import type { SlotHover } from './slot-on-hover.ts';
 	import { hintedItemName } from './slot-words.ts';
 
 	interface Props {
-		/** The cells with a hint at the level, shown with the weapon set. */
-		cells: readonly ShownCell[];
-		weaponSet: WeaponSet;
-		/** What a line does on hover; none where its card isn't shown. */
-		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
-		/** What a click on a line does, where it chooses its hint (the Inventory tab). */
-		choice?: SlotChoice | undefined;
+		/** The hinted cells of the weapon set shown the drawing has no box for (slotsOfTheSet). */
+		unplaced: readonly ShownCell[];
+		/** What a line does: opens its card on hover, or chooses its hint by a click. */
+		action: SlotAction;
 	}
 
-	let { cells, weaponSet, hoverOf, choice }: Props = $props();
-
-	const unplaced = $derived(cells.filter(({ cell }) => !isDrawn(cell, weaponSet)));
+	let { unplaced, action }: Props = $props();
+	const hoverOf = $derived(hoverOfSlots(action));
+	const choice = $derived(choiceOfSlots(action));
 </script>
 
 {#if unplaced.length > 0}
@@ -48,7 +45,7 @@
 					]}
 					{@attach choice && settlesAfterItsFlash(choice)}
 				>
-					<ItemInSlot {content} room="mark" explainsTheNote={hoverOf === undefined} />
+					<ItemInSlot {content} room="mark" explainsTheNote={explainsTheNote(action)} />
 				</span>
 				<span class="slot">{t('slot-name', { slot: cell.slot })}</span>
 				<span class="name">{hintedItemName(shown.onSlot.item)}</span>

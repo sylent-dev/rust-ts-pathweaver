@@ -1,21 +1,46 @@
 import { describe, expect, it } from 'vitest';
+import type { InventoryCell } from '#lib/core.ts';
 import {
-	cellKey,
 	DRAWING_SIDE_UNITS,
 	hasRoomForWords,
-	isSameCell,
-	isShownWithWeaponSet,
 	slotBoxes,
+	slotsOfTheSet,
 	UNITS_PER_CELL,
-	weaponSetOf,
-	type WeaponSet
+	weaponSetOf
 } from './inventory-layout.ts';
+import type { WeaponSet } from './inventory-cells.ts';
+import { cellHolding } from './shown-cells.test-helper.ts';
 
-/** The cells of the boxes of a weapon set, as `slot` or `slot:column`. */
+/** A cell as `slot`, or `slot:column` past its first column. */
+function cellWords({ slot, column }: InventoryCell): string {
+	return column === 0 ? slot : `${slot}:${column}`;
+}
+
+/** The cells of the boxes of a weapon set. */
 function drawnCells(weaponSet: WeaponSet): string[] {
-	return slotBoxes(weaponSet).map(({ cell }) =>
-		cell.column === 0 ? cell.slot : `${cell.slot}:${cell.column}`
+	return slotBoxes(weaponSet).map(({ cell }) => cellWords(cell));
+}
+
+/**
+ * The cells of a weapon set split as `slotsOfTheSet` gives them, each holding a hint: those the
+ * drawing draws, from its top down, those the list under it lists, and all of them as the core
+ * gave them.
+ */
+function splitOfTheSet(
+	cells: readonly InventoryCell[],
+	weaponSet: WeaponSet
+): { drawn: string[]; unplaced: string[]; cells: string[] } {
+	const slots = slotsOfTheSet(
+		cells.map(({ slot, column }) => cellHolding(slot, { kind: 'unnamed' }, column)),
+		weaponSet
 	);
+	return {
+		drawn: slots.boxes.flatMap(({ hintedCell }) =>
+			hintedCell === undefined ? [] : [cellWords(hintedCell.cell)]
+		),
+		unplaced: slots.unplaced.map(({ cell }) => cellWords(cell)),
+		cells: slots.cells.map(({ cell }) => cellWords(cell))
+	};
 }
 
 describe('the layout of the inventory', () => {
@@ -70,47 +95,35 @@ describe('the layout of the inventory', () => {
 		).toEqual([]);
 	});
 
-	it('shows every slot with a weapon set but the weapon and the offhand of the other', () => {
-		const slots = ['Weapon1', 'Offhand1', 'Weapon2', 'Offhand2', 'Helm1', 'Trinket1', 'Weapon3'];
-		expect(slots.filter((slot) => isShownWithWeaponSet(slot, 1))).toEqual([
-			'Weapon1',
-			'Offhand1',
-			'Helm1',
-			'Trinket1',
-			'Weapon3'
-		]);
-		expect(slots.filter((slot) => isShownWithWeaponSet(slot, 2))).toEqual([
-			'Weapon2',
-			'Offhand2',
-			'Helm1',
-			'Trinket1',
-			'Weapon3'
-		]);
+	it('draws or lists each cell shown with a weapon set, never one of the other set', () => {
+		// A weapon of the other set is neither drawn nor listed; a weapon of no set (`Weapon3`), a
+		// charm of `Trinket1` and a fourth charm are listed; the mana flask is drawn.
+		const cells = [
+			{ slot: 'Weapon1', column: 0, row: 0 },
+			{ slot: 'Weapon2', column: 0, row: 0 },
+			{ slot: 'Offhand1', column: 0, row: 0 },
+			{ slot: 'Offhand2', column: 0, row: 0 },
+			{ slot: 'Weapon3', column: 0, row: 0 },
+			{ slot: 'Trinket1', column: 2, row: 0 },
+			{ slot: 'Charm1', column: 3, row: 0 },
+			{ slot: 'Flask1', column: 1, row: 0 },
+			{ slot: 'Helm1', column: 0, row: 0 }
+		];
+		expect(splitOfTheSet(cells, 1)).toEqual({
+			drawn: ['Weapon1', 'Helm1', 'Offhand1', 'Flask1:1'],
+			unplaced: ['Weapon3', 'Trinket1:2', 'Charm1:3'],
+			cells: ['Weapon1', 'Offhand1', 'Weapon3', 'Trinket1:2', 'Charm1:3', 'Flask1:1', 'Helm1']
+		});
+		expect(splitOfTheSet(cells, 2)).toEqual({
+			drawn: ['Weapon2', 'Helm1', 'Offhand2', 'Flask1:1'],
+			unplaced: ['Weapon3', 'Trinket1:2', 'Charm1:3'],
+			cells: ['Weapon2', 'Offhand2', 'Weapon3', 'Trinket1:2', 'Charm1:3', 'Flask1:1', 'Helm1']
+		});
 	});
 
 	it('gives a weapon and an offhand their weapon set, none to the other slots', () => {
 		const slots = ['Weapon1', 'Offhand1', 'Weapon2', 'Offhand2', 'Helm1', 'Ring2', 'Weapon3'];
 		expect(slots.map(weaponSetOf)).toEqual([1, 1, 2, 2, undefined, undefined, undefined]);
-	});
-
-	it('keys a cell by its slot, its column and its row', () => {
-		expect(
-			[
-				{ slot: 'Charm1', column: 1, row: 0 },
-				{ slot: 'Charm1', column: 0, row: 1 },
-				{ slot: 'Charm1', column: 1, row: 0 }
-			].map(cellKey)
-		).toEqual(['Charm1 1 0', 'Charm1 0 1', 'Charm1 1 0']);
-	});
-
-	it('tells a cell by its slot, its column and its row', () => {
-		const cell = { slot: 'Charm1', column: 1, row: 0 };
-		expect([
-			isSameCell(cell, { slot: 'Charm1', column: 1, row: 0 }),
-			isSameCell(cell, { slot: 'Charm1', column: 0, row: 0 }),
-			isSameCell(cell, { slot: 'Charm1', column: 1, row: 1 }),
-			isSameCell(cell, { slot: 'Flask1', column: 1, row: 0 })
-		]).toEqual([true, false, false, false]);
 	});
 
 	it('has room for words in the boxes two cells wide', () => {

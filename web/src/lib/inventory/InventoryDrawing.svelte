@@ -2,46 +2,42 @@
      drawing; js/side-inventory.js of the mock-up, inventoryDrawing): the slots as in the game,
      each a box with square corners, darker than its place with a line of 1 pixel, holding the
      item of its hint (ItemInSlot), its words where the box is two cells wide; an empty slot its
-     name in the weak grey where it fits, and in its tooltip; a hinted slot opens the card of its
-     hint on hover where its parent gives one, or is chosen by a click where its parent gives a
-     choice (the Inventory tab): the slot whose hint the box shows has an edge of 1 pixel in the
-     accent, which flashes once when it is chosen, at once when the system asks for less motion
-     (S3, the owner, 2026-11-21); under the pointer, a slot's edge a little lighter.
+     name in the weak grey where it fits, and in its tooltip; a hinted slot does what its action
+     says (slot-action.ts): opens the card of its hint on hover (the drawer of the Overview), or is
+     chosen by a click (the Inventory tab), where the slot whose hint the box shows has an edge of
+     1 pixel in the accent, which flashes once when it is chosen, at once when the system asks for
+     less motion (S3, the owner, 2026-11-21); under the pointer, a slot's edge a little lighter.
 
      Its custom property, which its place sets:
      - --cell-pixels: the side of a cell of the game, 32px (the drawer of the Overview); the
        Inventory tab sets 44px, 56px in a wide window, which a container query of its place
        chooses. -->
 <script lang="ts">
-	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { cellKey } from './inventory-cells.ts';
 	import {
-		cellKey,
+		type DrawnSlot,
 		DRAWING_SIDE_UNITS,
 		hasRoomForWords,
-		isSameCell,
-		slotBoxes,
-		UNITS_PER_CELL,
-		type WeaponSet
+		UNITS_PER_CELL
 	} from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
-	import { isShownCell, type SlotChoice, settlesAfterItsFlash } from './slot-choice.ts';
+	import { isShownCell, settlesAfterItsFlash } from './slot-choice.ts';
 	import { slotContent } from './slot-content.ts';
 	import { cellInWords, hintedItemName } from './slot-words.ts';
-	import type { SlotHover } from './slot-on-hover.ts';
+	import { choiceOfSlots, explainsTheNote, hoverOfSlots, type SlotAction } from './slot-action.ts';
 
 	interface Props {
-		/** The cells with a hint at the level. */
-		cells: readonly ShownCell[];
-		weaponSet: WeaponSet;
-		/** What a hinted slot does on hover; none where its card isn't shown. */
-		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
-		/** What a click on a hinted slot does; none where its hint isn't chosen. */
-		choice?: SlotChoice | undefined;
+		/** The boxes of the weapon set shown, each with the hinted cell it draws (slotsOfTheSet). */
+		boxes: readonly DrawnSlot[];
+		/** What a hinted slot does: opens its card on hover, or chooses its hint by a click. */
+		action: SlotAction;
 	}
 
-	let { cells, weaponSet, hoverOf, choice }: Props = $props();
+	let { boxes, action }: Props = $props();
+	const hoverOf = $derived(hoverOfSlots(action));
+	const choice = $derived(choiceOfSlots(action));
 
 	/**
 	 * A length of the layout at the side of a cell its place sets, rounded so that the edges fall on
@@ -49,13 +45,6 @@
 	 */
 	const pixels = (units: number): string =>
 		`round(calc(${units} * var(--cell-pixels, 32px) / ${UNITS_PER_CELL}), 1px)`;
-
-	const slots = $derived(
-		slotBoxes(weaponSet).map((box) => ({
-			box,
-			hintedCell: cells.find(({ cell }) => isSameCell(cell, box.cell))
-		}))
-	);
 </script>
 
 <div
@@ -63,7 +52,7 @@
 	style:width={pixels(DRAWING_SIDE_UNITS)}
 	style:height={pixels(DRAWING_SIDE_UNITS)}
 >
-	{#each slots as { box, hintedCell } (cellKey(box.cell))}
+	{#each boxes as { box, hintedCell } (cellKey(box.cell))}
 		{@const room = hasRoomForWords(box) ? 'words' : 'mark'}
 		{@const content = hintedCell && slotContent(hintedCell.shown.onSlot.item, pageGameData.state)}
 		{@const slotName = t('slot-name', { slot: box.cell.slot })}
@@ -98,7 +87,7 @@
 			{...hintedCell && hoverOf?.(hintedCell)}
 		>
 			{#if hintedCell !== undefined}
-				<ItemInSlot {content} {room} explainsTheNote={hoverOf === undefined} />
+				<ItemInSlot {content} {room} explainsTheNote={explainsTheNote(action)} />
 			{:else if room === 'words'}
 				<span class="empty-name">{slotName}</span>
 			{/if}

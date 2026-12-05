@@ -78,11 +78,15 @@ describe('what a hinted slot holds', () => {
 	});
 
 	it('is the name of an unknown unique with « ? » at its corner, or « ? » alone', async () => {
-		const unknown: SlotContent = { kind: 'unknown', name: 'Widowhail of 0.6' };
+		const unknown: SlotContent = {
+			kind: 'unknown',
+			name: 'Widowhail of 0.6',
+			gameDataVersion: '0.4.0'
+		};
 		const box = await boxHolding(unknown, 'words');
 		expect(shown(box)).toEqual(['words Widowhail of 0.6', 'note ?']);
 		expect(box.querySelector('.warning-mark')?.getAttribute('title')).toBe(
-			'Not in the game data of 0.5.5'
+			'Not in the game data of 0.4.0'
 		);
 		const mark = box.querySelector('.warning-mark')?.getBoundingClientRect();
 		const { top, right } = box.getBoundingClientRect();

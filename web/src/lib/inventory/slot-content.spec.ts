@@ -45,7 +45,7 @@ describe('what a slot holds', () => {
 	it("is a unique the game data don't know, by its name", () => {
 		expect(
 			slotContent({ kind: 'unique', name: 'Widowhail of 0.6' }, { kind: 'loaded', gameData })
-		).toEqual({ kind: 'unknown', name: 'Widowhail of 0.6' });
+		).toEqual({ kind: 'unknown', name: 'Widowhail of 0.6', gameDataVersion: gameData.version });
 	});
 
 	it("is nothing while the game data load, and every name as its words once they couldn't", () => {

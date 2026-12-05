@@ -4,6 +4,7 @@
 // Overview and scrolling inside.
 
 import { afterEach, describe, expect, it } from 'vitest';
+import type { CharmsOfTheGame, ShownCell } from '#lib/core.ts';
 import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import '#lib/style/base.css';
@@ -151,6 +152,22 @@ describe('the Inventory tab', () => {
 			'A hint without text',
 			'A text of the author, not an item of the game'
 		]);
+	});
+
+	it('gives the core the charms of the game data, which draw a charm of Trinket1 in its box and on its tile', async () => {
+		// The core places a charm of `Trinket1` in `Charm1` when the charms it is given name it.
+		const charmOn = (charms: CharmsOfTheGame, column: number): ShownCell =>
+			charms.bases.includes('Thawing Charm')
+				? cellHolding('Charm1', { kind: 'named', name: 'Thawing Charm' }, column)
+				: cellHolding('Trinket1', { kind: 'named', name: 'Thawing Charm' }, column);
+		const tab = await tabOf((_level, charms) => [charmOn(charms, 0)], {
+			upcoming: (_level, charms) => [upcomingAt(70, charmOn(charms, 1))]
+		});
+		expect([
+			tab.querySelector('[data-slot="Charm1"] img')?.getAttribute('alt'),
+			tab.querySelector('.unplaced'),
+			tilesOf(tab)
+		]).toEqual(['Thawing Charm', null, [['Thawing Charm', '70 · Charm · 2']]]);
 	});
 
 	it('draws a file that names no gear without the switch, its slots empty', async () => {

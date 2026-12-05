@@ -1,9 +1,10 @@
 <!-- The card of a hinted slot on hover (specs.md, Window layout: the card of a hinted slot;
      slotHoverHtml of js/slot-hover.js of the mock-up, 2j3, 2k, 6f), in the construction of every
      card (HoverCard.svelte), without art (the owner, 2026-11-21: a staff doesn't fit a square):
-     - its title, the name of the item, a unique in gold; its subtitle, its kind (« Staff »), for a
-       unique its kind and its base (« Unique gloves · Fine Bracers »), its slot when the game data
-       don't know the item;
+     - its title, the name of the item, a unique in gold as its hint says it, even one the game
+       data don't know, as the box of the Inventory tab writes it; its subtitle, its kind
+       (« Staff »), for a unique its kind and its base (« Unique gloves · Fine Bracers »), its slot
+       when the game data don't know the item;
      - in its body, the implicits of a unique above a line, its other stats, then the options of a
        unique of choices under a line, « 4 of these 14 » and a chip per option, its lines whole in
        the tooltip of the browser (6f, the owner, 2026-12-04); what the data lack (« Its stats are
@@ -50,7 +51,7 @@
 	{over}
 	{body}
 	notes={hint.noteUnderItem === undefined ? [] : [hint.noteUnderItem]}
-	--title-colour={namedItem.kind === 'unique' ? 'var(--unique)' : 'var(--on-band)'}
+	--title-colour={hint.onSlot.item.kind === 'unique' ? 'var(--unique)' : 'var(--on-band)'}
 />
 
 <style>

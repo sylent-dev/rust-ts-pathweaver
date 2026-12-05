@@ -64,6 +64,14 @@ function partsOf(card: HTMLElement) {
 
 const colourOf = (element: Element | null) => element && getComputedStyle(element).color;
 
+/** The gold of a unique, as the style of a card gives it. */
+function goldIn(card: HTMLElement): string | null {
+	const gold = document.createElement('span');
+	gold.style.color = 'var(--unique)';
+	card.append(gold);
+	return colourOf(gold);
+}
+
 describe('the card of a hinted slot', () => {
 	it('says a unique: its name in gold, its kind and base, its stats, its slot and levels, its note', () => {
 		const card = cardOf(
@@ -86,10 +94,7 @@ describe('the card of a hinted slot', () => {
 			paragraphs: ['Gloves · From level 16'],
 			note: 'Crit first'
 		});
-		const gold = document.createElement('span');
-		gold.style.color = 'var(--unique)';
-		card.append(gold);
-		expect(colourOf(card.querySelector('.title-words'))).toBe(colourOf(gold));
+		expect(colourOf(card.querySelector('.title-words'))).toBe(goldIn(card));
 		expect(card.querySelector('.art')).toBeNull();
 	});
 
@@ -174,5 +179,11 @@ describe('the card of a hinted slot', () => {
 			{ title: 'Any Belt', subtitle: 'Belt', paragraphs: ['From level 16'] },
 			{ title: 'A hint without text', subtitle: 'Helmet', paragraphs: ['From level 16'] }
 		]);
+	});
+
+	it("writes in gold the name of a unique the game data don't know, as its hint says it", () => {
+		const card = cardOf(hintOf('Ring2', { kind: 'unique', name: 'Ashen Covenant' }));
+
+		expect(colourOf(card.querySelector('.title-words'))).toBe(goldIn(card));
 	});
 });

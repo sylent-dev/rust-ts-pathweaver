@@ -12,14 +12,15 @@
      No card on hover: the box says the hint. A file whose hints name no gear: its slots empty, without the switch, nothing in the
      box. -->
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { chosenHint } from '#lib/page/chosen-hint.svelte.ts';
 	import { charmsOfTheGame, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import HintBox from './HintBox.svelte';
-	import { isShownWithWeaponSet } from './inventory-layout.ts';
+	import { slotsOfTheSet } from './inventory-layout.ts';
 	import InventoryDrawing from './InventoryDrawing.svelte';
-	import type { SlotChoice } from './slot-choice.ts';
+	import type { SlotAction } from './slot-action.ts';
 	import { hintOfTheBox, isShownUpcoming } from './box-hint.ts';
 	import UnplacedSlots from './UnplacedSlots.svelte';
 	import UpcomingHints from './UpcomingHints.svelte';
@@ -41,10 +42,8 @@
 	const inventory = $derived(build.kept.inventoryAt(level, charms));
 	/** Of both weapon sets, each tile saying its own. */
 	const upcomingHints = $derived(build.kept.upcomingHintsAfter(level, charms).hints);
-	const cellsOfTheSet = $derived(
-		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
-	);
-	const boxHint = $derived(hintOfTheBox(cellsOfTheSet, upcomingHints, chosenHint.current));
+	const slots = $derived(slotsOfTheSet(inventory.cells, shownWeaponSet.current));
+	const boxHint = $derived(hintOfTheBox(slots.cells, upcomingHints, chosenHint.current));
 	/** Only a slot that draws the hint just chosen flashes, never one shown at first instead. */
 	const flashesTheSlotShown = $derived(
 		chosenHint.isJustChosen && boxHint?.kind === 'atLevel' && boxHint.isChosen
@@ -56,18 +55,26 @@
 			chosenHint.settle();
 		}
 	});
-	const slotChoice: SlotChoice = {
-		get shownCell() {
-			return boxHint?.kind === 'atLevel' ? boxHint.cell : undefined;
-		},
-		get isJustChosen() {
-			return flashesTheSlotShown;
-		},
-		choose: (cell) => {
-			chosenHint.choose({ kind: 'slot', cell });
-		},
-		settle: () => {
-			chosenHint.settle();
+	// A tab left during the flash settles it, which its slot would play again when shown again.
+	onDestroy(() => {
+		chosenHint.settle();
+	});
+	/** A hinted slot chooses its hint, which the box shows; no card opens on hover. */
+	const slotAction: SlotAction = {
+		kind: 'choice',
+		choice: {
+			get shownCell() {
+				return boxHint?.kind === 'atLevel' ? boxHint.cell : undefined;
+			},
+			get isJustChosen() {
+				return flashesTheSlotShown;
+			},
+			choose: (cell) => {
+				chosenHint.choose({ kind: 'slot', cell });
+			},
+			settle: () => {
+				chosenHint.settle();
+			}
 		}
 	};
 </script>
@@ -79,13 +86,9 @@
 				{#if namesGear}<WeaponSetSwitch />{/if}
 			</div>
 			<div class="drawing">
-				<InventoryDrawing
-					cells={cellsOfTheSet}
-					weaponSet={shownWeaponSet.current}
-					choice={slotChoice}
-				/>
+				<InventoryDrawing boxes={slots.boxes} action={slotAction} />
 			</div>
-			<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} choice={slotChoice} />
+			<UnplacedSlots unplaced={slots.unplaced} action={slotAction} />
 			<UpcomingHints
 				hints={upcomingHints}
 				isShown={(upcoming) => isShownUpcoming(boxHint, upcoming)}

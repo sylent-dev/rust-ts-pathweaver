@@ -11,7 +11,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
-	import { WEAPON_SETS } from './inventory-layout.ts';
+	import { WEAPON_SETS } from './inventory-cells.ts';
 
 	/** Whether the set has changed since it was drawn: its colour fades in from then on. */
 	let hasChanged = $state(false);

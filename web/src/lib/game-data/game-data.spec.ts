@@ -5,7 +5,7 @@ import ascendancies from './0.5.5/en/ascendancies.json';
 import bases from './0.5.5/en/bases.json';
 import gems from './0.5.5/en/gems.json';
 import uniques from './0.5.5/en/uniques.json';
-import { drawnItemOf, loadGameData } from './game-data.ts';
+import { drawnItemOf, type GameData, loadGameData, unknownUnique } from './game-data.ts';
 
 describe('loadGameData', () => {
 	it('loads the game data of the version and language of the page', async () => {
@@ -94,6 +94,13 @@ describe('loadGameData', () => {
 		]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
 	});
 
+	it('knows no unique of the name of a base', async () => {
+		expect(unknownUnique({ kind: 'unique', name: 'Warmonger Bow' }, await loadGameData())).toEqual({
+			kind: 'unique',
+			name: 'Warmonger Bow'
+		});
+	});
+
 	it('draws a unique and a base alike, by what they have in common', async () => {
 		const data = await loadGameData();
 		const found = [
@@ -147,5 +154,37 @@ describe('loadGameData', () => {
 		const console = vi.spyOn(globalThis.console, 'error').mockImplementation(() => {});
 		await expect(loadGameData('0.1.0')).rejects.toThrow('game data: no en/gems.json for 0.1.0');
 		expect(console).toHaveBeenCalledOnce();
+	});
+});
+
+describe('unknownUnique', () => {
+	/** Game data that know the unique Widowhail and the base Warmonger Bow, and nothing else. */
+	const gameData: Pick<GameData, 'item'> = {
+		item: (hinted) => {
+			if (hinted.kind === 'unique' && hinted.name === 'Widowhail') {
+				return { foundIn: 'uniques', unique: uniques.Widowhail };
+			}
+			if (hinted.kind === 'named' && hinted.name === 'Warmonger Bow') {
+				return { foundIn: 'bases', base: bases['Warmonger Bow'] };
+			}
+			return undefined;
+		}
+	};
+
+	it('is the unique a hint names that the game data don’t know, never a free text nor a known item', () => {
+		expect([
+			unknownUnique({ kind: 'unique', name: 'Ashen Covenant' }, gameData),
+			unknownUnique({ kind: 'unique', name: 'Widowhail' }, gameData),
+			// A free text the game data don't know either.
+			unknownUnique({ kind: 'named', name: 'Any Belt' }, gameData),
+			unknownUnique({ kind: 'named', name: 'Warmonger Bow' }, gameData),
+			unknownUnique({ kind: 'unnamed' }, gameData)
+		]).toEqual([
+			{ kind: 'unique', name: 'Ashen Covenant' },
+			undefined,
+			undefined,
+			undefined,
+			undefined
+		]);
 	});
 });

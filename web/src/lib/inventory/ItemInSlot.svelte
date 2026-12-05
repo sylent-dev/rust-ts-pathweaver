@@ -8,7 +8,6 @@
      2026-11-21: « Image not found » read as an error). -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
-	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import WarningMark from '#lib/warnings/WarningMark.svelte';
 	import FreeTextNote from './FreeTextNote.svelte';
 	import type { SlotContent } from './slot-content.ts';
@@ -23,10 +22,6 @@
 	}
 
 	let { content, room, explainsTheNote = false }: Props = $props();
-
-	const notInGameData = $derived(
-		t('warnings-not-in-game-data', { version: loadedGameData(pageGameData.state)?.version ?? '' })
-	);
 </script>
 
 {#if content !== undefined}
@@ -36,7 +31,9 @@
 		{:else if content.kind === 'unknown'}
 			{#if room === 'words'}<span class="words">{content.name}</span>{/if}
 			<span class={['unknown', room === 'words' && 'is-at-corner']}>
-				<WarningMark explanation={notInGameData} />
+				<WarningMark
+					explanation={t('warnings-not-in-game-data', { version: content.gameDataVersion })}
+				/>
 			</span>
 		{:else if room === 'words' && content.words !== undefined}
 			<span class="words">{content.words}</span>

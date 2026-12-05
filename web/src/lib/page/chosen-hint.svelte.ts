@@ -2,7 +2,8 @@
 // which a click on a slot or a tile of the tab and a line of the window of « N changes » choose.
 
 import type { HintedItem, InventoryCell, SlotHint } from '#lib/core.ts';
-import { isSameCell, weaponSetOf } from '#lib/inventory/inventory-layout.ts';
+import { isSameCell } from '#lib/inventory/inventory-cells.ts';
+import { weaponSetOf } from '#lib/inventory/inventory-layout.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { shownWeaponSet } from './weapon-set.svelte.ts';
 
@@ -55,11 +56,11 @@ function isSameItem(item: HintedItem, other: HintedItem): boolean {
 
 /**
  * The hint chosen in the build shown, the same whichever level is shown, and whether it was just
- * chosen. Each build keeps its own, as it keeps its level (the owner, 2026-12-05): a build shows
- * the hint new at the level until one is chosen in it.
+ * chosen. Each build keeps its own, as it keeps its level (the owner, 2026-12-05), and forgets it
+ * with its level when it closes: a build shows the hint new at the level until one is chosen in it.
  */
 export class ChosenHint {
-	/** The hint chosen in each build, by the key of its content. */
+	/** The hint chosen in each open build, by the key of its content. */
 	#choices = $state.raw<Readonly<Record<string, HintChoice>>>({});
 	#isJustChosen = $state(false);
 
@@ -71,8 +72,8 @@ export class ChosenHint {
 	/**
 	 * Whether the hint was just chosen, another than before: the edge of its slot flashes once,
 	 * never when it is drawn again for another reason (the level, the weapon set). The tab settles
-	 * it once its slot has flashed, or at once when no slot draws it; with less motion, where
-	 * nothing flashes, it stays until the next choice, without a trace.
+	 * it once its slot has flashed, at once when no slot draws it, and when it is left; with less
+	 * motion, where nothing flashes, it stays until then, without a trace.
 	 */
 	get isJustChosen(): boolean {
 		return this.#isJustChosen;
@@ -89,6 +90,13 @@ export class ChosenHint {
 		this.#isJustChosen = false;
 	}
 
+	/** Forgets the hint chosen in a build, which a build opened again starts without. */
+	forgetIn(contentKey: string): void {
+		this.#choices = Object.fromEntries(
+			Object.entries(this.#choices).filter(([key]) => key !== contentKey)
+		);
+	}
+
 	/** Forgets the hints chosen, as a fresh page has none. */
 	forget(): void {
 		this.#choices = {};
@@ -103,6 +111,10 @@ function shownBuildKey(): string {
 
 /** The hint chosen in the Inventory tab. */
 export const chosenHint = new ChosenHint();
+// Forgotten with the level of its build when it closes, however it closes.
+openBuilds.whenClosed((contentKey) => {
+	chosenHint.forgetIn(contentKey);
+});
 
 /**
  * Chooses the hint a line of the window of « N changes » names, and shows the weapon set of a

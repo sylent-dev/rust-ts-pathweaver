@@ -89,6 +89,19 @@ describe('the hint chosen in the Inventory tab', () => {
 		expect([inFrost, chosenHint.current]).toEqual([undefined, { kind: 'slot', cell: RING }]);
 	});
 
+	it('is forgotten with the level when its build closes, kept in the others', () => {
+		openBuilds.openAll([openedBuild('Ember'), openedBuild('Frost')]);
+		openBuilds.show('Frost');
+		chosenHint.choose({ kind: 'slot', cell: MANA_FLASK });
+		openBuilds.show('Ember');
+		chosenHint.choose({ kind: 'slot', cell: RING });
+		openBuilds.close('Ember');
+		const inFrost = chosenHint.current;
+		openBuilds.openAll([openedBuild('Ember')]);
+		openBuilds.show('Ember');
+		expect([inFrost, chosenHint.current]).toEqual([{ kind: 'slot', cell: MANA_FLASK }, undefined]);
+	});
+
 	it('is just chosen when another is chosen, until its edge has flashed', () => {
 		const chosen = new ChosenHint();
 		expect([chosen.current, chosen.isJustChosen]).toEqual([undefined, false]);
