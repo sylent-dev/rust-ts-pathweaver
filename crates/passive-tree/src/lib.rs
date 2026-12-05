@@ -39,8 +39,8 @@ use format::TreeFile;
 use neighbours::{neighbour_places, place_of};
 
 pub use format::{
-    PassiveCondition, PassiveKind, ReplaceableKind, ReplacementPassive, Replacements,
-    TreeAscendancy, TreeClass, TreeLink, TreePassive, TreePosition,
+    LinkCurve, PassiveCondition, PassiveKind, ReplaceableKind, ReplacementPassive, Replacements,
+    TreeAscendancy, TreeClass, TreeLink, TreePassive, TreePosition, TurnWay,
 };
 pub use tree_error::{TreeError, TreePart};
 

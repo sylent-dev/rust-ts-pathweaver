@@ -228,6 +228,35 @@ describe(`the links of ${GAME_VERSION}`, () => {
 		expect(Math.max(...gaps)).toBeGreaterThan(0.1);
 	});
 
+	it('turns three links along half a circle, the way Path of Building tells, every other curved link far from it', () => {
+		const halfTurns = tree.links.flatMap((link) =>
+			link.halfTurn === undefined ? [] : [`${link.from} to ${link.to}, ${link.halfTurn}`]
+		);
+		expect(halfTurns).toEqual([
+			'area_attacks49 to area_attacks59, anticlockwise',
+			'chaos12 to chaos37, clockwise',
+			'criticals23 to criticals37, clockwise'
+		]);
+		// How far the turn of a curved link is from half a circle, in radians.
+		const gapToHalfACircle = (link: TreeLink, curveCentre: TreePosition): number => {
+			const [fromAngle, toAngle] = endsOf(link).map((end) =>
+				Math.atan2(end.y - curveCentre.y, end.x - curveCentre.x)
+			) as [number, number];
+			return Math.abs(
+				((((toAngle - fromAngle) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI
+			);
+		};
+		const gaps = { ofHalfTurns: [] as number[], ofOtherCurvedLinks: [] as number[] };
+		for (const link of tree.links) {
+			if (link.curveCentre !== undefined) {
+				const gap = gapToHalfACircle(link, link.curveCentre);
+				(link.halfTurn === undefined ? gaps.ofOtherCurvedLinks : gaps.ofHalfTurns).push(gap);
+			}
+		}
+		expect(Math.max(...gaps.ofHalfTurns)).toBeLessThan(0.004);
+		expect(Math.min(...gaps.ofOtherCurvedLinks)).toBeGreaterThan(0.26);
+	});
+
 	it('links an ascendancy to the rest of the tree by the start of its class, the Pathfinder by four more', () => {
 		const linksOutOfAnAscendancy = tree.links.filter((link) => {
 			const [from, to] = endsOf(link);

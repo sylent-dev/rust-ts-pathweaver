@@ -36,6 +36,7 @@ import {
 	EXPORT_SHEET_NAMES,
 	passiveSheetsJson
 } from './passive-sheets.ts';
+import { readPobTurnWays } from './link-turns.ts';
 import { convertPassiveTexts } from './passive-texts.ts';
 import { type ConvertedPassiveTree, convertPassiveTree, passiveTreeJson } from './passive-tree.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
@@ -48,6 +49,7 @@ import {
 	pobFile,
 	pobFolder,
 	POB_COMMIT,
+	POB_TREE_FILE,
 	POB_UNIQUES_FOLDER,
 	repoeFile,
 	TREE_COMMIT,
@@ -239,6 +241,7 @@ async function copyPassiveSheets(downloads: Downloads): Promise<void> {
 function reportPassiveTree(converted: ConvertedPassiveTree): void {
 	const { tree, nodesLeftOut } = converted;
 	const curvedLinkCount = tree.links.filter((link) => link.curveCentre !== undefined).length;
+	const halfTurnCount = tree.links.filter((link) => link.halfTurn !== undefined).length;
 	const replacementCountWords = Object.entries(tree.classes)
 		.flatMap(([name, treeClass]) => [
 			{ name, replacements: treeClass.replacements },
@@ -252,7 +255,9 @@ function reportPassiveTree(converted: ConvertedPassiveTree): void {
 		);
 	console.log(
 		`${Object.keys(tree.passives).length} passives and ${tree.links.length} links of the tree ` +
-			`(${curvedLinkCount} curved); the passives a class or an ascendancy has in place of others: ` +
+			`(${curvedLinkCount} curved, ${halfTurnCount} of them along half a circle, ` +
+			`${converted.shortWayConfirmedByPobCount} of the others turned the same way by Path of ` +
+			`Building at ${POB_COMMIT}); the passives a class or an ascendancy has in place of others: ` +
 			`${replacementCountWords.join(', ')}; left out: masteries ${nodesLeftOut.masteryCount}, ` +
 			`nodes without an id ${nodesLeftOut.withoutIdCount}, ` +
 			`edges from a node to itself ${converted.edgeToItselfCount}, ` +
@@ -267,7 +272,8 @@ async function main(): Promise<void> {
 	const treeExport = await downloads.json(treeFile('data.json'));
 	const { ascendancies, portraits } = convertAscendancies(treeExport);
 	const passiveSheets = await convertSheetIndexes(downloads);
-	const passiveTree = convertPassiveTree(treeExport, passiveSheets.iconIndexByKey);
+	const pobTurnWays = readPobTurnWays(await downloads.json(pobFile(POB_TREE_FILE)));
+	const passiveTree = convertPassiveTree(treeExport, passiveSheets.iconIndexByKey, pobTurnWays);
 	const drawnTree = withAscendanciesAtTheCentre(passiveTree.tree);
 	const passiveTexts = convertPassiveTexts(treeExport);
 	const cuts = await portraitCuts(downloads, portraits);

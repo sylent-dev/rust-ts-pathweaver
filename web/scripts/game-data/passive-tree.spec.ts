@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PassiveTree } from '#lib/game-data/format.ts';
 import { ShapeError } from './json-shape.ts';
+import type { PobTurnWays } from './link-turns.ts';
 import { convertPassiveTree, passiveTreeJson } from './passive-tree.ts';
 
 /** The art the nodes of the tests name as their icon. */
@@ -18,9 +19,12 @@ function node(id: string, fields: Record<string, unknown> = {}) {
 	return { id, name: id, icon: DAMAGE_ART, x: 0, y: 0, ...fields };
 }
 
-/** The tree of a `data.json`, its icons at the indexes of {@link ICON_INDEX_BY_KEY}. */
-function convert(treeExport: unknown) {
-	return convertPassiveTree(treeExport, ICON_INDEX_BY_KEY);
+/**
+ * The tree of a `data.json`, its icons at the indexes of {@link ICON_INDEX_BY_KEY}, its links
+ * turned by Path of Building the ways given, none unless the test says more.
+ */
+function convert(treeExport: unknown, pobTurnWays: PobTurnWays = new Map()) {
+	return convertPassiveTree(treeExport, ICON_INDEX_BY_KEY, pobTurnWays);
 }
 
 /** The classes of a `data.json`: the Ranger, with the Deadeye and a slot without a name. */
@@ -81,6 +85,7 @@ describe('convertPassiveTree', () => {
 			},
 			nodesLeftOut: { masteryCount: 1, withoutIdCount: 2 },
 			edgeToItselfCount: 0,
+			shortWayConfirmedByPobCount: 0,
 			replacementOfNoNodeCount: 0
 		});
 	});
@@ -195,6 +200,37 @@ describe('convertPassiveTree', () => {
 			{ from: 'a9', to: 'B', curveCentre: { x: 10.13, y: -4 } },
 			{ from: 'a9', to: '_c' }
 		]);
+	});
+
+	it('writes the way of a link along half a circle, and counts the others Path of Building turns the same way', () => {
+		const converted = convert(
+			treeExport(
+				{
+					1: node('right', { x: 10, y: 0 }),
+					2: node('left', { x: -10, y: 0 }),
+					3: node('below', { x: 0, y: 10 }),
+					4: node('above', { x: 0, y: -10 })
+				},
+				[
+					{ from: 1, to: 2, orbitX: 0, orbitY: 0 },
+					{ from: 1, to: 3, orbitX: 0, orbitY: 0 },
+					{ from: 1, to: 4, orbitX: 0, orbitY: 0 },
+					{ from: 3, to: 4 }
+				]
+			),
+			new Map([
+				['1>2', 'anticlockwise'],
+				['1>3', 'clockwise'],
+				['3>4', 'clockwise']
+			])
+		);
+		expect(converted.tree.links).toEqual([
+			{ from: 'below', to: 'above' },
+			{ from: 'right', to: 'above', curveCentre: { x: 0, y: 0 } },
+			{ from: 'right', to: 'below', curveCentre: { x: 0, y: 0 } },
+			{ from: 'right', to: 'left', curveCentre: { x: 0, y: 0 }, halfTurn: 'anticlockwise' }
+		]);
+		expect(converted.shortWayConfirmedByPobCount).toBe(1);
 	});
 
 	it('writes the passives a class has in place of others, with their kind, and counts those of no node', () => {
@@ -403,7 +439,8 @@ describe('passiveTreeJson', () => {
 			},
 			links: [
 				{ from: 'a', to: 'b' },
-				{ from: 'b', to: 'a', curveCentre: { x: 3, y: 4 } }
+				{ from: 'b', to: 'a', curveCentre: { x: 3, y: 4 } },
+				{ from: 'a', to: 'c', curveCentre: { x: 0, y: 5 }, halfTurn: 'clockwise' }
 			],
 			classes: { Ranger: { start: 'ranger596', ascendancies: { Ranger1: {} } } }
 		};
@@ -416,7 +453,8 @@ describe('passiveTreeJson', () => {
 				'},',
 				'"links":[',
 				'{"from":"a","to":"b"},',
-				'{"from":"b","to":"a","curveCentre":{"x":3,"y":4}}',
+				'{"from":"b","to":"a","curveCentre":{"x":3,"y":4}},',
+				'{"from":"a","to":"c","curveCentre":{"x":0,"y":5},"halfTurn":"clockwise"}',
 				'],',
 				'"classes":{',
 				'"Ranger":{"start":"ranger596","ascendancies":{"Ranger1":{}}}',

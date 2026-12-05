@@ -195,15 +195,25 @@ export interface TreePassive extends TreePosition {
 	hidesItsLinks?: true;
 }
 
+/** A way to turn around a point as the screen shows it, `y` down: clockwise from right to down. */
+export type TurnWay = 'clockwise' | 'anticlockwise';
+
 /** A link between two passives of the tree, by their ids, in the direction the tree export gives. */
 export interface TreeLink {
 	from: string;
 	to: string;
 	/**
 	 * The centre of the circle a curved link follows, between its two passives, both as far from
-	 * it; absent for a straight link.
+	 * it; absent for a straight link. The link takes the short way round it, unless
+	 * {@link halfTurn} says its way.
 	 */
 	curveCentre?: TreePosition;
+	/**
+	 * The way a curved link turns around its centre, from `from` to `to`, when its two passives
+	 * face each other across it: along half a circle, either way is as short (three links at
+	 * 0.5.5). Absent for every other link.
+	 */
+	halfTurn?: TurnWay;
 }
 
 /** The kinds of the passives a class or an ascendancy has another in place of, and of that other. */

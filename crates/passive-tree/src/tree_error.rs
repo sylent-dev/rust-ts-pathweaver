@@ -8,7 +8,7 @@ use std::fmt::{Display, Formatter};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TreeError {
     /// Not JSON, or not in the format of `tree.json`: a field missing, of another type, or that
-    /// the format doesn't name.
+    /// the format doesn't name, or the half turn of a link without a curve.
     NotATree {
         /// What `serde_json` stopped at, in its words, with the line and the column.
         reason: String,

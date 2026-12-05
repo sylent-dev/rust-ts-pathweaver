@@ -23,6 +23,7 @@ import {
 	optionalStringAt,
 	ShapeError
 } from './json-shape.ts';
+import { curveWayOf, type PobTurnWays } from './link-turns.ts';
 import { iconIndexOf, iconIndexOfReplacement } from './passive-sheets.ts';
 import { tableJson } from './table-json.ts';
 import { type ExportClass, readClasses, type Replacement } from './tree-classes.ts';
@@ -41,6 +42,11 @@ export interface ConvertedPassiveTree {
 	nodesLeftOut: NodesLeftOut;
 	/** The edges from a node to itself (`crossbow9` at 0.5.5), which link nothing. */
 	edgeToItselfCount: number;
+	/**
+	 * The curved links that take the short way round their centre and that Path of Building
+	 * turns the same way: what tells that its sign is read right (`link-turns.ts`).
+	 */
+	shortWayConfirmedByPobCount: number;
 	/** The passives in place of a node the export doesn't have (`ClassesOfTheExport`). */
 	replacementOfNoNodeCount: number;
 }
@@ -107,15 +113,19 @@ function conditionAt(
 	return condition;
 }
 
+/** The position of a node in the export, to the hundredth. */
+function positionOf({ entry, place }: PassiveNode): TreePosition {
+	return {
+		x: toHundredths(numberAt(entry.x, `${place}.x`)),
+		y: toHundredths(numberAt(entry.y, `${place}.y`))
+	};
+}
+
 /** The passive of a node, at the position of the export. */
 function passiveOf(node: PassiveNode, sources: PassiveSources): TreePassive {
 	const { entry, place } = node;
 	const kind = kindOf(node);
-	const passive: TreePassive = {
-		x: toHundredths(numberAt(entry.x, `${place}.x`)),
-		y: toHundredths(numberAt(entry.y, `${place}.y`)),
-		kind
-	};
+	const passive: TreePassive = { ...positionOf(node), kind };
 	const iconIndex = iconIndexOf(node, kind, sources.iconIndexByKey);
 	if (iconIndex !== undefined) {
 		passive.iconIndex = iconIndex;
@@ -175,19 +185,29 @@ function compareIds(id: string, otherId: string): number {
 	return id < otherId ? -1 : 1;
 }
 
+/** The links of the tree, and the counts of the report of the script. */
+interface ConvertedLinks {
+	links: TreeLink[];
+	edgeToItselfCount: number;
+	shortWayConfirmedByPobCount: number;
+}
+
 /**
  * The links between two passives, sorted by their ids so that the diff of a new version shows
- * those that changed. An edge to a node left out is left out with it, and so is an edge from a
+ * those that changed, a curved one with its centre, and with its way along half a circle
+ * (`link-turns.ts`). An edge to a node left out is left out with it, and so is an edge from a
  * node to itself, counted. A second edge between two nodes, in either direction, stops the
  * script: the graph would count a neighbour twice.
  */
 function linksBetween(
 	edges: unknown[],
-	exportNodes: ExportNodes
-): { links: TreeLink[]; edgeToItselfCount: number } {
+	exportNodes: ExportNodes,
+	pobTurnWays: PobTurnWays
+): ConvertedLinks {
 	const links: TreeLink[] = [];
 	const linkedPairs = new Set<string>();
 	let edgeToItselfCount = 0;
+	let shortWayConfirmedByPobCount = 0;
 	edges.forEach((edgeEntry, index) => {
 		const place = `tree.edges[${index}]`;
 		const edge = objectAt(edgeEntry, place);
@@ -209,13 +229,28 @@ function linksBetween(
 		const curveCentre = curveCentreAt(edge, place);
 		if (curveCentre !== undefined) {
 			link.curveCentre = curveCentre;
+			const curveWay = curveWayOf(
+				{
+					fromKey: nodeKeyAt(edge.from, `${place}.from`),
+					toKey: nodeKeyAt(edge.to, `${place}.to`),
+					from: positionOf(from),
+					to: positionOf(to),
+					centre: curveCentre
+				},
+				pobTurnWays
+			);
+			if (curveWay.kind === 'halfTurn') {
+				link.halfTurn = curveWay.halfTurn;
+			} else if (curveWay.isConfirmedByPob) {
+				shortWayConfirmedByPobCount += 1;
+			}
 		}
 		links.push(link);
 	});
 	links.sort(
 		(link, otherLink) => compareIds(link.from, otherLink.from) || compareIds(link.to, otherLink.to)
 	);
-	return { links, edgeToItselfCount };
+	return { links, edgeToItselfCount, shortWayConfirmedByPobCount };
 }
 
 /**
@@ -283,11 +318,13 @@ function treeClassOf(
 /**
  * The passive tree of the tree export: every node a build can name but the masteries (`specs.md`,
  * Passive tree), at its position in the export, with the index of its icon in the sheets
- * (`convertPassiveSheets`), the links between them, and the classes a build can be of.
+ * (`convertPassiveSheets`), the links between them, those along half a circle turned the way of
+ * Path of Building (`readPobTurnWays`), and the classes a build can be of.
  */
 export function convertPassiveTree(
 	treeExport: unknown,
-	iconIndexByKey: ReadonlyMap<string, number>
+	iconIndexByKey: ReadonlyMap<string, number>,
+	pobTurnWays: PobTurnWays
 ): ConvertedPassiveTree {
 	const tree = objectAt(treeExport, 'tree');
 	const nodes = objectAt(tree.nodes, 'tree.nodes');
@@ -311,11 +348,16 @@ export function convertPassiveTree(
 	for (const node of passiveNodes.values()) {
 		passives[node.id] = passiveOf(node, sources);
 	}
-	const { links, edgeToItselfCount } = linksBetween(arrayAt(tree.edges, 'tree.edges'), exportNodes);
+	const { links, edgeToItselfCount, shortWayConfirmedByPobCount } = linksBetween(
+		arrayAt(tree.edges, 'tree.edges'),
+		exportNodes,
+		pobTurnWays
+	);
 	return {
 		tree: { passives, links, classes },
 		nodesLeftOut,
 		edgeToItselfCount,
+		shortWayConfirmedByPobCount,
 		replacementOfNoNodeCount
 	};
 }

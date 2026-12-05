@@ -115,16 +115,70 @@ impl FilePassive {
     }
 }
 
+/// A way to turn around a point as the screen shows it, `y` down: clockwise from right to
+/// down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TurnWay {
+    Clockwise,
+    Anticlockwise,
+}
+
+/// The curve of a link: the circle it follows between its two passives, and its way round it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LinkCurve {
+    /// The centre of the circle, both passives as far from it.
+    pub centre: TreePosition,
+    /// The way the link turns around its centre, from its first passive to its second, when
+    /// the two face each other across it: along half a circle, either way is as short. None
+    /// for every other link, which takes the short way round.
+    pub half_turn: Option<TurnWay>,
+}
+
 /// A link between two passives of the tree, by their ids, in the direction the tree export
 /// gives.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(try_from = "FileLink")]
 pub struct TreeLink {
     pub from: String,
     pub to: String,
-    /// The centre of the circle a curved link follows, between its two passives, both as far
-    /// from it; none for a straight link.
-    pub curve_centre: Option<TreePosition>,
+    /// None for a straight link.
+    pub curve: Option<LinkCurve>,
+}
+
+/// A link as `tree.json` writes it: its curve as two fields, the second only with the first.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FileLink {
+    from: String,
+    to: String,
+    curve_centre: Option<TreePosition>,
+    half_turn: Option<TurnWay>,
+}
+
+impl TryFrom<FileLink> for TreeLink {
+    /// Why the link isn't one of the format, with its two passives: `serde_json` adds where
+    /// its reading stood, which is past the link.
+    type Error = String;
+
+    fn try_from(link: FileLink) -> Result<Self, Self::Error> {
+        let FileLink {
+            from,
+            to,
+            curve_centre,
+            half_turn,
+        } = link;
+        let curve = match (curve_centre, half_turn) {
+            (Some(centre), half_turn) => Some(LinkCurve { centre, half_turn }),
+            (None, None) => None,
+            (None, Some(_)) => {
+                return Err(format!(
+                    "a half turn for the straight link from `{from}` to `{to}`"
+                ));
+            }
+        };
+        Ok(Self { from, to, curve })
+    }
 }
 
 /// The passive a class or an ascendancy has in place of another, at its position and with its

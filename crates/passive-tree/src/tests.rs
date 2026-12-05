@@ -4,8 +4,8 @@ use serde_json::json;
 
 use crate::fixtures::{read_witch_tree_with, witch_tree};
 use crate::{
-    PassiveCondition, PassiveKind, PassiveTree, ReplaceableKind, ReplacementPassive,
-    TreeAscendancy, TreeClass, TreeError, TreeLink, TreePart, TreePassive, TreePosition,
+    LinkCurve, PassiveCondition, PassiveKind, PassiveTree, ReplaceableKind, ReplacementPassive,
+    TreeAscendancy, TreeClass, TreeError, TreeLink, TreePart, TreePassive, TreePosition, TurnWay,
 };
 
 /// A passive of every class, at `(x, y)`, with nothing the format lets a passive go without.
@@ -66,14 +66,17 @@ fn a_tree_is_read_with_every_field_of_its_format() {
             TreeLink {
                 from: "witch_start".to_owned(),
                 to: "spells1".to_owned(),
-                curve_centre: None,
+                curve: None,
             },
             TreeLink {
                 from: "spells2".to_owned(),
                 to: "spells1".to_owned(),
-                curve_centre: Some(TreePosition {
-                    x: 40.0,
-                    y: -1650.5
+                curve: Some(LinkCurve {
+                    centre: TreePosition {
+                        x: 46.25,
+                        y: -1650.0
+                    },
+                    half_turn: Some(TurnWay::Anticlockwise),
                 }),
             },
         ]
@@ -117,7 +120,7 @@ fn a_tree_is_read_with_every_field_of_its_format() {
 }
 
 #[test]
-fn a_passive_a_condition_and_a_class_go_without_the_fields_the_format_lets_absent() {
+fn a_passive_a_condition_a_curve_and_a_class_go_without_the_fields_the_format_lets_absent() {
     let tree = PassiveTree::read(
         &json!({
             "passives": {
@@ -129,7 +132,11 @@ fn a_passive_a_condition_and_a_class_go_without_the_fields_the_format_lets_absen
                     "unlockedBy": {"passives": ["start"]}
                 }
             },
-            "links": [],
+            "links": [{
+                "from": "start",
+                "to": "taken_after_the_start",
+                "curveCentre": {"x": 3, "y": 2}
+            }],
             "classes": {"Monk": {"start": "start", "ascendancies": {}}}
         })
         .to_string(),
@@ -149,7 +156,17 @@ fn a_passive_a_condition_and_a_class_go_without_the_fields_the_format_lets_absen
             },
         ]
     );
-    assert_eq!(tree.links(), []);
+    assert_eq!(
+        tree.links(),
+        [TreeLink {
+            from: "start".to_owned(),
+            to: "taken_after_the_start".to_owned(),
+            curve: Some(LinkCurve {
+                centre: TreePosition { x: 3.0, y: 2.0 },
+                half_turn: None,
+            }),
+        }]
+    );
     assert_eq!(
         tree.classes(),
         &BTreeMap::from([(
@@ -257,6 +274,8 @@ fn a_value_the_format_does_not_allow_is_not_a_tree() {
         ("/passives/spells2/unlockedBy", json!(["spells1"])),
         ("/links/0", json!(["witch_start", "spells1"])),
         ("/links/1/curveCentre", json!({"x": 40})),
+        ("/links/1/halfTurn", json!("counterclockwise")),
+        ("/links/1/halfTurn", json!(true)),
         ("/classes/Witch/start", json!(null)),
         (
             "/classes/Witch/replacements/spells1",
@@ -277,6 +296,21 @@ fn a_value_the_format_does_not_allow_is_not_a_tree() {
             "{pointer}"
         );
     }
+}
+
+#[test]
+fn the_half_turn_of_a_link_without_a_curve_is_not_a_tree() {
+    let text = "{\n\"passives\":{\n\"a\":{\"x\":0,\"y\":0,\"kind\":\"small\"},\n\"b\":{\"x\":9,\"y\":0,\"kind\":\"small\"}\n},\n\"links\":[\n{\"from\":\"a\",\"to\":\"b\",\"halfTurn\":\"clockwise\"}\n],\n\"classes\":{}\n}";
+
+    assert_eq!(
+        PassiveTree::read(text),
+        Err(TreeError::NotATree {
+            // The link is named, since `serde_json` stands past it once it is read whole: on
+            // the line after its own.
+            reason: "a half turn for the straight link from `a` to `b` at line 8 column 1"
+                .to_owned()
+        })
+    );
 }
 
 #[test]
