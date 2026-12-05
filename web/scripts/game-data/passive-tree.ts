@@ -7,6 +7,7 @@ import type {
 	PassiveCondition,
 	PassiveKind,
 	PassiveTree,
+	ReplacementPassive,
 	TreeClass,
 	TreeLink,
 	TreePassive
@@ -19,6 +20,7 @@ import {
 	optionalStringAt,
 	ShapeError
 } from './json-shape.ts';
+import { iconOf } from './passive-sheets.ts';
 import { tableJson } from './table-json.ts';
 import { type ExportClass, readClasses } from './tree-classes.ts';
 import {
@@ -74,21 +76,35 @@ function conditionAt(
 	return condition;
 }
 
+/** What writing the passive of a node needs beside the node. */
+interface PassiveSources {
+	/** The nodes a build can name, by their key, for those a condition names. */
+	passiveNodes: ReadonlyMap<string, PassiveNode>;
+	/** The ids of the ascendancies a build can have. */
+	ascendancyIds: ReadonlySet<string>;
+	/** The place of each icon of the sheets by its key (`convertPassiveSheets`). */
+	iconIndexByKey: ReadonlyMap<string, number>;
+}
+
 /**
  * The passive of a node. The ascendancy of a passive is one a build can have, with a name: the
  * passives of an ascendancy to come would be drawn for no build, which stops the script.
  */
 function passiveOf(
 	node: PassiveNode,
-	passiveNodes: ReadonlyMap<string, PassiveNode>,
-	ascendancyIds: ReadonlySet<string>
+	{ passiveNodes, ascendancyIds, iconIndexByKey }: PassiveSources
 ): TreePassive {
 	const { entry, place } = node;
+	const kind = kindOf(node);
 	const passive: TreePassive = {
 		x: toHundredths(numberAt(entry.x, `${place}.x`)),
 		y: toHundredths(numberAt(entry.y, `${place}.y`)),
-		kind: kindOf(node)
+		kind
 	};
+	const icon = iconOf(node, kind, iconIndexByKey);
+	if (icon !== undefined) {
+		passive.icon = icon;
+	}
 	const ascendancy = optionalStringAt(entry.ascendancyId, `${place}.ascendancyId`);
 	if (ascendancy !== undefined) {
 		if (!ascendancyIds.has(ascendancy)) {
@@ -193,15 +209,31 @@ function checkIsReplaceable(node: PassiveNode): void {
 	}
 }
 
+/** The passive that replaces another as the tree writes it: its id, its kind and its icon. */
+function replacementPassiveOf(
+	replacement: PassiveNode,
+	iconIndexByKey: ReadonlyMap<string, number>
+): ReplacementPassive {
+	checkIsReplaceable(replacement);
+	const kind = kindOf(replacement);
+	const icon = iconOf(replacement, kind, iconIndexByKey);
+	if (icon === undefined) {
+		throw new ShapeError(`the kind of ${replacement.place}, ${kind}`, 'a kind with an icon');
+	}
+	return { id: replacement.id, kind, icon };
+}
+
 /** A class as the tree writes it, its replacements by the id of the passive replaced. */
-function treeClassOf({ startId, ascendancyIds, replacements }: ExportClass): TreeClass {
+function treeClassOf(
+	{ startId, ascendancyIds, replacements }: ExportClass,
+	iconIndexByKey: ReadonlyMap<string, number>
+): TreeClass {
 	const treeClass: TreeClass = { start: startId, ascendancies: ascendancyIds };
 	if (replacements.length > 0) {
 		treeClass.replacements = {};
 		for (const { replaced, replacement } of replacements) {
 			checkIsReplaceable(replaced);
-			checkIsReplaceable(replacement);
-			treeClass.replacements[replaced.id] = { id: replacement.id, kind: kindOf(replacement) };
+			treeClass.replacements[replaced.id] = replacementPassiveOf(replacement, iconIndexByKey);
 		}
 	}
 	return treeClass;
@@ -209,10 +241,13 @@ function treeClassOf({ startId, ascendancyIds, replacements }: ExportClass): Tre
 
 /**
  * The passive tree of the tree export: every node a build can name but the masteries (`specs.md`,
- * Passive tree), at its place in the export, the links between them, and the classes a build can
- * be of.
+ * Passive tree), at its place in the export, with the place of its icon in the sheets
+ * (`convertPassiveSheets`), the links between them, and the classes a build can be of.
  */
-export function convertPassiveTree(treeExport: unknown): ConvertedPassiveTree {
+export function convertPassiveTree(
+	treeExport: unknown,
+	iconIndexByKey: ReadonlyMap<string, number>
+): ConvertedPassiveTree {
 	const tree = objectAt(treeExport, 'tree');
 	const nodes = objectAt(tree.nodes, 'tree.nodes');
 	const { passiveNodes, nodesLeftOut } = readPassiveNodes(nodes);
@@ -222,12 +257,16 @@ export function convertPassiveTree(treeExport: unknown): ConvertedPassiveTree {
 	});
 	const classes: Record<string, TreeClass> = {};
 	for (const exportClass of exportClasses) {
-		classes[exportClass.name] = treeClassOf(exportClass);
+		classes[exportClass.name] = treeClassOf(exportClass, iconIndexByKey);
 	}
-	const ascendancyIds = new Set(exportClasses.flatMap((exportClass) => exportClass.ascendancyIds));
+	const sources: PassiveSources = {
+		passiveNodes,
+		ascendancyIds: new Set(exportClasses.flatMap((exportClass) => exportClass.ascendancyIds)),
+		iconIndexByKey
+	};
 	const passives: Record<string, TreePassive> = {};
 	for (const node of passiveNodes.values()) {
-		passives[node.id] = passiveOf(node, passiveNodes, ascendancyIds);
+		passives[node.id] = passiveOf(node, sources);
 	}
 	const { links, edgeToItselfCount } = linksBetween(arrayAt(tree.edges, 'tree.edges'), {
 		nodes,

@@ -3,9 +3,24 @@ import type { PassiveTree } from '#lib/game-data/format.ts';
 import { ShapeError } from './json-shape.ts';
 import { convertPassiveTree, passiveTreeJson } from './passive-tree.ts';
 
+/** The art the nodes of the tests name as their icon. */
+const DAMAGE_ART = 'Art/2DArt/SkillIcons/passives/damage.png';
+
+/** The place of the icon of {@link DAMAGE_ART} in the sheets at each size, by its key. */
+const ICON_INDEX_BY_KEY = new Map([
+	[`normalActive:${DAMAGE_ART}`, 0],
+	[`notableActive:${DAMAGE_ART}`, 1],
+	[`keystoneActive:${DAMAGE_ART}`, 2]
+]);
+
 /** A node of `data.json` a build can name, at the centre of the tree unless its fields say more. */
 function node(id: string, fields: Record<string, unknown> = {}) {
-	return { id, name: id, x: 0, y: 0, ...fields };
+	return { id, name: id, icon: DAMAGE_ART, x: 0, y: 0, ...fields };
+}
+
+/** The tree of a `data.json`, its icons at the places of {@link ICON_INDEX_BY_KEY}. */
+function convert(treeExport: unknown) {
+	return convertPassiveTree(treeExport, ICON_INDEX_BY_KEY);
 }
 
 /** The classes of a `data.json`: the Ranger, with the Deadeye and a slot without a name. */
@@ -36,7 +51,7 @@ function treeExportOfTheRanger(nodes: Record<string, unknown>, edges: unknown[] 
 
 describe('convertPassiveTree', () => {
 	it('writes each node a build can name as a passive, by its id, at its place to the hundredth', () => {
-		const converted = convertPassiveTree(
+		const converted = convert(
 			treeExport({
 				root: { group: 0, out: ['7'] },
 				7: node('projectiles15', { x: -1798.3200000001, y: 12.346 }),
@@ -46,7 +61,7 @@ describe('convertPassiveTree', () => {
 		);
 		expect(converted).toEqual({
 			tree: {
-				passives: { projectiles15: { x: -1798.32, y: 12.35, kind: 'small' } },
+				passives: { projectiles15: { x: -1798.32, y: 12.35, kind: 'small', icon: 0 } },
 				links: [],
 				classes: {}
 			},
@@ -57,7 +72,7 @@ describe('convertPassiveTree', () => {
 	});
 
 	it('gives a passive the kind of its flags, a keystone or a jewel socket before a notable', () => {
-		const { tree } = convertPassiveTree(
+		const { tree } = convert(
 			treeExportOfTheRanger({
 				2: node('small1'),
 				3: node('attribute1', { isGenericAttribute: true }),
@@ -81,8 +96,33 @@ describe('convertPassiveTree', () => {
 		});
 	});
 
+	it('finds the icon of a passive at the size of its kind, and none for a kind drawn by its frame alone', () => {
+		const { tree } = convert(
+			treeExportOfTheRanger({
+				2: node('small1'),
+				3: node('attribute1', { isGenericAttribute: true }),
+				4: node('notable1', { isNotable: true }),
+				5: node('keystone1', { isKeystone: true }),
+				6: node('socket1', { isJewelSocket: true, icon: '' }),
+				7: node('start1', { isAscendancyStart: true, ascendancyId: 'Ranger1' })
+			})
+		);
+		const iconById = Object.fromEntries(
+			Object.entries(tree.passives).map(([id, passive]) => [id, passive.icon])
+		);
+		expect(iconById).toEqual({
+			ranger596: undefined,
+			small1: 0,
+			attribute1: 0,
+			notable1: 1,
+			keystone1: 2,
+			socket1: undefined,
+			start1: undefined
+		});
+	});
+
 	it('names the ascendancy of a passive, and writes its class with its start', () => {
-		const { tree } = convertPassiveTree(
+		const { tree } = convert(
 			treeExportOfTheRanger({
 				2: node('AscendancyRanger1Notable1', { isNotable: true, ascendancyId: 'Ranger1' })
 			})
@@ -91,13 +131,14 @@ describe('convertPassiveTree', () => {
 			x: 0,
 			y: 0,
 			kind: 'notable',
+			icon: 1,
 			ascendancy: 'Ranger1'
 		});
 		expect(tree.classes).toEqual({ Ranger: { start: 'ranger596', ascendancies: ['Ranger1'] } });
 	});
 
 	it('links two passives by their ids, sorted by them, with the centre of a curved link', () => {
-		const { tree } = convertPassiveTree(
+		const { tree } = convert(
 			treeExport(
 				{
 					root: {},
@@ -123,7 +164,7 @@ describe('convertPassiveTree', () => {
 	});
 
 	it('writes the passives a class has in place of others, with their kind, and counts those of no node', () => {
-		const converted = convertPassiveTree({
+		const converted = convert({
 			classes: [
 				{ name: 'Marauder', overridePairs: { 2: 71 } },
 				{
@@ -139,8 +180,8 @@ describe('convertPassiveTree', () => {
 			},
 			edges: [],
 			skillOverrides: {
-				71: { id: 'attack_damage1', name: 'Attack Damage', isNotable: true },
-				72: { id: 'attack_damage2', name: 'Attack Damage' }
+				71: node('attack_damage1', { isNotable: true }),
+				72: node('attack_damage2')
 			}
 		});
 		expect(converted.tree.classes).toEqual({
@@ -148,8 +189,8 @@ describe('convertPassiveTree', () => {
 				start: 'ranger596',
 				ascendancies: ['Ranger1'],
 				replacements: {
-					projectiles15: { id: 'attack_damage1', kind: 'notable' },
-					projectiles16: { id: 'attack_damage2', kind: 'small' }
+					projectiles15: { id: 'attack_damage1', kind: 'notable', icon: 1 },
+					projectiles16: { id: 'attack_damage2', kind: 'small', icon: 0 }
 				}
 			}
 		});
@@ -164,15 +205,15 @@ describe('convertPassiveTree', () => {
 				2: node('attribute1', { isGenericAttribute: true })
 			},
 			edges: [],
-			skillOverrides: { 71: { id: 'attack_damage1', name: 'Attack Damage' } }
+			skillOverrides: { 71: node('attack_damage1') }
 		};
-		expect(() => convertPassiveTree(tree)).toThrow(
+		expect(() => convert(tree)).toThrow(
 			new ShapeError('the kind of tree.nodes.2, attribute', 'a small passive or a notable')
 		);
 	});
 
 	it('leaves out an edge from a node to itself, and counts it', () => {
-		const converted = convertPassiveTree(
+		const converted = convert(
 			treeExport({ 1: node('crossbow9'), 2: node('crossbow10') }, [
 				{ from: 1, to: 1 },
 				{ from: 1, to: 2 }
@@ -183,7 +224,7 @@ describe('convertPassiveTree', () => {
 	});
 
 	it('names the passives of a condition by their ids, with its ascendancy when it has one', () => {
-		const { tree } = convertPassiveTree(
+		const { tree } = convert(
 			treeExportOfTheRanger({
 				2: node('AscendancyRanger1Notable2', { ascendancyId: 'Ranger1' }),
 				3: node('behind_an_ascendancy', {
@@ -214,8 +255,13 @@ describe('convertPassiveTree', () => {
 		],
 		[
 			'a node without a coordinate',
-			treeExport({ 7: { id: 'projectiles15', name: 'Projectile Damage', x: 4 } }),
+			treeExport({ 7: { id: 'projectiles15', name: 'Projectile Damage', icon: DAMAGE_ART, x: 4 } }),
 			new ShapeError('tree.nodes.7.y', 'a number')
+		],
+		[
+			"a passive whose icon the sheets don't hold",
+			treeExport({ 7: node('projectiles15', { icon: 'Art/missing.png' }) }),
+			new ShapeError('tree.nodes.7.icon', 'an icon of the sheets, normalActive:Art/missing.png')
 		],
 		[
 			'a passive of an ascendancy without a name',
@@ -241,7 +287,7 @@ describe('convertPassiveTree', () => {
 			new ShapeError('tree.nodes.7.unlockConstraint.nodes[0]', 'the key of a node a build can name')
 		]
 	])('stops at %s', (_case, tree, error) => {
-		expect(() => convertPassiveTree(tree)).toThrow(error);
+		expect(() => convert(tree)).toThrow(error);
 	});
 });
 
@@ -249,7 +295,7 @@ describe('passiveTreeJson', () => {
 	it('writes one passive and one link per line, the passives sorted by id', () => {
 		const tree: PassiveTree = {
 			passives: {
-				b: { x: 1.5, y: -2, kind: 'notable', ascendancy: 'Ranger1' },
+				b: { x: 1.5, y: -2, kind: 'notable', icon: 7, ascendancy: 'Ranger1' },
 				a: { x: 0, y: 0, kind: 'small' }
 			},
 			links: [
@@ -263,7 +309,7 @@ describe('passiveTreeJson', () => {
 				'{',
 				'"passives":{',
 				'"a":{"x":0,"y":0,"kind":"small"},',
-				'"b":{"x":1.5,"y":-2,"kind":"notable","ascendancy":"Ranger1"}',
+				'"b":{"x":1.5,"y":-2,"kind":"notable","icon":7,"ascendancy":"Ranger1"}',
 				'},',
 				'"links":[',
 				'{"from":"a","to":"b"},',

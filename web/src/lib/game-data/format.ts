@@ -172,6 +172,11 @@ export interface TreePlace {
 /** A passive of the tree, at its place, and what it is. */
 export interface TreePassive extends TreePlace {
 	kind: PassiveKind;
+	/**
+	 * The place of its icon among those of {@link PassiveSheets}; absent for the kinds the tree
+	 * draws by their frame alone, a jewel socket and the starts.
+	 */
+	icon?: number;
 	/** The id of its ascendancy, such as `Ranger1`; absent for a passive every class can take. */
 	ascendancy?: string;
 	/** Absent for a passive the game offers to every build. */
@@ -197,7 +202,10 @@ export interface TreeLink {
 export interface ReplacementPassive {
 	/** Its id, such as `spell_and_minion_damage1`, the id of no passive of the tree. */
 	id: string;
+	/** A small passive or a notable. */
 	kind: PassiveKind;
+	/** The place of its icon among those of {@link PassiveSheets}. */
+	icon: number;
 }
 
 /** A class of the tree: where it starts, its ascendancies, and the passives it alone has. */
@@ -239,6 +247,42 @@ export interface PassiveText {
  * {@link PassiveTree}, and those a class has in place of others ({@link ReplacementPassive}).
  */
 export type PassiveTexts = Record<string, PassiveText>;
+
+/** A rectangle of a sprite or a sheet of the tree export, in pixels of its image. */
+export interface Rectangle {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+/** The folder of the sheets of the passives in the folder of a version, with their index. */
+export const PASSIVE_SHEETS_FOLDER = 'passive-sheets';
+
+/**
+ * The files of {@link PASSIVE_SHEETS_FOLDER}: the sheets of the tree export, whole, the icons in
+ * colour for a passive taken and greyed for the others, at the same places in both, and the
+ * frames; and their index ({@link PassiveSheets}).
+ */
+export const PASSIVE_SHEET_FILES = {
+	icons: 'icons.webp',
+	greyedIcons: 'icons-greyed.webp',
+	frames: 'frames.webp',
+	index: 'sheets.json'
+} as const;
+
+/** Where the icons and the frames of the passives are in their sheets. */
+export interface PassiveSheets {
+	/**
+	 * How many pixels of a sheet make one pixel of the art of the game: 0.5 at 0.5.5, an icon of
+	 * a small passive 34 pixels wide, of a notable 49, of a keystone 68.
+	 */
+	scale: number;
+	/** The icons, in both sheets of icons; a passive names its own by its place in this list. */
+	icons: Rectangle[];
+	/** The frames by the name the tree export gives them, such as `NotableFrameAllocated`. */
+	frames: Record<string, Rectangle>;
+}
 
 /** The versions of the sources a folder was converted from, in `<version>/sources.json`. */
 export interface Sources {

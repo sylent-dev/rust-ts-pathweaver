@@ -9,7 +9,7 @@
 // folder again to run the script once more without downloading, never across versions of RePoE,
 // which serves its latest data under the same names.
 
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -20,6 +20,8 @@ import {
 	type Gems,
 	gemIconFolder,
 	itemImageFolder,
+	PASSIVE_SHEET_FILES,
+	PASSIVE_SHEETS_FOLDER,
 	type Sources,
 	type Uniques
 } from '#lib/game-data/format.ts';
@@ -28,6 +30,12 @@ import { withAscendanciesAtTheCentre } from './ascendancies-at-the-centre.ts';
 import { type ArtFiles, withoutMissingArt, writeArtFiles } from './game-art.ts';
 import { convertGems } from './gems.ts';
 import { type ClassLeftOut, convertItems } from './items.ts';
+import {
+	type ConvertedPassiveSheets,
+	convertPassiveSheets,
+	EXPORT_SHEET_NAMES,
+	passiveSheetsJson
+} from './passive-sheets.ts';
 import { convertPassiveTexts } from './passive-texts.ts';
 import { type ConvertedPassiveTree, convertPassiveTree, passiveTreeJson } from './passive-tree.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
@@ -205,6 +213,28 @@ function reportItems(items: ItemsWithTooltips): void {
 	);
 }
 
+/** The index of the sheets of the passives, from the `.json` of each sheet of the tree export. */
+async function convertSheetIndexes(downloads: Downloads): Promise<ConvertedPassiveSheets> {
+	const indexOf = (sheetName: string) => downloads.json(treeFile(`assets/${sheetName}.json`));
+	return convertPassiveSheets({
+		icons: await indexOf(EXPORT_SHEET_NAMES.icons),
+		greyedIcons: await indexOf(EXPORT_SHEET_NAMES.greyedIcons),
+		frames: await indexOf(EXPORT_SHEET_NAMES.frames)
+	});
+}
+
+/** Copies the sheets of the passives, whole, into their folder of the version. */
+async function copyPassiveSheets(downloads: Downloads): Promise<void> {
+	const folder = path.join(versionDirectory, PASSIVE_SHEETS_FOLDER);
+	await mkdir(folder, { recursive: true });
+	for (const sheet of ['icons', 'greyedIcons', 'frames'] as const) {
+		const source = await downloads.path(treeFile(`assets/${EXPORT_SHEET_NAMES[sheet]}.webp`));
+		const target = path.join(folder, PASSIVE_SHEET_FILES[sheet]);
+		await copyFile(source, target);
+		console.log(`wrote ${path.relative(webDirectory, target)}`);
+	}
+}
+
 /** Prints the counts of the passive tree, and of what the tree export has that it leaves out. */
 function reportPassiveTree(converted: ConvertedPassiveTree): void {
 	const { tree, nodesLeftOut } = converted;
@@ -230,7 +260,8 @@ async function main(): Promise<void> {
 	const sources = await readSources(downloads);
 	const treeExport = await downloads.json(treeFile('data.json'));
 	const { ascendancies, portraits } = convertAscendancies(treeExport);
-	const passiveTree = convertPassiveTree(treeExport);
+	const passiveSheets = await convertSheetIndexes(downloads);
+	const passiveTree = convertPassiveTree(treeExport, passiveSheets.iconIndexByKey);
 	const drawnTree = withAscendanciesAtTheCentre(passiveTree.tree);
 	const passiveTexts = convertPassiveTexts(treeExport);
 	const cuts = await portraitCuts(downloads, portraits);
@@ -239,6 +270,11 @@ async function main(): Promise<void> {
 
 	await write('sources.json', `${JSON.stringify(sources, null, '\t')}\n`);
 	await write('tree.json', passiveTreeJson(drawnTree));
+	await write(
+		path.join(PASSIVE_SHEETS_FOLDER, PASSIVE_SHEET_FILES.index),
+		passiveSheetsJson(passiveSheets.sheets)
+	);
+	await copyPassiveSheets(downloads);
 	await write(path.join(GAME_LANGUAGE, 'gems.json'), tableJson(gems));
 	await write(path.join(GAME_LANGUAGE, 'ascendancies.json'), tableJson(ascendancies));
 	await write(path.join(GAME_LANGUAGE, 'passives.json'), tableJson(passiveTexts));
