@@ -16,6 +16,10 @@ updates:
     groups:
       web:
         patterns: ["*"]
+    ignore:
+      # @types/node follows the Node.js of engines (docs/agents.md, Dependencies).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   # Wrangler, which uploads the website to Cloudflare (deploy/).
   - package-ecosystem: npm
     directory: /deploy
