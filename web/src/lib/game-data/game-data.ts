@@ -29,7 +29,6 @@ import {
 	itemImageFolder,
 	type DrawnItems,
 	PASSIVE_SHEET_FILES,
-	PASSIVE_SHEET_NAMES,
 	PASSIVE_SHEETS_FOLDER,
 	type PassiveSheetName,
 	type PassiveSheets,
@@ -57,7 +56,7 @@ const passiveSheetIndexFiles = import.meta.glob<PassiveSheets>('./*/passive-shee
 	import: 'default'
 });
 // The addresses of the sheets only, as those of the portraits.
-const passiveSheetFiles = import.meta.glob<string>('./*/passive-sheets/*.webp', {
+const passiveSheetImageFiles = import.meta.glob<string>('./*/passive-sheets/*.webp', {
 	query: '?url',
 	import: 'default',
 	eager: true
@@ -167,14 +166,17 @@ async function load<T>(
 function passiveSheetAddresses(version: string): Record<PassiveSheetName, string> {
 	const addressOf = (sheet: PassiveSheetName): string => {
 		const name = `${PASSIVE_SHEETS_FOLDER}/${PASSIVE_SHEET_FILES[sheet]}`;
-		const address = passiveSheetFiles[`./${version}/${name}`];
+		const address = passiveSheetImageFiles[`./${version}/${name}`];
 		if (address === undefined) {
 			throw new Error(`game data: no ${name} for ${version}`);
 		}
 		return address;
 	};
-	const [icons, greyedIcons, frames] = PASSIVE_SHEET_NAMES.map(addressOf);
-	return { icons, greyedIcons, frames };
+	return {
+		icons: addressOf('icons'),
+		greyedIcons: addressOf('greyedIcons'),
+		frames: addressOf('frames')
+	};
 }
 
 /**

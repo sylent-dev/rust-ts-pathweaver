@@ -177,6 +177,40 @@ function passiveNodeAt(
 	return passiveNodes.get(nodeKey);
 }
 
+/** What a curved edge writes in its link, and whether Path of Building turns it the same way. */
+interface EdgeCurve {
+	/** Its centre and, along half a circle, its way (`link-turns.ts`). */
+	linkFields: Pick<TreeLink, 'curveCentre' | 'halfTurn'>;
+	/** Whether it takes the short way round its centre and Path of Building turns it that way. */
+	isShortWayConfirmedByPob: boolean;
+}
+
+/** The curve of an edge between two nodes a build can name, or `undefined` for a straight edge. */
+function curveOfEdge(
+	edge: JsonObject,
+	place: string,
+	ends: { from: PassiveNode; to: PassiveNode },
+	pobTurnWays: PobTurnWays
+): EdgeCurve | undefined {
+	const curveCentre = curveCentreAt(edge, place);
+	if (curveCentre === undefined) {
+		return undefined;
+	}
+	const curveWay = curveWayOf(
+		{
+			fromKey: nodeKeyAt(edge.from, `${place}.from`),
+			toKey: nodeKeyAt(edge.to, `${place}.to`),
+			from: positionOf(ends.from),
+			to: positionOf(ends.to),
+			centre: curveCentre
+		},
+		pobTurnWays
+	);
+	return curveWay.kind === 'halfTurn'
+		? { linkFields: { curveCentre, halfTurn: curveWay.halfTurn }, isShortWayConfirmedByPob: false }
+		: { linkFields: { curveCentre }, isShortWayConfirmedByPob: curveWay.isConfirmedByPob };
+}
+
 /** The order of two ids, that of their characters, the same on every computer. */
 function compareIds(id: string, otherId: string): number {
 	if (id === otherId) {
@@ -225,27 +259,11 @@ function linksBetween(
 			throw new ShapeError(place, `the only edge between ${pair}`);
 		}
 		linkedPairs.add(pair);
-		const link: TreeLink = { from: from.id, to: to.id };
-		const curveCentre = curveCentreAt(edge, place);
-		if (curveCentre !== undefined) {
-			link.curveCentre = curveCentre;
-			const curveWay = curveWayOf(
-				{
-					fromKey: nodeKeyAt(edge.from, `${place}.from`),
-					toKey: nodeKeyAt(edge.to, `${place}.to`),
-					from: positionOf(from),
-					to: positionOf(to),
-					centre: curveCentre
-				},
-				pobTurnWays
-			);
-			if (curveWay.kind === 'halfTurn') {
-				link.halfTurn = curveWay.halfTurn;
-			} else if (curveWay.isConfirmedByPob) {
-				shortWayConfirmedByPobCount += 1;
-			}
+		const curve = curveOfEdge(edge, place, { from, to }, pobTurnWays);
+		if (curve?.isShortWayConfirmedByPob) {
+			shortWayConfirmedByPobCount += 1;
 		}
-		links.push(link);
+		links.push({ from: from.id, to: to.id, ...curve?.linkFields });
 	});
 	links.sort(
 		(link, otherLink) => compareIds(link.from, otherLink.from) || compareIds(link.to, otherLink.to)

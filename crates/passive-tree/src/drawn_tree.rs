@@ -94,11 +94,11 @@ impl PassiveTree {
     #[must_use]
     pub fn drawn_without_a_build(&self) -> DrawnTree<'_> {
         let mut passives = Vec::new();
-        // For each passive of the tree, its place among the passives drawn, when it is drawn.
-        let mut drawn_places = Vec::with_capacity(self.passives.len());
+        // In the order of the passives of the tree; none for a passive that isn't drawn.
+        let mut drawn_place_of_each_passive = Vec::with_capacity(self.passives.len());
         for (passive, neighbour_places) in self.passives.iter().zip(&self.neighbour_places) {
             let is_drawn = is_of_every_build(passive) && !neighbour_places.is_empty();
-            drawn_places.push(is_drawn.then_some(passives.len()));
+            drawn_place_of_each_passive.push(is_drawn.then_some(passives.len()));
             if is_drawn {
                 passives.push(passive);
             }
@@ -106,19 +106,23 @@ impl PassiveTree {
         let links = self.links.iter();
         DrawnTree {
             links: links
-                .filter_map(|link| self.drawn_link(link, &drawn_places))
+                .filter_map(|link| self.drawn_link(link, &drawn_place_of_each_passive))
                 .collect(),
             passives,
         }
     }
 
-    /// A link as the tree draws it, when its two passives are drawn (`drawn_places`: for each
-    /// passive of the tree, its place among the passives drawn) and neither hides its links.
-    fn drawn_link(&self, link: &TreeLink, drawn_places: &[Option<usize>]) -> Option<DrawnLink> {
+    /// A link as the tree draws it, when its two passives are drawn and neither hides its
+    /// links.
+    fn drawn_link(
+        &self,
+        link: &TreeLink,
+        drawn_place_of_each_passive: &[Option<usize>],
+    ) -> Option<DrawnLink> {
         let drawn_end = |id: &str| {
             let place = place_of(&self.passives, id)?;
             let passive = self.passives.get(place)?;
-            let drawn_place = (*drawn_places.get(place)?)?;
+            let drawn_place = (*drawn_place_of_each_passive.get(place)?)?;
             (!passive.hides_its_links).then_some((drawn_place, passive.position))
         };
         let (from, from_position) = drawn_end(&link.from)?;

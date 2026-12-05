@@ -89,7 +89,7 @@ export type CurveWay =
 	{ kind: 'shortWay'; isConfirmedByPob: boolean } | { kind: 'halfTurn'; halfTurn: TurnWay };
 
 /** The angle of a position seen from a centre, in radians, as the screen turns: `y` down. */
-function angleFrom(centre: TreePosition, position: TreePosition): number {
+function angleSeenFrom(centre: TreePosition, position: TreePosition): number {
 	return Math.atan2(position.y - centre.y, position.x - centre.x);
 }
 
@@ -101,19 +101,23 @@ function angleFrom(centre: TreePosition, position: TreePosition): number {
 export function curveWayOf(edge: CurvedEdge, pobTurnWays: PobTurnWays): CurveWay {
 	const fullTurn = 2 * Math.PI;
 	const clockwiseTurn =
-		(angleFrom(edge.centre, edge.to) - angleFrom(edge.centre, edge.from) + fullTurn) % fullTurn;
+		(angleSeenFrom(edge.centre, edge.to) - angleSeenFrom(edge.centre, edge.from) + fullTurn) %
+		fullTurn;
 	const pobTurnWay = pobTurnWays.get(connectionKey(edge.fromKey, edge.toKey));
-	const pobConnection = `the connection of Path of Building from node ${edge.fromKey} to node ${edge.toKey}`;
+	const pobConnectionPlace = `the connection of Path of Building from node ${edge.fromKey} to node ${edge.toKey}`;
 	if (Math.abs(clockwiseTurn - Math.PI) < HALF_TURN_MARGIN_IN_RADIANS) {
 		if (pobTurnWay === undefined) {
-			throw new ShapeError(pobConnection, 'an orbit with a sign, for a link along half a circle');
+			throw new ShapeError(
+				pobConnectionPlace,
+				'an orbit with a sign, for a link along half a circle'
+			);
 		}
 		return { kind: 'halfTurn', halfTurn: pobTurnWay };
 	}
 	const shortWay: TurnWay = clockwiseTurn < Math.PI ? 'clockwise' : 'anticlockwise';
 	if (pobTurnWay !== undefined && pobTurnWay !== shortWay) {
 		throw new ShapeError(
-			pobConnection,
+			pobConnectionPlace,
 			`an orbit that turns ${shortWay}, the short way round the centre of the tree export`
 		);
 	}
