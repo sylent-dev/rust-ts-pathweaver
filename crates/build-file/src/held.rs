@@ -280,6 +280,19 @@ impl InventorySlot {
         let first_line = text.and_then(|text| text.lines().next());
         first_line.map_or(HintItem::Unnamed, |line| HintItem::Named(line.trim_end()))
     }
+
+    /// The text of the hint as its card shows it under the item (`specs.md`, Window layout):
+    /// without the spaces around it, and without its first line for a hint without a unique, since
+    /// that line names the item, the title of the card; none when nothing is left.
+    pub(crate) fn note_under_item(&self) -> Option<&str> {
+        let text = text_without_spaces_around(self.additional_text.as_deref())?;
+        match self.item() {
+            HintItem::Unique(_) => Some(text),
+            HintItem::Named(_) | HintItem::Unnamed => {
+                text_without_spaces_around(text.split_once('\n').map(|(_, rest)| rest))
+            }
+        }
+    }
 }
 
 /// A text of the file without the spaces around it, none when nothing is left: the note of an
