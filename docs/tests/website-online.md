@@ -11,7 +11,7 @@ The website is published to Cloudflare at each merge into `main`, at its own dom
 ## The tests
 
 1. **The address**: type `pathweaver.sylent.tools` in the address bar.
-   ✅ The page opens over `https://`, its padlock without a warning; it shows « Weave your path to level 100 » and the zone « Add your first build », never « The core of Pathweaver could not load. » under it. On the phone, held upright, one message in place of the page (4e1): the brand at the top, the yellow sticky note with its face, « Pathweaver needs a computer » in large letters on two lines, and two lines under it, nothing cut at the edges.
+   ✅ The page opens over `https://`, its padlock without a warning; it shows « Weave your path to level 100 » and the zone « Add your first build », never « The core of Pathweaver could not load. » under it. On the phone, held upright, one message in place of the page (4e1): the brand at the top, the yellow sticky note with its face, « It needs a wider screen » in large letters, and « The passive tree needs room to unfold » under it, nothing cut at the edges.
 
 2. **A build opens**: drop the file of the corpus on the page.
    ✅ The page of the build shows « aer0's Ice Shot Amazon - Variant 1 » in its header, « by aer0 · Amazon Huntress » under it with its portrait (the core in WebAssembly read it, the game data loaded), never the zone saying « That build can't be read ».

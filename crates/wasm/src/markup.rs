@@ -210,6 +210,12 @@ pub(crate) fn note_markup(note: &str) -> MarkupText {
     Markup::of(note).into()
 }
 
+/// The text of a hint of the inventory, read with the markup of the game, as the card of its slot
+/// shows it: without the numbers at the start of its lines.
+pub(crate) fn hint_note_markup(note: &str) -> MarkupText {
+    Markup::of_hint_note(note).into()
+}
+
 /// The notes of the author on the entries that set a gem at a level as its card shows them: the
 /// first [`pathweaver_build_file::NOTES_SHOWN`], in the order of the file, each read with the
 /// markup of the game, the others counted.

@@ -138,11 +138,12 @@ paste-call = Ctrl+V: it opens at once · Esc: back to the files
 # refused-unreadable, which a text pasted can't be.
 paste-refused = This text { $reason }
 
-## The phone page: one message in place of every page, under 600 pixels. One sentence a line.
+## The phone page: one message in place of every page, under 600 pixels. Never « computer »: a
+## phone turned sideways is wider and shows the website.
 
-phone-title = Pathweaver needs a computer
-phone-why-computer = It is made for a computer next to the game:
-phone-why-screen = its passive tree needs a large screen.
+phone-title = It needs a wider screen
+# Under the title, in the weak grey, without a final dot.
+phone-why = The passive tree needs room to unfold
 
 ## The band of the open builds, under the band of the site.
 
@@ -297,6 +298,21 @@ inventory-hint-without-text = A hint without text
 inventory-unknown = Unknown
 # The tooltip of a slot of the drawing without a hint. $slotName (String): its name (slot-name).
 inventory-empty-slot = { $slotName }: nothing
+
+## The card of a hinted slot on hover, in the drawer of the Overview.
+
+# The subtitle of a unique, before its base. $kind (String): its item class in lower case
+# (« gloves »).
+slot-card-unique-kind = Unique { $kind }
+# In the body, in the weak grey, for a unique Path of Building doesn't have yet.
+slot-card-stats-missing = Its stats are not in the data yet
+# Over the options of a unique of choices, in the weak grey, its options in chips under it. The
+# game rolls them; no « Choose ». $chosen (Number): how many are taken; $options (Number): how
+# many there are.
+slot-card-choice = { $chosen ->
+    [1] One of these { $options }
+   *[other] { $chosen } of these { $options }
+}
 
 ## The Skills tab: a card per skill at the level, its supports written out.
 

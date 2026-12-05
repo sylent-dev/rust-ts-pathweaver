@@ -9,8 +9,10 @@
 
 .ph-message { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 0 32px 72px; text-align: center; }
-.ph-title { margin: 0 0 14px; font: 800 26px/1.15 var(--brand-font); letter-spacing: -0.03em; color: var(--text); }
-.ph-message p { margin: 0; color: var(--weak); font-size: 14px; line-height: 1.6; white-space: nowrap; }   /* one sentence a line */
+/* On one line in a phone of 390 px, two as even as they can be in a narrower one; 2 px over its sentence (the owner,
+   2026-12-05, on a slider). */
+.ph-title { margin: 0 0 2px; font: 800 26px/1.15 var(--brand-font); letter-spacing: -0.03em; color: var(--text); text-wrap: balance; }
+.ph-message p { margin: 0; color: var(--weak); font-size: 14px; line-height: 1.6; }
 
 /* The face: the sticky note « ? » of an unknown id (--unknown-note, --unknown-ink), turned, a light shadow under it. */
 .ph-note { display: block; margin-bottom: 28px; color: var(--unknown-ink); transform: rotate(var(--note-tilt));

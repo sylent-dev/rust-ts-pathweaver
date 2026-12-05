@@ -32,8 +32,7 @@
 			<path d="M19 33.5l10-3" />
 		</svg>
 		<h1>{t('phone-title')}</h1>
-		<p>{t('phone-why-computer')}</p>
-		<p>{t('phone-why-screen')}</p>
+		<p>{t('phone-why')}</p>
 	</div>
 </main>
 
@@ -73,18 +72,19 @@
 		fill: var(--unknown-note);
 	}
 
+	/* On one line in a phone of 390 pixels, two as even as they can be in a narrower one; 2
+	   pixels over its sentence (the owner, 2026-12-05). */
 	h1 {
-		margin: 0 0 14px;
+		margin: 0 0 2px;
 		font: 800 26px/1.15 var(--brand-font);
 		letter-spacing: -0.03em;
+		text-wrap: balance;
 	}
 
-	/* One sentence a line (the owner, 2026-11-21). */
 	p {
 		margin: 0;
 		color: var(--weak);
 		font-size: 14px;
 		line-height: 1.6;
-		white-space: nowrap;
 	}
 </style>

@@ -10,7 +10,7 @@ use tsify::Tsify;
 
 use crate::held_levels::ShownHeldLevels;
 use crate::hints::SlotHint;
-use crate::markup::{MarkupText, note_markup};
+use crate::markup::{MarkupText, hint_note_markup};
 
 /// The charms of the game data by name, as the page gives them: the core doesn't read the game
 /// data, and a charm of `Trinket1` goes among the charms (`specs.md`, Inventory).
@@ -71,7 +71,8 @@ pub struct InventoryCell {
 pub struct ShownCellHint {
     /// The hint on the slot its file writes, as the changes of the level name it.
     pub on_slot: SlotHint,
-    /// Its whole text with its markup, none without one.
+    /// Its text as its card shows it under the item, with its markup, without the numbers at
+    /// the start of its lines; none when nothing is left.
     pub note: Option<MarkupText>,
     /// Whether the hint comes at the level.
     pub is_new: bool,
@@ -117,7 +118,7 @@ impl From<&CellHint<'_>> for ShownCellHint {
         } = cell_hint;
         Self {
             on_slot: on_slot.into(),
-            note: note.map(note_markup),
+            note: note.map(hint_note_markup),
             is_new: cell_hint.is_new(),
             held: held.into(),
         }

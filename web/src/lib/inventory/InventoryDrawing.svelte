@@ -2,8 +2,9 @@
      drawing; js/side-inventory.js of the mock-up, inventoryDrawing): the slots as in the game,
      each a box with square corners, darker than its place with a line of 1 pixel, holding the
      item of its hint (ItemInSlot), its words where the box is two cells wide; an empty slot its
-     name in the weak grey where it fits, and in its tooltip. The drawer of the Overview draws it
-     at 32 pixels a cell, the Inventory tab at 44. -->
+     name in the weak grey where it fits, and in its tooltip; a hinted slot opens the card of its
+     hint on hover where its parent gives one. The drawer of the Overview draws it at 32 pixels a
+     cell, the Inventory tab at 44. -->
 <script lang="ts">
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -19,6 +20,7 @@
 	} from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { slotContent } from './slot-content.ts';
+	import type { SlotHover } from './slot-on-hover.ts';
 
 	interface Props {
 		/** The cells with a hint at the level. */
@@ -26,9 +28,11 @@
 		weaponSet: WeaponSet;
 		/** The side of a cell of the game, in pixels. */
 		cellPixels: number;
+		/** What a hinted slot does on hover; none where its card isn't shown. */
+		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
 	}
 
-	let { cells, weaponSet, cellPixels }: Props = $props();
+	let { cells, weaponSet, cellPixels, hoverOf }: Props = $props();
 
 	/** A length of the layout in pixels, rounded so that the edges fall on whole pixels. */
 	const pixels = (units: number): string =>
@@ -54,7 +58,7 @@
 		<div
 			class={[
 				'slot',
-				hintedCell === undefined && 'is-empty',
+				hintedCell === undefined ? 'is-empty' : 'is-hinted',
 				content?.kind === 'unknown' && 'is-unknown'
 			]}
 			style:left={pixels(box.leftUnits)}
@@ -63,6 +67,7 @@
 			style:height={pixels(box.heightUnits)}
 			data-slot={box.cell.slot}
 			title={hintedCell === undefined ? t('inventory-empty-slot', { slotName }) : undefined}
+			{...hintedCell && hoverOf?.(hintedCell)}
 		>
 			{#if hintedCell !== undefined}
 				<ItemInSlot {content} {room} />
@@ -88,6 +93,11 @@
 		overflow: hidden;
 		background: var(--slot-box);
 		box-shadow: inset 0 0 0 1px var(--slot-line);
+	}
+
+	/* Its card on hover is the only thing to do on it. */
+	.slot.is-hinted {
+		cursor: default;
 	}
 
 	/* The sticky note « ? » pinned over the corner of the box. */

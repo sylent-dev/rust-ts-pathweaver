@@ -29,13 +29,13 @@ afterEach(async () => {
 describe('the layout', () => {
 	it('shows the phone message in place of the page under 600 pixels', async () => {
 		await showAt(390);
-		expect(document.querySelector('h1')?.textContent).toBe('Pathweaver needs a computer');
+		expect(document.querySelector('h1')?.textContent).toBe('It needs a wider screen');
 		expect(document.body.textContent).not.toContain('The page');
 	});
 
 	it('shows the phone message at 599 pixels, the widest phone', async () => {
 		await showAt(599);
-		expect(document.querySelector('h1')?.textContent).toBe('Pathweaver needs a computer');
+		expect(document.querySelector('h1')?.textContent).toBe('It needs a wider screen');
 	});
 
 	it('shows the page from 600 pixels', async () => {
@@ -54,7 +54,7 @@ describe('the layout', () => {
 		await page.viewport(390, 844);
 		await expect
 			.poll(() => document.querySelector('h1')?.textContent)
-			.toBe('Pathweaver needs a computer');
+			.toBe('It needs a wider screen');
 	});
 
 	it('opens the files dropped anywhere on the page', async () => {

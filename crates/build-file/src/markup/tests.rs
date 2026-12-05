@@ -644,3 +644,67 @@ fn a_megabyte_of_addresses_past_the_pieces_kept_is_read_in_time() {
     assert!(description.is_cut());
     assert_eq!(description.into_iter().count(), 1_000);
 }
+
+fn hint_note(text: &str) -> Vec<Piece> {
+    Markup::of_hint_note(text).into_iter().collect()
+}
+
+#[test]
+fn a_hint_note_loses_the_numbers_at_the_start_of_its_lines() {
+    assert_eq!(
+        hint_note("1. Life\r\n2.\tFire resistance\n10.  Spirit"),
+        [
+            plain("Life"),
+            Piece::LineBreak,
+            plain("Fire resistance"),
+            Piece::LineBreak,
+            plain("Spirit")
+        ]
+    );
+}
+
+#[test]
+fn a_hint_note_loses_the_numbers_behind_the_tags_that_open_a_line() {
+    // As Maxroll writes its stat priorities (`<s>{1. base_maximum_life`).
+    assert_eq!(
+        hint_note(
+            "<b>{Stat Priority}\n<s>{1. base_maximum_life\n2. base_fire_damage_resistance_%}"
+        ),
+        [
+            text("Stat Priority", BOLD),
+            Piece::LineBreak,
+            text("base_maximum_life", sized(Size::Small)),
+            Piece::LineBreak,
+            text("base_fire_damage_resistance_%", sized(Size::Small))
+        ]
+    );
+}
+
+#[test]
+fn a_hint_note_keeps_the_numbers_that_start_no_numbered_line() {
+    // A value, a number without its dot or its space, a number past the start of a line, a
+    // number after the spaces of a line.
+    assert_eq!(
+        hint_note("1.5 metres\n2 rings\n3.Spirit\nRings 1. and 2.\n 4. Life"),
+        [
+            plain("1.5 metres"),
+            Piece::LineBreak,
+            plain("2 rings"),
+            Piece::LineBreak,
+            plain("3.Spirit"),
+            Piece::LineBreak,
+            plain("Rings 1. and 2."),
+            Piece::LineBreak,
+            plain(" 4. Life")
+        ]
+    );
+}
+
+#[test]
+fn a_line_of_a_hint_note_that_holds_its_number_alone_keeps_nothing_of_it() {
+    // The number in a style of its own, then the text after it in another.
+    assert_eq!(
+        hint_note("1. \n<b>{2. }Life"),
+        [Piece::LineBreak, plain("Life")]
+    );
+}

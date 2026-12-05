@@ -392,6 +392,32 @@ impl Markup {
         linked
     }
 
+    /// Reads the text of a hint of the inventory as its card shows it (`specs.md`, Window
+    /// layout): without the numbers at the start of its lines (« 1. 88% increased Spell Damage »),
+    /// behind the tags that open a line too, which authors write before the stats they aim for
+    /// (590 lines of 217 hints of the corpus, `markup::corpus`), the format having no field for
+    /// them: they would read as the stats of the item. A line that holds its number alone keeps
+    /// nothing of it.
+    #[must_use]
+    pub fn of_hint_note(text: &str) -> Self {
+        let mut markup = Self::of(text);
+        let mut is_line_start = true;
+        markup.pieces.retain_mut(|piece| {
+            let starts_its_line =
+                std::mem::replace(&mut is_line_start, matches!(piece, Piece::LineBreak));
+            match piece {
+                Piece::Text { text, .. } if starts_its_line => {
+                    if let Some(rest) = after_line_number(text) {
+                        *text = rest.to_owned();
+                    }
+                    !text.is_empty()
+                }
+                Piece::Text { .. } | Piece::Link { .. } | Piece::LineBreak => true,
+            }
+        });
+        markup
+    }
+
     /// Whether the text goes on past its pieces kept, [`PIECES_KEPT`].
     #[must_use]
     pub fn is_cut(&self) -> bool {
@@ -472,6 +498,16 @@ impl Markup {
             });
         }
     }
+}
+
+/// What follows the number that starts a line of a hint: its digits, a dot and at least one space
+/// (« 1. »; « 1.5 » is a value); none without one.
+fn after_line_number(text: &str) -> Option<&str> {
+    let after_digits = text.trim_start_matches(|character: char| character.is_ascii_digit());
+    let after_dot = after_digits.strip_prefix('.')?;
+    let after_spaces = after_dot.trim_start();
+    let is_numbered = after_digits.len() < text.len() && after_spaces.len() < after_dot.len();
+    is_numbered.then_some(after_spaces)
 }
 
 impl crate::Build {

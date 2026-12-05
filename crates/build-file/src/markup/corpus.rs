@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{Colour, Markup, Piece, Tag, Token, Tokens};
+use super::{Colour, Markup, Piece, Tag, Token, Tokens, after_line_number};
 use crate::fixtures::corpus;
 use crate::{Build, Guide};
 
@@ -220,4 +220,49 @@ fn the_links_and_the_guides_of_the_corpus() {
             )
         )]
     );
+}
+
+/// The lines of a markup that start with a number (« 1. »), behind the tags that open them.
+fn numbered_lines(markup: Markup) -> usize {
+    let mut is_line_start = true;
+    let mut count = 0;
+    for piece in markup {
+        let starts_its_line =
+            std::mem::replace(&mut is_line_start, matches!(piece, Piece::LineBreak));
+        if let Piece::Text { text, .. } = piece
+            && starts_its_line
+            && after_line_number(&text).is_some()
+        {
+            count += 1;
+        }
+    }
+    count
+}
+
+#[test]
+#[ignore = "reads the corpus, kept out of Git"]
+fn the_hints_of_the_corpus_number_their_lines_and_their_cards_lose_the_numbers() {
+    let corpus = corpus();
+    let hints: Vec<&str> = corpus
+        .values()
+        .flat_map(|build| build.inventory_slots.get().into_iter().flatten())
+        .filter_map(|slot| slot.additional_text.as_deref())
+        .collect();
+    let numbered: Vec<usize> = hints
+        .iter()
+        .map(|text| numbered_lines(Markup::of(text)))
+        .filter(|&count| count > 0)
+        .collect();
+    // Measured on 2026-12-05, on the 32 files of 2026-11-16: the lines numbered as written
+    // (`Markup::of`), then those `Markup::of_hint_note` leaves.
+    assert_eq!(
+        (numbered.iter().sum::<usize>(), numbered.len()),
+        (590, 217),
+        "the numbered lines, and the hints that hold them"
+    );
+    let left: usize = hints
+        .iter()
+        .map(|text| numbered_lines(Markup::of_hint_note(text)))
+        .sum();
+    assert_eq!(left, 0, "the numbered lines left on the cards");
 }

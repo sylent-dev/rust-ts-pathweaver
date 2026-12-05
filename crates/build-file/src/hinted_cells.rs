@@ -6,7 +6,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
 
-use crate::held::text_without_spaces_around;
 use crate::held_levels::{Arrival, Holds};
 use crate::{Build, HeldLevels, HeldSince, HintItem, HintOnSlot, InventorySlot, LevelRange};
 
@@ -69,7 +68,8 @@ impl CharmNames {
 pub struct CellHint<'a> {
     /// The hint on the slot its file writes, as the changes of the level name it.
     pub on_slot: HintOnSlot<'a>,
-    /// Its whole text, without the spaces around it; none without one.
+    /// Its text as its card shows it under the item, without its first line for a hint without
+    /// a unique ([`InventorySlot::note_under_item`]); none when nothing is left.
     pub note: Option<&'a str>,
     /// The levels the item is held at on its slot around the level, its entries merged; its
     /// `since` is `ComesAtLevel` when it comes at the level ([`CellHint::is_new`]).
@@ -186,7 +186,7 @@ impl<'b, 'a> HintPlacing<'b, 'a> {
         let ordered = OrderedHint {
             cell_hint: CellHint {
                 on_slot,
-                note: text_without_spaces_around(entry.additional_text.as_deref()),
+                note: entry.note_under_item(),
                 held: HeldLevels::of(held_over, Arrival::of(comes_at_level)),
             },
             first_level: entry_levels.first(),

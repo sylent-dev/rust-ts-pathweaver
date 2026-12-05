@@ -277,8 +277,32 @@ impl InventorySlot {
             return HintItem::Unique(unique);
         }
         let text = text_without_spaces_around(self.additional_text.as_deref());
-        let first_line = text.and_then(|text| text.lines().next());
-        first_line.map_or(HintItem::Unnamed, |line| HintItem::Named(line.trim_end()))
+        text.map_or(HintItem::Unnamed, |text| {
+            HintItem::Named(first_line_and_rest(text).0)
+        })
+    }
+
+    /// The text of the hint as its card shows it under the item (`specs.md`, Window layout):
+    /// without the spaces around it, and without its first line for a hint without a unique, since
+    /// that line names the item, the title of the card; none when nothing is left.
+    pub(crate) fn note_under_item(&self) -> Option<&str> {
+        let text = text_without_spaces_around(self.additional_text.as_deref())?;
+        match self.item() {
+            HintItem::Unique(_) => Some(text),
+            HintItem::Named(_) | HintItem::Unnamed => {
+                text_without_spaces_around(first_line_and_rest(text).1)
+            }
+        }
+    }
+}
+
+/// The text of a hint cut at the end of its first line, read as written, before its markup: that
+/// line without the spaces at its end, which names the item of a hint without a unique, then the
+/// rest, none for a text of one line.
+fn first_line_and_rest(text: &str) -> (&str, Option<&str>) {
+    match text.split_once('\n') {
+        Some((first_line, rest)) => (first_line.trim_end(), Some(rest)),
+        None => (text.trim_end(), None),
     }
 }
 

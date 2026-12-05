@@ -6,17 +6,15 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import type { CharmsOfTheGame, ShownCell, ShownInventory } from '#lib/core.ts';
-import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
-import { pageGameData } from '#lib/page/game-data.svelte.ts';
-import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import type { ShownCell } from '#lib/core.ts';
+import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
+import { drawerOf, type InventoryAt, isUnrolled } from './inventory-drawer.test-helper.ts';
 import { cellHolding } from './shown-cells.test-helper.ts';
-import InventoryDrawer from './InventoryDrawer.svelte';
 
 afterEach(async () => {
 	unmountEveryComponent();
@@ -38,48 +36,6 @@ const CELLS: ShownCell[] = [
 		cellHolding('Charm1', { kind: 'named', name: 'Thawing Charm' }, column)
 	)
 ];
-
-/** What the core gives of the inventory at a level, the charms of the game data given. */
-type InventoryAt = (level: number, charms: CharmsOfTheGame) => ShownInventory;
-
-/**
- * The drawer of a build of these cells at every level, or of the cells the core gives, and of
- * this count of hints, in a column of 330 pixels, the game data of the page loaded.
- */
-async function drawerOf(cells: ShownCell[] | InventoryAt, hintCount = 1): Promise<HTMLElement> {
-	await pageGameData.load();
-	const target = document.createElement('div');
-	target.style.width = '330px';
-	document.body.append(target);
-	const inventoryAt: InventoryAt = Array.isArray(cells) ? () => ({ cells }) : cells;
-	const build = openedBuild('key');
-	mountForTest(InventoryDrawer, {
-		target,
-		props: {
-			build: {
-				totals: { ...build.totals, hints: hintCount },
-				kept: keptInTests(undefined, undefined, inventoryAt)
-			},
-			level: 1
-		}
-	});
-	flushSync();
-	return target;
-}
-
-/**
- * Whether the drawing is unrolled: its sheet shown whole, and the drawing risen from behind the
- * bar into it. Read once the motion is over, or with less motion.
- */
-function isUnrolled(drawer: HTMLElement): boolean {
-	const [sheet, unrolled] = [drawer.querySelector('.sheet'), drawer.querySelector('.unrolled')];
-	return (
-		sheet !== null &&
-		unrolled !== null &&
-		getComputedStyle(sheet).clipPath === 'inset(0px)' &&
-		getComputedStyle(unrolled).transform === 'none'
-	);
-}
 
 /** What each thumbnail shows: an image by its text, a mark by its kind. */
 function thumbnails(drawer: HTMLElement): string[] {
