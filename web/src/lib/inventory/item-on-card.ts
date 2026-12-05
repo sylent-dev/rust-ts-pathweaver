@@ -3,11 +3,13 @@
 // its tooltip, a base, a unique the game data don't know, or a name they can't look up. The card on
 // hover (SlotCard.svelte) and the box of the Inventory tab (HintBox.svelte) read it alike.
 
-import type { HintedItem } from '#lib/core.ts';
+import { levelsWords } from '#lib/cards/levels-words.ts';
+import type { HintedItem, ShownCellHint } from '#lib/core.ts';
 import type { UniqueOption, UniqueTooltip } from '#lib/game-data/format.ts';
 import { unknownUnique } from '#lib/game-data/game-data.ts';
 import { t } from '#lib/i18n.ts';
 import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
+import { hintedItemName, isHintedUnique } from './slot-words.ts';
 
 /** The item a hint names, as its card says it. */
 export type ItemOnCard =
@@ -42,6 +44,39 @@ export function itemOnCard(hinted: HintedItem, gameData: GameDataState): ItemOnC
 		case 'bases':
 			return { kind: 'base', itemClass: found.base.itemClass };
 	}
+}
+
+/**
+ * The head of the card of a hinted slot and of the box of the Inventory tab, which each lay it
+ * their way: the name of its item, in gold for a unique, its kind under it, its levels, and the
+ * item as the game data know it, for its stats.
+ */
+export interface HintHead {
+	readonly name: string;
+	readonly isNamedInGold: boolean;
+	readonly kind: string;
+	readonly levels: string;
+	readonly namedItem: ItemOnCard;
+}
+
+/**
+ * The head of a hint, at this level, from the game data of the page: `slotWords`, its slot as its
+ * kind says it when the game data say nothing of its item.
+ */
+export function hintHead(
+	{ onSlot, held }: ShownCellHint,
+	slotWords: string,
+	level: number,
+	gameData: GameDataState
+): HintHead {
+	const namedItem = itemOnCard(onSlot.item, gameData);
+	return {
+		name: hintedItemName(onSlot.item),
+		isNamedInGold: isHintedUnique(onSlot.item),
+		kind: itemKindWords(namedItem, slotWords),
+		levels: levelsWords(held, level),
+		namedItem
+	};
 }
 
 /**

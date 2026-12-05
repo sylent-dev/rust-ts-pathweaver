@@ -13,6 +13,7 @@ import type {
 import { t } from '#lib/i18n.ts';
 import type { BuildTab } from '#lib/page/build-tab.svelte.ts';
 import { gemName } from '#lib/game-data/names-of-ids.ts';
+import { isHintedUnique } from '#lib/inventory/slot-words.ts';
 import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
 
 /** What a change does, its sign: comes (+), replaces another (⇄), goes (−), or a note set again. */
@@ -203,7 +204,7 @@ function hintLine(sign: ChangeSign, hint: SlotHint): Omit<ChangeLine, 'detail'> 
 		sign,
 		category: 'gear',
 		name: itemName(hint.item),
-		isUnique: hint.item.kind === 'unique',
+		isUnique: isHintedUnique(hint.item),
 		leadsTo: { tab: 'inventory', hint }
 	};
 }

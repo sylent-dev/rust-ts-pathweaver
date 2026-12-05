@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import uniques from '#lib/game-data/0.5.5/en/uniques.json';
 import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
+import type { HintedItem, ShownCellHint } from '#lib/core.ts';
 import {
 	hasItemStats,
+	hintHead,
 	type ItemOnCard,
 	itemKindWords,
 	itemOnCard,
@@ -79,6 +81,43 @@ describe('the item of the card of a slot', () => {
 			{ kind: 'not-looked-up' }
 		];
 		expect(items.map(hasItemStats)).toEqual([true, true, false, false]);
+	});
+
+	it('heads a hint with the name of its item, its kind, its levels, a unique in gold as the hint says it', () => {
+		const loaded = { kind: 'loaded', gameData } as const;
+		const hintOf = (item: HintedItem): ShownCellHint => ({
+			onSlot: { slot: 'Belt1', item },
+			noteUnderItem: undefined,
+			held: { since: { kind: 'comesAtLevel' }, until: undefined }
+		});
+		const mageblood: HintedItem = { kind: 'unique', name: 'Mageblood' };
+		const headOf = (item: HintedItem, gameDataState: Parameters<typeof hintHead>[3] = loaded) => {
+			const { name, isNamedInGold, kind, levels } = hintHead(
+				hintOf(item),
+				'Belt',
+				72,
+				gameDataState
+			);
+			return [name, isNamedInGold, kind, levels];
+		};
+		expect([
+			headOf(mageblood),
+			// A unique the game data don't know, or while they load: in gold all the same.
+			headOf({ kind: 'unique', name: 'Ashen Covenant' }),
+			headOf(mageblood, { kind: 'loading' }),
+			// A unique written without `unique_name` is a text of its author.
+			headOf({ kind: 'named', name: 'Mageblood' }),
+			headOf({ kind: 'unnamed' })
+		]).toEqual([
+			['Mageblood', true, `Unique belt · ${uniques.Mageblood.tooltip.base}`, 'New at level 72'],
+			['Ashen Covenant', true, 'Belt', 'New at level 72'],
+			['Mageblood', true, 'Belt', 'New at level 72'],
+			['Mageblood', false, 'Belt', 'New at level 72'],
+			['A hint without text', false, 'Belt', 'New at level 72']
+		]);
+		expect(hintHead(hintOf(mageblood), 'Belt', 72, loaded).namedItem).toEqual(
+			itemOnCard(mageblood, loaded)
+		);
 	});
 
 	it('gives an option of a unique its implicits, then its other stats, a line each', () => {

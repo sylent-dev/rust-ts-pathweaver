@@ -16,7 +16,7 @@
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { slotContent } from './slot-content.ts';
-	import { cellInWords, hintedItemName } from './slot-words.ts';
+	import { cellInWords, hintedItemName, isHintedUnique } from './slot-words.ts';
 
 	interface Props {
 		/** The hints that come after the level, by the level they come at. */
@@ -53,7 +53,7 @@
 							/>
 						</span>
 						<span class="words">
-							<span class={['name', item.kind === 'unique' && 'is-unique']}>
+							<span class={['name', isHintedUnique(item) && 'is-unique']}>
 								{hintedItemName(item)}
 							</span>
 							<span class="level-and-slot">
