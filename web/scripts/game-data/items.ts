@@ -7,7 +7,14 @@
 import type { DrawnItem, DrawnItems } from '#lib/game-data/format.ts';
 import { ArtFiles, artFileName, isDdsFilePath } from './game-art.ts';
 import { gameWords } from './game-words.ts';
-import { type JsonObject, numberAt, objectAt, ShapeError, stringAt } from './json-shape.ts';
+import {
+	type JsonObject,
+	numberAt,
+	objectAt,
+	optionalBooleanAt,
+	ShapeError,
+	stringAt
+} from './json-shape.ts';
 
 /**
  * The ids of `item_classes.json` of the items that go into a slot of the inventory: the
@@ -260,7 +267,7 @@ function convertUniques(
 	for (const [id, value] of Object.entries(uniqueItems)) {
 		const place = `uniques.${id}`;
 		const entry = objectAt(value, place);
-		if (entry.is_alternate_art === true) {
+		if (optionalBooleanAt(entry.is_alternate_art, `${place}.is_alternate_art`)) {
 			continue;
 		}
 		const classId = stringAt(entry.item_class, `${place}.item_class`);

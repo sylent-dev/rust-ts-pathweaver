@@ -189,6 +189,18 @@ describe('convertItems', () => {
 				'one of released, unique_only, legacy, unreleased, not « beta »'
 			)
 		);
+		expect(() =>
+			convertItems(
+				{},
+				{
+					'1': {
+						...unique('The Black Crest', 'Helmet', 'Helmets/BlackCrest'),
+						is_alternate_art: 'yes'
+					}
+				},
+				ITEM_CLASSES
+			)
+		).toThrow(new ShapeError('uniques.1.is_alternate_art', 'a boolean'));
 		const withoutDds = {
 			...base('Sword', 'One Hand Sword', 'Sword'),
 			visual_identity: { dds_file: 'Art/2DItems/Sword.png' }
