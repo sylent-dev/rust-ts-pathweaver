@@ -127,6 +127,71 @@ fn what_trinket1_holds_but_a_charm_in_its_cells_2_to_4_stays_in_trinket1() {
 }
 
 #[test]
+fn the_mana_flask_of_flask2_goes_in_the_second_cell_of_flask1_whatever_its_place() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Flask2", "slot_x": 3, "slot_y": 2, "additional_text": "Mana Flask" }
+    ]));
+
+    assert_eq!(
+        shown_at(&build, 10),
+        [(cell("Flask1", 1, 0), HintItem::Named("Mana Flask"))]
+    );
+}
+
+#[test]
+fn a_charm_of_trinket1_keeps_its_row_among_the_charms() {
+    // No file of the corpus writes a row in Trinket1: the cell has no box in the drawing, which
+    // lists it under it (the owner, 2026-12-05: pinned as it is).
+    let build = build_of_hints(json!([
+        { "inventory_id": "Trinket1", "slot_x": 2, "slot_y": 1, "additional_text": "Thawing Charm" }
+    ]));
+
+    assert_eq!(
+        shown_at(&build, 10),
+        [(cell("Charm1", 0, 1), HintItem::Named("Thawing Charm"))]
+    );
+}
+
+#[test]
+fn a_charm_of_trinket1_and_a_hint_of_charm1_on_one_cell_are_two_hints_on_it() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Charm1", "unique_name": "Valako's Roar" },
+        { "inventory_id": "Trinket1", "slot_x": 2, "additional_text": "Thawing Charm", "level_interval": [20, 100] }
+    ]));
+
+    let cells = build.hinted_cells_at(20, &charms());
+
+    assert_eq!(cells.len(), 1);
+    assert_eq!(cells[0].cell, cell("Charm1", 0, 0));
+    assert_eq!(
+        items_of(&cells[0]),
+        [
+            HintItem::Named("Thawing Charm"),
+            HintItem::Unique("Valako's Roar")
+        ]
+    );
+}
+
+#[test]
+fn the_same_item_in_two_entries_on_one_cell_is_two_hints_on_it() {
+    // Its card shows the hint drawn alone; what it does with the others waits for their drawing
+    // (docs/backlog.md).
+    let build = build_of_hints(json!([
+        { "inventory_id": "Ring1", "additional_text": "Iron Ring" },
+        { "inventory_id": "Ring1", "additional_text": "Iron Ring\nLife", "level_interval": [30, 100] }
+    ]));
+
+    let cells = build.hinted_cells_at(40, &charms());
+
+    assert_eq!(cells.len(), 1);
+    assert_eq!(
+        items_of(&cells[0]),
+        [HintItem::Named("Iron Ring"), HintItem::Named("Iron Ring")]
+    );
+    assert_eq!(cells[0].shown.note, Some("Life"));
+}
+
+#[test]
 fn the_cell_shows_the_hint_that_starts_last() {
     let build = build_of_hints(json!([
         { "inventory_id": "Weapon1", "additional_text": "Shortbow", "level_interval": [1, 32] },
