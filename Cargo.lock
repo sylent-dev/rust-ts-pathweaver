@@ -99,6 +99,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pathweaver-passive-tree"
+version = "0.1.0"
+dependencies = [
+ "pathweaver-build-file",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pathweaver-wasm"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,22 @@
+[package]
+name = "pathweaver-passive-tree"
+description = "The passive tree of Path of Exile 2, read from the file Pathweaver converts the tree export into: its passives, their links and its classes."
+readme = "../../README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# The sample build of the website, whose passives the tests walk along the tree.
+pathweaver-build-file.workspace = true
+
+[lints]
+workspace = true
