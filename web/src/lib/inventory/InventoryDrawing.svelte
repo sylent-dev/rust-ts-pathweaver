@@ -29,7 +29,7 @@
 		/** The side of a cell of the game, in pixels. */
 		cellPixels: number;
 		/** What a hinted slot does on hover; none where its card isn't shown. */
-		hoverOf?: ((hinted: ShownCell) => SlotHover) | undefined;
+		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
 	}
 
 	let { cells, weaponSet, cellPixels, hoverOf }: Props = $props();

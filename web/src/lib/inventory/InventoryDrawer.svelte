@@ -66,13 +66,21 @@
 	const slotCard = new CardOnHover<SlotOnHover>();
 	// What carried it may now be another hint, or gone: the level moved, the set changed.
 	slotCard.closeWhenChanged(() => cellsOfTheSet);
+	/** Whether a tap unrolled the drawer, as last seen; another window opened or closed isn't. */
+	let wasUnrolledByTap = false;
 	// After a tap, it stays until the drawer rolls back: a tap elsewhere, or Esc.
 	$effect(() => {
-		if (!popup.isOpen('inventory-drawer')) untrack(() => slotCard.close());
+		const isUnrolledByTap = popup.isOpen('inventory-drawer');
+		if (wasUnrolledByTap && !isUnrolledByTap) untrack(() => slotCard.close());
+		wasUnrolledByTap = isUnrolledByTap;
 	});
 	/** What a hinted cell does on hover, wherever the drawer shows it. */
-	const hoverOf = (hinted: ShownCell) =>
-		slotHover(slotCard, { hint: hinted.shown, slot: hinted.cell.slot, level }, () => column);
+	const hoverOf = (hintedCell: ShownCell) =>
+		slotHover(
+			slotCard,
+			{ hint: hintedCell.shown, slot: hintedCell.cell.slot, level },
+			() => column
+		);
 
 	/** The height of the bar, which the sheet is cut to while closed; none until measured. */
 	let barHeightPixels = $state(0);
@@ -115,10 +123,10 @@
 		</div>
 		{#if namesGear}
 			<div class="thumbnails">
-				{#each cellsOfTheSet as hinted (cellKey(hinted.cell))}
-					<span class="thumbnail" {...hoverOf(hinted)}>
+				{#each cellsOfTheSet as hintedCell (cellKey(hintedCell.cell))}
+					<span class="thumbnail" {...hoverOf(hintedCell)}>
 						<ItemInSlot
-							content={slotContent(hinted.shown.onSlot.item, pageGameData.state)}
+							content={slotContent(hintedCell.shown.onSlot.item, pageGameData.state)}
 							room="mark"
 						/>
 					</span>

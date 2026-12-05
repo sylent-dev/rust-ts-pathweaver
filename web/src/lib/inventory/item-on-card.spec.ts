@@ -31,7 +31,7 @@ describe('the item of the card of a slot', () => {
 			itemOnCard({ kind: 'named', name: 'Mageblood' }, loaded),
 			itemOnCard({ kind: 'unnamed' }, loaded)
 		]).toEqual([
-			{ kind: 'unknown-unique' },
+			{ kind: 'unknown-unique', gameDataVersion: gameData.version },
 			{ kind: 'not-looked-up' },
 			{ kind: 'not-looked-up' },
 			{ kind: 'not-looked-up' }

@@ -8,9 +8,12 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { CARD_GRACE_MS } from '#lib/cards/card-on-hover.svelte.ts';
 import type { ShownCell } from '#lib/core.ts';
 import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { hearClick } from '#lib/page/page-events.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
 import { drawerOf, isUnrolled } from './inventory-drawer.test-helper.ts';
 import { cellHolding } from './shown-cells.test-helper.ts';
@@ -83,6 +86,43 @@ describe('the card of a hinted slot', () => {
 		await unroll(drawer);
 		await userEvent.hover(drawer.querySelector<HTMLElement>('.unrolled li') ?? drawer);
 		expect(openCardTitle()).toBe('A hint without text');
+	});
+
+	it('closes at once when the level moves or the weapon set changes under the pointer, saying what it said while it fades out', async () => {
+		await commands.setMotion('reduce');
+		openBuilds.open({ ...openedBuild('key'), kept: keptInTests() });
+		openBuilds.showLevel(40);
+		const drawer = await drawerWithRoomOnItsLeft();
+		await unroll(drawer);
+		const slot = drawer.querySelector<HTMLElement>('[data-slot="Weapon1"]') ?? drawer;
+		/** The line of the slot and the levels of the card, open or fading out. */
+		const slotAndLevels = (): string | undefined =>
+			document.querySelector('.pinned-card .slot-and-levels')?.textContent;
+
+		await userEvent.hover(slot);
+		expect(openCardTitle()).toBe('Widowhail');
+		const saidAtOpening = slotAndLevels();
+		openBuilds.showLevel(41);
+		flushSync();
+		expect([openCardTitle(), slotAndLevels()]).toEqual([undefined, saidAtOpening]);
+
+		// The thumbnail of the bar, which stays where it is as the pointer moves onto it.
+		await userEvent.hover(drawer.querySelector<HTMLElement>('.bar .thumbnail') ?? drawer);
+		expect(openCardTitle()).toBe('Widowhail');
+		shownWeaponSet.show(2);
+		flushSync();
+		expect(openCardTitle()).toBeUndefined();
+	});
+
+	it('stays open when another window opens or closes over the page', async () => {
+		await commands.setMotion('reduce');
+		const drawer = await drawerWithRoomOnItsLeft();
+		popup.open('level-changes');
+		flushSync();
+		await userEvent.hover(drawer.querySelector<HTMLElement>('.bar .thumbnail') ?? drawer);
+		popup.close();
+		flushSync();
+		expect(openCardTitle()).toBe('Widowhail');
 	});
 
 	it('stays open after a tap on a slot until the drawer rolls back at a tap elsewhere', async () => {

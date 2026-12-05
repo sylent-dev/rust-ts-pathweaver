@@ -15,7 +15,7 @@
 	import HoverCard from '#lib/cards/HoverCard.svelte';
 	import { levelsWords } from '#lib/cards/levels-words.ts';
 	import { t } from '#lib/i18n.ts';
-	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { isKnownItem, itemOnCard, optionLines } from './item-on-card.ts';
 	import type { SlotOnHover } from './slot-on-hover.ts';
 
@@ -53,9 +53,6 @@
 			? `${slotName}${t('cards-separator')}${levelsWords(hint.held, level)}`
 			: levelsWords(hint.held, level)
 	);
-	const notInGameData = $derived(
-		t('warnings-not-in-game-data', { version: loadedGameData(pageGameData.state)?.version ?? '' })
-	);
 </script>
 
 {#snippet stats(lines: readonly string[])}
@@ -89,7 +86,9 @@
 	{:else if namedItem.kind === 'unique'}
 		<p class="missing">{t('slot-card-stats-missing')}</p>
 	{:else if namedItem.kind === 'unknown-unique'}
-		<p class="missing is-unknown">{notInGameData}</p>
+		<p class="missing is-unknown">
+			{t('warnings-not-in-game-data', { version: namedItem.gameDataVersion })}
+		</p>
 	{/if}
 	<p class="slot-and-levels">{slotAndLevels}</p>
 {/snippet}
@@ -133,14 +132,9 @@
 
 	/* Under a line, as the implicits are above one; right under the implicits (a unique without
 	   other stats: Rite of Passage), the line of the implicits is enough. */
-	.choice {
+	.choice:not(.implicits + .choice) {
 		padding-top: 6px;
 		border-top: 1px solid var(--card-rule);
-	}
-
-	.implicits + .choice {
-		padding-top: 0;
-		border-top: 0;
 	}
 
 	.choice-head {

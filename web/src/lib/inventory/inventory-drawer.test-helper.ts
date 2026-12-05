@@ -5,6 +5,7 @@ import { flushSync } from 'svelte';
 import type { CharmsOfTheGame, ShownCell, ShownInventory } from '#lib/core.ts';
 import { mountForTest } from '#lib/mounted-components.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import InventoryDrawer from './InventoryDrawer.svelte';
 
@@ -13,8 +14,8 @@ export type InventoryAt = (level: number, charms: CharmsOfTheGame) => ShownInven
 
 /**
  * The drawer of a build of these cells at every level, or of the cells the core gives, and of
- * this count of hints, in a column of 330 pixels, which the card of a slot lies beside, the game
- * data of the page loaded.
+ * this count of hints, at the level of the build shown (1 without one), in a column of 330 pixels,
+ * which the card of a slot lies beside, the game data of the page loaded.
  */
 export async function drawerOf(
 	cells: ShownCell[] | InventoryAt,
@@ -33,7 +34,9 @@ export async function drawerOf(
 				totals: { ...build.totals, hints: hintCount },
 				kept: keptInTests(undefined, undefined, inventoryAt)
 			},
-			level: 1,
+			get level() {
+				return openBuilds.level ?? 1;
+			},
 			column: target
 		}
 	});

@@ -18,7 +18,7 @@
 		cells: readonly ShownCell[];
 		weaponSet: WeaponSet;
 		/** What a line does on hover; none where its card isn't shown. */
-		hoverOf?: ((hinted: ShownCell) => SlotHover) | undefined;
+		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
 	}
 
 	let { cells, weaponSet, hoverOf }: Props = $props();
@@ -33,10 +33,10 @@
 
 {#if unplaced.length > 0}
 	<ul class="unplaced">
-		{#each unplaced as hinted (cellKey(hinted.cell))}
-			{@const { cell, shown } = hinted}
+		{#each unplaced as hintedCell (cellKey(hintedCell.cell))}
+			{@const { cell, shown } = hintedCell}
 			{@const content = slotContent(shown.onSlot.item, pageGameData.state)}
-			<li class="line" {...hoverOf?.(hinted)}>
+			<li class="line" {...hoverOf?.(hintedCell)}>
 				<span class="thumbnail"><ItemInSlot {content} room="mark" /></span>
 				<span class="slot">{t('slot-name', { slot: cell.slot })}</span>
 				<span class="name">{itemName(shown.onSlot.item)}</span>

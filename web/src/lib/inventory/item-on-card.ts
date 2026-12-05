@@ -13,8 +13,8 @@ export type ItemOnCard =
 	| { kind: 'unique'; itemClass: string; tooltip: UniqueTooltip | undefined }
 	/** A base of the game data, by its item class (« Staff »). */
 	| { kind: 'base'; itemClass: string }
-	/** A unique the game data don't know. */
-	| { kind: 'unknown-unique' }
+	/** A unique the game data of this version of the game don't know. */
+	| { kind: 'unknown-unique'; gameDataVersion: string }
 	/**
 	 * A name the game data can't look up: a free text of its author (« Any Belt »), a hint
 	 * without text, or any name while the game data load or when they couldn't.
@@ -29,7 +29,9 @@ export function itemOnCard(hinted: HintedItem, gameData: GameDataState): ItemOnC
 	}
 	const found = loaded.item(hinted);
 	if (found === undefined) {
-		return hinted.kind === 'unique' ? { kind: 'unknown-unique' } : { kind: 'not-looked-up' };
+		return hinted.kind === 'unique'
+			? { kind: 'unknown-unique', gameDataVersion: loaded.version }
+			: { kind: 'not-looked-up' };
 	}
 	switch (found.foundIn) {
 		case 'uniques':
