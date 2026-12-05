@@ -49,11 +49,13 @@
 		<li>
 			<span class="system">{t(system)}</span>
 			<div class="folder">
-				<code
-					>{#each piecesOfFolder(folder) as piece, index (index)}{#if index > 0}<wbr />{/if}<span
-							class="piece">{piece}</span
-						>{/each}</code
-				>
+				<code>
+					{#each piecesOfFolder(folder) as piece, index (index)}{#if index > 0}<wbr />{/if}<span
+							class="piece"
+						>
+							{piece}
+						</span>{/each}
+				</code>
 				<button
 					type="button"
 					class="copy"
@@ -71,8 +73,10 @@
 								aria-hidden="true"
 								onanimationend={() => {
 									word = undefined;
-								}}>{t(word.isCopied ? 'faq-folder-copied' : 'faq-folder-copy-failed')}</span
+								}}
 							>
+								{t(word.isCopied ? 'faq-folder-copied' : 'faq-folder-copy-failed')}
+							</span>
 						{/key}
 					{/if}
 				</button>

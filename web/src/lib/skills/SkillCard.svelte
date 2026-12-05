@@ -110,9 +110,9 @@
 					<span class="mark" {...gemCardHandlers(triggered, 'support')}>
 						<GemMark gem={triggered.lookedUp} />
 					</span>
-					<span class="name skill-name" {...gemCardHandlers(triggered, 'support')}
-						>{triggered.name}</span
-					>
+					<span class="name skill-name" {...gemCardHandlers(triggered, 'support')}>
+						{triggered.name}
+					</span>
 					{@render noteMarkOf(triggered)}
 					{#if triggered.isNew}
 						<span class="new">{t('skills-new')}</span>
