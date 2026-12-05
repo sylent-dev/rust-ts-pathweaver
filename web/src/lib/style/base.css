@@ -181,6 +181,22 @@
 	}
 }
 
+/* The colour of a weapon set, as the tree draws its passives (--tree-set-1, --tree-set-2), in --set
+   for what is drawn in it. Shown (2k2b), its words in its colour on its colour at 20 %: the set
+   pressed on the switch, the tag of the box of a hint. */
+:where(.weapon-set-1) {
+	--set: var(--tree-set-1);
+}
+
+:where(.weapon-set-2) {
+	--set: var(--tree-set-2);
+}
+
+:where(.weapon-set-shown) {
+	color: var(--set);
+	background: color-mix(in srgb, var(--set) 20%, transparent);
+}
+
 /* A caption in small capitals over what it names, in the weak grey of a band (the backlog, the
    review of the style sheets of 2n2): « LEVEL » over the number of the level band. */
 :where(.caption) {

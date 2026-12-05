@@ -47,7 +47,7 @@
 		<div class="levels-line">
 			<span class="levels">{levelsWords(hint.held, levelOfItsWords)}</span>
 			{#if weaponSet !== undefined}
-				<span class="weapon-set-tag set-{weaponSet}">
+				<span class="weapon-set-tag weapon-set-{weaponSet} weapon-set-shown">
 					{t('weapon-set-name', { set: weaponSet })}
 				</span>
 			{/if}
@@ -113,17 +113,7 @@
 		height: 20px;
 		padding: 0 8px;
 		box-shadow: inset 0 0 0 1px var(--slot-line);
-		color: var(--set);
-		background: color-mix(in srgb, var(--set) 20%, transparent);
 		font-size: 11px;
-	}
-
-	.set-1 {
-		--set: var(--tree-set-1);
-	}
-
-	.set-2 {
-		--set: var(--tree-set-2);
 	}
 
 	.part {
