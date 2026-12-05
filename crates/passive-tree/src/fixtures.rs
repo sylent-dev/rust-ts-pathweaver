@@ -36,8 +36,8 @@ pub fn ids_reached_from<'tree>(
 }
 
 /// A tree of one class, the Witch, that holds every field of the format and names each kind of
-/// id from each part that can: four passives, two links, an ascendancy with a passive of its
-/// own and one with the passives of the other.
+/// id from each part that can: four passives, two links, one of them along half a circle, an
+/// ascendancy with a passive of its own and one with the passives of the other.
 pub fn witch_tree() -> Value {
     json!({
         "passives": {
@@ -60,7 +60,12 @@ pub fn witch_tree() -> Value {
         },
         "links": [
             {"from": "witch_start", "to": "spells1"},
-            {"from": "spells2", "to": "spells1", "curveCentre": {"x": 40, "y": -1650.5}}
+            {
+                "from": "spells2",
+                "to": "spells1",
+                "curveCentre": {"x": 46.25, "y": -1650},
+                "halfTurn": "anticlockwise"
+            }
         ],
         "classes": {
             "Witch": {

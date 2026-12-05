@@ -1,21 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Gem } from '#lib/game-data/format.ts';
+import { gameDataWith } from '#lib/game-data/game-data.test-helper.ts';
 import type { GameDataState } from '#lib/page/game-data.svelte.ts';
 import { knownGem, lookUpGem } from './looked-up-gem.ts';
 
 const COMET: Gem = { name: 'Comet', kind: 'skill', attributes: ['intelligence'], tags: [] };
 const LOADED: GameDataState = {
 	kind: 'loaded',
-	gameData: {
-		version: '0.5.5',
-		charms: { bases: [], uniques: [] },
-		gem: (id) => (id === 'Comet' ? COMET : undefined),
-		ascendancy: () => undefined,
-		portrait: () => undefined,
-		gemIcon: () => undefined,
-		item: () => undefined,
-		itemImage: () => undefined
-	}
+	gameData: gameDataWith({ gem: (id) => (id === 'Comet' ? COMET : undefined) })
 };
 
 describe('a gem looked up in the game data', () => {

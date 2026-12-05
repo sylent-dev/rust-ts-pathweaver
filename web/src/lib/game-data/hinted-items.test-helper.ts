@@ -1,24 +1,17 @@
 // The items the hints of a build name, read through the core as the page reads them, for the
-// tests that look them up in the game data: the core loaded in Node from the bytes of its module,
-// since the tests of Node have no page to fetch it.
+// tests that look them up in the game data; the core is loaded in Node before each file of tests
+// (src/node-tests-setup.ts).
 
-import { readFileSync } from 'node:fs';
 import {
 	type CharmsOfTheGame,
 	type HintedItem,
-	initSync,
 	KeptBuild,
 	readBuildFile,
 	type ShownCell
-} from '#lib/wasm/pathweaver.js';
+} from '#lib/core.ts';
 
 /** The levels of a character, 1 to 100: a hint is read where it applies. */
 const CHARACTER_LEVELS = Array.from({ length: 100 }, (_, index) => index + 1);
-
-/** Loads the core in Node, once whatever the number of calls. */
-export function loadCoreInNode(): void {
-	initSync({ module: readFileSync(new URL('../wasm/pathweaver_bg.wasm', import.meta.url)) });
-}
 
 /** A cell with its hints at a level of a build. */
 export interface CellAtLevel {

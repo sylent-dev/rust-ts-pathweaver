@@ -3,8 +3,10 @@
 //! converted (the `update-game-data` skill). The numbers of the file itself are recorded by
 //! `web/src/lib/game-data/passive-tree.version.spec.ts`; here, what the core makes of it.
 
+use std::collections::BTreeSet;
+
 use crate::fixtures::{ids_reached_from, tree_of_the_version};
-use crate::{PassiveKind, PassiveTree, TreePassive, TreePosition};
+use crate::{PassiveKind, PassiveTree, TreePassive, TreePosition, TurnWay};
 
 /// The ids of the neighbours of the passive `id`, sorted.
 fn sorted_neighbour_ids<'tree>(tree: &'tree PassiveTree, id: &str) -> Vec<&'tree str> {
@@ -153,4 +155,45 @@ fn the_links_of_the_version_join_every_passive_to_the_start_of_each_class_but_22
             class.start
         );
     }
+}
+
+#[test]
+fn the_tree_of_the_version_draws_the_passives_of_every_build_in_one_piece() {
+    let tree = tree_of_the_version();
+
+    let drawn = tree.drawn_without_a_build();
+    // Of the 4,544 passives, neither the 429 of the ascendancies, nor the 176 the game offers
+    // to the Oracle alone, nor the 22 without a link.
+    assert_eq!(drawn.passives.len(), 3_917);
+    assert_eq!(drawn.links.len(), 4_552);
+    let ways: Vec<TurnWay> = drawn
+        .links
+        .iter()
+        .filter_map(|link| link.arc)
+        .map(|arc| arc.turn_way)
+        .collect();
+    let count_of = |way: TurnWay| ways.iter().filter(|&&turn_way| turn_way == way).count();
+    // 1,504 of its links are curved, the three along half a circle among them.
+    assert_eq!(
+        [TurnWay::Clockwise, TurnWay::Anticlockwise].map(count_of),
+        [735, 769]
+    );
+
+    // No passive drawn is cut from the others by the passives left out: a walk along the links
+    // drawn, from the first passive, reaches every one.
+    let mut reached = BTreeSet::from([0]);
+    let mut places_to_walk_from = vec![0];
+    while let Some(place) = places_to_walk_from.pop() {
+        for link in &drawn.links {
+            let neighbour = match (link.from == place, link.to == place) {
+                (true, _) => link.to,
+                (_, true) => link.from,
+                _ => continue,
+            };
+            if reached.insert(neighbour) {
+                places_to_walk_from.push(neighbour);
+            }
+        }
+    }
+    assert_eq!(reached.len(), drawn.passives.len());
 }

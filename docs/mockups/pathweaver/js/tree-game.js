@@ -35,13 +35,6 @@ const GAME_ORACLE_FRAMES = {
 const STYLE_KIND = { jewelSocket: "jewel", classStart: "start", ascendancyStart: "start" };
 const styleKind = passive => STYLE_KIND[passive.kind] ?? passive.kind;
 
-// The three links that follow half a circle, whose side their centre alone doesn't tell: the sign of
-// their orbit in the tree of Path of Building (`connections` of src/TreeData/0_5/tree.json, read on
-// 2026-12-05), the tree export writing none. PassiveTree.lua (BuildConnector) puts the centre on one
-// side of the link for a positive orbit, the arc bulging on the other.
-const HALF_CIRCLE_ORBITS = { "area_attacks49>area_attacks59": 1, "chaos12>chaos37": -1, "criticals23>criticals37": -1 };
-const HALF_TURN_MARGIN = 0.02;   // radians
-
 // The tree, once its files are read: `passives` in the order of the file, `links` by their indices
 // with their curve, `linked` the indices of the passives a link joins, `sheets` the index of the art
 // and `art` its images; `sample` the ascendancy and the passives of the sample build.
@@ -71,13 +64,14 @@ async function loadGameTree() {
 
 // The arc of a curved link, in the units of the game: its centre, its radius, the angles of its two
 // ends and the way round. A canvas turns clockwise by default, y down as in the game; a link takes the
-// short way round, and a half circle the side of HALF_CIRCLE_ORBITS.
+// short way round, and the three along half a circle, whose side their centre alone doesn't tell, the
+// way `tree.json` writes for them (`halfTurn`, read by its converter in the tree of Path of Building:
+// docs/game-data.md, The passive tree).
 function curveOf(link, from, to) {
   const { x, y } = link.curveCentre;
   const [start, end] = [from, to].map(passive => Math.atan2(passive.y - y, passive.x - x));
   const turn = (end - start + Math.PI * 2) % (Math.PI * 2);
-  const isHalfCircle = Math.abs(turn - Math.PI) < HALF_TURN_MARGIN;
-  const anticlockwise = isHalfCircle ? HALF_CIRCLE_ORBITS[`${link.from}>${link.to}`] === 1 : turn > Math.PI;
+  const anticlockwise = link.halfTurn ? link.halfTurn === "anticlockwise" : turn > Math.PI;
   return { x, y, radius: Math.hypot(from.x - x, from.y - y), start, end, anticlockwise };
 }
 // What a build of an ascendancy shows of the tree: the passives of every class and those of its

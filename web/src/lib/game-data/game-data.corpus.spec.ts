@@ -8,12 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from './game-data.ts';
-import {
-	cellsOfEveryLevel,
-	hintedItemsOf,
-	loadCoreInNode,
-	nameOf
-} from './hinted-items.test-helper.ts';
+import { cellsOfEveryLevel, hintedItemsOf, nameOf } from './hinted-items.test-helper.ts';
 
 const corpus = fileURLToPath(new URL('../../../../inputs/builds', import.meta.url));
 
@@ -143,7 +138,6 @@ describe.skipIf(!existsSync(corpus))('the corpus', () => {
 	});
 
 	it('finds the items the hints of the corpus name in the game data, but the free texts', async () => {
-		loadCoreInNode();
 		const data = await loadGameData();
 		let hints = 0;
 		let knownUniques = 0;
@@ -181,7 +175,6 @@ describe.skipIf(!existsSync(corpus))('the corpus', () => {
 	});
 
 	it('places the charms of Trinket1 among the charms, with the charms of the game data', async () => {
-		loadCoreInNode();
 		const data = await loadGameData();
 		const trinkets = new Set<string>();
 		const cellsOfTwoHints = new Set<string>();

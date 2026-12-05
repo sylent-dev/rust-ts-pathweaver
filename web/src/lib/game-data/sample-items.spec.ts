@@ -5,14 +5,13 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { type GameData, loadGameData } from './game-data.ts';
-import { hintedItemsOf, loadCoreInNode, nameOf } from './hinted-items.test-helper.ts';
+import { hintedItemsOf, nameOf } from './hinted-items.test-helper.ts';
 
 const sample = readFileSync(new URL('../../../static/sample.build', import.meta.url));
 
 describe('the sample build', () => {
 	let data: GameData;
 	beforeAll(async () => {
-		loadCoreInNode();
 		data = await loadGameData();
 	});
 

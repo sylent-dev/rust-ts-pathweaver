@@ -45,6 +45,8 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
+					// The core loaded in Node, which the game data read the passive tree through.
+					setupFiles: ['src/node-tests-setup.ts'],
 					include: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.{svelte,browser}.{test,spec}.{js,ts}']
 				}

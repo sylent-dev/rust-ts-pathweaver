@@ -17,6 +17,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 pathweaver-build-file.workspace = true
+pathweaver-passive-tree.workspace = true
 serde.workspace = true
 tsify.workspace = true
 wasm-bindgen.workspace = true

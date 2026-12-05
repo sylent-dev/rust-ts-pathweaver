@@ -112,6 +112,7 @@ name = "pathweaver-wasm"
 version = "0.1.0"
 dependencies = [
  "pathweaver-build-file",
+ "pathweaver-passive-tree",
  "serde",
  "serde_json",
  "tsify",

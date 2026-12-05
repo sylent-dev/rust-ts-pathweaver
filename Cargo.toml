@@ -17,6 +17,7 @@ publish = false
 
 [workspace.dependencies]
 pathweaver-build-file = { path = "crates/build-file" }
+pathweaver-passive-tree = { path = "crates/passive-tree" }
 serde = { version = "1.0.228", features = ["derive"] }
 # `preserve_order`: the fields a build file holds and the format doesn't name are written back
 # in the order they were read in, not sorted.

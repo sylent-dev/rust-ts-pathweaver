@@ -24,6 +24,13 @@ export const POB_COMMIT = '48420bae3f19f3230d15f9f7f0d5002009776203';
  */
 export const POB_UNIQUES_FOLDER = 'src/Data/Uniques';
 
+/**
+ * The tree of Path of Building for the version of the game, its folder named after the first two
+ * numbers of the version (`0_5` for 0.5.5): it writes the orbit of a link with the sign the tree
+ * export drops, which tells the way a link along half a circle turns (`link-turns.ts`).
+ */
+export const POB_TREE_FILE = 'src/TreeData/0_5/tree.json';
+
 /** A file to download: its address, and its name in the cache. */
 export interface SourceFile {
 	url: string;
