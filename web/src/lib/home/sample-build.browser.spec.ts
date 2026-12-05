@@ -41,9 +41,13 @@ describe('the sample file', () => {
 		const passives = build.passives.filter((passive) => typeof passive !== 'string');
 		const starts = new Set(passives.map(({ level_interval }) => level_interval?.[0]));
 		const ends = new Set(passives.map(({ level_interval }) => level_interval?.[1]));
+		// A character has no passive point at level 1: the first stage is that of its gear.
+		const gearStarts = new Set(
+			build.inventory_slots.map(({ level_interval }) => level_interval[0])
+		);
 
 		expect([
-			starts.has(1),
+			gearStarts.has(1) && !starts.has(1),
 			ends.has(100),
 			ends.has(RESPEC_LEVEL - 1) && starts.has(RESPEC_LEVEL),
 			[build.passives, build.skills, build.inventory_slots].every((part) =>
@@ -152,5 +156,9 @@ interface SampleBuild {
 		string | (Noted & { id: string; level_interval?: [number, number]; weapon_set?: number })
 	)[];
 	skills: (string | (Noted & { id: string; support_skills?: { id: string }[] }))[];
-	inventory_slots: (Noted & { inventory_id: string; unique_name?: string })[];
+	inventory_slots: (Noted & {
+		inventory_id: string;
+		unique_name?: string;
+		level_interval: [number, number];
+	})[];
 }

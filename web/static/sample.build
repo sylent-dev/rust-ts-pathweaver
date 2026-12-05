@@ -5,96 +5,108 @@
     "ascendancy": "Ranger1",
     "link": "https://pathweaver.sylent.tools/faq",
     "passives": [
-        "projectiles15",
-        "dexterity17",
         {
-            "id": "evasion11",
-            "level_interval": [
-                1,
-                59
-            ]
-        },
-        {
-            "id": "dexterity25",
+            "id": "projectiles15",
             "level_interval": [
                 2,
-                59
+                100
             ]
         },
         {
-            "id": "dexterity24_",
+            "id": "dexterity17",
             "level_interval": [
                 3,
-                59
+                100
             ]
         },
         {
-            "id": "dexterity23_",
+            "id": "evasion11",
             "level_interval": [
                 4,
                 59
             ]
         },
         {
-            "id": "ranger_huntress_notable1",
+            "id": "dexterity25",
             "level_interval": [
                 5,
                 59
             ]
         },
         {
-            "id": "evasion4",
+            "id": "dexterity24_",
             "level_interval": [
                 6,
                 59
             ]
         },
         {
-            "id": "evasion39",
+            "id": "dexterity23_",
             "level_interval": [
                 7,
                 59
             ]
         },
         {
-            "id": "accuracy8",
+            "id": "ranger_huntress_notable1",
             "level_interval": [
                 8,
                 59
             ]
         },
         {
-            "id": "accuracy18",
+            "id": "evasion4",
             "level_interval": [
                 9,
                 59
             ]
         },
         {
-            "id": "movement_speed3",
+            "id": "evasion39",
             "level_interval": [
                 10,
                 59
             ]
         },
         {
-            "id": "dexterity16",
+            "id": "accuracy8",
             "level_interval": [
                 11,
+                59
+            ]
+        },
+        {
+            "id": "accuracy18",
+            "level_interval": [
+                12,
+                59
+            ]
+        },
+        {
+            "id": "movement_speed3",
+            "level_interval": [
+                13,
+                59
+            ]
+        },
+        {
+            "id": "dexterity16",
+            "level_interval": [
+                14,
                 100
             ]
         },
         {
             "id": "dexterity15",
             "level_interval": [
-                12,
+                15,
                 100
             ]
         },
         {
             "id": "ranger_huntress_notable2",
             "level_interval": [
-                13,
+                16,
                 100
             ],
             "additional_text": "<b>{Honed Instincts}: take it <green>{before} the second act."
@@ -102,154 +114,154 @@
         {
             "id": "projectiles16",
             "level_interval": [
-                14,
+                17,
                 100
             ]
         },
         {
             "id": "projectiles23",
             "level_interval": [
-                15,
+                18,
                 100
             ]
         },
         {
             "id": "dexterity14",
             "level_interval": [
-                16,
+                19,
                 100
             ]
         },
         {
             "id": "dexterity87",
             "level_interval": [
-                17,
+                20,
                 100
             ]
         },
         {
             "id": "dexterity8",
             "level_interval": [
-                18,
+                21,
                 100
             ]
         },
         {
             "id": "dexterity3",
             "level_interval": [
-                19,
+                22,
                 100
             ]
         },
         {
             "id": "shadow_monk_notable2",
             "level_interval": [
-                20,
+                23,
                 100
             ]
         },
         {
             "id": "cold28",
             "level_interval": [
-                21,
+                24,
                 100
             ]
         },
         {
             "id": "cold39__",
             "level_interval": [
-                22,
+                25,
                 100
             ]
         },
         {
             "id": "attributes66",
             "level_interval": [
-                23,
+                26,
                 100
             ]
         },
         {
             "id": "dexterity39",
             "level_interval": [
-                24,
+                27,
                 100
             ]
         },
         {
             "id": "dexterity40",
             "level_interval": [
-                25,
+                28,
                 100
             ]
         },
         {
             "id": "cold50",
             "level_interval": [
-                26,
+                29,
                 100
             ]
         },
         {
             "id": "cold49",
             "level_interval": [
-                27,
+                30,
                 100
             ]
         },
         {
             "id": "cold51",
             "level_interval": [
-                28,
+                31,
                 100
             ]
         },
         {
             "id": "criticals23",
             "level_interval": [
-                29,
+                32,
                 100
             ]
         },
         {
             "id": "criticals37",
             "level_interval": [
-                30,
+                33,
                 100
             ]
         },
         {
             "id": "criticals39",
             "level_interval": [
-                31,
+                34,
                 100
             ]
         },
         {
             "id": "dexterity42",
             "level_interval": [
-                32,
+                35,
                 100
             ]
         },
         {
             "id": "dexterity41",
             "level_interval": [
-                33,
+                36,
                 100
             ]
         },
         {
             "id": "attributes22_",
             "level_interval": [
-                34,
+                37,
                 100
             ]
         },
         {
             "id": "cold_penetration8",
             "level_interval": [
-                35,
+                38,
                 100
             ],
             "additional_text": "The cold of Ice Shot goes through their resistances from here."
@@ -257,91 +269,91 @@
         {
             "id": "cold_penetration22",
             "level_interval": [
-                36,
+                39,
                 100
             ]
         },
         {
             "id": "elemental27",
             "level_interval": [
-                37,
+                40,
                 100
             ]
         },
         {
             "id": "elemental26",
             "level_interval": [
-                38,
+                41,
                 100
             ]
         },
         {
             "id": "elemental16",
             "level_interval": [
-                39,
+                42,
                 100
             ]
         },
         {
             "id": "elemental32",
             "level_interval": [
-                40,
+                43,
                 100
             ]
         },
         {
             "id": "attack_speed57",
             "level_interval": [
-                41,
+                44,
                 100
             ]
         },
         {
             "id": "attack_speed58",
             "level_interval": [
-                42,
+                45,
                 100
             ]
         },
         {
             "id": "attack_speed60_",
             "level_interval": [
-                43,
+                46,
                 100
             ]
         },
         {
             "id": "exploiting_elemental_ailments8",
             "level_interval": [
-                44,
+                47,
                 100
             ]
         },
         {
             "id": "exploiting_elemental_ailments10",
             "level_interval": [
-                45,
+                48,
                 100
             ]
         },
         {
             "id": "attributes26",
             "level_interval": [
-                46,
+                49,
                 100
             ]
         },
         {
             "id": "attributes27",
             "level_interval": [
-                47,
+                50,
                 100
             ]
         },
         {
             "id": "jewel_slot1976",
             "level_interval": [
-                48,
+                51,
                 100
             ],
             "additional_text": "A <unique>{jewel} socket: any jewel with <blue>{critical} damage."
@@ -349,182 +361,182 @@
         {
             "id": "dexterity59",
             "level_interval": [
-                49,
+                52,
                 100
             ]
         },
         {
             "id": "accuracy26",
             "level_interval": [
-                50,
+                53,
                 100
             ]
         },
         {
             "id": "accuracy23",
             "level_interval": [
-                51,
+                54,
                 100
             ]
         },
         {
             "id": "accuracy28",
             "level_interval": [
-                52,
+                55,
                 100
             ]
         },
         {
             "id": "cold42_",
             "level_interval": [
-                53,
+                56,
                 100
             ]
         },
         {
             "id": "cold41",
             "level_interval": [
-                54,
+                57,
                 100
             ]
         },
         {
             "id": "cold43",
             "level_interval": [
-                55,
+                58,
                 100
             ]
         },
         {
             "id": "cold_penetration6",
             "level_interval": [
-                56,
+                59,
                 100
             ]
         },
         {
             "id": "cold_penetration1",
             "level_interval": [
-                57,
+                60,
                 100
             ]
         },
         {
             "id": "cold_penetration7",
             "level_interval": [
-                58,
+                61,
                 100
             ]
         },
         {
             "id": "cold_penetration24",
             "level_interval": [
-                59,
+                62,
                 100
             ]
         },
         {
             "id": "dexterity58",
             "level_interval": [
-                60,
+                63,
                 100
             ]
         },
         {
             "id": "attributes74",
             "level_interval": [
-                61,
+                64,
                 100
             ]
         },
         {
             "id": "dexterity57",
             "level_interval": [
-                62,
+                65,
                 100
             ]
         },
         {
             "id": "dexterity85_",
             "level_interval": [
-                63,
+                66,
                 100
             ]
         },
         {
             "id": "jewel_slot1960",
             "level_interval": [
-                64,
+                67,
                 100
             ]
         },
         {
             "id": "dexterity12_",
             "level_interval": [
-                65,
+                68,
                 100
             ]
         },
         {
             "id": "elemental_attacks6",
             "level_interval": [
-                66,
+                69,
                 100
             ]
         },
         {
             "id": "elemental_attacks8",
             "level_interval": [
-                67,
+                70,
                 100
             ]
         },
         {
             "id": "dexterity50",
             "level_interval": [
-                68,
+                71,
                 100
             ]
         },
         {
             "id": "attributes10",
             "level_interval": [
-                69,
+                72,
                 100
             ]
         },
         {
             "id": "dexterity51",
             "level_interval": [
-                70,
+                73,
                 100
             ]
         },
         {
             "id": "heralds12_",
             "level_interval": [
-                71,
+                74,
                 100
             ]
         },
         {
             "id": "heralds10",
             "level_interval": [
-                72,
+                75,
                 100
             ]
         },
         {
             "id": "heralds16_",
             "level_interval": [
-                73,
+                76,
                 100
             ]
         },
         {
             "id": "heralds14",
             "level_interval": [
-                74,
+                77,
                 100
             ],
             "additional_text": "Herald of Ice <i>{reserves} less spirit."
@@ -532,77 +544,77 @@
         {
             "id": "dexterity52",
             "level_interval": [
-                75,
+                78,
                 100
             ]
         },
         {
             "id": "dexterity55",
             "level_interval": [
-                76,
+                79,
                 100
             ]
         },
         {
             "id": "dexterity82_",
             "level_interval": [
-                77,
+                80,
                 100
             ]
         },
         {
             "id": "dexterity81",
             "level_interval": [
-                78,
+                81,
                 100
             ]
         },
         {
             "id": "attributes9",
             "level_interval": [
-                79,
+                82,
                 100
             ]
         },
         {
             "id": "marks16",
             "level_interval": [
-                80,
+                83,
                 100
             ]
         },
         {
             "id": "marks5_",
             "level_interval": [
-                81,
+                84,
                 100
             ]
         },
         {
             "id": "marks14",
             "level_interval": [
-                82,
+                85,
                 100
             ]
         },
         {
             "id": "marks12",
             "level_interval": [
-                83,
+                86,
                 100
             ]
         },
         {
             "id": "marks13",
             "level_interval": [
-                84,
+                87,
                 100
             ]
         },
         {
             "id": "marks17",
             "level_interval": [
-                85,
+                88,
                 100
             ]
         },

@@ -89,12 +89,42 @@ fn the_passives_of_the_sample_are_linked_to_the_start_of_its_class_at_every_leve
 }
 
 #[test]
+fn the_sample_holds_no_more_passives_than_the_levels_of_a_character_give_points() {
+    let (tree, sample) = (tree_of_the_version(), sample_build());
+
+    // One point at each level from 2 (`specs.md`, The sample build): the points of the quests
+    // aren't counted, nor the passives they pay for, those of the ascendancy and of a weapon
+    // set.
+    let passives_paid_by_levels = |level: u32| {
+        let passives = sample.at_level(level).passives.into_iter();
+        passives
+            .map(|held| held.what)
+            .filter(|passive| passive.weapon_set == WeaponSet::Shared)
+            .filter(|passive| {
+                let passive_of_the_tree = tree.passive(passive.id).unwrap();
+                passive_of_the_tree.ascendancy.is_none()
+            })
+            .count()
+    };
+    let levels_with_too_many_passives: Vec<u32> = (1..=100)
+        .filter(|&level| passives_paid_by_levels(level) > usize::try_from(level - 1).unwrap())
+        .collect();
+    assert_eq!(levels_with_too_many_passives, Vec::<u32>::new());
+    // The sample spends every point of its levels up to its last passive, taken at 88.
+    assert_eq!(passives_paid_by_levels(59), 58);
+    assert_eq!(passives_paid_by_levels(60), 59);
+    assert_eq!(passives_paid_by_levels(100), 87);
+}
+
+#[test]
 fn the_sample_gives_ten_passives_back_at_its_respec_and_takes_two_in_each_weapon_set() {
     let sample = sample_build();
     let held = |level: u32, set_in_hand: WeaponSet| ids_held(&sample, level, set_in_hand);
 
-    // What the walk above goes through, never nothing.
-    assert_eq!(held(1, WeaponSet::First).len(), 3);
+    // What the walk above goes through: nothing at level 1, where a character has no point
+    // yet, then never nothing.
+    assert_eq!(held(1, WeaponSet::First).len(), 0);
+    assert_eq!(held(2, WeaponSet::First).len(), 1);
     assert_eq!(held(100, WeaponSet::First).len(), 99);
     assert_eq!(held(100, WeaponSet::Second).len(), 99);
     // The respec of 60 (`specs.md`, The sample build): the ten passives of the campaign given
