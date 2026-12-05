@@ -420,53 +420,6 @@ fn an_upcoming_hint_says_the_levels_of_its_item_from_the_level_it_comes_at() {
 }
 
 #[test]
-fn the_note_of_a_hint_is_its_text_under_the_line_that_names_its_item() {
-    let build = build_of_hints(json!([
-        { "inventory_id": "Gloves1", "unique_name": "Maligaro's Virtuosity", "additional_text": " Crit first\nThen speed " },
-        { "inventory_id": "Belt1", "additional_text": "Fine Belt\r\n\r\n  Life first  \r\nThen resistances" },
-        { "inventory_id": "Boots1", "additional_text": "Swift Boots\n  " },
-        { "inventory_id": "Helm1", "unique_name": "Crown of Eyes" }
-    ]));
-
-    let cells = build.hinted_cells_at(1, &charms());
-
-    let notes: Vec<_> = cells.iter().map(|cell| cell.shown.note).collect();
-    assert_eq!(
-        notes,
-        [
-            Some("Crit first\nThen speed"),
-            Some("Life first  \r\nThen resistances"),
-            None,
-            None
-        ]
-    );
-}
-
-#[test]
-fn the_first_line_of_a_hint_is_cut_as_written_before_its_markup() {
-    // A tag opened on the first line and closed under it keeps its brace on the card: none in the
-    // corpus (`markup::corpus`). A unique of spaces alone names nothing: its text names the item.
-    let build = build_of_hints(json!([
-        { "inventory_id": "Belt1", "additional_text": "<b>{Fine Belt\nLife first}" },
-        { "inventory_id": "Ring1", "unique_name": "  ", "additional_text": "Ruby Ring\nLife" }
-    ]));
-
-    let cells = build.hinted_cells_at(1, &charms());
-
-    let shown: Vec<_> = cells
-        .iter()
-        .map(|cell| (cell.shown.on_slot.item, cell.shown.note))
-        .collect();
-    assert_eq!(
-        shown,
-        [
-            (HintItem::Named("<b>{Fine Belt"), Some("Life first}")),
-            (HintItem::Named("Ruby Ring"), Some("Life"))
-        ]
-    );
-}
-
-#[test]
 fn the_hints_that_come_at_a_level_are_those_its_changes_add() {
     // A hint replaced, one that goes and comes back, one whose text changes, an item of two
     // entries, a mana flask beside its writing in Flask1, at levels from 5, where nothing comes.

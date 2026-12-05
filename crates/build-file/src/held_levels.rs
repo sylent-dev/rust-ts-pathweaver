@@ -107,3 +107,6 @@ fn merged(mut entries: Vec<LevelRange>) -> Vec<LevelRange> {
     }
     holds
 }
+
+#[cfg(test)]
+mod tests;
