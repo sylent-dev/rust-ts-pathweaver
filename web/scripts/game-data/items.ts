@@ -162,7 +162,7 @@ function firstByName<Entry extends Candidate>(
 }
 
 /**
- * The place of the release state of a base in {@link RELEASE_STATES}, `undefined` for a base
+ * The rank of the release state of a base in {@link RELEASE_STATES}, `undefined` for a base
  * {@link UNRELEASED}; any other state stops the script.
  */
 function releaseRank(entry: JsonObject, place: string): number | undefined {
@@ -198,7 +198,7 @@ function convertBases(
 	images: ArtFiles,
 	sharedNames: Set<string>
 ): ConvertedTable {
-	const candidates: (Candidate & { releaseRank: number })[] = [];
+	const candidates: (Candidate & { classId: string; releaseRank: number })[] = [];
 	const leftOutClassIds: string[] = [];
 	for (const [id, value] of Object.entries(baseItems)) {
 		const place = `base_items.${id}`;
@@ -210,13 +210,12 @@ function convertBases(
 		}
 		const rank = releaseRank(entry, place);
 		if (rank !== undefined) {
-			candidates.push({ id, entry, place, releaseRank: rank });
+			candidates.push({ id, entry, place, classId, releaseRank: rank });
 		}
 	}
 	candidates.sort((first, second) => first.releaseRank - second.releaseRank || byId(first, second));
 	const bases: DrawnItems = {};
-	for (const [name, { entry, place }] of firstByName(candidates, sharedNames)) {
-		const classId = stringAt(entry.item_class, `${place}.item_class`);
+	for (const [name, { entry, place, classId }] of firstByName(candidates, sharedNames)) {
 		bases[name] = drawnItem(entry, itemClassOf(itemClassTable, classId), images, place);
 	}
 	return { items: bases, leftOutClassIds };

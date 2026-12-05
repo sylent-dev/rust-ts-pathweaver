@@ -9,9 +9,9 @@ import { arrayAt, objectAt, ShapeError, stringAt } from './json-shape.ts';
 
 /** The variants, versions and groups a line of a block belongs to; a list absent is every one. */
 export interface Selection {
-	/** The places, from 1, of the `Variant:` lines of its block. */
+	/** The numbers, from 1, of the `Variant:` lines of its block. */
 	variants?: ReadonlySet<number>;
-	/** The places, from 1, of the `Version:` lines of its block. */
+	/** The numbers, from 1, of the `Version:` lines of its block. */
 	versions?: ReadonlySet<number>;
 	/** The groups of variants chosen apart (`{group:1}`, Atziri's Splendour: a slot and a defence). */
 	groups?: ReadonlySet<number>;

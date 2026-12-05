@@ -38,9 +38,9 @@ export function variantKind(name: string): VariantKind {
 	return OUTDATED_OPTION.test(name) ? 'outdatedOption' : 'option';
 }
 
-/** An option of today among the variants of a block: its place, from 1, and its name. */
+/** An option of today among the variants of a block: its number, from 1, and its name. */
 interface VariantOption {
-	place: number;
+	variantNumber: number;
 	name: string;
 }
 
@@ -52,29 +52,32 @@ interface ChoiceAmongVariants {
 
 /** What the tooltip shows of a block: its current version and variant, and its choices. */
 interface CurrentVersionAndChoices {
-	/** The last `Version:`; absent without one. */
-	version?: number;
-	/** The last variant that is a version not marked older (« Current »); absent without one. */
-	versionVariant?: number;
+	/** The number of the last `Version:`; absent without one. */
+	versionNumber?: number;
+	/**
+	 * The number of the last variant that is a version not marked older (« Current »); absent
+	 * without one.
+	 */
+	versionVariantNumber?: number;
 	choices: ChoiceAmongVariants[];
 }
 
-/** The variants of a block by what they are: the places of its versions not marked older, and its options of today. */
+/** The variants of a block by what they are: the numbers of its versions not marked older, and its options of today. */
 function variantsByKind(block: UniqueBlock): {
-	versionPlaces: number[];
+	versionVariantNumbers: number[];
 	options: VariantOption[];
 } {
-	const versionPlaces: number[] = [];
+	const versionVariantNumbers: number[] = [];
 	const options: VariantOption[] = [];
 	block.variants.forEach((name, index) => {
-		const place = index + 1;
+		const variantNumber = index + 1;
 		const kind = variantKind(name);
 		switch (kind) {
 			case 'version':
-				versionPlaces.push(place);
+				versionVariantNumbers.push(variantNumber);
 				break;
 			case 'option':
-				options.push({ place, name });
+				options.push({ variantNumber, name });
 				break;
 			case 'outdatedVersion':
 			case 'outdatedOption':
@@ -84,7 +87,7 @@ function variantsByKind(block: UniqueBlock): {
 				kind satisfies never;
 		}
 	});
-	return { versionPlaces, options };
+	return { versionVariantNumbers, options };
 }
 
 /**
@@ -111,7 +114,7 @@ function groupsOfVariants(block: UniqueBlock): Map<number, number> {
 function choicesOf(
 	block: UniqueBlock,
 	options: VariantOption[],
-	versionVariant: number | undefined,
+	currentVersionVariantNumber: number | undefined,
 	place: string
 ): ChoiceAmongVariants[] {
 	if (options.length === 0) {
@@ -120,7 +123,7 @@ function choicesOf(
 	const groups = groupsOfVariants(block);
 	if (groups.size > 0) {
 		const byGroup = Map.groupBy(options, (option) => {
-			const group = groups.get(option.place);
+			const group = groups.get(option.variantNumber);
 			if (group === undefined) {
 				throw new ShapeError(
 					place,
@@ -133,7 +136,7 @@ function choicesOf(
 		// same order in all its uniques at the commit read.
 		return [...byGroup.values()].map((groupOptions) => ({ options: groupOptions, chosenCount: 1 }));
 	}
-	const chosenCount = block.altVariantCount + (versionVariant === undefined ? 1 : 0);
+	const chosenCount = block.altVariantCount + (currentVersionVariantNumber === undefined ? 1 : 0);
 	if (chosenCount === 0) {
 		throw new ShapeError(place, `a number of options to choose among ${block.variants.join(', ')}`);
 	}
@@ -152,7 +155,7 @@ function checkEachLineNamesOneChoice(
 	for (const line of linesOf(block)) {
 		const { variants } = line.selection;
 		const namedChoices = choices.filter((choice) =>
-			choice.options.some((option) => variants?.has(option.place))
+			choice.options.some((option) => variants?.has(option.variantNumber))
 		);
 		if (namedChoices.length > 1) {
 			throw new ShapeError(place, `a line of the options of one choice, not « ${line.text} »`);
@@ -162,20 +165,22 @@ function checkEachLineNamesOneChoice(
 
 /** The current version, variant and choices of a block. */
 function currentVersionAndChoices(block: UniqueBlock, place: string): CurrentVersionAndChoices {
-	const { versionPlaces, options } = variantsByKind(block);
-	const versionVariant = versionPlaces.at(-1);
-	const choices = choicesOf(block, options, versionVariant, place);
+	const { versionVariantNumbers, options } = variantsByKind(block);
+	const currentVersionVariantNumber = versionVariantNumbers.at(-1);
+	const choices = choicesOf(block, options, currentVersionVariantNumber, place);
 	checkEachLineNamesOneChoice(block, choices, place);
 	return {
-		version: block.versions.length === 0 ? undefined : block.versions.length,
-		versionVariant,
+		versionNumber: block.versions.length === 0 ? undefined : block.versions.length,
+		versionVariantNumber: currentVersionVariantNumber,
 		choices
 	};
 }
 
 /** Which tooltips a line goes on: every one, none (an older version), or those of some options. */
 type LineScope =
-	{ kind: 'everywhere' } | { kind: 'nowhere' } | { kind: 'options'; optionPlaces: number[] };
+	| { kind: 'everywhere' }
+	| { kind: 'nowhere' }
+	| { kind: 'options'; optionVariantNumbers: number[] };
 
 /**
  * Where a line goes: a line of an older version nowhere; a line of no variant, of the current
@@ -185,24 +190,27 @@ type LineScope =
  */
 function lineScope(line: SelectedLine, current: CurrentVersionAndChoices): LineScope {
 	const { variants, versions } = line.selection;
-	if (versions !== undefined && (current.version === undefined || !versions.has(current.version))) {
+	if (
+		versions !== undefined &&
+		(current.versionNumber === undefined || !versions.has(current.versionNumber))
+	) {
 		return { kind: 'nowhere' };
 	}
 	if (
 		variants === undefined ||
-		(current.versionVariant !== undefined && variants.has(current.versionVariant))
+		(current.versionVariantNumber !== undefined && variants.has(current.versionVariantNumber))
 	) {
 		return { kind: 'everywhere' };
 	}
 	for (const choice of current.choices) {
-		const namedPlaces = choice.options
-			.map((option) => option.place)
-			.filter((optionPlace) => variants.has(optionPlace));
-		if (namedPlaces.length === choice.options.length) {
+		const namedVariantNumbers = choice.options
+			.map((option) => option.variantNumber)
+			.filter((variantNumber) => variants.has(variantNumber));
+		if (namedVariantNumbers.length === choice.options.length) {
 			return { kind: 'everywhere' };
 		}
-		if (namedPlaces.length > 0) {
-			return { kind: 'options', optionPlaces: namedPlaces };
+		if (namedVariantNumbers.length > 0) {
+			return { kind: 'options', optionVariantNumbers: namedVariantNumbers };
 		}
 	}
 	return { kind: 'nowhere' };
@@ -241,7 +249,7 @@ function textsOfOption(
 	return lines
 		.filter((line) => {
 			const scope = lineScope(line, current);
-			return scope.kind === 'options' && scope.optionPlaces.includes(option.place);
+			return scope.kind === 'options' && scope.optionVariantNumbers.includes(option.variantNumber);
 		})
 		.map((line) => line.text);
 }
