@@ -122,7 +122,7 @@ fn each_link_of_the_version_makes_its_two_passives_neighbours_once() {
         .passives()
         .iter()
         .map(|passive| tree.neighbours(&passive.id).unwrap().count());
-    assert_eq!(neighbour_counts.sum::<usize>(), 2 * 5_185);
+    assert_eq!(neighbour_counts.sum::<usize>(), 2 * tree.links().len());
 }
 
 #[test]
@@ -148,7 +148,7 @@ fn the_links_of_the_version_join_every_passive_to_the_start_of_each_class_but_22
     for class in tree.classes().values() {
         assert_eq!(
             ids_reached_from(&tree, &class.start, |_| true).len(),
-            4_544 - 22,
+            tree.passives().len() - passives_without_a_link.len(),
             "{}",
             class.start
         );

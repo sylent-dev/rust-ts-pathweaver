@@ -1,6 +1,8 @@
+use std::collections::BTreeSet;
+
 use serde_json::json;
 
-use crate::fixtures::{read_witch_tree_with, witch_tree};
+use crate::fixtures::{ids_reached_from, read_witch_tree_with, witch_tree};
 use crate::{PassiveKind, PassiveTree, TreeError, TreePart};
 
 /// The tree of [`witch_tree`], read.
@@ -76,6 +78,21 @@ fn a_passive_without_a_link_has_no_neighbour() {
     let tree = read_witch_tree();
 
     assert_eq!(neighbour_ids(&tree, "AscendancyWitch1Start"), Some(vec![]));
+}
+
+#[test]
+fn a_walk_stops_at_a_passive_it_may_not_go_through() {
+    let tree = read_witch_tree();
+
+    // `spells2` is behind `spells1`, which the walk may not go through.
+    assert_eq!(
+        ids_reached_from(&tree, "witch_start", |id| id == "spells2"),
+        BTreeSet::from(["witch_start"])
+    );
+    assert_eq!(
+        ids_reached_from(&tree, "witch_start", |_| true),
+        BTreeSet::from(["spells1", "spells2", "witch_start"])
+    );
 }
 
 #[test]

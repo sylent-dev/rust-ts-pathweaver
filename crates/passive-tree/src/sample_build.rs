@@ -39,14 +39,20 @@ fn ids_held(sample: &Build, level: u32, set_in_hand: WeaponSet) -> BTreeSet<&str
 fn each_passive_of_the_sample_is_one_its_ascendancy_can_take() {
     let (tree, sample) = (tree_of_the_version(), sample_build());
 
+    let is_of_another_ascendancy =
+        |ascendancy: Option<&String>| ascendancy.is_some() && ascendancy != sample.ascendancy.get();
     let passives_written = sample.passives.get().unwrap().iter();
     let passives_it_cannot_take: Vec<&str> = passives_written
         .map(Entry::id)
         .filter(|id| {
-            // A passive the tree doesn't have, or of another ascendancy.
+            // A passive the tree doesn't have, of another ascendancy, or that the game offers
+            // to another alone (those of the Oracle).
             tree.passive(id).is_none_or(|passive| {
-                passive.ascendancy.is_some()
-                    && passive.ascendancy.as_ref() != sample.ascendancy.get()
+                let condition = passive.unlocked_by.as_ref();
+                is_of_another_ascendancy(passive.ascendancy.as_ref())
+                    || is_of_another_ascendancy(
+                        condition.and_then(|condition| condition.ascendancy.as_ref()),
+                    )
             })
         })
         .collect();
@@ -59,8 +65,9 @@ fn the_passives_of_the_sample_are_linked_to_the_start_of_its_class_at_every_leve
     let start = class_of(&tree, &sample).start.as_str();
     assert_eq!(start, "ranger596");
 
-    // The start of a class is never taken: the walk goes from it through the passives held,
-    // those of the ascendancy through its own start, which the tree links to that of the class.
+    // The walk goes from the start of the class, which the sample doesn't name, through the
+    // passives held: those of the ascendancy through its own start, which the sample names and
+    // the tree links to that of the class.
     let passives_not_linked = |level: u32, set_in_hand: WeaponSet| -> Vec<&str> {
         let held = ids_held(&sample, level, set_in_hand);
         let reached = ids_reached_from(&tree, start, |id| held.contains(id));
@@ -82,21 +89,20 @@ fn the_passives_of_the_sample_are_linked_to_the_start_of_its_class_at_every_leve
 }
 
 #[test]
-fn the_sample_holds_passives_at_every_stage_and_others_in_each_weapon_set() {
+fn the_sample_gives_ten_passives_back_at_its_respec_and_takes_two_in_each_weapon_set() {
     let sample = sample_build();
+    let held = |level: u32, set_in_hand: WeaponSet| ids_held(&sample, level, set_in_hand);
 
-    // What the walk above goes through, never nothing: the first passives at level 1; at 60
-    // the ten of the campaign given back for ten others, with one more and two of the
-    // ascendancy; and two passives of its own with each weapon set in hand.
-    let count_held =
-        |level: u32, set_in_hand: WeaponSet| ids_held(&sample, level, set_in_hand).len();
-    assert_eq!(count_held(1, WeaponSet::First), 3);
-    assert_eq!(count_held(59, WeaponSet::First), 67);
-    assert_eq!(count_held(60, WeaponSet::First), 70);
-    assert_eq!(count_held(100, WeaponSet::First), 99);
-    assert_eq!(count_held(100, WeaponSet::Second), 99);
-    assert_ne!(
-        ids_held(&sample, 100, WeaponSet::First),
-        ids_held(&sample, 100, WeaponSet::Second)
-    );
+    // What the walk above goes through, never nothing.
+    assert_eq!(held(1, WeaponSet::First).len(), 3);
+    assert_eq!(held(100, WeaponSet::First).len(), 99);
+    assert_eq!(held(100, WeaponSet::Second).len(), 99);
+    // The respec of 60 (`specs.md`, The sample build): the ten passives of the campaign given
+    // back for ten others, beside the passive of the level and two of the Deadeye.
+    let (before_the_respec, after_it) = (held(59, WeaponSet::First), held(60, WeaponSet::First));
+    assert_eq!(before_the_respec.difference(&after_it).count(), 10);
+    assert_eq!(after_it.difference(&before_the_respec).count(), 13);
+    let (with_set_i, with_set_ii) = (held(100, WeaponSet::First), held(100, WeaponSet::Second));
+    assert_eq!(with_set_i.difference(&with_set_ii).count(), 2);
+    assert_eq!(with_set_ii.difference(&with_set_i).count(), 2);
 }

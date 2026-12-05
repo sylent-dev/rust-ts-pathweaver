@@ -4,8 +4,8 @@ use serde_json::json;
 
 use crate::fixtures::{read_witch_tree_with, witch_tree};
 use crate::{
-    PassiveCondition, PassiveKind, PassiveTree, ReplacementPassive, TreeAscendancy, TreeClass,
-    TreeError, TreeLink, TreePart, TreePassive, TreePosition,
+    PassiveCondition, PassiveKind, PassiveTree, ReplaceableKind, ReplacementPassive,
+    TreeAscendancy, TreeClass, TreeError, TreeLink, TreePart, TreePassive, TreePosition,
 };
 
 /// A passive of every class, at `(x, y)`, with nothing the format lets a passive go without.
@@ -84,7 +84,7 @@ fn a_tree_is_read_with_every_field_of_its_format() {
             "AscendancyWitch1Start",
             ReplacementPassive {
                 id: "AscendancyAltWitch1Start".to_owned(),
-                kind: PassiveKind::Small,
+                kind: ReplaceableKind::Small,
                 icon_index: 9,
             },
         ),
@@ -107,7 +107,7 @@ fn a_tree_is_read_with_every_field_of_its_format() {
                     "spells1",
                     ReplacementPassive {
                         id: "witch_spells1".to_owned(),
-                        kind: PassiveKind::Notable,
+                        kind: ReplaceableKind::Notable,
                         icon_index: 10,
                     },
                 ),
@@ -214,6 +214,14 @@ fn each_kind_of_passive_is_read_by_the_name_the_format_gives_it() {
     }
 }
 
+#[test]
+fn the_kind_of_a_replacement_is_that_kind_of_passive() {
+    assert_eq!(
+        [ReplaceableKind::Small, ReplaceableKind::Notable].map(PassiveKind::from),
+        [PassiveKind::Small, PassiveKind::Notable]
+    );
+}
+
 /// Whether reading the text fails as a text that isn't in the format of `tree.json`.
 fn is_not_a_tree(text: &str) -> bool {
     matches!(PassiveTree::read(text), Err(TreeError::NotATree { .. }))
@@ -253,6 +261,11 @@ fn a_value_the_format_does_not_allow_is_not_a_tree() {
         (
             "/classes/Witch/replacements/spells1",
             json!("witch_spells1"),
+        ),
+        // A replacement is a small passive or a notable, never of the other kinds of a passive.
+        (
+            "/classes/Witch/replacements/spells1/kind",
+            json!("keystone"),
         ),
     ];
     for (pointer, wrong_value) in wrong_values {

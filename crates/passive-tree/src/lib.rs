@@ -39,8 +39,8 @@ use format::TreeFile;
 use neighbours::{neighbour_places, place_of};
 
 pub use format::{
-    PassiveCondition, PassiveKind, ReplacementPassive, Replacements, TreeAscendancy, TreeClass,
-    TreeLink, TreePassive, TreePosition,
+    PassiveCondition, PassiveKind, ReplaceableKind, ReplacementPassive, Replacements,
+    TreeAscendancy, TreeClass, TreeLink, TreePassive, TreePosition,
 };
 pub use tree_error::{TreeError, TreePart};
 
@@ -69,9 +69,10 @@ impl PassiveTree {
             reason: error.to_string(),
         })?;
         file.check_ids_of_passives_and_classes()?;
+        // A `BTreeMap` gives its entries sorted by key: the order `place_of` searches in.
         let passives_by_id = file.passives.into_iter();
         let passives: Vec<TreePassive> = passives_by_id
-            .map(|(id, passive)| passive.with_id(id))
+            .map(|(id, passive)| passive.into_tree_passive(id))
             .collect();
         Ok(Self {
             neighbour_places: neighbour_places(&passives, &file.links)?,

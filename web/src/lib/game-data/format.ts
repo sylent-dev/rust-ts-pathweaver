@@ -143,7 +143,7 @@ export type Uniques = Record<string, Unique>;
 /**
  * What a passive of the tree is, which its frame shows (`specs.md`, Passive tree): an attribute is
  * a small passive whose attribute the player chooses; the start of a class or of an ascendancy is
- * where its passives are taken from, never taken itself.
+ * where its passives are taken from: it costs no point, and a build file may name it or not.
  */
 export type PassiveKind =
 	'small' | 'attribute' | 'notable' | 'keystone' | 'jewelSocket' | 'classStart' | 'ascendancyStart';
@@ -180,7 +180,10 @@ export interface TreePassive extends TreePosition {
 	 * draws by their frame alone, a jewel socket and the starts.
 	 */
 	iconIndex?: number;
-	/** The id of its ascendancy, such as `Ranger1`; absent for a passive every class can take. */
+	/**
+	 * The id of its ascendancy, such as `Ranger1`; absent for a passive of the tree of every
+	 * class, which the game may still offer to one ascendancy alone ({@link unlockedBy}).
+	 */
 	ascendancy?: string;
 	/** Absent for a passive the game offers to every build. */
 	unlockedBy?: PassiveCondition;

@@ -42,7 +42,8 @@ jobs:
               - 'rust-toolchain.toml'
               - '.github/workflows/**'
               - '.github/actions/**'
-              # Read by the tests of the core that look up the items of the sample in the game data.
+              # Read by the tests of the core: the tree of the version, and the passives of the
+              # sample along it.
               - 'web/src/lib/game-data/**'
               - 'web/static/sample.build'
             # The interface loads the core: a change of the Rust code checks it too.

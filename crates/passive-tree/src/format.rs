@@ -1,6 +1,7 @@
 //! What `tree.json` holds, type for type as `web/src/lib/game-data/format.ts` writes it
-//! (`PassiveTree`). A field one of the two doesn't name stops the reading, so that the converter
-//! and the core can't drift apart unseen.
+//! (`PassiveTree`). A field the file writes and these types don't name stops the reading, and so
+//! does a field they need and the file doesn't write, so that the converter and the core can't
+//! drift apart unseen.
 
 use std::collections::BTreeMap;
 
@@ -16,10 +17,30 @@ pub enum PassiveKind {
     Notable,
     Keystone,
     JewelSocket,
-    /// Where the passives of a class are taken from, never taken itself.
+    /// Where the passives of a class are taken from: it costs no point, and a build file may
+    /// still name it.
     ClassStart,
-    /// Where the passives of an ascendancy are taken from, never taken itself.
+    /// Where the passives of an ascendancy are taken from: it costs no point, and a build file
+    /// may name it or not.
     AscendancyStart,
+}
+
+/// The kinds of the passives a class or an ascendancy has another in place of, and of that
+/// other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReplaceableKind {
+    Small,
+    Notable,
+}
+
+impl From<ReplaceableKind> for PassiveKind {
+    fn from(kind: ReplaceableKind) -> Self {
+        match kind {
+            ReplaceableKind::Small => Self::Small,
+            ReplaceableKind::Notable => Self::Notable,
+        }
+    }
 }
 
 /// A position in the tree, in the units of the tree export, `x` to the right and `y` down from
@@ -53,7 +74,8 @@ pub struct TreePassive {
     /// The index of its icon in the sheets of the icons of the version; none for the kinds the
     /// tree draws by their frame alone, a jewel socket and the starts.
     pub icon_index: Option<u32>,
-    /// The id of its ascendancy, such as `Ranger1`; none for a passive every class can take.
+    /// The id of its ascendancy, such as `Ranger1`; none for a passive of the tree of every
+    /// class, which the game may still offer to one ascendancy alone (`unlocked_by`).
     pub ascendancy: Option<String>,
     /// None for a passive the game offers to every build.
     pub unlocked_by: Option<PassiveCondition>,
@@ -77,7 +99,7 @@ pub(crate) struct FilePassive {
 
 impl FilePassive {
     /// The passive of the tree, with the id its file writes it under.
-    pub(crate) fn with_id(self, id: String) -> TreePassive {
+    pub(crate) fn into_tree_passive(self, id: String) -> TreePassive {
         TreePassive {
             id,
             position: TreePosition {
@@ -114,8 +136,7 @@ pub struct ReplacementPassive {
     /// Its id, such as `spell_and_minion_damage1`, the id of no passive of the tree: its texts
     /// are found by it.
     pub id: String,
-    /// A small passive or a notable, which the converter checks.
-    pub kind: PassiveKind,
+    pub kind: ReplaceableKind,
     /// The index of its icon in the sheets of the icons of the version.
     pub icon_index: u32,
 }
