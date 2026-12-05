@@ -3,122 +3,31 @@
 // tiles of the hints upcoming; the box of the hint shown at the right; the tab as high as the
 // Overview and scrolling inside.
 
-import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ShownCell, ShownUpcomingHint } from '#lib/core.ts';
-import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
-import { plainText } from '#lib/markup/plain-text.test-helper.ts';
-import { pageGameData } from '#lib/page/game-data.svelte.ts';
-import { openedBuild, keptInTests } from '#lib/page/opened-build.test-helper.ts';
+import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
+import {
+	BOW,
+	boxWordsOf,
+	NEW_BELT,
+	partOf,
+	placeOf,
+	tabOf,
+	tilesOf,
+	UNKNOWN_SLOT,
+	UPCOMING,
+	upcomingAt
+} from './inventory-tab.test-helper.ts';
 import { cellHolding } from './shown-cells.test-helper.ts';
-import InventoryTab from './InventoryTab.svelte';
 
 afterEach(async () => {
 	unmountEveryComponent();
 	document.body.replaceChildren();
 	await resetPageState();
 });
-
-/**
- * The tab of a build of these cells and these hints upcoming at every level, and of this count of
- * hints, alone on the page, the game data of the page loaded, in a window of this width.
- */
-async function tabOf(
-	cells: ShownCell[],
-	{
-		upcoming = [],
-		hintCount = cells.length + upcoming.length,
-		windowWidth = 960
-	}: { upcoming?: ShownUpcomingHint[]; hintCount?: number; windowWidth?: number } = {}
-): Promise<HTMLElement> {
-	await pageGameData.load();
-	const target = document.createElement('div');
-	target.style.container = 'window / inline-size';
-	target.style.width = `${windowWidth}px`;
-	document.body.append(target);
-	const build = openedBuild('key');
-	mountForTest(InventoryTab, {
-		target,
-		props: {
-			build: {
-				totals: { ...build.totals, hints: hintCount },
-				kept: keptInTests(
-					undefined,
-					undefined,
-					() => ({ cells }),
-					() => ({ hints: upcoming })
-				)
-			},
-			level: 1
-		}
-	});
-	flushSync();
-	return target;
-}
-
-/** An element of the tab, by its selector. */
-function partOf(tab: HTMLElement, selector: string): HTMLElement {
-	const part = tab.querySelector<HTMLElement>(selector);
-	if (part === null) {
-		throw new Error(`no ${selector}`);
-	}
-	return part;
-}
-
-/** Where an element is from the left and the top of the tab, and its size, in pixels. */
-function placeOf(tab: HTMLElement, part: string | Element): number[] {
-	const origin = tab.getBoundingClientRect();
-	const element = typeof part === 'string' ? partOf(tab, part) : part;
-	const { left, top, width, height } = element.getBoundingClientRect();
-	return [left - origin.left, top - origin.top, width, height].map(Math.round);
-}
-
-const BOW = cellHolding('Weapon1', { kind: 'unique', name: 'Widowhail' });
-const UNKNOWN_SLOT = cellHolding('Pocket1', { kind: 'named', name: 'A lucky coin' });
-
-/** A hint that comes at a level on the cell of a slot. */
-function upcomingAt(level: number, { cell, shown }: ShownCell): ShownUpcomingHint {
-	return { level, cell, hint: shown };
-}
-
-/** The hints upcoming of a build: a staff for set II at 65, the mana flask at 70, a free text. */
-const UPCOMING = [
-	upcomingAt(65, cellHolding('Weapon2', { kind: 'unique', name: 'The Searing Touch' })),
-	upcomingAt(70, cellHolding('Flask1', { kind: 'named', name: 'Ultimate Mana Flask' }, 1)),
-	upcomingAt(70, cellHolding('Ring1', { kind: 'unnamed' }))
-];
-
-/** The belt, its hint new at the level, with a note of its author. */
-const NEW_BELT: ShownCell = (() => {
-	const belt = cellHolding('Belt1', { kind: 'unique', name: 'Headhunter' });
-	return {
-		...belt,
-		shown: {
-			...belt.shown,
-			isNew: true,
-			held: { since: { kind: 'comesAtLevel' }, until: undefined },
-			note: plainText('Swap at 85.')
-		}
-	};
-})();
-
-/** The words of the box: its name, its kind, the line of its levels, then each of its parts. */
-function boxWordsOf(tab: HTMLElement): string[] {
-	return [...tab.querySelectorAll('.hint-box :is(.name, .kind, .levels-line, .part)')].map((part) =>
-		part.textContent.replace(/\s+/g, ' ').trim()
-	);
-}
-
-/** Each tile of « Upcoming »: its name, then its level and its slot. */
-function tilesOf(tab: HTMLElement): string[][] {
-	return [...tab.querySelectorAll('.tile')].map((tile) =>
-		[...tile.querySelectorAll('.name, .level-and-slot')].map((words) => words.textContent.trim())
-	);
-}
 
 describe('the Inventory tab', () => {
 	it('draws the slots at 44 pixels a cell, 32 pixels from its left edge, the switch at its right', async () => {
@@ -224,9 +133,9 @@ describe('the Inventory tab', () => {
 	it('says the slot of an item the game data don’t know, and the first hint upcoming without a slot drawn', async () => {
 		const manaFlask = cellHolding('Flask1', { kind: 'named', name: 'Any mana flask' }, 1);
 		const tab = await tabOf([], { upcoming: [...UPCOMING.slice(2), upcomingAt(75, manaFlask)] });
-		expect(boxWordsOf(tab)).toEqual(['A hint without text', 'Ring · left', 'From the start']);
+		expect(boxWordsOf(tab)).toEqual(['A hint without text', 'Ring · left', 'New at level 70']);
 		const flaskTab = await tabOf([], { upcoming: [upcomingAt(75, manaFlask)] });
-		expect(boxWordsOf(flaskTab)).toEqual(['Any mana flask', 'Flask · mana', 'From the start']);
+		expect(boxWordsOf(flaskTab)).toEqual(['Any mana flask', 'Flask · mana', 'New at level 75']);
 	});
 
 	it('draws a file that names no gear without the switch, its slots empty', async () => {

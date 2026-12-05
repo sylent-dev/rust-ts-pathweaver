@@ -4,7 +4,8 @@
      its parts, the words on the pane: the name of its item, 18 pixels, a unique in gold; under it
      its kind (its slot when the game data don't know it); then the line of its levels, a sentence
      in the accent in the words of the cards, and for a weapon or an offhand the tag of its weapon
-     set in the look of the switch (R2 of three); the stats of a unique (ItemStats.svelte); the
+     set in the look of the switch (R2 of three), a hint upcoming said at the level it comes at
+     (« New at level 72 »); the stats of a unique (ItemStats.svelte); the
      text of its author under « From the author », as the card gives it. Its words 640 pixels at
      most in a wide window. -->
 <script lang="ts">
@@ -16,17 +17,19 @@
 	import { weaponSetOf } from './inventory-layout.ts';
 	import { hasItemStats, itemKindWords, itemOnCard } from './item-on-card.ts';
 	import ItemStats from './ItemStats.svelte';
-	import type { HintOnCell } from './shown-hint.ts';
+	import type { HintShown } from './shown-hint.ts';
 	import { cellInWords, hintedItemName } from './slot-words.ts';
 
 	interface Props {
-		hintOnCell: HintOnCell;
+		hintShown: HintShown;
 		/** The level shown. */
 		level: number;
 	}
 
-	let { hintOnCell, level }: Props = $props();
-	const { cell, hint } = $derived(hintOnCell);
+	let { hintShown, level }: Props = $props();
+	const { cell, hint } = $derived(hintShown);
+	/** The level its levels are said at: the core says those of a hint upcoming at its own. */
+	const levelOfItsWords = $derived(hintShown.kind === 'upcoming' ? hintShown.level : level);
 
 	const item = $derived(hint.onSlot.item);
 	const namedItem = $derived(itemOnCard(item, pageGameData.state));
@@ -42,7 +45,7 @@
 		<strong class={['name', item.kind === 'unique' && 'is-unique']}>{hintedItemName(item)}</strong>
 		<div class="kind">{itemKindWords(namedItem, slotWords)}</div>
 		<div class="levels-line">
-			<span class="levels">{levelsWords(hint.held, level)}</span>
+			<span class="levels">{levelsWords(hint.held, levelOfItsWords)}</span>
 			{#if weaponSet !== undefined}
 				<span class="weapon-set-tag set-{weaponSet}">
 					{t('weapon-set-name', { set: weaponSet })}

@@ -6,18 +6,21 @@
      a title, the switch of the weapon set alone at its right, the slots it has no place for under
      it, then the hints that come after the level (UpcomingHints.svelte) down to its bottom; on the
      right, a pane as dark as a slot, the graph paper showing under it, and on it the box of the
-     hint shown (HintBox.svelte): at first, the hint new at the level, else the first. From a
+     hint shown (HintBox.svelte): the one chosen by a click on a slot or a tile; at first, the hint
+     new at the level, else the first; nor does the box follow the pointer, which crosses other
+     slots on its way to it. From a
      window of 1,600 pixels, the drawing at 56 pixels a cell (2k4). No card on hover: the box says
      the hint. A file whose hints name no gear: its slots empty, without the switch, nothing in the
      box. -->
 <script lang="ts">
-	import type { ReadBuild } from '#lib/core.ts';
+	import type { ReadBuild, ShownUpcomingHint } from '#lib/core.ts';
+	import { chosenHint } from '#lib/page/chosen-hint.svelte.ts';
 	import { charmsOfTheGame, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import HintBox from './HintBox.svelte';
-	import { isShownWithWeaponSet } from './inventory-layout.ts';
-	import InventoryDrawing from './InventoryDrawing.svelte';
-	import { hintShownAtFirst } from './shown-hint.ts';
+	import { isSameCell, isShownWithWeaponSet } from './inventory-layout.ts';
+	import InventoryDrawing, { type SlotChoice } from './InventoryDrawing.svelte';
+	import { hintShown } from './shown-hint.ts';
 	import UnplacedSlots from './UnplacedSlots.svelte';
 	import UpcomingHints from './UpcomingHints.svelte';
 	import WeaponSetSwitch from './WeaponSetSwitch.svelte';
@@ -41,7 +44,30 @@
 	const cellsOfTheSet = $derived(
 		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
 	);
-	const shownHint = $derived(hintShownAtFirst(cellsOfTheSet, upcomingHints));
+	const shownHint = $derived(hintShown(cellsOfTheSet, upcomingHints, chosenHint.current));
+	const slotChoice: SlotChoice = {
+		get shownCell() {
+			return shownHint?.kind === 'drawn' ? shownHint.cell : undefined;
+		},
+		get isJustChosen() {
+			return chosenHint.isJustChosen;
+		},
+		choose: (cell) => {
+			chosenHint.choose({ kind: 'slot', cell });
+		},
+		settle: () => {
+			chosenHint.settle();
+		}
+	};
+
+	/** Whether the box shows this hint upcoming, its tile then marked. */
+	function isShownUpcoming({ cell, level }: ShownUpcomingHint): boolean {
+		return (
+			shownHint?.kind === 'upcoming' &&
+			isSameCell(shownHint.cell, cell) &&
+			shownHint.level === level
+		);
+	}
 </script>
 
 <div class="inventory-tab">
@@ -51,13 +77,23 @@
 				{#if namesGear}<WeaponSetSwitch />{/if}
 			</div>
 			<div class="drawing">
-				<InventoryDrawing cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
+				<InventoryDrawing
+					cells={cellsOfTheSet}
+					weaponSet={shownWeaponSet.current}
+					choice={slotChoice}
+				/>
 			</div>
 			<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
-			<UpcomingHints hints={upcomingHints} />
+			<UpcomingHints
+				hints={upcomingHints}
+				isShown={isShownUpcoming}
+				choose={({ cell, level }) => {
+					chosenHint.choose({ kind: 'upcoming', cell, level });
+				}}
+			/>
 		</div>
 		<div class="hint-pane">
-			{#if shownHint !== undefined}<HintBox hintOnCell={shownHint} {level} />{/if}
+			{#if shownHint !== undefined}<HintBox hintShown={shownHint} {level} />{/if}
 		</div>
 	</div>
 </div>

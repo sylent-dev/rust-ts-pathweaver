@@ -5,8 +5,10 @@
      light from the bottom right); 14 pixels between its title and its tiles. A tile per hint, by
      the level it comes at, in two columns the width of the drawing, 38 pixels high, dark: its
      thumbnail the whole height of the tile, darker, without the line of a slot (D3); its name, a
-     unique in its gold; under it its level in the accent and its slot in words. Nothing at all
-     when nothing comes: no title, no « nothing » (the owner, 2026-11-21: noise). -->
+     unique in its gold; under it its level in the accent and its slot in words. A click on a tile
+     shows its hint in the box of the tab; the tile shown in a shade of the accent, its name in bold;
+     the others lighter on hover. Nothing at all when nothing comes: no title, no « nothing » (the
+     owner, 2026-11-21: noise). -->
 <script lang="ts">
 	import type { ShownUpcomingHint } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -18,9 +20,13 @@
 	interface Props {
 		/** The hints that come after the level, by the level they come at. */
 		hints: readonly ShownUpcomingHint[];
+		/** Whether the box shows a hint upcoming. */
+		isShown: (upcoming: ShownUpcomingHint) => boolean;
+		/** Shows a hint upcoming in the box. */
+		choose: (upcoming: ShownUpcomingHint) => void;
 	}
 
-	let { hints }: Props = $props();
+	let { hints, isShown, choose }: Props = $props();
 </script>
 
 {#if hints.length > 0}
@@ -28,20 +34,28 @@
 		<h3 class="title title-font">{t('inventory-upcoming')}</h3>
 		<ul class="tiles">
 			<!-- By their place: two hints may come on one cell at one level. -->
-			{#each hints as { level, cell, hint }, index (index)}
+			{#each hints as upcoming, index (index)}
+				{@const { level, cell, hint } = upcoming}
 				{@const item = hint.onSlot.item}
-				<li class="tile">
-					<span class="thumbnail">
-						<ItemInSlot content={slotContent(item, pageGameData.state)} room="mark" />
-					</span>
-					<span class="words">
-						<span class={['name', item.kind === 'unique' && 'is-unique']}>
-							{hintedItemName(item)}
+				<li>
+					<button
+						type="button"
+						class={['tile', isShown(upcoming) && 'is-shown']}
+						aria-pressed={isShown(upcoming)}
+						onclick={() => choose(upcoming)}
+					>
+						<span class="thumbnail">
+							<ItemInSlot content={slotContent(item, pageGameData.state)} room="mark" />
 						</span>
-						<span class="level-and-slot">
-							<b class="level">{level}</b>{t('cards-separator')}{cellInWords(cell)}
+						<span class="words">
+							<span class={['name', item.kind === 'unique' && 'is-unique']}>
+								{hintedItemName(item)}
+							</span>
+							<span class="level-and-slot">
+								<b class="level">{level}</b>{t('cards-separator')}{cellInWords(cell)}
+							</span>
 						</span>
-					</span>
+					</button>
 				</li>
 			{/each}
 		</ul>
@@ -78,11 +92,23 @@
 		display: flex;
 		align-items: center;
 		gap: 9px;
+		width: 100%;
 		min-width: 0;
 		height: 38px;
-		padding-right: 6px;
+		padding: 0 6px 0 0;
+		border: 0;
 		background: var(--inset);
+		text-align: left;
+		cursor: pointer;
 		--free-note-size: 18px;
+	}
+
+	.tile:hover {
+		background: color-mix(in srgb, var(--inset), var(--text) 6%);
+	}
+
+	.tile.is-shown {
+		background: color-mix(in srgb, var(--accent) 10%, transparent);
 	}
 
 	.thumbnail {
@@ -114,6 +140,15 @@
 
 	.name.is-unique {
 		color: var(--unique);
+	}
+
+	/* The one shown in bold, in the colour of the text; a unique keeps its gold. */
+	.is-shown .name {
+		font-weight: 700;
+	}
+
+	.is-shown .name:not(.is-unique) {
+		color: var(--text);
 	}
 
 	.level-and-slot {

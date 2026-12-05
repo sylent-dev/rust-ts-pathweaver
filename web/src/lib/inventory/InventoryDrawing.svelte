@@ -3,12 +3,30 @@
      each a box with square corners, darker than its place with a line of 1 pixel, holding the
      item of its hint (ItemInSlot), its words where the box is two cells wide; an empty slot its
      name in the weak grey where it fits, and in its tooltip; a hinted slot opens the card of its
-     hint on hover where its parent gives one.
+     hint on hover where its parent gives one, or is chosen by a click where its parent gives a
+     choice (the Inventory tab): the slot whose hint the box shows has an edge of 1 pixel in the
+     accent, which flashes once when it is chosen, at once when the system asks for less motion
+     (S3, the owner, 2026-11-21); under the pointer, a slot's edge a little lighter.
 
      Its custom property, which its place sets:
      - --cell-pixels: the side of a cell of the game, 32px (the drawer of the Overview); the
        Inventory tab sets 44px, 56px in a wide window, which a container query of its place
        chooses. -->
+<script lang="ts" module>
+	import type { InventoryCell } from '#lib/core.ts';
+
+	/** What a click on a hinted slot does, where its hint is chosen (the Inventory tab). */
+	export interface SlotChoice {
+		/** The cell whose hint the box shows; none when it shows a hint upcoming. */
+		readonly shownCell: InventoryCell | undefined;
+		/** Whether the hint shown was just chosen: the edge of its slot flashes once. */
+		readonly isJustChosen: boolean;
+		choose(cell: InventoryCell): void;
+		/** Once the edge has flashed. */
+		settle(): void;
+	}
+</script>
+
 <script lang="ts">
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -32,9 +50,11 @@
 		weaponSet: WeaponSet;
 		/** What a hinted slot does on hover; none where its card isn't shown. */
 		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
+		/** What a click on a hinted slot does; none where its hint isn't chosen. */
+		choice?: SlotChoice | undefined;
 	}
 
-	let { cells, weaponSet, hoverOf }: Props = $props();
+	let { cells, weaponSet, hoverOf, choice }: Props = $props();
 
 	/**
 	 * A length of the layout at the side of a cell its place sets, rounded so that the edges fall on
@@ -60,13 +80,22 @@
 		{@const room = hasRoomForWords(box) ? 'words' : 'mark'}
 		{@const content = hintedCell && slotContent(hintedCell.shown.onSlot.item, pageGameData.state)}
 		{@const slotName = t('slot-name', { slot: box.cell.slot })}
-		<div
+		{@const choiceOfTheSlot = hintedCell && choice}
+		{@const isShown = choice?.shownCell !== undefined && isSameCell(choice.shownCell, box.cell)}
+		<svelte:element
+			this={choiceOfTheSlot ? 'button' : 'div'}
+			type={choiceOfTheSlot ? 'button' : undefined}
 			class={[
 				'slot',
 				'slot-box',
 				hintedCell === undefined ? 'is-empty' : 'is-hinted',
-				content?.kind === 'unknown' && 'is-unknown'
+				content?.kind === 'unknown' && 'is-unknown',
+				isShown && 'is-shown',
+				isShown && choice?.isJustChosen && 'is-flashing'
 			]}
+			aria-pressed={choiceOfTheSlot ? isShown : undefined}
+			onclick={choiceOfTheSlot ? () => choiceOfTheSlot.choose(box.cell) : undefined}
+			onanimationend={choiceOfTheSlot ? () => choiceOfTheSlot.settle() : undefined}
 			style:left={pixels(box.leftUnits)}
 			style:top={pixels(box.topUnits)}
 			style:width={pixels(box.widthUnits)}
@@ -80,7 +109,7 @@
 			{:else if room === 'words'}
 				<span class="empty-name">{slotName}</span>
 			{/if}
-		</div>
+		</svelte:element>
 	{/each}
 </div>
 
@@ -100,6 +129,43 @@
 	/* Its card on hover is the only thing to do on it. */
 	.slot.is-hinted {
 		cursor: default;
+	}
+
+	/* Chosen by a click, in the Inventory tab. */
+	button.slot {
+		margin: 0;
+		border: 0;
+		cursor: pointer;
+	}
+
+	/* Under the pointer, a slot's edge a little lighter, to say a click chooses it. */
+	button.slot:not(.is-shown):hover {
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent);
+	}
+
+	.slot.is-shown {
+		box-shadow: inset 0 0 0 1px var(--accent);
+	}
+
+	/* Once, when it is chosen: a light from the edge that fades to the accent (S3, the owner,
+	   2026-11-21: 2 pixels, 1 pixel still and a light running around it set aside). */
+	.slot.is-flashing {
+		animation: chosen-flash 0.6s ease-out;
+	}
+
+	@keyframes chosen-flash {
+		from {
+			box-shadow:
+				inset 0 0 0 1px var(--highlight),
+				inset 0 0 14px color-mix(in srgb, var(--accent) 70%, transparent),
+				0 0 14px var(--accent);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.slot.is-flashing {
+			animation: none;
+		}
 	}
 
 	/* The sticky note « ? » pinned over the corner of the box. */
