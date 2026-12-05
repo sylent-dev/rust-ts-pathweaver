@@ -165,11 +165,14 @@ describe('the Skills tab', () => {
 
 	it('is as high as the Overview, scrolling inside, on the colour of the side column', async () => {
 		const scroller = (await tabAt(59)).querySelector<HTMLElement>('.skills-tab');
-		scroller?.style.setProperty('--build-tab-height', '100px');
+		if (scroller === null) {
+			throw new Error('no .skills-tab');
+		}
+		scroller.style.setProperty('--build-tab-height', '100px');
 		expect([
-			scroller?.clientHeight,
-			(scroller?.scrollHeight ?? 0) > 100,
-			scroller === null ? undefined : getComputedStyle(scroller).backgroundColor
+			scroller.clientHeight,
+			scroller.scrollHeight > 100,
+			getComputedStyle(scroller).backgroundColor
 		]).toEqual([100, true, tokenColour('--side-column')]);
 	});
 });

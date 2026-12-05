@@ -179,11 +179,14 @@ describe('the About tab', () => {
 
 	it('is as high as the Overview, scrolling inside, on the colour of the side column', () => {
 		const scroller = aboutTab({ description: undefined }).querySelector<HTMLElement>('.about-tab');
-		scroller?.style.setProperty('--build-tab-height', '100px');
+		if (scroller === null) {
+			throw new Error('no .about-tab');
+		}
+		scroller.style.setProperty('--build-tab-height', '100px');
 		expect([
-			scroller?.clientHeight,
-			(scroller?.scrollHeight ?? 0) > 100,
-			scroller === null ? undefined : getComputedStyle(scroller).backgroundColor
+			scroller.clientHeight,
+			scroller.scrollHeight > 100,
+			getComputedStyle(scroller).backgroundColor
 		]).toEqual([100, true, tokenColour('--side-column')]);
 	});
 

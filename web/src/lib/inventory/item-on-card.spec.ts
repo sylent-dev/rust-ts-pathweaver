@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import uniques from '#lib/game-data/0.5.5/en/uniques.json';
 import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
+import type { GameDataState } from '#lib/page/game-data.svelte.ts';
 import type { HintedItem, ShownCellHint } from '#lib/core.ts';
 import {
 	hasItemStats,
@@ -91,7 +92,7 @@ describe('the item of the card of a slot', () => {
 			held: { since: { kind: 'comesAtLevel' }, until: undefined }
 		});
 		const mageblood: HintedItem = { kind: 'unique', name: 'Mageblood' };
-		const headOf = (item: HintedItem, gameDataState: Parameters<typeof hintHead>[3] = loaded) => {
+		const headOf = (item: HintedItem, gameDataState: GameDataState = loaded) => {
 			const { name, isNamedInGold, kind, levels } = hintHead(
 				hintOf(item),
 				'Belt',

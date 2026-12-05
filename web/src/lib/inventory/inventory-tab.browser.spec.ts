@@ -31,6 +31,22 @@ afterEach(async () => {
 	await resetPageState();
 });
 
+/** The colour and the background of an element, as the browser computes them. */
+function looksOf(element: Element): string[] {
+	const style = getComputedStyle(element);
+	return [style.color, style.backgroundColor];
+}
+
+/** The colour of this background (`var(--hover-tile)`), as the browser computes it. */
+function backgroundOf(background: string): string {
+	const probe = document.createElement('div');
+	probe.style.background = background;
+	document.body.append(probe);
+	const colour = getComputedStyle(probe).backgroundColor;
+	probe.remove();
+	return colour;
+}
+
 describe('the Inventory tab', () => {
 	it('draws the slots at 44 pixels a cell, 32 pixels from its left edge, the switch at its right', async () => {
 		const tab = await tabOf([BOW]);
@@ -139,23 +155,29 @@ describe('the Inventory tab', () => {
 		await userEvent.click(page.getByRole('button', { name: 'Set II' }));
 		const setTwo = partOf(tab, '.sets [aria-pressed="true"]');
 		await userEvent.hover(setTwo);
-		const looks = (element: Element): string[] => {
-			const style = getComputedStyle(element);
-			return [style.color, style.backgroundColor];
-		};
-		const atTwentyPercent = document.createElement('div');
-		atTwentyPercent.style.background = 'color-mix(in srgb, var(--tree-set-2) 20%, transparent)';
-		document.body.append(atTwentyPercent);
 		const setTwoLooks = [
 			tokenColour('--tree-set-2'),
-			getComputedStyle(atTwentyPercent).backgroundColor
+			backgroundOf('color-mix(in srgb, var(--tree-set-2) 20%, transparent)')
 		];
 		expect([
 			setTwo.textContent.trim(),
 			setTwo.matches(':hover'),
-			looks(setTwo),
-			looks(partOf(tab, '.hint-box .weapon-set-tag'))
+			looksOf(setTwo),
+			looksOf(partOf(tab, '.hint-box .weapon-set-tag'))
 		]).toEqual(['Set II', true, setTwoLooks, setTwoLooks]);
+	});
+
+	it('shows the set not shown in the weak grey without a background, lighter on hover', async () => {
+		const tab = await tabOf([BOW]);
+		const setTwo = partOf(tab, '.sets [aria-pressed="false"]');
+		const atRest = looksOf(setTwo);
+		await userEvent.hover(setTwo);
+		expect([setTwo.textContent.trim(), atRest, setTwo.matches(':hover'), looksOf(setTwo)]).toEqual([
+			'Set II',
+			[tokenColour('--weak'), 'rgba(0, 0, 0, 0)'],
+			true,
+			[tokenColour('--text'), backgroundOf('var(--hover-tile)')]
+		]);
 	});
 
 	it('says the slot of an item the game data don’t know, and the first hint upcoming without a slot drawn', async () => {

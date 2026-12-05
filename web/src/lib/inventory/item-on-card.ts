@@ -1,7 +1,8 @@
 // What the card of a slot says of the item its hint names (specs.md, Window layout: the card of a
 // hinted slot; slotCardParts of js/slot-hover.js of the mock-up), from the game data: a unique with
-// its tooltip, a base, a unique the game data don't know, or a name they can't look up. The card on
-// hover (SlotCard.svelte) and the box of the Inventory tab (HintBox.svelte) read it alike.
+// its tooltip, a base, a unique the game data don't know, or a name they can't look up; and the head
+// of a hint (hintHead), its name, its kind and its levels, which the card on hover
+// (SlotCard.svelte) and the box of the Inventory tab (HintBox.svelte) read alike.
 
 import { levelsWords } from '#lib/cards/levels-words.ts';
 import type { HintedItem, ShownCellHint } from '#lib/core.ts';

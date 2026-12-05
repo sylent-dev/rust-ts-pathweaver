@@ -99,9 +99,9 @@ describe('the hint shown in the box of the Inventory tab', () => {
 		).toBe(1);
 	});
 
-	it('is the first hint its slot draws for a line of a slot of two cells whose hint is gone', () => {
+	it('is the hint its slot still draws for a line of a slot of two cells whose hint is gone', () => {
 		// The mana flask gone from the cell 1 of `Flask1`: its line leads to the life flask of the
-		// cell 0, the first the slot draws (the owner, 2026-12-05).
+		// cell 0, which the slot still draws (the owner, 2026-12-05).
 		const lifeFlask = cellHolding('Flask1', { kind: 'named', name: 'Any life flask' });
 		const manaFlaskGone: SlotHint = {
 			slot: 'Flask1',
