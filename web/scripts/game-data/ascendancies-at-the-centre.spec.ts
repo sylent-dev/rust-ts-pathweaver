@@ -16,7 +16,7 @@ function treeOf(
 	return {
 		passives: { ranger596: { x: 600, y: -800, kind: 'classStart' }, ...passives },
 		links,
-		classStartByAscendancy: { Ranger1: 'ranger596', Ranger3: 'ranger596' }
+		classes: { Ranger: { start: 'ranger596', ascendancies: ['Ranger1', 'Ranger3'] } }
 	};
 }
 

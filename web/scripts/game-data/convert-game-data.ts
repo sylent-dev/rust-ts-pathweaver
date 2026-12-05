@@ -28,6 +28,7 @@ import { withAscendanciesAtTheCentre } from './ascendancies-at-the-centre.ts';
 import { type ArtFiles, withoutMissingArt, writeArtFiles } from './game-art.ts';
 import { convertGems } from './gems.ts';
 import { type ClassLeftOut, convertItems } from './items.ts';
+import { convertPassiveTexts } from './passive-texts.ts';
 import { type ConvertedPassiveTree, convertPassiveTree, passiveTreeJson } from './passive-tree.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
 import { type UniqueBlock, uniqueBlocks, uniqueFileNames } from './unique-blocks.ts';
@@ -205,13 +206,21 @@ function reportItems(items: ItemsWithTooltips): void {
 }
 
 /** Prints the counts of the passive tree, and of what the tree export has that it leaves out. */
-function reportPassiveTree({ tree, nodesLeftOut, edgeToItselfCount }: ConvertedPassiveTree): void {
+function reportPassiveTree(converted: ConvertedPassiveTree): void {
+	const { tree, nodesLeftOut } = converted;
 	const curvedLinkCount = tree.links.filter((link) => link.curveCentre !== undefined).length;
+	const replacementCountWords = Object.entries(tree.classes).flatMap(([name, treeClass]) =>
+		treeClass.replacements === undefined
+			? []
+			: [`${name} ${Object.keys(treeClass.replacements).length}`]
+	);
 	console.log(
 		`${Object.keys(tree.passives).length} passives and ${tree.links.length} links of the tree ` +
-			`(${curvedLinkCount} curved); left out: masteries ${nodesLeftOut.masteryCount}, ` +
+			`(${curvedLinkCount} curved); the passives a class has in place of others: ` +
+			`${replacementCountWords.join(', ')}; left out: masteries ${nodesLeftOut.masteryCount}, ` +
 			`nodes without an id ${nodesLeftOut.withoutIdCount}, ` +
-			`edges from a node to itself ${edgeToItselfCount}`
+			`edges from a node to itself ${converted.edgeToItselfCount}, ` +
+			`passives of a class in place of a node the export doesn't have ${converted.replacementOfNoNodeCount}`
 	);
 }
 
@@ -223,6 +232,7 @@ async function main(): Promise<void> {
 	const { ascendancies, portraits } = convertAscendancies(treeExport);
 	const passiveTree = convertPassiveTree(treeExport);
 	const drawnTree = withAscendanciesAtTheCentre(passiveTree.tree);
+	const passiveTexts = convertPassiveTexts(treeExport);
 	const cuts = await portraitCuts(downloads, portraits);
 	const { gems, copiedGemIcons } = await convertGemsAndIcons(downloads);
 	const items = await convertItemsAndTooltips(downloads);
@@ -231,6 +241,7 @@ async function main(): Promise<void> {
 	await write('tree.json', passiveTreeJson(drawnTree));
 	await write(path.join(GAME_LANGUAGE, 'gems.json'), tableJson(gems));
 	await write(path.join(GAME_LANGUAGE, 'ascendancies.json'), tableJson(ascendancies));
+	await write(path.join(GAME_LANGUAGE, 'passives.json'), tableJson(passiveTexts));
 	await write(path.join(GAME_LANGUAGE, 'bases.json'), tableJson(items.bases));
 	await write(path.join(GAME_LANGUAGE, 'uniques.json'), tableJson(items.uniques));
 	await writePortraits(cuts, path.join(versionDirectory, 'portraits'));

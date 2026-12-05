@@ -5,21 +5,22 @@
 
 import type {
 	PassiveCondition,
+	PassiveKind,
 	PassiveTree,
+	TreeClass,
 	TreeLink,
 	TreePassive
 } from '#lib/game-data/format.ts';
-import { convertAscendancies } from './ascendancies.ts';
 import {
 	arrayAt,
 	type JsonObject,
 	numberAt,
 	objectAt,
 	optionalStringAt,
-	ShapeError,
-	stringAt
+	ShapeError
 } from './json-shape.ts';
 import { tableJson } from './table-json.ts';
+import { type ExportClass, readClasses } from './tree-classes.ts';
 import {
 	type ExportNodes,
 	kindOf,
@@ -35,6 +36,8 @@ export interface ConvertedPassiveTree {
 	nodesLeftOut: NodesLeftOut;
 	/** The edges from a node to itself (`crossbow9` at 0.5.5), which link nothing. */
 	edgeToItselfCount: number;
+	/** The passives of a class in place of a node the export doesn't have (`ReadClasses`). */
+	replacementOfNoNodeCount: number;
 }
 
 /**
@@ -78,7 +81,7 @@ function conditionAt(
 function passiveOf(
 	node: PassiveNode,
 	passiveNodes: ReadonlyMap<string, PassiveNode>,
-	classStartByAscendancy: Readonly<Record<string, string>>
+	ascendancyIds: ReadonlySet<string>
 ): TreePassive {
 	const { entry, place } = node;
 	const passive: TreePassive = {
@@ -88,7 +91,7 @@ function passiveOf(
 	};
 	const ascendancy = optionalStringAt(entry.ascendancyId, `${place}.ascendancyId`);
 	if (ascendancy !== undefined) {
-		if (!Object.hasOwn(classStartByAscendancy, ascendancy)) {
+		if (!ascendancyIds.has(ascendancy)) {
 			throw new ShapeError(`${place}.ascendancyId`, 'the id of an ascendancy with a name');
 		}
 		passive.ascendancy = ascendancy;
@@ -176,60 +179,66 @@ function linksBetween(
 }
 
 /**
- * For the id of each ascendancy with a name, the id of the passive its class starts from: the
- * node of a start lists its classes by their index in `tree.classes` (`classStartIndex`), two for
- * each start.
+ * The kinds of the passives a class may have another in place of, and of that other: a kind with
+ * a rule of its own (an attribute the player chooses, a jewel socket, a start) replaced or
+ * replacing would need that rule decided, and stops the script.
  */
-function classStartOfEachAscendancy(
-	tree: JsonObject,
-	passiveNodes: ReadonlyMap<string, PassiveNode>
-): Record<string, string> {
-	const classes = arrayAt(tree.classes, 'tree.classes');
-	const startByClassName = new Map<string, string>();
-	for (const { id, entry, place } of passiveNodes.values()) {
-		if (entry.classStartIndex === undefined) {
-			continue;
-		}
-		arrayAt(entry.classStartIndex, `${place}.classStartIndex`).forEach((classIndexEntry, index) => {
-			const indexPlace = `${place}.classStartIndex[${index}]`;
-			const classIndex = numberAt(classIndexEntry, indexPlace);
-			if (!Object.hasOwn(classes, classIndex)) {
-				throw new ShapeError(indexPlace, 'the index of a class');
-			}
-			const characterClass = objectAt(classes[classIndex], `tree.classes[${classIndex}]`);
-			startByClassName.set(stringAt(characterClass.name, `tree.classes[${classIndex}].name`), id);
-		});
+const REPLACEABLE_KINDS: ReadonlySet<PassiveKind> = new Set(['small', 'notable']);
+
+/** Stops the script at a passive replaced, or that replaces, of a kind out of {@link REPLACEABLE_KINDS}. */
+function checkIsReplaceable(node: PassiveNode): void {
+	const kind = kindOf(node);
+	if (!REPLACEABLE_KINDS.has(kind)) {
+		throw new ShapeError(`the kind of ${node.place}, ${kind}`, 'a small passive or a notable');
 	}
-	const classStartByAscendancy: Record<string, string> = {};
-	for (const [id, { characterClass }] of Object.entries(convertAscendancies(tree).ascendancies)) {
-		const classStart = startByClassName.get(characterClass);
-		if (classStart === undefined) {
-			throw new ShapeError(`the class ${characterClass} of ${id}`, 'a node that starts it');
+}
+
+/** A class as the tree writes it, its replacements by the id of the passive replaced. */
+function treeClassOf({ startId, ascendancyIds, replacements }: ExportClass): TreeClass {
+	const treeClass: TreeClass = { start: startId, ascendancies: ascendancyIds };
+	if (replacements.length > 0) {
+		treeClass.replacements = {};
+		for (const { replaced, replacement } of replacements) {
+			checkIsReplaceable(replaced);
+			checkIsReplaceable(replacement);
+			treeClass.replacements[replaced.id] = { id: replacement.id, kind: kindOf(replacement) };
 		}
-		classStartByAscendancy[id] = classStart;
 	}
-	return classStartByAscendancy;
+	return treeClass;
 }
 
 /**
  * The passive tree of the tree export: every node a build can name but the masteries (`specs.md`,
- * Passive tree), at its place in the export, the links between them, and where each ascendancy
- * starts from.
+ * Passive tree), at its place in the export, the links between them, and the classes a build can
+ * be of.
  */
 export function convertPassiveTree(treeExport: unknown): ConvertedPassiveTree {
 	const tree = objectAt(treeExport, 'tree');
 	const nodes = objectAt(tree.nodes, 'tree.nodes');
 	const { passiveNodes, nodesLeftOut } = readPassiveNodes(nodes);
-	const classStartByAscendancy = classStartOfEachAscendancy(tree, passiveNodes);
+	const { classes: exportClasses, replacementOfNoNodeCount } = readClasses(tree, {
+		nodes,
+		passiveNodes
+	});
+	const classes: Record<string, TreeClass> = {};
+	for (const exportClass of exportClasses) {
+		classes[exportClass.name] = treeClassOf(exportClass);
+	}
+	const ascendancyIds = new Set(exportClasses.flatMap((exportClass) => exportClass.ascendancyIds));
 	const passives: Record<string, TreePassive> = {};
 	for (const node of passiveNodes.values()) {
-		passives[node.id] = passiveOf(node, passiveNodes, classStartByAscendancy);
+		passives[node.id] = passiveOf(node, passiveNodes, ascendancyIds);
 	}
 	const { links, edgeToItselfCount } = linksBetween(arrayAt(tree.edges, 'tree.edges'), {
 		nodes,
 		passiveNodes
 	});
-	return { tree: { passives, links, classStartByAscendancy }, nodesLeftOut, edgeToItselfCount };
+	return {
+		tree: { passives, links, classes },
+		nodesLeftOut,
+		edgeToItselfCount,
+		replacementOfNoNodeCount
+	};
 }
 
 /**
@@ -241,6 +250,6 @@ export function passiveTreeJson(tree: PassiveTree): string {
 	return (
 		`{\n"passives":${tableJson(tree.passives).trimEnd()},\n` +
 		`"links":[\n${linkLines}\n],\n` +
-		`"classStartByAscendancy":${tableJson(tree.classStartByAscendancy).trimEnd()}\n}\n`
+		`"classes":${tableJson(tree.classes).trimEnd()}\n}\n`
 	);
 }

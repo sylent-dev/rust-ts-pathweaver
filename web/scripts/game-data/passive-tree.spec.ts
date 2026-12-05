@@ -48,10 +48,11 @@ describe('convertPassiveTree', () => {
 			tree: {
 				passives: { projectiles15: { x: -1798.32, y: 12.35, kind: 'small' } },
 				links: [],
-				classStartByAscendancy: {}
+				classes: {}
 			},
 			nodesLeftOut: { masteryCount: 1, withoutIdCount: 2 },
-			edgeToItselfCount: 0
+			edgeToItselfCount: 0,
+			replacementOfNoNodeCount: 0
 		});
 	});
 
@@ -80,7 +81,7 @@ describe('convertPassiveTree', () => {
 		});
 	});
 
-	it('names the ascendancy of a passive, and the start of the class of each ascendancy with a name', () => {
+	it('names the ascendancy of a passive, and writes its class with its start', () => {
 		const { tree } = convertPassiveTree(
 			treeExportOfTheRanger({
 				2: node('AscendancyRanger1Notable1', { isNotable: true, ascendancyId: 'Ranger1' })
@@ -92,7 +93,7 @@ describe('convertPassiveTree', () => {
 			kind: 'notable',
 			ascendancy: 'Ranger1'
 		});
-		expect(tree.classStartByAscendancy).toEqual({ Ranger1: 'ranger596' });
+		expect(tree.classes).toEqual({ Ranger: { start: 'ranger596', ascendancies: ['Ranger1'] } });
 	});
 
 	it('links two passives by their ids, sorted by them, with the centre of a curved link', () => {
@@ -119,6 +120,55 @@ describe('convertPassiveTree', () => {
 			{ from: 'b', to: 'a', curveCentre: { x: 10.13, y: -4 } },
 			{ from: 'b', to: 'c' }
 		]);
+	});
+
+	it('writes the passives a class has in place of others, with their kind, and counts those of no node', () => {
+		const converted = convertPassiveTree({
+			classes: [
+				{ name: 'Marauder', overridePairs: { 2: 71 } },
+				{
+					name: 'Ranger',
+					ascendancies: [{ id: 'Ranger1', name: 'Deadeye' }],
+					overridePairs: { 2: 71, 3: 72, 999: 71 }
+				}
+			],
+			nodes: {
+				1: node('ranger596', { classStartIndex: [1] }),
+				2: node('projectiles15'),
+				3: node('projectiles16', { isNotable: true })
+			},
+			edges: [],
+			skillOverrides: {
+				71: { id: 'attack_damage1', name: 'Attack Damage', isNotable: true },
+				72: { id: 'attack_damage2', name: 'Attack Damage' }
+			}
+		});
+		expect(converted.tree.classes).toEqual({
+			Ranger: {
+				start: 'ranger596',
+				ascendancies: ['Ranger1'],
+				replacements: {
+					projectiles15: { id: 'attack_damage1', kind: 'notable' },
+					projectiles16: { id: 'attack_damage2', kind: 'small' }
+				}
+			}
+		});
+		expect(converted.replacementOfNoNodeCount).toBe(1);
+	});
+
+	it('stops at a passive of a kind with a rule of its own that a class has another for', () => {
+		const tree = {
+			classes: [{ ...CLASSES[1], overridePairs: { 2: 71 } }],
+			nodes: {
+				1: node('ranger596', { classStartIndex: [0] }),
+				2: node('attribute1', { isGenericAttribute: true })
+			},
+			edges: [],
+			skillOverrides: { 71: { id: 'attack_damage1', name: 'Attack Damage' } }
+		};
+		expect(() => convertPassiveTree(tree)).toThrow(
+			new ShapeError('the kind of tree.nodes.2, attribute', 'a small passive or a notable')
+		);
 	});
 
 	it('leaves out an edge from a node to itself, and counts it', () => {
@@ -189,16 +239,6 @@ describe('convertPassiveTree', () => {
 				8: node('mastery_bow1', { isMastery: true })
 			}),
 			new ShapeError('tree.nodes.7.unlockConstraint.nodes[0]', 'the key of a node a build can name')
-		],
-		[
-			"a start of a class the export doesn't list",
-			{ classes: CLASSES, nodes: { 1: node('ranger596', { classStartIndex: [2] }) }, edges: [] },
-			new ShapeError('tree.nodes.1.classStartIndex[0]', 'the index of a class')
-		],
-		[
-			'an ascendancy whose class has no start',
-			{ classes: CLASSES, nodes: {}, edges: [] },
-			new ShapeError('the class Ranger of Ranger1', 'a node that starts it')
 		]
 	])('stops at %s', (_case, tree, error) => {
 		expect(() => convertPassiveTree(tree)).toThrow(error);
@@ -216,7 +256,7 @@ describe('passiveTreeJson', () => {
 				{ from: 'a', to: 'b' },
 				{ from: 'b', to: 'a', curveCentre: { x: 3, y: 4 } }
 			],
-			classStartByAscendancy: { Ranger1: 'ranger596' }
+			classes: { Ranger: { start: 'ranger596', ascendancies: ['Ranger1'] } }
 		};
 		expect(passiveTreeJson(tree)).toBe(
 			[
@@ -229,8 +269,8 @@ describe('passiveTreeJson', () => {
 				'{"from":"a","to":"b"},',
 				'{"from":"b","to":"a","curveCentre":{"x":3,"y":4}}',
 				'],',
-				'"classStartByAscendancy":{',
-				'"Ranger1":"ranger596"',
+				'"classes":{',
+				'"Ranger":{"start":"ranger596","ascendancies":["Ranger1"]}',
 				'}',
 				'}',
 				''

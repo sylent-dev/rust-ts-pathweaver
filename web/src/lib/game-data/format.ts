@@ -190,6 +190,27 @@ export interface TreeLink {
 }
 
 /**
+ * The passive a class has in place of another, at its place and with its links: another name and
+ * other stats ({@link PassiveTexts}, by its id), sometimes another kind (a notable in place of a
+ * small passive). A build file names the passive replaced.
+ */
+export interface ReplacementPassive {
+	/** Its id, such as `spell_and_minion_damage1`, the id of no passive of the tree. */
+	id: string;
+	kind: PassiveKind;
+}
+
+/** A class of the tree: where it starts, its ascendancies, and the passives it alone has. */
+export interface TreeClass {
+	/** The id of the passive it starts from, the same for two classes. */
+	start: string;
+	/** The ids of its ascendancies, such as `Witch3b`. */
+	ascendancies: string[];
+	/** The passives it has in place of others, by the id of the passive replaced; absent when none. */
+	replacements?: Record<string, ReplacementPassive>;
+}
+
+/**
  * The passive tree of a version of the game, in `<version>/tree.json`, without its texts
  * ({@link GAME_LANGUAGE}): read by the core, which the page gives the file to.
  */
@@ -197,9 +218,27 @@ export interface PassiveTree {
 	/** The passives a build can name, by their id, such as `projectiles15`. */
 	passives: Record<string, TreePassive>;
 	links: TreeLink[];
-	/** For the id of each ascendancy, the id of the passive its class starts from. */
-	classStartByAscendancy: Record<string, string>;
+	/**
+	 * The classes a build can be of, by their name, such as `Witch`: a build file names its
+	 * ascendancy alone.
+	 */
+	classes: Record<string, TreeClass>;
 }
+
+/**
+ * The texts of a passive in a language, with the markup of the game (`[Spell]`,
+ * `[Critical|Critical Hit]`): its name, and its stats, a line each, none for a start.
+ */
+export interface PassiveText {
+	name: string;
+	stats: string[];
+}
+
+/**
+ * The texts of the passives by their id, in `<version>/<language>/passives.json`: those of
+ * {@link PassiveTree}, and those a class has in place of others ({@link ReplacementPassive}).
+ */
+export type PassiveTexts = Record<string, PassiveText>;
 
 /** The versions of the sources a folder was converted from, in `<version>/sources.json`. */
 export interface Sources {
