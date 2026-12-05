@@ -1,11 +1,13 @@
 // The Inventory tab in a real browser: the drawing at the size of a cell of the tab, in its half,
 // the switch of the weapon set at its right, the slots it has no place for under it, then the
-// tiles of the hints upcoming; the tab as high as the Overview and scrolling inside.
+// tiles of the hints upcoming; the box of the hint shown at the right; the tab as high as the
+// Overview and scrolling inside.
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ShownCell, ShownUpcomingHint } from '#lib/core.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild, keptInTests } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
@@ -89,6 +91,27 @@ const UPCOMING = [
 	upcomingAt(70, cellHolding('Flask1', { kind: 'named', name: 'Ultimate Mana Flask' }, 1)),
 	upcomingAt(70, cellHolding('Ring1', { kind: 'unnamed' }))
 ];
+
+/** The belt, its hint new at the level, with a note of its author. */
+const NEW_BELT: ShownCell = (() => {
+	const belt = cellHolding('Belt1', { kind: 'unique', name: 'Headhunter' });
+	return {
+		...belt,
+		shown: {
+			...belt.shown,
+			isNew: true,
+			held: { since: { kind: 'comesAtLevel' }, until: undefined },
+			note: plainText('Swap at 85.')
+		}
+	};
+})();
+
+/** The words of the box: its name, its kind, the line of its levels, then each of its parts. */
+function boxWordsOf(tab: HTMLElement): string[] {
+	return [...tab.querySelectorAll('.hint-box :is(.name, .kind, .levels-line, .part)')].map((part) =>
+		part.textContent.replace(/\s+/g, ' ').trim()
+	);
+}
 
 /** Each tile of « Upcoming »: its name, then its level and its slot. */
 function tilesOf(tab: HTMLElement): string[][] {
@@ -177,12 +200,42 @@ describe('the Inventory tab', () => {
 		]);
 	});
 
+	it('shows in the box at first the hint new at the level: its name, kind, levels, stats and note', async () => {
+		const tab = await tabOf([BOW, NEW_BELT]);
+		const words = boxWordsOf(tab);
+		expect(words.slice(0, 3)).toEqual(['Headhunter', 'Unique belt · Heavy Belt', 'New at level 1']);
+		expect([words[3]?.startsWith('(20-30)% increased Stun Threshold'), words[4]]).toEqual([
+			true,
+			'From the author Swap at 85.'
+		]);
+		expect(getComputedStyle(partOf(tab, '.hint-box .name')).color).toBe(tokenColour('--unique'));
+	});
+
+	it('shows the first hint drawn without one new, a weapon with the tag of its weapon set', async () => {
+		const tab = await tabOf([BOW, cellHolding('Gloves1', { kind: 'named', name: 'Any gloves' })]);
+		expect(boxWordsOf(tab).slice(0, 3)).toEqual([
+			'Widowhail',
+			'Unique bow · Crude Bow',
+			'From the start Set I'
+		]);
+		expect(tab.querySelector('.hint-box .weapon-set-tag')?.textContent.trim()).toBe('Set I');
+	});
+
+	it('says the slot of an item the game data don’t know, and the first hint upcoming without a slot drawn', async () => {
+		const manaFlask = cellHolding('Flask1', { kind: 'named', name: 'Any mana flask' }, 1);
+		const tab = await tabOf([], { upcoming: [...UPCOMING.slice(2), upcomingAt(75, manaFlask)] });
+		expect(boxWordsOf(tab)).toEqual(['A hint without text', 'Ring · left', 'From the start']);
+		const flaskTab = await tabOf([], { upcoming: [upcomingAt(75, manaFlask)] });
+		expect(boxWordsOf(flaskTab)).toEqual(['Any mana flask', 'Flask · mana', 'From the start']);
+	});
+
 	it('draws a file that names no gear without the switch, its slots empty', async () => {
 		const tab = await tabOf([], { hintCount: 0 });
 		expect([
 			tab.querySelector('.sets'),
-			partOf(tab, '[data-slot="Gloves1"]').textContent.trim()
-		]).toEqual([null, 'Gloves']);
+			partOf(tab, '[data-slot="Gloves1"]').textContent.trim(),
+			partOf(tab, '.hint-pane').childElementCount
+		]).toEqual([null, 'Gloves', 0]);
 	});
 
 	it('is as high as the Overview, scrolling inside', async () => {

@@ -5,16 +5,19 @@
      cut: on the left, 460 pixels, the drawing at 44 pixels a cell, 32 pixels from the edge, without
      a title, the switch of the weapon set alone at its right, the slots it has no place for under
      it, then the hints that come after the level (UpcomingHints.svelte) down to its bottom; on the
-     right, a pane as dark as a slot, the graph paper showing under it. From a window of
-     1,600 pixels, the drawing at 56 pixels a cell (2k4). No card on hover: the box on the right
-     says the hint chosen (6g2). A file whose hints name no gear: its slots empty, without the
-     switch. -->
+     right, a pane as dark as a slot, the graph paper showing under it, and on it the box of the
+     hint shown (HintBox.svelte): at first, the hint new at the level, else the first. From a
+     window of 1,600 pixels, the drawing at 56 pixels a cell (2k4). No card on hover: the box says
+     the hint. A file whose hints name no gear: its slots empty, without the switch, nothing in the
+     box. -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
 	import { charmsOfTheGame, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
+	import HintBox from './HintBox.svelte';
 	import { isShownWithWeaponSet } from './inventory-layout.ts';
 	import InventoryDrawing from './InventoryDrawing.svelte';
+	import { hintShownAtFirst } from './shown-hint.ts';
 	import UnplacedSlots from './UnplacedSlots.svelte';
 	import UpcomingHints from './UpcomingHints.svelte';
 	import WeaponSetSwitch from './WeaponSetSwitch.svelte';
@@ -38,6 +41,7 @@
 	const cellsOfTheSet = $derived(
 		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
 	);
+	const shownHint = $derived(hintShownAtFirst(cellsOfTheSet, upcomingHints));
 </script>
 
 <div class="inventory-tab">
@@ -52,7 +56,9 @@
 			<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
 			<UpcomingHints hints={upcomingHints} />
 		</div>
-		<div class="hint-pane"></div>
+		<div class="hint-pane">
+			{#if shownHint !== undefined}<HintBox hintOnCell={shownHint} {level} />{/if}
+		</div>
 	</div>
 </div>
 

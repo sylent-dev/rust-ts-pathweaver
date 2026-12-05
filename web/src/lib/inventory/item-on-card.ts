@@ -1,10 +1,11 @@
 // What the card of a slot says of the item its hint names (specs.md, Window layout: the card of a
 // hinted slot; slotCardParts of js/slot-hover.js of the mock-up), from the game data: a unique with
 // its tooltip, a base, a unique the game data don't know, or a name they can't look up. The card on
-// hover (SlotCard.svelte) and, at 6g, the box of the Inventory tab read it alike.
+// hover (SlotCard.svelte) and the box of the Inventory tab (HintBox.svelte) read it alike.
 
 import type { HintedItem } from '#lib/core.ts';
 import type { UniqueOption, UniqueTooltip } from '#lib/game-data/format.ts';
+import { t } from '#lib/i18n.ts';
 import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
 
 /** The item a hint names, as its card says it. */
@@ -38,6 +39,43 @@ export function itemOnCard(hinted: HintedItem, gameData: GameDataState): ItemOnC
 			return { kind: 'unique', itemClass: found.unique.itemClass, tooltip: found.unique.tooltip };
 		case 'bases':
 			return { kind: 'base', itemClass: found.base.itemClass };
+	}
+}
+
+/**
+ * The kind of the item, under its name: a unique by its kind and its base (« Unique gloves ·
+ * Fine Bracers »), its kind alone when Path of Building doesn't have it yet; a base by its item
+ * class (« Staff »); else the words of its slot, given, since the game data say nothing of it.
+ */
+export function itemKindWords(onCard: ItemOnCard, slotWords: string): string {
+	switch (onCard.kind) {
+		case 'unique': {
+			// The item classes of the game data are in English, capitalized (« Gloves »).
+			const kind = t('slot-card-unique-kind', { kind: onCard.itemClass.toLowerCase() });
+			return onCard.tooltip === undefined
+				? kind
+				: `${kind}${t('cards-separator')}${onCard.tooltip.base}`;
+		}
+		case 'base':
+			return onCard.itemClass;
+		case 'unknown-unique':
+		case 'not-looked-up':
+			return slotWords;
+	}
+}
+
+/**
+ * Whether the item has stats to say, or that the data lack them (ItemStats.svelte): a unique, or
+ * a unique the game data don't know.
+ */
+export function hasItemStats(onCard: ItemOnCard): boolean {
+	switch (onCard.kind) {
+		case 'unique':
+		case 'unknown-unique':
+			return true;
+		case 'base':
+		case 'not-looked-up':
+			return false;
 	}
 }
 

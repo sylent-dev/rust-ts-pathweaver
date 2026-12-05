@@ -1,7 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import uniques from '#lib/game-data/0.5.5/en/uniques.json';
 import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
-import { itemOnCard, optionLines } from './item-on-card.ts';
+import {
+	hasItemStats,
+	type ItemOnCard,
+	itemKindWords,
+	itemOnCard,
+	optionLines
+} from './item-on-card.ts';
 
 describe('the item of the card of a slot', () => {
 	let gameData: GameData;
@@ -44,6 +50,35 @@ describe('the item of the card of a slot', () => {
 			itemOnCard(mageblood, { kind: 'loading' }),
 			itemOnCard(mageblood, { kind: 'failed' })
 		]).toEqual([{ kind: 'not-looked-up' }, { kind: 'not-looked-up' }]);
+	});
+
+	it('says the kind of a unique and its base, a base by its class, else the words of its slot', () => {
+		const loaded = { kind: 'loaded', gameData } as const;
+		const kindOf = (item: Parameters<typeof itemOnCard>[0]) =>
+			itemKindWords(itemOnCard(item, loaded), 'Ring · left');
+		expect([
+			kindOf({ kind: 'unique', name: 'Mageblood' }),
+			kindOf({ kind: 'unique', name: 'Grip of Kulemak' }),
+			kindOf({ kind: 'named', name: 'Warmonger Bow' }),
+			kindOf({ kind: 'unique', name: 'Ashen Covenant' }),
+			kindOf({ kind: 'named', name: 'Any Ring' })
+		]).toEqual([
+			`Unique belt · ${uniques.Mageblood.tooltip.base}`,
+			`Unique ${uniques['Grip of Kulemak'].itemClass.toLowerCase()}`,
+			'Bow',
+			'Ring · left',
+			'Ring · left'
+		]);
+	});
+
+	it('has stats to say for a unique, known or not, never for a base or a text', () => {
+		const items: ItemOnCard[] = [
+			{ kind: 'unique', itemClass: 'Belt', tooltip: undefined },
+			{ kind: 'unknown-unique', gameDataVersion: '0.5.5' },
+			{ kind: 'base', itemClass: 'Bow' },
+			{ kind: 'not-looked-up' }
+		];
+		expect(items.map(hasItemStats)).toEqual([true, true, false, false]);
 	});
 
 	it('gives an option of a unique its implicits, then its other stats, a line each', () => {

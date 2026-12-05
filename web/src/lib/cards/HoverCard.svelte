@@ -23,9 +23,9 @@
 	import type { Snippet } from 'svelte';
 	import type { MarkupText } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
-	import Icon from '#lib/icons/Icon.svelte';
 	import AuthorText from '#lib/markup/AuthorText.svelte';
 	import type { CoveredByCard } from './card-on-hover.svelte.ts';
+	import FromTheAuthor from './FromTheAuthor.svelte';
 
 	interface Props {
 		title: string;
@@ -85,10 +85,7 @@
 	{/if}
 	{#if notes.length > 0}
 		<div class="note">
-			<div class="from-the-author">
-				<span class="note-mark"><Icon name="note" size={11} /></span>
-				<span>{t('cards-from-the-author')}</span>
-			</div>
+			<FromTheAuthor />
 			<ul class="note-texts">
 				{#each notes as note, index (index)}
 					<li class="note-text"><AuthorText text={note} /></li>
@@ -223,25 +220,5 @@
 
 	.is-note-alone .note {
 		padding-top: 12px;
-	}
-
-	/* The title of the note, the same in every card: the mark of a note before the words, in the
-	   weak grey (A4 of four, the owner, 2026-11-21). */
-	.from-the-author {
-		display: flex;
-		align-items: center;
-		gap: 5px;
-		margin-bottom: 4px;
-		color: var(--on-band-weak);
-		font-size: 11px;
-		line-height: 1.3;
-	}
-
-	/* Half a pixel up against the words (the owner, 2026-11-21, on a slider: the eye sets it on
-	   the small letters). */
-	.note-mark {
-		display: inline-flex;
-		flex: none;
-		translate: 0 -0.5px;
 	}
 </style>
