@@ -11,6 +11,7 @@ import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import { shownSkill, shownSupport } from './shown-skills.test-helper.ts';
 import SkillsTab from './SkillsTab.svelte';
 
@@ -160,5 +161,15 @@ describe('the Skills tab', () => {
 		expect(await columnsAt(1599)).toEqual(['3', '20px', '20px']);
 		expect(await columnsAt(1600)).toEqual(['4', '160px', '160px']);
 		expect(await columnsAt(1920)).toEqual(['4', '320px', '320px']);
+	});
+
+	it('is as high as the Overview, scrolling inside, on the colour of the side column', async () => {
+		const scroller = (await tabAt(59)).querySelector<HTMLElement>('.skills-tab');
+		scroller?.style.setProperty('--build-tab-height', '100px');
+		expect([
+			scroller?.clientHeight,
+			(scroller?.scrollHeight ?? 0) > 100,
+			scroller === null ? undefined : getComputedStyle(scroller).backgroundColor
+		]).toEqual([100, true, tokenColour('--side-column')]);
 	});
 });

@@ -179,10 +179,14 @@ describe('the Inventory tab', () => {
 		]).toEqual([null, 'Gloves', 0]);
 	});
 
-	it('is as high as the Overview, scrolling inside', async () => {
+	it('is as high as the Overview, scrolling inside, on the colour of the side column', async () => {
 		const tab = await tabOf([BOW, UNKNOWN_SLOT]);
 		const scroller = partOf(tab, '.inventory-tab');
 		scroller.style.setProperty('--build-tab-height', '300px');
-		expect([scroller.clientHeight, scroller.scrollHeight > 300]).toEqual([300, true]);
+		expect([
+			scroller.clientHeight,
+			scroller.scrollHeight > 300,
+			getComputedStyle(scroller).backgroundColor
+		]).toEqual([300, true, tokenColour('--side-column')]);
 	});
 });
