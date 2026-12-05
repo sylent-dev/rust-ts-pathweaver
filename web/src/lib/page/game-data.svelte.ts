@@ -3,6 +3,7 @@
 // each call; their state, which the header and the tabs of the open builds name an ascendancy by
 // (docs/technical-choices.md, State of the interface).
 
+import type { CharmsOfTheGame } from '#lib/core.ts';
 import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
 
 /** Where the load of the game data stands. */
@@ -12,6 +13,15 @@ export type GameDataState =
 /** The game data once loaded, none while they load or when they couldn't. */
 export function loadedGameData(state: GameDataState): GameData | undefined {
 	return state.kind === 'loaded' ? state.gameData : undefined;
+}
+
+/**
+ * The charms of the game data, which the core places a charm of `Trinket1` with; none while they
+ * load or when they couldn't, so that the charms Maxroll writes in `Trinket1` stay there, among the
+ * slots the drawing has no place for.
+ */
+export function charmsOfTheGame(state: GameDataState): CharmsOfTheGame {
+	return loadedGameData(state)?.charms ?? { bases: [], uniques: [] };
 }
 
 /** The game data of the page and where their load stands. */

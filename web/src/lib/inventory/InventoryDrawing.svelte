@@ -3,8 +3,12 @@
      each a box with square corners, darker than its place with a line of 1 pixel, holding the
      item of its hint (ItemInSlot), its words where the box is two cells wide; an empty slot its
      name in the weak grey where it fits, and in its tooltip; a hinted slot opens the card of its
-     hint on hover where its parent gives one. The drawer of the Overview draws it at 32 pixels a
-     cell, the Inventory tab at 44. -->
+     hint on hover where its parent gives one.
+
+     Its custom property, which its place sets:
+     - --cell-pixels: the side of a cell of the game, 32px (the drawer of the Overview); the
+       Inventory tab sets 44px, 56px in a wide window, which a container query of its place
+       chooses. -->
 <script lang="ts">
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -26,17 +30,18 @@
 		/** The cells with a hint at the level. */
 		cells: readonly ShownCell[];
 		weaponSet: WeaponSet;
-		/** The side of a cell of the game, in pixels. */
-		cellPixels: number;
 		/** What a hinted slot does on hover; none where its card isn't shown. */
 		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
 	}
 
-	let { cells, weaponSet, cellPixels, hoverOf }: Props = $props();
+	let { cells, weaponSet, hoverOf }: Props = $props();
 
-	/** A length of the layout in pixels, rounded so that the edges fall on whole pixels. */
+	/**
+	 * A length of the layout at the side of a cell its place sets, rounded so that the edges fall on
+	 * whole pixels.
+	 */
 	const pixels = (units: number): string =>
-		`${Math.round((units * cellPixels) / UNITS_PER_CELL)}px`;
+		`round(calc(${units} * var(--cell-pixels, 32px) / ${UNITS_PER_CELL}), 1px)`;
 
 	const slots = $derived(
 		slotBoxes(weaponSet).map((box) => ({

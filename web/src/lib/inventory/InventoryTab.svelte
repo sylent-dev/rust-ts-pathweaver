@@ -1,0 +1,108 @@
+<!-- The Inventory tab of a build (specs.md, Window layout: the Inventory tab; js/inventory-tab.js
+     and css/inventory-tab.css of the mock-up, H1 of 2k2): the slots as in the game, where the right
+     column of the Overview only has room for the drawing. As high as the Overview, scrolling
+     inside, on the graph paper of the blocks, cut in two from top to bottom without a line at the
+     cut: on the left, 460 pixels, the drawing at 44 pixels a cell, 32 pixels from the edge, without
+     a title, the switch of the weapon set alone at its right, the slots it has no place for under
+     it; on the right, a pane as dark as a slot, the graph paper showing under it. From a window of
+     1,600 pixels, the drawing at 56 pixels a cell (2k4). No card on hover: the box on the right
+     says the hint chosen (6g2). A file whose hints name no gear: its slots empty, without the
+     switch. -->
+<script lang="ts">
+	import type { ReadBuild } from '#lib/core.ts';
+	import { charmsOfTheGame, pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
+	import { isShownWithWeaponSet } from './inventory-layout.ts';
+	import InventoryDrawing from './InventoryDrawing.svelte';
+	import UnplacedSlots from './UnplacedSlots.svelte';
+	import WeaponSetSwitch from './WeaponSetSwitch.svelte';
+
+	interface Props {
+		build: Pick<ReadBuild, 'kept' | 'totals'>;
+		/** The level shown. */
+		level: number;
+	}
+
+	let { build, level }: Props = $props();
+
+	pageGameData.startLoad();
+
+	const namesGear = $derived(build.totals.hints > 0);
+	/** Asked of the core at each level, not at each change of the weapon set. */
+	const inventory = $derived(build.kept.inventoryAt(level, charmsOfTheGame(pageGameData.state)));
+	const cellsOfTheSet = $derived(
+		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
+	);
+</script>
+
+<div class="inventory-tab">
+	<div class="inventory graph-paper">
+		<div class="drawing-half">
+			<div class="head">
+				{#if namesGear}<WeaponSetSwitch />{/if}
+			</div>
+			<div class="drawing">
+				<InventoryDrawing cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
+			</div>
+			<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
+		</div>
+		<div class="hint-pane"></div>
+	</div>
+</div>
+
+<style>
+	.inventory-tab {
+		height: var(--build-tab-height);
+		overflow-y: auto;
+		box-sizing: border-box;
+		background: var(--side-column);
+		scrollbar-width: thin;
+	}
+
+	.inventory {
+		display: flex;
+		box-sizing: border-box;
+		min-height: 100%;
+		font-size: 13px;
+	}
+
+	/* The cut at 460 pixels (the owner, 2026-11-21, on a slider). */
+	.drawing-half {
+		--cell-pixels: 44px;
+		--drawing-pixels: calc(9 * var(--cell-pixels));
+		display: flex;
+		flex: none;
+		flex-direction: column;
+		box-sizing: border-box;
+		width: 460px;
+		padding: 18px 0 0 32px;
+	}
+
+	/* No title (T2, the owner, 2026-11-21: the band above says the level), the switch alone at the
+	   right of the drawing. */
+	.head {
+		display: flex;
+		justify-content: flex-end;
+		width: var(--drawing-pixels);
+		min-height: 22px;
+	}
+
+	.drawing {
+		margin-top: 8px;
+	}
+
+	.hint-pane {
+		flex: 1;
+		min-width: 0;
+		padding: 18px 20px 24px;
+		background: var(--pane);
+	}
+
+	/* A wide window (2k4, from 1,600 pixels): the drawing at 56 pixels a cell (504 pixels). */
+	@container window (width >= 1600px) {
+		.drawing-half {
+			--cell-pixels: 56px;
+			width: 568px;
+		}
+	}
+</style>
