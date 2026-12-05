@@ -19,3 +19,73 @@
         clippy::unimplemented
     )
 )]
+
+#[cfg(test)]
+mod fixtures;
+mod format;
+mod named_ids;
+#[cfg(test)]
+mod tests;
+mod tree_error;
+
+use std::collections::BTreeMap;
+
+use format::TreeFile;
+
+pub use format::{
+    PassiveCondition, PassiveKind, ReplacementPassive, Replacements, TreeAscendancy, TreeClass,
+    TreeLink, TreePassive, TreePosition,
+};
+pub use tree_error::{TreeError, TreePart};
+
+/// The passive tree of a version of the game. Every id it names is one it has: a link joins two
+/// of its passives, a class starts from one, and so on ([`TreeError`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PassiveTree {
+    /// Sorted by id.
+    passives: Vec<TreePassive>,
+    links: Vec<TreeLink>,
+    classes: BTreeMap<String, TreeClass>,
+}
+
+impl PassiveTree {
+    /// Reads the text of a `tree.json`.
+    ///
+    /// # Errors
+    ///
+    /// When the text isn't JSON in the format of `tree.json`, or names the id of a passive or
+    /// of an ascendancy it doesn't have ([`TreeError`]).
+    pub fn read(text: &str) -> Result<Self, TreeError> {
+        let file: TreeFile = serde_json::from_str(text).map_err(|error| TreeError::NotATree {
+            reason: error.to_string(),
+        })?;
+        file.check_named_ids()?;
+        let passives_by_id = file.passives.into_iter();
+        Ok(Self {
+            passives: passives_by_id
+                .map(|(id, passive)| passive.with_id(id))
+                .collect(),
+            links: file.links,
+            classes: file.classes,
+        })
+    }
+
+    /// The passives a build can name, sorted by id.
+    #[must_use]
+    pub fn passives(&self) -> &[TreePassive] {
+        &self.passives
+    }
+
+    /// The links between the passives, in the order of their file.
+    #[must_use]
+    pub fn links(&self) -> &[TreeLink] {
+        &self.links
+    }
+
+    /// The classes a build can be of, by their name, such as `Witch`: a build file names its
+    /// ascendancy alone.
+    #[must_use]
+    pub fn classes(&self) -> &BTreeMap<String, TreeClass> {
+        &self.classes
+    }
+}
