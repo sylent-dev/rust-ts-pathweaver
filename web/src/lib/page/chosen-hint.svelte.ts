@@ -55,13 +55,21 @@ function isSameItem(item: HintedItem, other: HintedItem): boolean {
 
 /**
  * The hint chosen in the build shown, the same whichever level is shown, and whether it was just
- * chosen. Each build keeps its own, as it keeps its level (the owner, 2026-12-05): a build shows
- * the hint new at the level until one is chosen in it.
+ * chosen. Each build keeps its own, as it keeps its level (the owner, 2026-12-05), and forgets it
+ * with its level when it closes: a build shows the hint new at the level until one is chosen in it.
  */
 export class ChosenHint {
-	/** The hint chosen in each build, by the key of its content. */
+	/** The hint chosen in each open build, by the key of its content. */
 	#choices = $state.raw<Readonly<Record<string, HintChoice>>>({});
 	#isJustChosen = $state(false);
+
+	constructor() {
+		openBuilds.whenClosed((contentKey) => {
+			this.#choices = Object.fromEntries(
+				Object.entries(this.#choices).filter(([key]) => key !== contentKey)
+			);
+		});
+	}
 
 	/** The hint chosen in the build shown, none until one is: the tab then shows the hint new at the level. */
 	get current(): HintChoice | undefined {
