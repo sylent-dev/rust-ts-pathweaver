@@ -10,7 +10,8 @@
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
-	import { cellKey, isDrawn, type WeaponSet } from './inventory-layout.ts';
+	import { cellKey, type WeaponSet } from './inventory-cells.ts';
+	import { isDrawn } from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { isShownCell, type SlotChoice, settlesAfterItsFlash } from './slot-choice.ts';
 	import { slotContent } from './slot-content.ts';

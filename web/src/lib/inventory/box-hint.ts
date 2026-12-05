@@ -10,7 +10,7 @@ import type {
 	SlotHint
 } from '#lib/core.ts';
 import { type HintChoice, isSameHintOnSlot, isSameUpcoming } from '#lib/page/chosen-hint.svelte.ts';
-import { isSameCell } from './inventory-layout.ts';
+import { isSameCell } from './inventory-cells.ts';
 
 /** A hint on its cell, as the box of the Inventory tab shows it. */
 export interface HintOnCell {

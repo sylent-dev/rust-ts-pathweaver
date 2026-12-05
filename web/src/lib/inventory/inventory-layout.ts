@@ -4,12 +4,7 @@
 // layout at their own size of a cell.
 
 import type { InventoryCell } from '#lib/core.ts';
-
-/** A weapon set of the character: its weapon and offhand change with it, nothing else does. */
-export type WeaponSet = 1 | 2;
-
-/** The weapon sets, in the order of their switch. */
-export const WEAPON_SETS: readonly WeaponSet[] = [1, 2];
+import { isSameCell, WEAPON_SETS, type WeaponSet } from './inventory-cells.ts';
 
 /**
  * The units the layout is written in, 24 to a cell of the game, so that the boxes fall where the
@@ -86,16 +81,6 @@ export function slotBoxes(weaponSet: WeaponSet): SlotBox[] {
 		cell: { slot: slotWith(slot, weaponSet), column, row: 0 },
 		...place
 	}));
-}
-
-/** The key of a cell among the others, for a list: its slot and its place in it. */
-export function cellKey({ slot, column, row }: InventoryCell): string {
-	return `${slot} ${column} ${row}`;
-}
-
-/** Whether two cells are the same, a slot and its place in it. */
-export function isSameCell(cell: InventoryCell, other: InventoryCell): boolean {
-	return cell.slot === other.slot && cell.column === other.column && cell.row === other.row;
 }
 
 /**

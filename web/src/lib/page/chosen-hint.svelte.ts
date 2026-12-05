@@ -2,7 +2,8 @@
 // which a click on a slot or a tile of the tab and a line of the window of « N changes » choose.
 
 import type { HintedItem, InventoryCell, SlotHint } from '#lib/core.ts';
-import { isSameCell, weaponSetOf } from '#lib/inventory/inventory-layout.ts';
+import { isSameCell } from '#lib/inventory/inventory-cells.ts';
+import { weaponSetOf } from '#lib/inventory/inventory-layout.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { shownWeaponSet } from './weapon-set.svelte.ts';
 

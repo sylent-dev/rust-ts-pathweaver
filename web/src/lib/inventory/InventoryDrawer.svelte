@@ -24,7 +24,8 @@
 	import { charmsOfTheGame, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
-	import { cellKey, isShownWithWeaponSet } from './inventory-layout.ts';
+	import { cellKey } from './inventory-cells.ts';
+	import { isShownWithWeaponSet } from './inventory-layout.ts';
 	import InventoryDrawing from './InventoryDrawing.svelte';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import SlotCard from './SlotCard.svelte';

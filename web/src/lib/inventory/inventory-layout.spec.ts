@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { InventoryCell } from '#lib/core.ts';
 import {
-	cellKey,
 	DRAWING_SIDE_UNITS,
 	hasRoomForWords,
 	isDrawn,
-	isSameCell,
 	isShownWithWeaponSet,
 	slotBoxes,
 	UNITS_PER_CELL,
-	weaponSetOf,
-	type WeaponSet
+	weaponSetOf
 } from './inventory-layout.ts';
+import type { WeaponSet } from './inventory-cells.ts';
 
 /** A cell as `slot`, or `slot:column` past its first column. */
 function cellWords({ slot, column }: InventoryCell): string {
@@ -133,26 +131,6 @@ describe('the layout of the inventory', () => {
 	it('gives a weapon and an offhand their weapon set, none to the other slots', () => {
 		const slots = ['Weapon1', 'Offhand1', 'Weapon2', 'Offhand2', 'Helm1', 'Ring2', 'Weapon3'];
 		expect(slots.map(weaponSetOf)).toEqual([1, 1, 2, 2, undefined, undefined, undefined]);
-	});
-
-	it('keys a cell by its slot, its column and its row', () => {
-		expect(
-			[
-				{ slot: 'Charm1', column: 1, row: 0 },
-				{ slot: 'Charm1', column: 0, row: 1 },
-				{ slot: 'Charm1', column: 1, row: 0 }
-			].map(cellKey)
-		).toEqual(['Charm1 1 0', 'Charm1 0 1', 'Charm1 1 0']);
-	});
-
-	it('tells a cell by its slot, its column and its row', () => {
-		const cell = { slot: 'Charm1', column: 1, row: 0 };
-		expect([
-			isSameCell(cell, { slot: 'Charm1', column: 1, row: 0 }),
-			isSameCell(cell, { slot: 'Charm1', column: 0, row: 0 }),
-			isSameCell(cell, { slot: 'Charm1', column: 1, row: 1 }),
-			isSameCell(cell, { slot: 'Flask1', column: 1, row: 0 })
-		]).toEqual([true, false, false, false]);
 	});
 
 	it('has room for words in the boxes two cells wide', () => {

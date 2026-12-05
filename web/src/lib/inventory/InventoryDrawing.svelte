@@ -16,14 +16,12 @@
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { cellKey, isSameCell, type WeaponSet } from './inventory-cells.ts';
 	import {
-		cellKey,
 		DRAWING_SIDE_UNITS,
 		hasRoomForWords,
-		isSameCell,
 		slotBoxes,
-		UNITS_PER_CELL,
-		type WeaponSet
+		UNITS_PER_CELL
 	} from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { isShownCell, type SlotChoice, settlesAfterItsFlash } from './slot-choice.ts';

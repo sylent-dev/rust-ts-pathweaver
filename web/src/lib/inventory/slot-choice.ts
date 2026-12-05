@@ -5,7 +5,7 @@
 import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
 import type { InventoryCell } from '#lib/core.ts';
-import { isSameCell } from './inventory-layout.ts';
+import { isSameCell } from './inventory-cells.ts';
 
 /** What a click on a hinted slot does, where its hint is chosen (the Inventory tab). */
 export interface SlotChoice {
