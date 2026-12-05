@@ -80,7 +80,7 @@ fn an_entry_that_applies_at_no_level_holds_nothing() {
 }
 
 #[test]
-fn a_hold_says_since_and_until_when_inside_the_levels_of_a_character() {
+fn a_hold_says_since_and_until_inside_the_levels_of_a_character_and_neither_at_their_bounds() {
     assert_eq!(
         HeldLevels::of(levels(LOWEST_LEVEL, HIGHEST_LEVEL), Arrival::HeldBefore),
         HeldLevels {

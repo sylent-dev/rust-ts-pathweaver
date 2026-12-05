@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
 
-use crate::held::grouped_in_order_of_first;
+use crate::held::grouped_in_order_of_first_entry;
 use crate::held_levels::{Arrival, Holds};
 use crate::{Build, HeldLevels, HeldSince, HintItem, HintOnSlot, InventorySlot, LevelRange};
 
@@ -75,14 +75,13 @@ pub struct CellHint<'a> {
     /// a unique ([`InventorySlot::note_under_item`]); none when nothing is left.
     pub note_under_item: Option<&'a str>,
     /// The levels the item is held at on its slot around the level, its entries merged; its
-    /// `since` is `ComesAtLevel` when it comes at the level ([`CellHint::is_new`]).
+    /// `since` is `ComesAtLevel` when it comes at the level.
     pub held: HeldLevels,
 }
 
 impl CellHint<'_> {
     /// Whether the hint comes at the level, as its changes say.
-    #[must_use]
-    pub fn is_new(&self) -> bool {
+    fn is_new(&self) -> bool {
         self.held.since == HeldSince::ComesAtLevel
     }
 }
@@ -215,7 +214,8 @@ impl Build {
     #[must_use]
     pub fn hinted_cells_at(&self, level: u32, charms: &CharmNames) -> Vec<HintedCell<'_>> {
         let placing = HintPlacing::of(self, charms);
-        let cells = grouped_in_order_of_first(placing.at(level).map(|(cell, hint)| (cell, [hint])));
+        let cells =
+            grouped_in_order_of_first_entry(placing.at(level).map(|(cell, hint)| (cell, [hint])));
         cells.into_iter().filter_map(hinted_cell).collect()
     }
 

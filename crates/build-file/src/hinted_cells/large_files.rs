@@ -109,12 +109,20 @@ fn slowest_level(build: &Build, read: impl Fn(&Build, u32) -> usize) -> (u32, Du
 /// once. Read from the changes, « Upcoming » took 12.3 ms and 12.1 ms on the first two shapes
 /// (the review of 6d), and the cells 0.27 ms for the long notes. Measured on 2026-12-05, 2,000
 /// long charms of `Trinket1` the game data know, each name read to know it a charm then for the
-/// order: 4.9 ms and 3.4 ms (the review of 6h).
+/// order: 4.6 to 9.9 ms and 3.4 to 5.5 ms from one run to the next (the review of 6h).
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_cells_and_the_upcoming_hints_of_a_level_are_read_in_a_few_milliseconds() {
     let no_charms = CharmNames::default();
     let (long_charms, charms_of_the_game) = many_long_charms_of_trinket1();
+    let long_charms_build = Build::read(&long_charms).unwrap();
+    let cells = long_charms_build.hinted_cells_at(HIGHEST_LEVEL, &charms_of_the_game);
+    let slots: BTreeSet<&str> = cells.iter().map(|cell| cell.cell.slot).collect();
+    assert_eq!(
+        slots,
+        BTreeSet::from(["Charm1"]),
+        "each charm of Trinket1 goes among the charms"
+    );
     let mut measured_lines = String::new();
     for (name, text, charms) in [
         (
