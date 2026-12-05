@@ -3,7 +3,7 @@
 // the level.
 
 import type { InventoryCell, ShownCell, ShownCellHint, ShownUpcomingHint } from '#lib/core.ts';
-import type { HintChoice } from '#lib/page/chosen-hint.svelte.ts';
+import { type HintChoice, isSameHintOnSlot } from '#lib/page/chosen-hint.svelte.ts';
 import { isSameCell } from './inventory-layout.ts';
 
 /** A hint on its cell, as the box of the Inventory tab shows it. */
@@ -37,7 +37,8 @@ export function hintShown(
 
 /**
  * The hint chosen, none when the level or the weapon set doesn't show it: a slot by the hint it
- * draws; a hint upcoming, and once its level has come, the hint its slot draws.
+ * draws; a hint upcoming, and once its level has come, the hint its slot draws; the hint of a line
+ * of the changes where a slot draws it, else what its slot draws now (a hint gone).
  */
 function hintChosen(
 	drawnCells: readonly ShownCell[],
@@ -52,6 +53,12 @@ function hintChosen(
 				({ cell, level }) => isSameCell(cell, choice.cell) && level === choice.level
 			);
 			return upcoming ? { kind: 'upcoming', ...upcoming } : drawnOn(drawnCells, choice.cell);
+		}
+		case 'change': {
+			const drawn =
+				drawnCells.find(({ shown }) => isSameHintOnSlot(shown.onSlot, choice.hint)) ??
+				drawnCells.find(({ shown }) => shown.onSlot.slot === choice.hint.slot);
+			return drawn && { kind: 'drawn', cell: drawn.cell, hint: drawn.shown };
 		}
 	}
 }

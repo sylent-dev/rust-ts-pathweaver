@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import type { LevelChange, ReadBuild } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
+import { chosenHint } from '#lib/page/chosen-hint.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
@@ -186,7 +187,7 @@ describe('the window of « N changes »', () => {
 		]).toEqual([3, 0, 440]);
 	});
 
-	it('shows the tab of a line with a click and closes, the tree staying on the Overview', async () => {
+	it('shows the tab of a line with a click and closes, the tree staying on the Overview, a hint in the box', async () => {
 		await bandAt(30);
 		const changes = page.getByRole('button', { name: '3 changes' });
 		const line = (name: string): ReturnType<typeof page.getByRole> =>
@@ -197,7 +198,14 @@ describe('the window of « N changes »', () => {
 		expect([shownTab.current, changesWindow()]).toEqual(['overview', null]);
 		await changes.click();
 		await line('Gear').click();
-		expect([shownTab.current, changesWindow()]).toEqual(['inventory', null]);
+		expect([shownTab.current, changesWindow(), chosenHint.current]).toEqual([
+			'inventory',
+			null,
+			{
+				kind: 'change',
+				hint: { slot: 'BodyArmour1', item: { kind: 'named', name: 'Sacramental Robe' } }
+			}
+		]);
 		await changes.click();
 		await line('Passive').click();
 		expect(shownTab.current).toBe('tree');

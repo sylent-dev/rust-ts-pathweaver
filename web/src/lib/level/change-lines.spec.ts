@@ -227,11 +227,12 @@ describe('a line of the window of « N changes »', () => {
 			category: 'note',
 			name: 'a hint',
 			detail: 'Belt · new text',
-			tab: undefined
+			tab: undefined,
+			hint: { slot: 'Belt1', item: { kind: 'unnamed' } }
 		});
 	});
 
-	it('leads a gem and its note to Skills, a hint and its text to Inventory, passives to the tree', () => {
+	it('leads a gem and its note to Skills, a hint and its text to Inventory and its box, passives to the tree', () => {
 		const hint = { slot: 'Belt1', item: { kind: 'unnamed' } } as const;
 		const changes: LevelChange[] = [
 			{ kind: 'skillAdded', id: 'spark', supportCount: 0, authorNotes: { notes: [], more: 0 } },
@@ -246,13 +247,13 @@ describe('a line of the window of « N changes »', () => {
 			{ kind: 'hintAdded', hint },
 			{ kind: 'hintTextChanged', hint }
 		];
-		expect(changeLines(changes, gemName).map((line) => line.tab)).toEqual([
-			'skills',
-			'skills',
-			'skills',
-			'tree',
-			'inventory',
-			'inventory'
+		expect(changeLines(changes, gemName).map((line) => [line.tab, line.hint])).toEqual([
+			['skills', undefined],
+			['skills', undefined],
+			['skills', undefined],
+			['tree', undefined],
+			['inventory', hint],
+			['inventory', hint]
 		]);
 	});
 });

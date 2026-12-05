@@ -39,6 +39,8 @@ export interface ChangeLine {
 	authorNotes?: AuthorNotesOfLine;
 	/** The tab that shows its change. */
 	tab: BuildTab;
+	/** The hint it names, which the Inventory tab shows in its box: a line of the gear. */
+	hint?: SlotHint;
 }
 
 /** The gem of a line, by its ids. */
@@ -141,7 +143,8 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 				category: 'note',
 				name: itemName(change.hint.item),
 				detail: t('changes-new-text', { slot: slotName(change.hint.slot) }),
-				tab: 'inventory'
+				tab: 'inventory',
+				hint: change.hint
 			};
 	}
 }
@@ -186,13 +189,14 @@ function nameEndOf(weaponSet: PassivesWeaponSet): Pick<ChangeLine, 'nameEnd'> {
 }
 
 /** A line of a hint, or of its text, which the Inventory tab shows. */
-function hintLine(sign: ChangeSign, { item }: SlotHint): Omit<ChangeLine, 'detail'> {
+function hintLine(sign: ChangeSign, hint: SlotHint): Omit<ChangeLine, 'detail'> {
 	return {
 		sign,
 		category: 'gear',
-		name: itemName(item),
-		isUnique: item.kind === 'unique',
-		tab: 'inventory'
+		name: itemName(hint.item),
+		isUnique: hint.item.kind === 'unique',
+		tab: 'inventory',
+		hint
 	};
 }
 

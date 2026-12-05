@@ -56,6 +56,28 @@ describe('the hint shown in the box of the Inventory tab', () => {
 		);
 	});
 
+	it('is the hint of a line of the changes where a slot draws it, else what its slot draws now', () => {
+		const manaFlask = cellHolding('Flask1', { kind: 'named', name: 'Any mana flask' }, 1);
+		// poe2-tools writes the mana flask in `Flask2`, drawn in the cell 1 of `Flask1`.
+		const writtenInFlask2: ShownCell = {
+			...manaFlask,
+			shown: { ...manaFlask.shown, onSlot: { ...manaFlask.shown.onSlot, slot: 'Flask2' } }
+		};
+		const lifeFlask = cellHolding('Flask1', { kind: 'named', name: 'Any life flask' });
+		const drawn = [newAtTheLevel(BOW), lifeFlask, writtenInFlask2, BELT];
+		expect([
+			shownOf(drawn, [], { kind: 'change', hint: writtenInFlask2.shown.onSlot }),
+			shownOf(drawn, [], {
+				kind: 'change',
+				hint: { slot: 'Belt1', item: { kind: 'unique', name: 'Headhunter' } }
+			}),
+			shownOf(drawn, [], { kind: 'change', hint: { slot: 'Helm1', item: { kind: 'unnamed' } } })
+		]).toEqual(['drawn Flask1', 'drawn Belt1', 'drawn Weapon1']);
+		expect(
+			hintShown(drawn, [], { kind: 'change', hint: writtenInFlask2.shown.onSlot })?.cell.column
+		).toBe(1);
+	});
+
 	it('is the hint shown at first when the level or the weapon set doesn’t show the one chosen', () => {
 		expect([
 			shownOf([newAtTheLevel(BELT)], [], { kind: 'slot', cell: BOW.cell }),

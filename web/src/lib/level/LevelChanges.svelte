@@ -5,7 +5,8 @@
      after the mark of its gem for a skill or a support (ChangeSign, ChangeName), the mark of the
      notes of its gem after it, whose card lies just right of the window, opaque (NoteCard.svelte),
      what it hangs on at the right, where it leads in its place on hover: a line shows the tab of
-     its change, and closes the window, which would hide it. It pops open once, then its lines are
+     its change, a hint in the box of the Inventory tab, and closes the window, which would hide
+     it. It pops open once, then its lines are
      replaced at once as the level moves under it; at a level where nothing changes it stays open,
      unseen, until the next one that does. It scrolls past 460 pixels. It draws the first 200
      lines of a level, the core counting the others, « and N more changes » under them. -->
@@ -15,12 +16,13 @@
 	import PinnedCard from '#lib/cards/PinnedCard.svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
-	import { type BuildTab, shownTab, tabName } from '#lib/page/build-tab.svelte.ts';
+	import { shownTab, tabName } from '#lib/page/build-tab.svelte.ts';
+	import { chooseHintOfChange } from '#lib/page/chosen-hint.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import NoteCard from '#lib/notes/NoteCard.svelte';
 	import type { NoteCardPlacing, NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { popup } from '#lib/page/popup.svelte.ts';
-	import { changeLines, gemNameIn } from './change-lines.ts';
+	import { type ChangeLine, changeLines, gemNameIn } from './change-lines.ts';
 	import { lineNoteMarkHover } from './line-notes-card.ts';
 	import ChangeName from './ChangeName.svelte';
 	import ChangeSign from './ChangeSign.svelte';
@@ -56,11 +58,14 @@
 
 	/**
 	 * Shows the tab of a change and closes the window; the tree stays on the Overview, which shows
-	 * it already.
+	 * it already; a hint shown in the box of the Inventory tab.
 	 */
-	function show(tab: BuildTab): void {
+	function show({ tab, hint }: ChangeLine): void {
 		if (!(tab === 'tree' && shownTab.current === 'overview')) {
 			shownTab.show(tab);
+		}
+		if (hint !== undefined) {
+			chooseHintOfChange(hint);
 		}
 		popup.close();
 	}
@@ -79,7 +84,7 @@
 		{#each lines as line, index (index)}
 			{@const noteMarkHover = lineNoteMarkHover(noteCard, line, besideTheWindow)}
 			<li>
-				<button type="button" class={['line', `is-${line.sign}`]} onclick={() => show(line.tab)}>
+				<button type="button" class={['line', `is-${line.sign}`]} onclick={() => show(line)}>
 					<ChangeSign {line} {noteMarkHover} />
 					<span class="category">{t(`changes-${line.category}`)}</span>
 					<ChangeName {line} {noteMarkHover} />

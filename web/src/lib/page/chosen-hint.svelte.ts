@@ -1,24 +1,45 @@
 // The hint chosen in the Inventory tab (specs.md, Window layout: the Inventory tab): one source,
 // which a click on a slot or a tile of the tab and a line of the window of « N changes » choose.
 
-import type { InventoryCell } from '#lib/core.ts';
-import { isSameCell } from '#lib/inventory/inventory-layout.ts';
+import type { HintedItem, InventoryCell, SlotHint } from '#lib/core.ts';
+import { isSameCell, weaponSetOf } from '#lib/inventory/inventory-layout.ts';
+import { shownWeaponSet } from './weapon-set.svelte.ts';
 
-/** A hint chosen: the one a slot draws at the level, or a hint upcoming, on its cell at its level. */
+/**
+ * A hint chosen: the one a slot draws at the level, a hint upcoming on its cell at its level, or
+ * the hint a line of the window of « N changes » names, on the slot its file writes.
+ */
 export type HintChoice =
-	{ kind: 'slot'; cell: InventoryCell } | { kind: 'upcoming'; cell: InventoryCell; level: number };
+	| { kind: 'slot'; cell: InventoryCell }
+	| { kind: 'upcoming'; cell: InventoryCell; level: number }
+	| { kind: 'change'; hint: SlotHint };
 
 /** Whether two choices choose the same hint. */
 export function isSameChoice(choice: HintChoice, other: HintChoice | undefined): boolean {
-	if (other === undefined || !isSameCell(choice.cell, other.cell)) {
-		return false;
-	}
 	switch (choice.kind) {
 		case 'slot':
-			return other.kind === 'slot';
+			return other?.kind === 'slot' && isSameCell(choice.cell, other.cell);
 		case 'upcoming':
-			return other.kind === 'upcoming' && other.level === choice.level;
+			return (
+				other?.kind === 'upcoming' &&
+				isSameCell(choice.cell, other.cell) &&
+				other.level === choice.level
+			);
+		case 'change':
+			return other?.kind === 'change' && isSameHintOnSlot(choice.hint, other.hint);
 	}
+}
+
+/** Whether two hints name the same item on the same slot of the file. */
+export function isSameHintOnSlot(hint: SlotHint, other: SlotHint): boolean {
+	return hint.slot === other.slot && isSameItem(hint.item, other.item);
+}
+
+/** Whether two hints name the same item, or both none. */
+function isSameItem(item: HintedItem, other: HintedItem): boolean {
+	return item.kind === 'unnamed'
+		? other.kind === 'unnamed'
+		: other.kind === item.kind && other.name === item.name;
 }
 
 /** The hint chosen, the same whichever build or level is shown, and whether it was just chosen. */
@@ -59,3 +80,15 @@ export class ChosenHint {
 
 /** The hint chosen in the Inventory tab. */
 export const chosenHint = new ChosenHint();
+
+/**
+ * Chooses the hint a line of the window of « N changes » names, and shows the weapon set of a
+ * weapon or an offhand, so that the drawing has its slot.
+ */
+export function chooseHintOfChange(hint: SlotHint): void {
+	chosenHint.choose({ kind: 'change', hint });
+	const weaponSet = weaponSetOf(hint.slot);
+	if (weaponSet !== undefined) {
+		shownWeaponSet.show(weaponSet);
+	}
+}
