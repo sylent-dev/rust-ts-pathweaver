@@ -1,11 +1,11 @@
-# The inventory: the tests (6e, 6e2)
+# The inventory: the tests (6e, 6e2, 6f3)
 
-The right column of the Overview ends with the drawer of the inventory: a bar, always there, with « Inventory », the switch of the weapon set and a thumbnail per hinted slot; the drawing of the slots unrolls over the skills from the bar, like a roller blind, once the pointer has stayed on it, or at a tap on a touch screen. These tests check what only a real browser shows: the hover and its wait, the motion, a touch screen. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+The right column of the Overview ends with the drawer of the inventory: a bar, always there, with « Inventory », the switch of the weapon set and a thumbnail per hinted slot; the drawing of the slots unrolls over the skills from the bar, like a roller blind, once the pointer has stayed on it, or at a tap on a touch screen; a hinted slot opens the card of its hint at the left of the column. These tests check what only a real browser shows: the hover and its wait, the motion, a touch screen. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
-2. Run every test in Firefox, then the tests 1, 2 and 4 again in a Chromium (Chrome, Edge, Brave).
+2. Run every test in Firefox, then the tests 1, 2, 4 and 5 again in a Chromium (Chrome, Edge, Brave).
 3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
 4. The sample build, opened by **Open a sample build** on the first visit, and the files of `inputs/builds/`: `pob-twobyul-deadeye.build`, `maxroll-aer0-ice-shot-amazon.build`.
 
@@ -23,7 +23,10 @@ The right column of the Overview ends with the drawer of the inventory: a bar, a
 4. **A touch screen**: on a computer with a touch screen (a laptop or a tablet, with the window at least 900 pixels wide), or else in a Chromium with its device toolbar (F12, then Ctrl+Shift+M, the « Dimensions » at least 900 pixels wide, a device with touch), open the sample build, tap the bar, tap a slot of the drawing, then tap a skill above it, or the tree at the left of the column. With a keyboard at hand, tap the bar again and press Esc.
    ✅ The tap on the bar unrolls the drawing at once, without the wait of the pointer; the tap on a slot leaves it open; the tap on the skill or the tree rolls it back at once, and so does Esc.
 
-5. **Your own scenarios**: whatever else you want to try: other builds of `inputs/builds/`, the level moved while the drawing is open, a narrow window, the zoom of the browser.
+5. **The card of a slot**: on the sample build at level 100, unroll the drawing and leave the pointer on the gloves, then move it slowly onto the card and over its stats; then out of the card, over the tree. Leave it on the last thumbnail of the bar, then on Widowhail in the drawing, and drag the level band to 1 while the card is open. Then, on a touch screen as in test 4, tap the bar, tap the gloves, wait two seconds, and tap the tree.
+   ✅ On the gloves, at once, a card at the left of the column, over the tree, which shows through it a little, its middle at the height of the gloves: « Maligaro's Virtuosity » in gold, « Unique gloves · Fine Bracers » in grey, six lines of stats, « Gloves · From level 70 », then « From the author » and the note, « The critical hits » in gold. It stays while the pointer moves onto it, and closes a moment after the pointer leaves it. The thumbnail opens the card of its item, its middle at the height of the thumbnail; Widowhail, a card with « Its quiver counts twice: take the best one. »; at level 1 the card closes. On the touch screen, the card of the gloves stays after the finger lifts, and goes away with the drawing at the tap on the tree.
+
+6. **Your own scenarios**: whatever else you want to try: other builds of `inputs/builds/`, the level moved while the drawing is open, a narrow window, the zoom of the browser.
 
 ## Results
 
@@ -33,4 +36,5 @@ The right column of the Overview ends with the drawer of the inventory: a bar, a
 | 2. The drawing | | |
 | 3. Less motion | | |
 | 4. A touch screen | | |
-| 5. Your own scenarios | | |
+| 5. The card of a slot | | |
+| 6. Your own scenarios | | |
