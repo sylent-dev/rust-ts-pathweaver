@@ -28,7 +28,7 @@
 	const warningsPanelContent = $derived(pageWarningsPanelContent(build));
 </script>
 
-<div id={ABOUT_TAB_ID} class="about-tab">
+<div id={ABOUT_TAB_ID} class="about-tab build-tab-scroller">
 	<div class="about graph-paper">
 		<Colophon {build} />
 		<div class="warnings-and-description">
@@ -48,14 +48,6 @@
 </div>
 
 <style>
-	.about-tab {
-		height: var(--build-tab-height);
-		overflow-y: auto;
-		box-sizing: border-box;
-		background: var(--side-column);
-		scrollbar-width: thin;
-	}
-
 	.about {
 		display: flex;
 		box-sizing: border-box;

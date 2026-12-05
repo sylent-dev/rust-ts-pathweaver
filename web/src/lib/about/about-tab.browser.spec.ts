@@ -10,6 +10,9 @@ import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import '#lib/style/base.css';
+import '#lib/style/tokens.css';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 
 afterEach(async () => {
 	unmountEveryComponent();
@@ -172,6 +175,19 @@ describe('the About tab', () => {
 	it('calls a build whose name shows nothing untitled, in the weak grey', () => {
 		const panel = aboutTab({ name: undefined });
 		expect(panel.querySelector('.colophon h2 .untitled')?.textContent).toBe('Untitled build');
+	});
+
+	it('is as high as the Overview, scrolling inside, on the colour of the side column', () => {
+		const scroller = aboutTab({ description: undefined }).querySelector<HTMLElement>('.about-tab');
+		if (scroller === null) {
+			throw new Error('no .about-tab');
+		}
+		scroller.style.setProperty('--build-tab-height', '100px');
+		expect([
+			scroller.clientHeight,
+			scroller.scrollHeight > 100,
+			getComputedStyle(scroller).backgroundColor
+		]).toEqual([100, true, tokenColour('--side-column')]);
 	});
 
 	it('is shown only when its tab is', () => {

@@ -10,6 +10,7 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import '#lib/style/base.css';
 import BuildHeader from './BuildHeader.svelte';
 import BuildTabPanel from './BuildTabPanel.svelte';
 

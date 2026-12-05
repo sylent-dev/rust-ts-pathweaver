@@ -4,6 +4,7 @@
 // Overview and scrolling inside.
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { commands, page, userEvent } from 'vitest/browser';
 import type { CharmsOfTheGame, ShownCell } from '#lib/core.ts';
 import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
@@ -29,6 +30,22 @@ afterEach(async () => {
 	document.body.replaceChildren();
 	await resetPageState();
 });
+
+/** The colour and the background of an element, as the browser computes them. */
+function looksOf(element: Element): string[] {
+	const style = getComputedStyle(element);
+	return [style.color, style.backgroundColor];
+}
+
+/** The colour of this background (`var(--hover-tile)`), as the browser computes it. */
+function backgroundOf(background: string): string {
+	const probe = document.createElement('div');
+	probe.style.background = background;
+	document.body.append(probe);
+	const colour = getComputedStyle(probe).backgroundColor;
+	probe.remove();
+	return colour;
+}
 
 describe('the Inventory tab', () => {
 	it('draws the slots at 44 pixels a cell, 32 pixels from its left edge, the switch at its right', async () => {
@@ -131,6 +148,38 @@ describe('the Inventory tab', () => {
 		expect(tab.querySelector('.hint-box .weapon-set-tag')?.textContent.trim()).toBe('Set I');
 	});
 
+	it('shows set II pressed in its colour on its colour at 20 %, hovered too, as the tag of the box', async () => {
+		// No fade of the set just chosen, so that its colour is read settled.
+		await commands.setMotion('reduce');
+		const tab = await tabOf([BOW, cellHolding('Weapon2', { kind: 'named', name: 'Any staff' })]);
+		await userEvent.click(page.getByRole('button', { name: 'Set II' }));
+		const setTwo = partOf(tab, '.sets [aria-pressed="true"]');
+		await userEvent.hover(setTwo);
+		const setTwoLooks = [
+			tokenColour('--tree-set-2'),
+			backgroundOf('color-mix(in srgb, var(--tree-set-2) 20%, transparent)')
+		];
+		expect([
+			setTwo.textContent.trim(),
+			setTwo.matches(':hover'),
+			looksOf(setTwo),
+			looksOf(partOf(tab, '.hint-box .weapon-set-tag'))
+		]).toEqual(['Set II', true, setTwoLooks, setTwoLooks]);
+	});
+
+	it('shows the set not shown in the weak grey without a background, lighter on hover', async () => {
+		const tab = await tabOf([BOW]);
+		const setTwo = partOf(tab, '.sets [aria-pressed="false"]');
+		const atRest = looksOf(setTwo);
+		await userEvent.hover(setTwo);
+		expect([setTwo.textContent.trim(), atRest, setTwo.matches(':hover'), looksOf(setTwo)]).toEqual([
+			'Set II',
+			[tokenColour('--weak'), 'rgba(0, 0, 0, 0)'],
+			true,
+			[tokenColour('--text'), backgroundOf('var(--hover-tile)')]
+		]);
+	});
+
 	it('says the slot of an item the game data don’t know, and the first hint upcoming without a slot drawn', async () => {
 		const manaFlask = cellHolding('Flask1', { kind: 'named', name: 'Any mana flask' }, 1);
 		const tab = await tabOf([], { upcoming: [...UPCOMING.slice(2), upcomingAt(75, manaFlask)] });
@@ -179,10 +228,14 @@ describe('the Inventory tab', () => {
 		]).toEqual([null, 'Gloves', 0]);
 	});
 
-	it('is as high as the Overview, scrolling inside', async () => {
+	it('is as high as the Overview, scrolling inside, on the colour of the side column', async () => {
 		const tab = await tabOf([BOW, UNKNOWN_SLOT]);
 		const scroller = partOf(tab, '.inventory-tab');
 		scroller.style.setProperty('--build-tab-height', '300px');
-		expect([scroller.clientHeight, scroller.scrollHeight > 300]).toEqual([300, true]);
+		expect([
+			scroller.clientHeight,
+			scroller.scrollHeight > 300,
+			getComputedStyle(scroller).backgroundColor
+		]).toEqual([300, true, tokenColour('--side-column')]);
 	});
 });

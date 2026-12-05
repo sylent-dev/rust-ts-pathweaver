@@ -55,6 +55,17 @@
 	mask-position: calc(var(--texture-size) / 8) calc(var(--texture-size) / 8);
 }
 
+/* A tab of a build that scrolls inside, as high as the Overview (specs.md, Window layout), on the
+   colour of the side column: the Skills, Inventory and About tabs, which take the class on their
+   root. Its content takes min-height: 100%, so that its graph paper runs to the bottom. */
+:where(.build-tab-scroller) {
+	height: var(--build-tab-height);
+	overflow-y: auto;
+	box-sizing: border-box;
+	background: var(--side-column);
+	scrollbar-width: thin;
+}
+
 /* How a window or a menu shows itself when it opens (2e2, the owner, 2026-11-18): it grows from
    its trigger and goes a little past its size before it settles, with the curve that does
    (--ease-overshoot); the menu of « +N ▾ », the window of what changes at a level. */
@@ -168,6 +179,22 @@
 	:where(.slot-box.is-flashing) {
 		animation: none;
 	}
+}
+
+/* The colour of a weapon set, as the tree draws its passives (--tree-set-1, --tree-set-2), in --set
+   for what is drawn in it. Shown (2k2b), its words in its colour on its colour at 20 %: the set
+   pressed on the switch, the tag of the box of a hint. */
+:where(.weapon-set-1) {
+	--set: var(--tree-set-1);
+}
+
+:where(.weapon-set-2) {
+	--set: var(--tree-set-2);
+}
+
+:where(.weapon-set-shown) {
+	color: var(--set);
+	background: color-mix(in srgb, var(--set) 20%, transparent);
 }
 
 /* A caption in small capitals over what it names, in the weak grey of a band (the backlog, the

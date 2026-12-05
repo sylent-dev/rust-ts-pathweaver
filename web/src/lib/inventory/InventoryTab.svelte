@@ -79,7 +79,7 @@
 	};
 </script>
 
-<div class="inventory-tab">
+<div class="inventory-tab build-tab-scroller">
 	<div class="inventory graph-paper">
 		<div class="drawing-half">
 			<div class="head">
@@ -104,14 +104,6 @@
 </div>
 
 <style>
-	.inventory-tab {
-		height: var(--build-tab-height);
-		overflow-y: auto;
-		box-sizing: border-box;
-		background: var(--side-column);
-		scrollbar-width: thin;
-	}
-
 	.inventory {
 		display: flex;
 		box-sizing: border-box;

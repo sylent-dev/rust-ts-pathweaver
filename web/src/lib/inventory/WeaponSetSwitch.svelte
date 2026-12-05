@@ -19,10 +19,11 @@
 
 <span class={['sets', hasChanged && 'has-changed']} role="group" aria-label={t('weapon-set')}>
 	{#each WEAPON_SETS as weaponSet (weaponSet)}
+		{@const isShown = shownWeaponSet.current === weaponSet}
 		<button
 			type="button"
-			class="set-{weaponSet}"
-			aria-pressed={shownWeaponSet.current === weaponSet}
+			class={[`weapon-set-${weaponSet}`, isShown && 'weapon-set-shown']}
+			aria-pressed={isShown}
 			onclick={() => {
 				hasChanged ||= shownWeaponSet.current !== weaponSet;
 				shownWeaponSet.show(weaponSet);
@@ -45,32 +46,23 @@
 		padding: 0 11px;
 		border: none;
 		border-radius: 0;
-		background: none;
-		color: var(--weak);
 		font: inherit;
 		font-size: 12px;
 		cursor: pointer;
 	}
 
-	.set-1 {
-		--set: var(--tree-set-1);
+	/* The set shown takes its colour from the global style sheet (.weapon-set-shown). */
+	button:not(.weapon-set-shown) {
+		background: none;
+		color: var(--weak);
 	}
 
-	.set-2 {
-		--set: var(--tree-set-2);
-	}
-
-	button:hover {
+	button:not(.weapon-set-shown):hover {
 		color: var(--text);
 		background: var(--hover-tile);
 	}
 
-	button[aria-pressed='true'] {
-		color: var(--set);
-		background: color-mix(in srgb, var(--set) 20%, transparent);
-	}
-
-	.has-changed button[aria-pressed='true'] {
+	.has-changed .weapon-set-shown {
 		animation: set-fade 250ms ease-out;
 	}
 
@@ -81,7 +73,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.has-changed button[aria-pressed='true'] {
+		.has-changed .weapon-set-shown {
 			animation: none;
 		}
 	}

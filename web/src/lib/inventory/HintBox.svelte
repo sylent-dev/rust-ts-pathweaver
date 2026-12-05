@@ -9,16 +9,15 @@
      text of its author under « From the author », as the card gives it. Its words 640 pixels at
      most in a wide window. -->
 <script lang="ts">
-	import { levelsWords } from '#lib/cards/levels-words.ts';
 	import FromTheAuthor from '#lib/cards/FromTheAuthor.svelte';
 	import { t } from '#lib/i18n.ts';
 	import AuthorText from '#lib/markup/AuthorText.svelte';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { weaponSetOf } from './inventory-layout.ts';
-	import { hasItemStats, itemKindWords, itemOnCard } from './item-on-card.ts';
+	import { hasItemStats, hintHead } from './item-on-card.ts';
 	import ItemStats from './ItemStats.svelte';
 	import type { BoxHint } from './box-hint.ts';
-	import { cellInWords, hintedItemName } from './slot-words.ts';
+	import { cellInWords } from './slot-words.ts';
 
 	interface Props {
 		boxHint: BoxHint;
@@ -31,30 +30,29 @@
 	/** The level its levels are said at: the core says those of a hint upcoming at its own. */
 	const levelOfItsWords = $derived(boxHint.kind === 'upcoming' ? boxHint.level : level);
 
-	const item = $derived(hint.onSlot.item);
-	const namedItem = $derived(itemOnCard(item, pageGameData.state));
 	const weaponSet = $derived(weaponSetOf(cell.slot));
 	/** The slot of an item the game data don't know: its weapon set said by its tag. */
 	const slotWords = $derived(
 		weaponSet === undefined ? cellInWords(cell) : t('slot-name', { slot: cell.slot })
 	);
+	const head = $derived(hintHead(hint, slotWords, levelOfItsWords, pageGameData.state));
 </script>
 
 <div class="hint-box">
 	<div class="head">
-		<strong class={['name', item.kind === 'unique' && 'is-unique']}>{hintedItemName(item)}</strong>
-		<div class="kind">{itemKindWords(namedItem, slotWords)}</div>
+		<strong class={['name', head.isNamedInGold && 'is-unique']}>{head.name}</strong>
+		<div class="kind">{head.kind}</div>
 		<div class="levels-line">
-			<span class="levels">{levelsWords(hint.held, levelOfItsWords)}</span>
+			<span class="levels">{head.levels}</span>
 			{#if weaponSet !== undefined}
-				<span class="weapon-set-tag set-{weaponSet}">
+				<span class="weapon-set-tag weapon-set-{weaponSet} weapon-set-shown">
 					{t('weapon-set-name', { set: weaponSet })}
 				</span>
 			{/if}
 		</div>
 	</div>
-	{#if hasItemStats(namedItem)}
-		<div class="part"><ItemStats {namedItem} /></div>
+	{#if hasItemStats(head.namedItem)}
+		<div class="part"><ItemStats namedItem={head.namedItem} /></div>
 	{/if}
 	{#if hint.noteUnderItem !== undefined}
 		<div class="part">
@@ -113,17 +111,7 @@
 		height: 20px;
 		padding: 0 8px;
 		box-shadow: inset 0 0 0 1px var(--slot-line);
-		color: var(--set);
-		background: color-mix(in srgb, var(--set) 20%, transparent);
 		font-size: 11px;
-	}
-
-	.set-1 {
-		--set: var(--tree-set-1);
-	}
-
-	.set-2 {
-		--set: var(--tree-set-2);
 	}
 
 	.part {

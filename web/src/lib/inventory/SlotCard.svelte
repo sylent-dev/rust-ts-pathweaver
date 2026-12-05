@@ -14,12 +14,10 @@
        lines and the line that names its item, which the core takes off. -->
 <script lang="ts">
 	import HoverCard from '#lib/cards/HoverCard.svelte';
-	import { levelsWords } from '#lib/cards/levels-words.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
-	import { isKnownItem, itemKindWords, itemOnCard } from './item-on-card.ts';
+	import { hintHead, isKnownItem } from './item-on-card.ts';
 	import ItemStats from './ItemStats.svelte';
-	import { hintedItemName } from './slot-words.ts';
 	import type { SlotOnHover } from './slot-on-hover.ts';
 
 	interface Props {
@@ -29,29 +27,25 @@
 	let { card }: Props = $props();
 	const { hint, slot, level, over } = $derived(card);
 
-	const namedItem = $derived(itemOnCard(hint.onSlot.item, pageGameData.state));
 	const slotName = $derived(t('slot-name', { slot }));
-	const title = $derived(hintedItemName(hint.onSlot.item));
-	const subtitle = $derived(itemKindWords(namedItem, slotName));
+	const head = $derived(hintHead(hint, slotName, level, pageGameData.state));
 	const slotAndLevels = $derived(
-		isKnownItem(namedItem)
-			? `${slotName}${t('cards-separator')}${levelsWords(hint.held, level)}`
-			: levelsWords(hint.held, level)
+		isKnownItem(head.namedItem) ? `${slotName}${t('cards-separator')}${head.levels}` : head.levels
 	);
 </script>
 
 {#snippet body()}
-	<ItemStats {namedItem} />
+	<ItemStats namedItem={head.namedItem} />
 	<p class="slot-and-levels">{slotAndLevels}</p>
 {/snippet}
 
 <HoverCard
-	{title}
-	{subtitle}
+	title={head.name}
+	subtitle={head.kind}
 	{over}
 	{body}
 	notes={hint.noteUnderItem === undefined ? [] : [hint.noteUnderItem]}
-	--title-colour={hint.onSlot.item.kind === 'unique' ? 'var(--unique)' : 'var(--on-band)'}
+	--title-colour={head.isNamedInGold ? 'var(--unique)' : 'var(--on-band)'}
 />
 
 <style>
