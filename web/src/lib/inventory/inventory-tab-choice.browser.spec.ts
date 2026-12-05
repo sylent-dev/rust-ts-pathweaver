@@ -5,7 +5,13 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
+import type { ReadBuild } from '#lib/core.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { shownTab } from '#lib/page/build-tab.svelte.ts';
+import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { chosenHint } from '#lib/page/chosen-hint.svelte.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import '#lib/style/base.css';
@@ -94,6 +100,41 @@ describe('the hint chosen in the Inventory tab', () => {
 			partOf(tab, '[data-slot="Gloves1"]').classList.contains('is-flashing'),
 			chosenHint.isJustChosen
 		]).toEqual(['Any gloves', false, false]);
+	});
+
+	it('never flashes again when another build is shown during the flash and its own shown again', async () => {
+		await pageGameData.load();
+		const buildOf = (contentKey: string): ReadBuild => ({
+			...openedBuild(contentKey),
+			kept: keptInTests({ inventoryAt: () => ({ cells: [BOW, NEW_BELT, GLOVES] }) })
+		});
+		openBuilds.openAll([buildOf('first'), buildOf('second')]);
+		shownTab.show('inventory');
+		mountForTest(BuildTabPanel, {
+			target: document.body,
+			props: {
+				id: 'panel',
+				get build() {
+					return openBuilds.current ?? buildOf('none');
+				}
+			}
+		});
+		flushSync();
+		const glovesShown = () => partOf(document.body, '[data-slot="Gloves1"]');
+		openBuilds.show('second');
+		flushSync();
+		await userEvent.click(glovesShown());
+		await expect.poll(() => glovesShown().classList.contains('is-flashing')).toBe(false);
+		openBuilds.show('first');
+		flushSync();
+		await userEvent.click(partOf(document.body, '[data-slot="Belt1"]'));
+		// Shown again during the flash of the belt chosen in the first build.
+		openBuilds.show('second');
+		flushSync();
+		expect([boxName(document.body), glovesShown().classList.contains('is-flashing')]).toEqual([
+			'Any gloves',
+			false
+		]);
 	});
 
 	it('never flashes again when its slot is drawn again for the weapon set', async () => {
