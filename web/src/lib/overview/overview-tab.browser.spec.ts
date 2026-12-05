@@ -37,7 +37,7 @@ function buildOfKey(contentKey: string): ReadBuild {
 	const skillsAt = (): ShownSkills => ({
 		skills: [shownSkill(BONESHATTER_ID, [], { isNew: true })]
 	});
-	return { ...openedBuild(contentKey), kept: keptInTests(changesAt, skillsAt) };
+	return { ...openedBuild(contentKey), kept: keptInTests({ changesAt, skillsAt }) };
 }
 
 /** The elements of the page that move. */

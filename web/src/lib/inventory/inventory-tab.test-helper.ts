@@ -42,12 +42,10 @@ export async function tabOf(
 		props: {
 			build: {
 				totals: { ...build.totals, hints: hintCount },
-				kept: keptInTests(
-					undefined,
-					undefined,
-					(level) => ({ cells: atLevel(cells, level) }),
-					(level) => ({ hints: atLevel(upcoming, level) })
-				)
+				kept: keptInTests({
+					inventoryAt: (level) => ({ cells: atLevel(cells, level) }),
+					upcomingHintsAfter: (level) => ({ hints: atLevel(upcoming, level) })
+				})
 			},
 			get level() {
 				return tabLevel.current;

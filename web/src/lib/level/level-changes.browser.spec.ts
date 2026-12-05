@@ -71,7 +71,7 @@ function changingBuild(): ReadBuild {
 			],
 			isSnapshot: false
 		},
-		kept: keptInTests((level) => ({ changes: CHANGES[level] ?? [], more: 0 }))
+		kept: keptInTests({ changesAt: (level) => ({ changes: CHANGES[level] ?? [], more: 0 }) })
 	};
 }
 
@@ -100,7 +100,7 @@ async function largeBandAt(count: number): Promise<void> {
 			changeCounts: [{ level: 2, changeCount: count }],
 			isSnapshot: false
 		},
-		kept: keptInTests(() => ({ changes: CHANGES[60] ?? [], more: count - 1 }))
+		kept: keptInTests({ changesAt: () => ({ changes: CHANGES[60] ?? [], more: count - 1 }) })
 	};
 	openBuilds.open(build);
 	openBuilds.showLevel(2);
@@ -328,7 +328,7 @@ describe('the notes of the author on the lines of the window', () => {
 					name: 'Metadata/Items/Gems/SkillGemOfAnotherVersionWithAVeryLongId',
 					detail: undefined,
 					authorNotes: { place: undefined, notes: [plainText('Main skill')], more: 0 },
-					tab: 'skills'
+					leadsTo: { tab: 'skills' }
 				},
 				noteMarkHover: { onpointerenter: () => undefined, onpointerleave: () => undefined }
 			}

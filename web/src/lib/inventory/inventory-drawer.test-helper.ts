@@ -32,7 +32,7 @@ export async function drawerOf(
 		props: {
 			build: {
 				totals: { ...build.totals, hints: hintCount },
-				kept: keptInTests(undefined, undefined, inventoryAt)
+				kept: keptInTests({ inventoryAt })
 			},
 			get level() {
 				return openBuilds.level ?? 1;

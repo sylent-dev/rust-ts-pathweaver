@@ -127,7 +127,7 @@ async function columnAt(
 	await pageGameData.load();
 	const target = document.createElement('div');
 	document.body.append(target);
-	const build = openBuild ?? { ...openedBuild('key'), kept: keptInTests(changesAt, skillsAt) };
+	const build = openBuild ?? { ...openedBuild('key'), kept: keptInTests({ changesAt, skillsAt }) };
 	mountForTest(SideColumn, {
 		target,
 		props: {
@@ -146,7 +146,7 @@ async function columnAt(
  * the game data of the page loaded.
  */
 async function columnOfTheBuildShownAt(level: number): Promise<HTMLElement> {
-	const build = { ...openedBuild('key'), kept: keptInTests(changesAt, skillsAt) };
+	const build = { ...openedBuild('key'), kept: keptInTests({ changesAt, skillsAt }) };
 	openBuilds.open(build);
 	openBuilds.showLevel(level);
 	return columnAt(level, build);
@@ -425,7 +425,7 @@ describe('the right column of the Overview', () => {
 			shownSkill(CAST_ON_CRITICAL_ID, [shownSupport(COMET_ID)]),
 			...Array.from({ length: 10 }, () => shownSkill(BONESHATTER_ID))
 		];
-		const kept = keptInTests(undefined, () => ({ skills }));
+		const kept = keptInTests({ skillsAt: () => ({ skills }) });
 		const columnOfHeight = (heightInPixels: number): HTMLElement => {
 			const target = document.createElement('div');
 			target.style.cssText = `display: flex; height: ${heightInPixels}px`;
@@ -475,7 +475,7 @@ describe('the right column of the Overview', () => {
 			...Array.from({ length: 4 }, () => shownSkill(BONESHATTER_ID)),
 			shownSkill(CAST_ON_CRITICAL_ID, [shownSupport(COMET_ID)])
 		];
-		const kept = keptInTests(undefined, () => ({ skills }));
+		const kept = keptInTests({ skillsAt: () => ({ skills }) });
 		const target = document.createElement('div');
 		// Room for « Nothing new at 1 », « Skills » and 5 rows above the bar of the inventory: not
 		// for the 6 rows, so the last skill folds with the row of Comet.
@@ -502,7 +502,7 @@ describe('the right column of the Overview', () => {
 		const build = {
 			...snapshot,
 			levels: { ...snapshot.levels, isSnapshot: true },
-			kept: keptInTests(changesAt, skillsAt)
+			kept: keptInTests({ changesAt, skillsAt })
 		};
 		mountForTest(SideColumn, { target, props: { build, level: 59 } });
 		flushSync();
@@ -516,7 +516,7 @@ describe('the right column of the Overview', () => {
 	it('folds the skills again when the room changes its height, the level the same', async () => {
 		await pageGameData.load();
 		const skills = Array.from({ length: 12 }, () => shownSkill(BONESHATTER_ID));
-		const kept = keptInTests(undefined, () => ({ skills }));
+		const kept = keptInTests({ skillsAt: () => ({ skills }) });
 		const target = document.createElement('div');
 		target.style.cssText = 'display: flex; height: 1000px';
 		document.body.append(target);

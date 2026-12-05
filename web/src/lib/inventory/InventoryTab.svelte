@@ -8,9 +8,8 @@
      right, a pane as dark as a slot, the graph paper showing under it, and on it the box of the
      hint shown (HintBox.svelte): the one chosen by a click on a slot or a tile; at first, the hint
      new at the level, else the first; nor does the box follow the pointer, which crosses other
-     slots on its way to it. From a
-     window of 1,600 pixels, the drawing at 56 pixels a cell (2k4). No card on hover: the box says
-     the hint. A file whose hints name no gear: its slots empty, without the switch, nothing in the
+     slots on its way to it. From a window of 1,600 pixels, the drawing at 56 pixels a cell (2k4).
+     No card on hover: the box says the hint. A file whose hints name no gear: its slots empty, without the switch, nothing in the
      box. -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
@@ -119,6 +118,8 @@
 	/* The cut at 460 pixels (the owner, 2026-11-21, on a slider). */
 	.drawing-half {
 		--cell-pixels: 44px;
+		/* Its padding at the left, which the block of « Upcoming » crosses to reach the edge. */
+		--edge-pixels: 32px;
 		/* The drawing nine cells a side (DRAWING_SIDE_UNITS / UNITS_PER_CELL, inventory-layout.ts). */
 		--drawing-pixels: calc(9 * var(--cell-pixels));
 		display: flex;
@@ -126,7 +127,7 @@
 		flex-direction: column;
 		box-sizing: border-box;
 		width: 460px;
-		padding: 18px 0 0 32px;
+		padding: 18px 0 0 var(--edge-pixels);
 	}
 
 	/* No title (T2, the owner, 2026-11-21: the band above says the level), the switch alone at the

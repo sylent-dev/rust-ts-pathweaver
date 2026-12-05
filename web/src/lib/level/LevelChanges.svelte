@@ -6,9 +6,8 @@
      notes of its gem after it, whose card lies just right of the window, opaque (NoteCard.svelte),
      what it hangs on at the right, where it leads in its place on hover: a line shows the tab of
      its change, a hint in the box of the Inventory tab, and closes the window, which would hide
-     it. It pops open once, then its lines are
-     replaced at once as the level moves under it; at a level where nothing changes it stays open,
-     unseen, until the next one that does. It scrolls past 460 pixels. It draws the first 200
+     it. It pops open once, then its lines are replaced at once as the level moves under it; at a
+     level where nothing changes it stays open, unseen, until the next one that does. It scrolls past 460 pixels. It draws the first 200
      lines of a level, the core counting the others, « and N more changes » under them. -->
 <script lang="ts">
 	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
@@ -22,7 +21,7 @@
 	import NoteCard from '#lib/notes/NoteCard.svelte';
 	import type { NoteCardPlacing, NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { popup } from '#lib/page/popup.svelte.ts';
-	import { type ChangeLine, changeLines, gemNameIn } from './change-lines.ts';
+	import { changeLines, gemNameIn, type LeadsTo } from './change-lines.ts';
 	import { lineNoteMarkHover } from './line-notes-card.ts';
 	import ChangeName from './ChangeName.svelte';
 	import ChangeSign from './ChangeSign.svelte';
@@ -60,12 +59,12 @@
 	 * Shows the tab of a change and closes the window; the tree stays on the Overview, which shows
 	 * it already; a hint shown in the box of the Inventory tab.
 	 */
-	function show({ tab, hint }: ChangeLine): void {
-		if (!(tab === 'tree' && shownTab.current === 'overview')) {
-			shownTab.show(tab);
+	function show(leadsTo: LeadsTo): void {
+		if (!(leadsTo.tab === 'tree' && shownTab.current === 'overview')) {
+			shownTab.show(leadsTo.tab);
 		}
-		if (hint !== undefined) {
-			chooseHintOfChange(hint);
+		if (leadsTo.tab === 'inventory') {
+			chooseHintOfChange(leadsTo.hint);
 		}
 		popup.close();
 	}
@@ -84,14 +83,18 @@
 		{#each lines as line, index (index)}
 			{@const noteMarkHover = lineNoteMarkHover(noteCard, line, besideTheWindow)}
 			<li>
-				<button type="button" class={['line', `is-${line.sign}`]} onclick={() => show(line)}>
+				<button
+					type="button"
+					class={['line', `is-${line.sign}`]}
+					onclick={() => show(line.leadsTo)}
+				>
 					<ChangeSign {line} {noteMarkHover} />
 					<span class="category">{t(`changes-${line.category}`)}</span>
 					<ChangeName {line} {noteMarkHover} />
 					<!-- Where it leads first, never empty, gives the cell its baseline, which the detail,
 					     drawn empty when a line has none (passives taken), doesn't. -->
 					<span class="right">
-						<span class="leads" aria-hidden="true">{tabName(line.tab)}</span>
+						<span class="leads" aria-hidden="true">{tabName(line.leadsTo.tab)}</span>
 						<span class="detail"><bdi>{line.detail}</bdi></span>
 					</span>
 				</button>

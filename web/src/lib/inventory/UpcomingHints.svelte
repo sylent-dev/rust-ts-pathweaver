@@ -8,7 +8,8 @@
      unique in its gold; under it its level in the accent and its slot in words. A click on a tile
      shows its hint in the box of the tab; the tile shown in a shade of the accent, its name in bold;
      the others lighter on hover. Nothing at all when nothing comes: no title, no « nothing » (the
-     owner, 2026-11-21: noise). -->
+     owner, 2026-11-21: noise). It reaches the edge of the tab across the padding of its half,
+     `--edge-pixels` (32 pixels unless the tab says another). -->
 <script lang="ts">
 	import type { ShownUpcomingHint } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -71,8 +72,8 @@
 	   drawing, 32 pixels from the edge, given back). */
 	.upcoming {
 		flex: 1;
-		margin: 22px 0 0 -32px;
-		padding: 16px 32px 24px;
+		margin: 22px 0 0 calc(-1 * var(--edge-pixels, 32px));
+		padding: 16px var(--edge-pixels, 32px) 24px;
 		background: var(--drawer-image), var(--page);
 	}
 

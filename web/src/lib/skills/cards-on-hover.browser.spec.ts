@@ -107,7 +107,7 @@ async function rowsInColumn(): Promise<HTMLElement> {
 	mounted = mount(SkillRows, {
 		target: column,
 		props: {
-			build: { kept: keptInTests(undefined, skillsAt) },
+			build: { kept: keptInTests({ skillsAt }) },
 			get level() {
 				return openBuilds.level ?? 40;
 			},
@@ -134,7 +134,7 @@ async function skillsTab(windowWidth = WINDOW.width): Promise<HTMLElement> {
 	document.body.append(target);
 	mounted = mount(SkillsTab, {
 		target,
-		props: { build: { kept: keptInTests(undefined, skillsAt) }, level: 40 }
+		props: { build: { kept: keptInTests({ skillsAt }) }, level: 40 }
 	});
 	flushSync();
 	return target;
@@ -323,7 +323,7 @@ describe('a card on hover', () => {
 	});
 
 	it('closes when the level moves, saying what it said while it fades out', async () => {
-		openBuilds.open({ ...openedBuild('key'), kept: keptInTests(undefined, skillsAt) });
+		openBuilds.open({ ...openedBuild('key'), kept: keptInTests({ skillsAt }) });
 		openBuilds.showLevel(40);
 		const column = await rowsInColumn();
 		await userEvent.hover(nth(column, '.support-gem'));
@@ -338,7 +338,7 @@ describe('a card on hover', () => {
 	});
 
 	it('closes the card of a note too when the level moves', async () => {
-		openBuilds.open({ ...openedBuild('key'), kept: keptInTests(undefined, skillsAt) });
+		openBuilds.open({ ...openedBuild('key'), kept: keptInTests({ skillsAt }) });
 		openBuilds.showLevel(40);
 		const column = await rowsInColumn();
 		await userEvent.hover(nth(column, '.note-mark'));

@@ -41,10 +41,10 @@ function styleOf(element: Element, properties: readonly string[]): Record<string
  */
 async function crowdedColumn(): Promise<HTMLElement> {
 	await pageGameData.load();
-	const kept = keptInTests(
-		() => ({ changes: [1, 2, 3, 4, 5, 6, 7, 8].map(passivesTaken), more: 0 }),
-		() => ({ skills: Array.from({ length: 11 }, () => shownSkill(BONESHATTER_ID)) })
-	);
+	const kept = keptInTests({
+		changesAt: () => ({ changes: [1, 2, 3, 4, 5, 6, 7, 8].map(passivesTaken), more: 0 }),
+		skillsAt: () => ({ skills: Array.from({ length: 11 }, () => shownSkill(BONESHATTER_ID)) })
+	});
 	const target = document.createElement('div');
 	target.style.cssText = 'display: flex; height: 300px';
 	document.body.append(target);

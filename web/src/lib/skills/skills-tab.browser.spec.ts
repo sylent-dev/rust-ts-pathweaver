@@ -65,7 +65,7 @@ async function tabAt(level: number, windowWidth = 960): Promise<HTMLElement> {
 	document.body.append(target);
 	mountForTest(SkillsTab, {
 		target,
-		props: { build: { kept: keptInTests(undefined, skillsAt) }, level }
+		props: { build: { kept: keptInTests({ skillsAt }) }, level }
 	});
 	flushSync();
 	return target;

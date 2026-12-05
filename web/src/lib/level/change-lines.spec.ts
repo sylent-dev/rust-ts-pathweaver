@@ -7,10 +7,10 @@ import { changeLines, gemNameIn } from './change-lines.ts';
 const NAMES: Record<string, string> = { spark: 'Spark', pierce: 'Pierce' };
 const gemName = (id: string): string => NAMES[id] ?? id;
 
-/** The line of one change, without its tab. */
+/** The line of one change, without where it leads. */
 function lineOf(change: LevelChange): object {
 	const [line] = changeLines([change], gemName);
-	return { ...line, tab: undefined };
+	return { ...line, leadsTo: undefined };
 }
 
 describe('a line of the window of « N changes »', () => {
@@ -110,7 +110,7 @@ describe('a line of the window of « N changes »', () => {
 			category: 'passive',
 			name: '12 passives',
 			detail: undefined,
-			tab: undefined
+			leadsTo: undefined
 		});
 		expect(taken('first', 1)).toMatchObject({ name: '1 passive', nameEnd: 'of set I' });
 		expect(taken('second', 3)).toMatchObject({ nameEnd: 'of set II' });
@@ -196,7 +196,7 @@ describe('a line of the window of « N changes »', () => {
 			category: 'note',
 			name: 'Spark',
 			detail: 'new note',
-			tab: undefined
+			leadsTo: undefined
 		});
 	});
 
@@ -227,8 +227,7 @@ describe('a line of the window of « N changes »', () => {
 			category: 'note',
 			name: 'a hint',
 			detail: 'Belt · new text',
-			tab: undefined,
-			hint: { slot: 'Belt1', item: { kind: 'unnamed' } }
+			leadsTo: undefined
 		});
 	});
 
@@ -247,13 +246,13 @@ describe('a line of the window of « N changes »', () => {
 			{ kind: 'hintAdded', hint },
 			{ kind: 'hintTextChanged', hint }
 		];
-		expect(changeLines(changes, gemName).map((line) => [line.tab, line.hint])).toEqual([
-			['skills', undefined],
-			['skills', undefined],
-			['skills', undefined],
-			['tree', undefined],
-			['inventory', hint],
-			['inventory', hint]
+		expect(changeLines(changes, gemName).map((line) => line.leadsTo)).toEqual([
+			{ tab: 'skills' },
+			{ tab: 'skills' },
+			{ tab: 'skills' },
+			{ tab: 'tree' },
+			{ tab: 'inventory', hint },
+			{ tab: 'inventory', hint }
 		]);
 	});
 });
