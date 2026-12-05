@@ -65,10 +65,11 @@
 >
 	<div class="head">
 		<div class="title">
-			<strong class="title-words"
-				>{#if place !== undefined}<span class="place"><bdi>{place}</bdi>{t('cards-separator')}</span
-					>{/if}<bdi>{title}</bdi></strong
-			>
+			<strong class="title-words">
+				{#if place !== undefined}<span class="place">
+						<bdi>{place}</bdi>{t('cards-separator')}
+					</span>{/if}<bdi>{title}</bdi>
+			</strong>
 			{#if subtitle !== undefined && subtitle !== ''}
 				<div class="subtitle" {@attach titleIfCut}>{subtitle}</div>
 			{/if}

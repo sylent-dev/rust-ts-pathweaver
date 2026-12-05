@@ -33,9 +33,9 @@
 		{#if line.isUnique === true}<span class="tag">{t('changes-unique')}</span>{/if}
 	</span>
 	<!-- Out of the words cut to fit, so that a name too long for its line never hides it. -->
-	{#if noteMarkPlace(line) === 'name'}<span class="note-mark-place"
-			><NoteMark {...noteMarkHover} /></span
-		>{/if}
+	{#if noteMarkPlace(line) === 'name'}<span class="note-mark-place">
+			<NoteMark {...noteMarkHover} />
+		</span>{/if}
 </span>
 
 <style>

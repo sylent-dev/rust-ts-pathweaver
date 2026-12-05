@@ -36,8 +36,9 @@
 
 <!-- Words in the weak grey after the name, a name of the build or the game isolated among them. -->
 {#snippet wordsAroundName(words: WordsAroundName)}
-	{words.before}{#if words.nameFromBuildOrGame !== undefined}<bdi>{words.nameFromBuildOrGame}</bdi
-		>{/if}{words.after}
+	{words.before}{#if words.nameFromBuildOrGame !== undefined}<bdi>
+			{words.nameFromBuildOrGame}
+		</bdi>{/if}{words.after}
 {/snippet}
 
 <section

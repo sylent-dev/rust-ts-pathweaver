@@ -155,9 +155,9 @@
 <div bind:this={track} class="track" onclick={showLevelAt}>
 	<span class="line"></span>
 	{#if levels.isSnapshot}
-		<span bind:this={words.snapshot} class={['note', covered.has('snapshot') && 'is-covered']}
-			>{t('level-snapshot')}</span
-		>
+		<span bind:this={words.snapshot} class={['note', covered.has('snapshot') && 'is-covered']}>
+			{t('level-snapshot')}
+		</span>
 	{/if}
 	{#each levels.markers as marker (marker)}
 		<span
@@ -193,13 +193,17 @@
 	<span
 		bind:this={words.lowest}
 		class={['end', covered.has('lowest') && 'is-covered']}
-		style:left="0">{levels.lowest}</span
+		style:left="0"
 	>
+		{levels.lowest}
+	</span>
 	<span
 		bind:this={words.highest}
 		class={['end', covered.has('highest') && 'is-covered']}
-		style:left="100%">{levels.highest}</span
+		style:left="100%"
 	>
+		{levels.highest}
+	</span>
 </div>
 
 <style>

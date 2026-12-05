@@ -48,17 +48,19 @@
 </script>
 
 {#if href !== undefined}
-	<a class="link" class:is-compact={size === 'compact'} {...outsideLink(href, label)}
-		><span class="label">{label}</span></a
-	>
+	<a class="link" class:is-compact={size === 'compact'} {...outsideLink(href, label)}>
+		<span class="label">{label}</span>
+	</a>
 {:else if pageHref !== undefined}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved by its parent -->
 	<a
 		class="link"
 		class:is-compact={size === 'compact'}
 		href={pageHref}
-		aria-current={isCurrent === true ? 'page' : undefined}><span class="label">{label}</span></a
+		aria-current={isCurrent === true ? 'page' : undefined}
 	>
+		<span class="label">{label}</span>
+	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
 	<button
@@ -67,8 +69,10 @@
 		class="link"
 		class:is-compact={size === 'compact'}
 		aria-expanded={isExpanded}
-		{onclick}><span class="label">{label}</span></button
+		{onclick}
 	>
+		<span class="label">{label}</span>
+	</button>
 {/if}
 
 <style>

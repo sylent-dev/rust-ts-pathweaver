@@ -66,19 +66,23 @@
 			style.size,
 			{ bold: style.isBold, italic: style.isItalic, underlined: style.isUnderlined }
 		]}
-		style:color={colourOf(style)}>{words}</span
-	>{/snippet}
+		style:color={colourOf(style)}
+	>
+		{words}
+	</span>{/snippet}
 
 {#snippet link(address: string, style: MarkupStyle)}{@const site = siteOf(
 		address,
 		'chip'
 	)}{#if site === undefined}{@render styled(address, style)}{:else}<a
 			class="chip"
-			{...strangerLink(address)}>{site}</a
-		>{/if}{/snippet}
+			{...strangerLink(address)}
+		>
+			{site}
+		</a>{/if}{/snippet}
 
-<span class="author-text"
-	>{#each text.pieces as piece, index (index)}{#if piece.kind === 'lineBreak'}<br
+<span class="author-text">
+	{#each text.pieces as piece, index (index)}{#if piece.kind === 'lineBreak'}<br
 			/>{:else if piece.kind === 'link'}{@render link(
 				piece.address,
 				piece.style
@@ -86,9 +90,11 @@
 				piece.text,
 				piece.style
 			)}{/if}{/each}{#if text.isCut}{#if text.pieces.at(-1)?.kind !== 'lineBreak'}&nbsp;{/if}<span
-			class="cut">{t('author-text-cut')}</span
-		>{/if}</span
->
+			class="cut"
+		>
+			{t('author-text-cut')}
+		</span>{/if}
+</span>
 
 <style>
 	/* A mark of direction of the author ends with the text: the words drawn after it, in a card

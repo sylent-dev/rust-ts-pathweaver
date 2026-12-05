@@ -41,9 +41,9 @@
 	<a class="link" href={pageHref}>{label}</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<button bind:this={button} type="button" class="link" aria-expanded={isExpanded} {onclick}
-		>{label}</button
-	>
+	<button bind:this={button} type="button" class="link" aria-expanded={isExpanded} {onclick}>
+		{label}
+	</button>
 {/if}
 
 <style>

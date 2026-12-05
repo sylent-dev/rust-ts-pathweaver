@@ -35,8 +35,9 @@
 				<span class="thumbnail"><ItemInSlot {content} room="mark" /></span>
 				<span class="slot">{t('slot-name', { slot: cell.slot })}</span>
 				<span class="name">{itemName(shown.onSlot.item)}</span>
-				{#if content?.kind === 'unknown'}<span class="unknown-word">{t('inventory-unknown')}</span
-					>{/if}
+				{#if content?.kind === 'unknown'}<span class="unknown-word">
+						{t('inventory-unknown')}
+					</span>{/if}
 			</li>
 		{/each}
 	</ul>
