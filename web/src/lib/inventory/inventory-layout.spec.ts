@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { InventoryCell } from '#lib/core.ts';
 import {
 	cellKey,
 	DRAWING_SIDE_UNITS,
 	hasRoomForWords,
+	isDrawn,
 	isSameCell,
 	isShownWithWeaponSet,
 	slotBoxes,
@@ -11,11 +13,29 @@ import {
 	type WeaponSet
 } from './inventory-layout.ts';
 
-/** The cells of the boxes of a weapon set, as `slot` or `slot:column`. */
+/** A cell as `slot`, or `slot:column` past its first column. */
+function cellWords({ slot, column }: InventoryCell): string {
+	return column === 0 ? slot : `${slot}:${column}`;
+}
+
+/** The cells of the boxes of a weapon set. */
 function drawnCells(weaponSet: WeaponSet): string[] {
-	return slotBoxes(weaponSet).map(({ cell }) =>
-		cell.column === 0 ? cell.slot : `${cell.slot}:${cell.column}`
-	);
+	return slotBoxes(weaponSet).map(({ cell }) => cellWords(cell));
+}
+
+/**
+ * The cells shown with a weapon set, split between those the drawing has a box for and those listed
+ * under it, as the drawer and the Inventory tab split them.
+ */
+function splitOfTheSet(
+	cells: readonly InventoryCell[],
+	weaponSet: WeaponSet
+): { drawn: string[]; unplaced: string[] } {
+	const shown = cells.filter((cell) => isShownWithWeaponSet(cell.slot, weaponSet));
+	return {
+		drawn: shown.filter((cell) => isDrawn(cell, weaponSet)).map(cellWords),
+		unplaced: shown.filter((cell) => !isDrawn(cell, weaponSet)).map(cellWords)
+	};
 }
 
 describe('the layout of the inventory', () => {
@@ -86,6 +106,28 @@ describe('the layout of the inventory', () => {
 			'Trinket1',
 			'Weapon3'
 		]);
+	});
+
+	it('draws or lists each cell shown with a weapon set, never one of the other set', () => {
+		// A weapon of the other set is neither drawn nor listed; a weapon of no set (`Weapon3`), a
+		// charm of `Trinket1` and a fourth charm are listed; the mana flask is drawn.
+		const cells = [
+			{ slot: 'Weapon1', column: 0, row: 0 },
+			{ slot: 'Weapon2', column: 0, row: 0 },
+			{ slot: 'Offhand2', column: 0, row: 0 },
+			{ slot: 'Weapon3', column: 0, row: 0 },
+			{ slot: 'Trinket1', column: 2, row: 0 },
+			{ slot: 'Charm1', column: 3, row: 0 },
+			{ slot: 'Flask1', column: 1, row: 0 }
+		];
+		expect(splitOfTheSet(cells, 1)).toEqual({
+			drawn: ['Weapon1', 'Flask1:1'],
+			unplaced: ['Weapon3', 'Trinket1:2', 'Charm1:3']
+		});
+		expect(splitOfTheSet(cells, 2)).toEqual({
+			drawn: ['Weapon2', 'Offhand2', 'Flask1:1'],
+			unplaced: ['Weapon3', 'Trinket1:2', 'Charm1:3']
+		});
 	});
 
 	it('gives a weapon and an offhand their weapon set, none to the other slots', () => {

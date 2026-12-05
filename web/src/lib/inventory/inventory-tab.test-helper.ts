@@ -2,7 +2,7 @@
 // upcoming, and readers of what the tab shows.
 
 import { flushSync } from 'svelte';
-import type { ShownCell, ShownUpcomingHint } from '#lib/core.ts';
+import type { CharmsOfTheGame, ShownCell, ShownUpcomingHint } from '#lib/core.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { mountForTest } from '#lib/mounted-components.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -11,19 +11,22 @@ import InventoryTab from './InventoryTab.svelte';
 import { cellHolding } from './shown-cells.test-helper.ts';
 import { tabLevel } from './tab-level.test-helper.svelte.ts';
 
+/** What the core gives at a level, the charms of the game data given. */
+type AtLevel<T> = (level: number, charms: CharmsOfTheGame) => T[];
+
 /**
- * The tab of a build of these cells and these hints upcoming, at every level or at each, and of
- * this count of hints, alone on the page at the level of `tabLevel`, the game data of the page
- * loaded, in a window of this width.
+ * The tab of a build of these cells and these hints upcoming, at every level or as the core gives
+ * them, and of this count of hints, alone on the page at the level of `tabLevel`, the game data of
+ * the page loaded, in a window of this width.
  */
 export async function tabOf(
-	cells: ShownCell[] | ((level: number) => ShownCell[]),
+	cells: ShownCell[] | AtLevel<ShownCell>,
 	{
 		upcoming = [],
 		hintCount = 1,
 		windowWidth = 960
 	}: {
-		upcoming?: ShownUpcomingHint[] | ((level: number) => ShownUpcomingHint[]);
+		upcoming?: ShownUpcomingHint[] | AtLevel<ShownUpcomingHint>;
 		hintCount?: number;
 		windowWidth?: number;
 	} = {}
@@ -34,8 +37,8 @@ export async function tabOf(
 	target.style.width = `${windowWidth}px`;
 	document.body.append(target);
 	const build = openedBuild('key');
-	const atLevel = <T>(given: T[] | ((level: number) => T[]), level: number): T[] =>
-		typeof given === 'function' ? given(level) : given;
+	const atLevel = <T>(given: T[] | AtLevel<T>, level: number, charms: CharmsOfTheGame): T[] =>
+		typeof given === 'function' ? given(level, charms) : given;
 	tabLevel.current = 1;
 	mountForTest(InventoryTab, {
 		target,
@@ -43,8 +46,8 @@ export async function tabOf(
 			build: {
 				totals: { ...build.totals, hints: hintCount },
 				kept: keptInTests({
-					inventoryAt: (level) => ({ cells: atLevel(cells, level) }),
-					upcomingHintsAfter: (level) => ({ hints: atLevel(upcoming, level) })
+					inventoryAt: (level, charms) => ({ cells: atLevel(cells, level, charms) }),
+					upcomingHintsAfter: (level, charms) => ({ hints: atLevel(upcoming, level, charms) })
 				})
 			},
 			get level() {
