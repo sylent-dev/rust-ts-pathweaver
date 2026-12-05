@@ -56,10 +56,10 @@
 	{#if hasItemStats(namedItem)}
 		<div class="part"><ItemStats {namedItem} /></div>
 	{/if}
-	{#if hint.note !== undefined}
+	{#if hint.noteUnderItem !== undefined}
 		<div class="part">
 			<FromTheAuthor />
-			<AuthorText text={hint.note} />
+			<AuthorText text={hint.noteUnderItem} />
 		</div>
 	{/if}
 </div>

@@ -14,7 +14,18 @@ const UPCOMING: ShownUpcomingHint[] = [
 
 /** A cell whose hint comes at the level. */
 function newAtTheLevel(cell: ShownCell): ShownCell {
-	return { ...cell, shown: { ...cell.shown, isNew: true } };
+	return {
+		...cell,
+		shown: { ...cell.shown, held: { since: { kind: 'comesAtLevel' }, until: undefined } }
+	};
+}
+
+/** A cell whose hint is held since a level before, not new at the level. */
+function heldSince(cell: ShownCell, level: number): ShownCell {
+	return {
+		...cell,
+		shown: { ...cell.shown, held: { since: { kind: 'level', level }, until: undefined } }
+	};
 }
 
 /** The hint the box shows, as where it is, its slot and, upcoming, its level. */
@@ -34,8 +45,9 @@ describe('the hint shown in the box of the Inventory tab', () => {
 	it('is at first the first new at the level, else the first drawn', () => {
 		expect([
 			shownOf([BOW, newAtTheLevel(BELT), newAtTheLevel(HELMET)], UPCOMING),
+			shownOf([heldSince(BOW, 30), newAtTheLevel(BELT)], UPCOMING),
 			shownOf([BOW, BELT], UPCOMING)
-		]).toEqual(['atLevel Belt1', 'atLevel Weapon1']);
+		]).toEqual(['atLevel Belt1', 'atLevel Belt1', 'atLevel Weapon1']);
 	});
 
 	it('is at first the first upcoming without a slot drawn, none without either', () => {

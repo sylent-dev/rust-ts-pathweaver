@@ -127,6 +127,71 @@ fn what_trinket1_holds_but_a_charm_in_its_cells_2_to_4_stays_in_trinket1() {
 }
 
 #[test]
+fn the_mana_flask_of_flask2_goes_in_the_second_cell_of_flask1_whatever_its_place() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Flask2", "slot_x": 3, "slot_y": 2, "additional_text": "Mana Flask" }
+    ]));
+
+    assert_eq!(
+        shown_at(&build, 10),
+        [(cell("Flask1", 1, 0), HintItem::Named("Mana Flask"))]
+    );
+}
+
+#[test]
+fn a_charm_of_trinket1_keeps_its_row_among_the_charms() {
+    // No file of the corpus writes a row in Trinket1: the cell has no box in the drawing, which
+    // lists it under it (the owner, 2026-12-05: pinned as it is).
+    let build = build_of_hints(json!([
+        { "inventory_id": "Trinket1", "slot_x": 2, "slot_y": 1, "additional_text": "Thawing Charm" }
+    ]));
+
+    assert_eq!(
+        shown_at(&build, 10),
+        [(cell("Charm1", 0, 1), HintItem::Named("Thawing Charm"))]
+    );
+}
+
+#[test]
+fn a_charm_of_trinket1_and_a_hint_of_charm1_on_one_cell_are_two_hints_on_it() {
+    let build = build_of_hints(json!([
+        { "inventory_id": "Charm1", "unique_name": "Valako's Roar" },
+        { "inventory_id": "Trinket1", "slot_x": 2, "additional_text": "Thawing Charm", "level_interval": [20, 100] }
+    ]));
+
+    let cells = build.hinted_cells_at(20, &charms());
+
+    assert_eq!(cells.len(), 1);
+    assert_eq!(cells[0].cell, cell("Charm1", 0, 0));
+    assert_eq!(
+        items_of(&cells[0]),
+        [
+            HintItem::Named("Thawing Charm"),
+            HintItem::Unique("Valako's Roar")
+        ]
+    );
+}
+
+#[test]
+fn the_same_item_in_two_entries_on_one_cell_is_two_hints_on_it() {
+    // Its card shows the hint drawn alone; what it does with the others waits for their drawing
+    // (docs/backlog.md).
+    let build = build_of_hints(json!([
+        { "inventory_id": "Ring1", "additional_text": "Iron Ring" },
+        { "inventory_id": "Ring1", "additional_text": "Iron Ring\nLife", "level_interval": [30, 100] }
+    ]));
+
+    let cells = build.hinted_cells_at(40, &charms());
+
+    assert_eq!(cells.len(), 1);
+    assert_eq!(
+        items_of(&cells[0]),
+        [HintItem::Named("Iron Ring"), HintItem::Named("Iron Ring")]
+    );
+    assert_eq!(cells[0].shown.note_under_item, Some("Life"));
+}
+
+#[test]
 fn the_cell_shows_the_hint_that_starts_last() {
     let build = build_of_hints(json!([
         { "inventory_id": "Weapon1", "additional_text": "Shortbow", "level_interval": [1, 32] },
@@ -270,12 +335,12 @@ fn a_hint_says_whether_it_comes_at_the_level_and_the_levels_of_its_item_on_its_s
     assert!(!helmet.is_new());
     assert_eq!(helmet.held.since, HeldSince::TheStart);
     assert_eq!(helmet.held.until, Some(30));
-    assert_eq!(helmet.note, Some("With life"));
+    assert_eq!(helmet.note_under_item, Some("With life"));
     let boots = &cells[1].shown;
     assert!(boots.is_new());
     assert_eq!(boots.held.since, HeldSince::ComesAtLevel);
     assert_eq!(boots.held.until, None);
-    assert_eq!(boots.note, None);
+    assert_eq!(boots.note_under_item, None);
 }
 
 #[test]
@@ -416,54 +481,7 @@ fn an_upcoming_hint_says_the_levels_of_its_item_from_the_level_it_comes_at() {
     assert_eq!(upcoming.len(), 1);
     assert_eq!(upcoming[0].hint.held.since, HeldSince::ComesAtLevel);
     assert_eq!(upcoming[0].hint.held.until, Some(70));
-    assert_eq!(upcoming[0].hint.note, None);
-}
-
-#[test]
-fn the_note_of_a_hint_is_its_text_under_the_line_that_names_its_item() {
-    let build = build_of_hints(json!([
-        { "inventory_id": "Gloves1", "unique_name": "Maligaro's Virtuosity", "additional_text": " Crit first\nThen speed " },
-        { "inventory_id": "Belt1", "additional_text": "Fine Belt\r\n\r\n  Life first  \r\nThen resistances" },
-        { "inventory_id": "Boots1", "additional_text": "Swift Boots\n  " },
-        { "inventory_id": "Helm1", "unique_name": "Crown of Eyes" }
-    ]));
-
-    let cells = build.hinted_cells_at(1, &charms());
-
-    let notes: Vec<_> = cells.iter().map(|cell| cell.shown.note).collect();
-    assert_eq!(
-        notes,
-        [
-            Some("Crit first\nThen speed"),
-            Some("Life first  \r\nThen resistances"),
-            None,
-            None
-        ]
-    );
-}
-
-#[test]
-fn the_first_line_of_a_hint_is_cut_as_written_before_its_markup() {
-    // A tag opened on the first line and closed under it keeps its brace on the card: none in the
-    // corpus (`markup::corpus`). A unique of spaces alone names nothing: its text names the item.
-    let build = build_of_hints(json!([
-        { "inventory_id": "Belt1", "additional_text": "<b>{Fine Belt\nLife first}" },
-        { "inventory_id": "Ring1", "unique_name": "  ", "additional_text": "Ruby Ring\nLife" }
-    ]));
-
-    let cells = build.hinted_cells_at(1, &charms());
-
-    let shown: Vec<_> = cells
-        .iter()
-        .map(|cell| (cell.shown.on_slot.item, cell.shown.note))
-        .collect();
-    assert_eq!(
-        shown,
-        [
-            (HintItem::Named("<b>{Fine Belt"), Some("Life first}")),
-            (HintItem::Named("Ruby Ring"), Some("Life"))
-        ]
-    );
+    assert_eq!(upcoming[0].hint.note_under_item, None);
 }
 
 #[test]

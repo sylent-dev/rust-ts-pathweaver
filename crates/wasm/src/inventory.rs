@@ -73,10 +73,9 @@ pub struct ShownCellHint {
     pub on_slot: SlotHint,
     /// Its text as its card shows it under the item, with its markup, without the numbers at
     /// the start of its lines; none when nothing is left.
-    pub note: Option<MarkupText>,
-    /// Whether the hint comes at the level.
-    pub is_new: bool,
-    /// The levels its item is held at on its slot around the level, as its card says them.
+    pub note_under_item: Option<MarkupText>,
+    /// The levels its item is held at on its slot around the level, as its card says them; its
+    /// `since` says whether it comes at the level.
     pub held: ShownHeldLevels,
 }
 
@@ -113,13 +112,12 @@ impl From<&CellHint<'_>> for ShownCellHint {
     fn from(cell_hint: &CellHint<'_>) -> Self {
         let &CellHint {
             on_slot,
-            note,
+            note_under_item,
             held,
         } = cell_hint;
         Self {
             on_slot: on_slot.into(),
-            note: note.map(hint_note_markup),
-            is_new: cell_hint.is_new(),
+            note_under_item: note_under_item.map(hint_note_markup),
             held: held.into(),
         }
     }

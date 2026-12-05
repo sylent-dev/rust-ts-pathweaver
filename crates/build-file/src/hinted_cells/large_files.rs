@@ -51,7 +51,7 @@ fn many_hints() -> String {
 /// once a hint.
 fn many_long_names_on_one_cell() -> String {
     let hints = (0..MAX_ENTRIES).map(|number| {
-        let name = format!("<b>{{{}{number:05}}}", "n".repeat(395));
+        let name = format!("<b>{{{}}}", long_name(number));
         let first_level = number % 100 + 1;
         format!(
             r#"{{"inventory_id":"Ring1","additional_text":"{name}","level_interval":[{first_level},100]}}"#
@@ -59,6 +59,34 @@ fn many_long_names_on_one_cell() -> String {
     });
     let hints = hints.collect::<Vec<_>>().join(",");
     format!(r#"{{"name":"Large","inventory_slots":[{hints}]}}"#)
+}
+
+/// The name of a long item of the cases, as the game data name it (400 bytes).
+fn long_name(number: usize) -> String {
+    format!("{}{number:05}", "n".repeat(395))
+}
+
+/// 2,000 charms of `Trinket1` in its cells 2 to 4, each its own item of a long name in markup,
+/// that the game data know as a charm, starting at each level in turn: the costliest path of a
+/// cell, which reads the name of each to know it a charm before the order reads it again.
+fn many_long_charms_of_trinket1() -> (String, CharmNames) {
+    let hints = (0..MAX_ENTRIES).map(|number| {
+        let name = format!("<b>{{{}}}", long_name(number));
+        let first_level = number % 100 + 1;
+        format!(
+            r#"{{"inventory_id":"Trinket1","slot_x":{column},"additional_text":"{name}","level_interval":[{first_level},100]}}"#,
+            column = number % 3 + 2
+        )
+    });
+    let hints = hints.collect::<Vec<_>>().join(",");
+    let charms = CharmNames {
+        bases: (0..MAX_ENTRIES).map(long_name).collect(),
+        uniques: BTreeSet::new(),
+    };
+    (
+        format!(r#"{{"name":"Large","inventory_slots":[{hints}]}}"#),
+        charms,
+    )
 }
 
 /// The slowest level of `read` on a build, and its time.
@@ -79,26 +107,47 @@ fn slowest_level(build: &Build, read: impl Fn(&Build, u32) -> usize) -> (u32, Du
 /// in 0.006 ms and 0.003 ms for the long notes and a hint, 0.71 ms and 0.62 ms for 2,000 hints,
 /// 3.8 ms and 0.86 ms for 2,000 long names in markup on one cell, whose order reads each name
 /// once. Read from the changes, « Upcoming » took 12.3 ms and 12.1 ms on the first two shapes
-/// (the review of 6d), and the cells 0.27 ms for the long notes.
+/// (the review of 6d), and the cells 0.27 ms for the long notes. Measured on 2026-12-05, 2,000
+/// long charms of `Trinket1` the game data know, each name read to know it a charm then for the
+/// order: 4.6 to 9.9 ms and 3.4 to 5.5 ms from one run to the next (the review of 6h).
 #[test]
 #[ignore = "a measure, to run in release"]
 fn the_cells_and_the_upcoming_hints_of_a_level_are_read_in_a_few_milliseconds() {
-    let charms = CharmNames::default();
+    let no_charms = CharmNames::default();
+    let (long_charms, charms_of_the_game) = many_long_charms_of_trinket1();
+    let long_charms_build = Build::read(&long_charms).unwrap();
+    let cells = long_charms_build.hinted_cells_at(HIGHEST_LEVEL, &charms_of_the_game);
+    let slots: BTreeSet<&str> = cells.iter().map(|cell| cell.cell.slot).collect();
+    assert_eq!(
+        slots,
+        BTreeSet::from(["Charm1"]),
+        "each charm of Trinket1 goes among the charms"
+    );
     let mut measured_lines = String::new();
-    for (name, text) in [
-        ("long notes and a hint", long_notes_and_one_hint()),
-        ("2,000 hints", many_hints()),
+    for (name, text, charms) in [
+        (
+            "long notes and a hint",
+            long_notes_and_one_hint(),
+            &no_charms,
+        ),
+        ("2,000 hints", many_hints(), &no_charms),
         (
             "2,000 long names on one cell",
             many_long_names_on_one_cell(),
+            &no_charms,
+        ),
+        (
+            "2,000 long charms of Trinket1",
+            long_charms,
+            &charms_of_the_game,
         ),
     ] {
         let build = Build::read(&text).unwrap();
         let cells = slowest_level(&build, |build, level| {
-            build.hinted_cells_at(level, &charms).len()
+            build.hinted_cells_at(level, charms).len()
         });
         let upcoming = slowest_level(&build, |build, level| {
-            build.upcoming_hints_after(level, &charms).len()
+            build.upcoming_hints_after(level, charms).len()
         });
         writeln!(
             measured_lines,

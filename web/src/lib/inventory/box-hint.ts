@@ -96,7 +96,8 @@ function boxHintAtFirst(
 	cellsOfTheSet: readonly ShownCell[],
 	upcomingHints: readonly ShownUpcomingHint[]
 ): HintFound | undefined {
-	const drawn = cellsOfTheSet.find(({ shown }) => shown.isNew) ?? cellsOfTheSet[0];
+	const drawn =
+		cellsOfTheSet.find(({ shown }) => shown.held.since.kind === 'comesAtLevel') ?? cellsOfTheSet[0];
 	if (drawn !== undefined) {
 		return { kind: 'atLevel', cell: drawn.cell, hint: drawn.shown };
 	}

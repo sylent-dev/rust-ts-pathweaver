@@ -324,29 +324,40 @@ fn held_at<'a, T: Ord + Copy>(
     held_once(applying.map(|setting| (setting.what, setting.note)))
 }
 
-/// Each thing once, in the order it first comes in, with the notes of all its entries. The place
-/// of each thing is kept in a sorted table: searching a list for every entry took 6 seconds for
-/// a file of 10,000 passives (`changes/large_files.rs`, before the limit of the entries of
-/// 4i2b).
+/// Each thing once, in the order it first comes in, with the notes of all its entries.
 fn held_once<'a, T: Ord + Copy>(
     entries: impl Iterator<Item = (T, Option<&'a str>)>,
 ) -> Vec<Held<'a, T>> {
-    let mut things: Vec<(T, Vec<&'a str>)> = Vec::new();
-    let mut places: BTreeMap<T, usize> = BTreeMap::new();
-    for (what, note) in entries {
-        let place = *places.entry(what).or_insert(things.len());
-        match things.get_mut(place) {
-            Some((_, notes)) => notes.extend(note),
-            None => things.push((what, note.into_iter().collect())),
-        }
-    }
-    let things = things.into_iter();
+    let things = grouped_in_order_of_first_entry(entries).into_iter();
     things
         .map(|(what, notes)| Held {
             what,
             notes: notes.into_iter().collect(),
         })
         .collect()
+}
+
+/// Each key once, in the order of its first entry, with the values of all its entries in their
+/// order, each entry giving none or several (the note of a thing, which it may lack). The place
+/// of each key is kept in a sorted table: searching a list for every entry took 6 seconds for a
+/// file of 10,000 passives (`changes/large_files.rs`, before the limit of the entries of 4i2b).
+/// A key without a value allocates no list: tried with one value per entry, the note of a thing
+/// as an `Option`, each thing without a note got a list of one `None`, and what a build holds at
+/// each of its 100 levels was read 30 % slower (`the_totals_of_a_file_of_the_most_entries_are_counted_in_a_few_milliseconds`
+/// of `changes/large_files.rs`, 2026-12-05).
+pub(crate) fn grouped_in_order_of_first_entry<K: Ord + Copy, V>(
+    entries: impl Iterator<Item = (K, impl IntoIterator<Item = V>)>,
+) -> Vec<(K, Vec<V>)> {
+    let mut groups: Vec<(K, Vec<V>)> = Vec::new();
+    let mut places: BTreeMap<K, usize> = BTreeMap::new();
+    for (key, values) in entries {
+        let place = *places.entry(key).or_insert(groups.len());
+        match groups.get_mut(place) {
+            Some((_, group)) => group.extend(values),
+            None => groups.push((key, values.into_iter().collect())),
+        }
+    }
+    groups
 }
 
 #[cfg(test)]
