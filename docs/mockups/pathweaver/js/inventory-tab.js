@@ -64,19 +64,20 @@ AFTER_RENDER.push(() => { STATE.itFlash = false; });
 
 // The Inventory tab at a level, of the build shown or of a case; `middle`, the hints upcoming in a column of
 // their own between the drawing and the box, and `cell`, the width of a cell of the drawing (2k4, ways to use
-// 1,920 px).
-function inventoryTab(level = STATE.level, source, { middle = false, cell = 44 } = {}) {
+// 1,920 px); `pick`, a choice given instead of the one clicked (a window that shows a state).
+function inventoryTab(level = STATE.level, source, { middle = false, cell = 44, pick = STATE.itChosen } = {}) {
   const state = itState(level, source);
   const hints = [...state.now, ...state.later];
-  const shown = state.all.find(hint => hintKey(hint) === STATE.itChosen) ?? hints.find(hint => cellKey(hint) === STATE.itChosen)
+  const flash = STATE.itFlash && pick === STATE.itChosen;
+  const shown = state.all.find(hint => hintKey(hint) === pick) ?? hints.find(hint => cellKey(hint) === pick)
     ?? state.now.find(hint => startsAt(hint.levels, level)) ?? hints[0];
   // The slot drawing the hint shown has its edge; none when the hint shown is an upcoming one (its tile is marked).
   const drawn = shown && state.now.includes(shown);
   const extra = (id, x) => ({ attributes: `data-action="it-choose" data-pick="${cellKey({ id, x })}"`,
-    className: drawn && cellKey({ id, x }) === cellKey(shown) ? `is-chosen${STATE.itFlash ? " is-flash" : ""}` : "" });
+    className: drawn && cellKey({ id, x }) === cellKey(shown) ? `is-chosen${flash ? " is-flash" : ""}` : "" });
   return `<div class="app-inventory-tab"><div class="app-it graph-paper" data-level="${level}"${source ? ` data-source="${source}"` : ""}>
       <div class="it-left"><div class="it-head">${inventorySetSwitch()}</div>${inventoryDrawing(level, state.now, { cell, extra, said: true, choosable: true })}
-        ${inventoryOthers(level, state.now, true)}${middle ? "" : inventoryLater(state, shown)}</div>
+        ${inventoryOthers(level, state.now, true, extra)}${middle ? "" : inventoryLater(state, shown)}</div>
       ${middle ? `<div class="it-mid">${inventoryLater(state, shown)}</div>` : ""}
       <div class="it-side">${inventoryDetail(shown, state)}</div>
     </div></div>`;
