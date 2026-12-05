@@ -16,11 +16,11 @@
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
-	import { cellKey, isSameCell, type WeaponSet } from './inventory-cells.ts';
+	import { cellKey } from './inventory-cells.ts';
 	import {
+		type DrawnSlot,
 		DRAWING_SIDE_UNITS,
 		hasRoomForWords,
-		slotBoxes,
 		UNITS_PER_CELL
 	} from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
@@ -30,16 +30,15 @@
 	import type { SlotHover } from './slot-on-hover.ts';
 
 	interface Props {
-		/** The cells with a hint at the level. */
-		cells: readonly ShownCell[];
-		weaponSet: WeaponSet;
+		/** The boxes of the weapon set shown, each with the hinted cell it draws (slotsOfTheSet). */
+		boxes: readonly DrawnSlot[];
 		/** What a hinted slot does on hover; none where its card isn't shown. */
 		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
 		/** What a click on a hinted slot does; none where its hint isn't chosen. */
 		choice?: SlotChoice | undefined;
 	}
 
-	let { cells, weaponSet, hoverOf, choice }: Props = $props();
+	let { boxes, hoverOf, choice }: Props = $props();
 
 	/**
 	 * A length of the layout at the side of a cell its place sets, rounded so that the edges fall on
@@ -47,13 +46,6 @@
 	 */
 	const pixels = (units: number): string =>
 		`round(calc(${units} * var(--cell-pixels, 32px) / ${UNITS_PER_CELL}), 1px)`;
-
-	const slots = $derived(
-		slotBoxes(weaponSet).map((box) => ({
-			box,
-			hintedCell: cells.find(({ cell }) => isSameCell(cell, box.cell))
-		}))
-	);
 </script>
 
 <div
@@ -61,7 +53,7 @@
 	style:width={pixels(DRAWING_SIDE_UNITS)}
 	style:height={pixels(DRAWING_SIDE_UNITS)}
 >
-	{#each slots as { box, hintedCell } (cellKey(box.cell))}
+	{#each boxes as { box, hintedCell } (cellKey(box.cell))}
 		{@const room = hasRoomForWords(box) ? 'words' : 'mark'}
 		{@const content = hintedCell && slotContent(hintedCell.shown.onSlot.item, pageGameData.state)}
 		{@const slotName = t('slot-name', { slot: box.cell.slot })}

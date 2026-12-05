@@ -10,6 +10,7 @@ import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { cellHolding } from './shown-cells.test-helper.ts';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
+import { slotsOfTheSet } from './inventory-layout.ts';
 import UnplacedSlots from './UnplacedSlots.svelte';
 
 afterEach(() => {
@@ -23,7 +24,7 @@ async function listOf(cells: ShownCell[]): Promise<HTMLElement> {
 	const target = document.createElement('div');
 	target.style.width = '300px';
 	document.body.append(target);
-	mountForTest(UnplacedSlots, { target, props: { cells, weaponSet: 1 } });
+	mountForTest(UnplacedSlots, { target, props: { unplaced: slotsOfTheSet(cells, 1).unplaced } });
 	flushSync();
 	return target;
 }

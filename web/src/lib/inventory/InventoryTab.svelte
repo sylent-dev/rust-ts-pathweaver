@@ -18,7 +18,7 @@
 	import { charmsOfTheGame, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import HintBox from './HintBox.svelte';
-	import { isShownWithWeaponSet } from './inventory-layout.ts';
+	import { slotsOfTheSet } from './inventory-layout.ts';
 	import InventoryDrawing from './InventoryDrawing.svelte';
 	import type { SlotChoice } from './slot-choice.ts';
 	import { hintOfTheBox, isShownUpcoming } from './box-hint.ts';
@@ -42,10 +42,8 @@
 	const inventory = $derived(build.kept.inventoryAt(level, charms));
 	/** Of both weapon sets, each tile saying its own. */
 	const upcomingHints = $derived(build.kept.upcomingHintsAfter(level, charms).hints);
-	const cellsOfTheSet = $derived(
-		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
-	);
-	const boxHint = $derived(hintOfTheBox(cellsOfTheSet, upcomingHints, chosenHint.current));
+	const slots = $derived(slotsOfTheSet(inventory.cells, shownWeaponSet.current));
+	const boxHint = $derived(hintOfTheBox(slots.cells, upcomingHints, chosenHint.current));
 	/** Only a slot that draws the hint just chosen flashes, never one shown at first instead. */
 	const flashesTheSlotShown = $derived(
 		chosenHint.isJustChosen && boxHint?.kind === 'atLevel' && boxHint.isChosen
@@ -84,13 +82,9 @@
 				{#if namesGear}<WeaponSetSwitch />{/if}
 			</div>
 			<div class="drawing">
-				<InventoryDrawing
-					cells={cellsOfTheSet}
-					weaponSet={shownWeaponSet.current}
-					choice={slotChoice}
-				/>
+				<InventoryDrawing boxes={slots.boxes} choice={slotChoice} />
 			</div>
-			<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} choice={slotChoice} />
+			<UnplacedSlots unplaced={slots.unplaced} choice={slotChoice} />
 			<UpcomingHints
 				hints={upcomingHints}
 				isShown={(upcoming) => isShownUpcoming(boxHint, upcoming)}

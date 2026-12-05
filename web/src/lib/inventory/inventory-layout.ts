@@ -3,7 +3,7 @@
 // and the cell of the core it draws. The column, its drawer and the Inventory tab draw the same
 // layout at their own size of a cell.
 
-import type { InventoryCell } from '#lib/core.ts';
+import type { InventoryCell, ShownCell } from '#lib/core.ts';
 import { isSameCell, type WeaponSet } from './inventory-cells.ts';
 
 /**
@@ -85,14 +85,6 @@ export function slotBoxes(weaponSet: WeaponSet): SlotBox[] {
 	);
 }
 
-/**
- * Whether the drawing has a box for a cell with a weapon set; else it is listed under the drawing
- * (an unknown id, a charm of `Trinket1` the game data don't know).
- */
-export function isDrawn(cell: InventoryCell, weaponSet: WeaponSet): boolean {
-	return slotBoxes(weaponSet).some((box) => isSameCell(box.cell, cell));
-}
-
 /** Whether a box has room for words, two cells wide; else for a mark alone. */
 export function hasRoomForWords(box: SlotBox): boolean {
 	return box.widthUnits >= 2 * UNITS_PER_CELL;
@@ -110,7 +102,43 @@ export function weaponSetOf(slot: string): WeaponSet | undefined {
  * Whether a slot is shown with a weapon set: every slot but the weapon and the offhand of the
  * other set. A slot the drawing has no place for (an unknown id) is shown with both.
  */
-export function isShownWithWeaponSet(slot: string, weaponSet: WeaponSet): boolean {
+function isShownWithWeaponSet(slot: string, weaponSet: WeaponSet): boolean {
 	const weaponSetOfTheSlot = weaponSetOf(slot);
 	return weaponSetOfTheSlot === undefined || weaponSetOfTheSlot === weaponSet;
+}
+
+/** A box of the drawing, and the hinted cell it draws; none for an empty slot. */
+export interface DrawnSlot {
+	readonly box: SlotBox;
+	readonly hintedCell: ShownCell | undefined;
+}
+
+/** The hinted cells shown with a weapon set, split between the drawing and the list under it. */
+export interface SlotsOfTheSet {
+	/** Each hinted cell shown with the set, in the order of the core: the bar, the box of the tab. */
+	readonly cells: readonly ShownCell[];
+	/** Each box of the drawing, from its top down, with the hinted cell it draws. */
+	readonly boxes: readonly DrawnSlot[];
+	/**
+	 * The hinted cells the drawing has no box for, listed under it, in the order of the core: an
+	 * unknown id, a charm of `Trinket1` the game data don't know.
+	 */
+	readonly unplaced: readonly ShownCell[];
+}
+
+/**
+ * The hinted cells of the level shown with a weapon set, split between the boxes of the drawing
+ * and the list under it; a weapon or an offhand of the other set in neither.
+ */
+export function slotsOfTheSet(cells: readonly ShownCell[], weaponSet: WeaponSet): SlotsOfTheSet {
+	const shown = cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, weaponSet));
+	const boxes = slotBoxes(weaponSet);
+	return {
+		cells: shown,
+		boxes: boxes.map((box) => ({
+			box,
+			hintedCell: shown.find(({ cell }) => isSameCell(cell, box.cell))
+		})),
+		unplaced: shown.filter(({ cell }) => !boxes.some((box) => isSameCell(box.cell, cell)))
+	};
 }

@@ -11,6 +11,7 @@ import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { cellHolding } from './shown-cells.test-helper.ts';
 import type { WeaponSet } from './inventory-cells.ts';
+import { slotsOfTheSet } from './inventory-layout.ts';
 import InventoryDrawing from './InventoryDrawing.svelte';
 
 afterEach(() => {
@@ -30,7 +31,10 @@ async function drawingOf(
 		target.style.setProperty('--cell-pixels', `${cellPixels}px`);
 	}
 	document.body.append(target);
-	mountForTest(InventoryDrawing, { target, props: { cells, weaponSet } });
+	mountForTest(InventoryDrawing, {
+		target,
+		props: { boxes: slotsOfTheSet(cells, weaponSet).boxes }
+	});
 	flushSync();
 	return target;
 }

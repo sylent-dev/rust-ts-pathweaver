@@ -10,8 +10,7 @@
 	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
-	import { cellKey, type WeaponSet } from './inventory-cells.ts';
-	import { isDrawn } from './inventory-layout.ts';
+	import { cellKey } from './inventory-cells.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { isShownCell, type SlotChoice, settlesAfterItsFlash } from './slot-choice.ts';
 	import { slotContent } from './slot-content.ts';
@@ -19,18 +18,15 @@
 	import { hintedItemName } from './slot-words.ts';
 
 	interface Props {
-		/** The cells with a hint at the level, shown with the weapon set. */
-		cells: readonly ShownCell[];
-		weaponSet: WeaponSet;
+		/** The hinted cells of the weapon set shown the drawing has no box for (slotsOfTheSet). */
+		unplaced: readonly ShownCell[];
 		/** What a line does on hover; none where its card isn't shown. */
 		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
 		/** What a click on a line does, where it chooses its hint (the Inventory tab). */
 		choice?: SlotChoice | undefined;
 	}
 
-	let { cells, weaponSet, hoverOf, choice }: Props = $props();
-
-	const unplaced = $derived(cells.filter(({ cell }) => !isDrawn(cell, weaponSet)));
+	let { unplaced, hoverOf, choice }: Props = $props();
 </script>
 
 {#if unplaced.length > 0}
