@@ -30,3 +30,12 @@
 /* A wide window (the page of a build at 1,920 px, js/wide-page.js, 2k4; from 1,600 px, the owner, 2026-11-21): the drawing at 56 px a cell
    (504 px, js/wide-page.js gives the cell). */
 @container window (min-width: 1600px) { .it-left { width: 568px; } .it-head { width: 504px; } }
+
+/* A line of the slots the drawing has no place for, a button in the tab that shows its hint in the box: its
+   box edged as a slot of the drawing, lighter under the pointer, flashing once when it is chosen (the owner,
+   2026-12-05, 1 of three; set aside: the line bluish as a tile of « Upcoming », the whole line edged). */
+.app-it .app-inventory-others.is-choosable li[data-item] { cursor: pointer; }
+.app-inventory-others.is-choosable li:not(.is-chosen):hover .app-item-thumb { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent); }
+.app-inventory-others li.is-chosen .app-item-thumb { box-shadow: inset 0 0 0 1px var(--accent); }
+.app-inventory-others li.is-chosen.is-flash .app-item-thumb { animation: it-flash .6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .app-inventory-others li.is-flash .app-item-thumb { animation: none; } }

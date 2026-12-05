@@ -17,13 +17,14 @@ afterEach(() => {
 /** A box of a slot, 48 pixels square, holding this content, with room for its words or not. */
 async function boxHolding(
 	content: SlotContent | undefined,
-	room: 'words' | 'mark'
+	room: 'words' | 'mark',
+	explainsTheNote = false
 ): Promise<HTMLElement> {
 	await pageGameData.load();
 	const target = document.createElement('div');
 	target.style.cssText = 'width: 48px; height: 48px';
 	document.body.append(target);
-	mountForTest(ItemInSlot, { target, props: { content, room } });
+	mountForTest(ItemInSlot, { target, props: { content, room, explainsTheNote } });
 	flushSync();
 	return target;
 }
@@ -62,6 +63,18 @@ describe('what a hinted slot holds', () => {
 			shown(await boxHolding(freeText, 'mark')),
 			shown(await boxHolding({ kind: 'free-text', words: undefined }, 'words'))
 		]).toEqual([['words Any Belt'], ['grey note'], ['grey note']]);
+	});
+
+	it('says what the grey sticky note is in its tooltip where it explains it, else nothing', async () => {
+		const noteTitle = async (words: string | undefined, explainsTheNote: boolean) =>
+			(await boxHolding({ kind: 'free-text', words }, 'mark', explainsTheNote))
+				.querySelector('.note')
+				?.getAttribute('title') ?? null;
+		expect([
+			await noteTitle('Any Belt', true),
+			await noteTitle(undefined, true),
+			await noteTitle('Any Belt', false)
+		]).toEqual(['A text of the author, not an item of the game', 'A hint without text', null]);
 	});
 
 	it('is the name of an unknown unique with « ? » at its corner, or « ? » alone', async () => {

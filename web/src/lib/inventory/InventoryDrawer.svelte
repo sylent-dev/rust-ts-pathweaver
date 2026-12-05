@@ -18,10 +18,10 @@
 	import { untrack } from 'svelte';
 	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
 	import PinnedCard from '#lib/cards/PinnedCard.svelte';
-	import type { CharmsOfTheGame, ReadBuild, ShownCell } from '#lib/core.ts';
+	import type { ReadBuild, ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { tabName } from '#lib/page/build-tab.svelte.ts';
-	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { charmsOfTheGame, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import { cellKey, isShownWithWeaponSet } from './inventory-layout.ts';
@@ -45,21 +45,9 @@
 
 	pageGameData.startLoad();
 
-	/**
-	 * No charm known while the game data load or when they couldn't: the charms Maxroll writes in
-	 * `Trinket1` stay there, among the slots the drawing has no place for.
-	 */
-	const NO_CHARMS: CharmsOfTheGame = { bases: [], uniques: [] };
-	/**
-	 * The side of a cell of the drawing, and of a thumbnail, in pixels: the drawing fills the 288
-	 * pixels inside the column (the owner, 2026-11-20).
-	 */
-	const CELL_PIXELS = 32;
-
 	const namesGear = $derived(build.totals.hints > 0);
-	const charms = $derived(loadedGameData(pageGameData.state)?.charms ?? NO_CHARMS);
 	/** Asked of the core at each level, not at each change of the weapon set. */
-	const inventory = $derived(build.kept.inventoryAt(level, charms));
+	const inventory = $derived(build.kept.inventoryAt(level, charmsOfTheGame(pageGameData.state)));
 	const cellsOfTheSet = $derived(
 		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
 	);
@@ -105,12 +93,7 @@
 		{#if namesGear}
 			<div class="blind">
 				<div class="unrolled">
-					<InventoryDrawing
-						cells={cellsOfTheSet}
-						weaponSet={shownWeaponSet.current}
-						cellPixels={CELL_PIXELS}
-						{hoverOf}
-					/>
+					<InventoryDrawing cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} {hoverOf} />
 					<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} {hoverOf} />
 				</div>
 			</div>
@@ -124,7 +107,7 @@
 		{#if namesGear}
 			<div class="thumbnails">
 				{#each cellsOfTheSet as hintedCell (cellKey(hintedCell.cell))}
-					<span class="thumbnail" {...hoverOf(hintedCell)}>
+					<span class="thumbnail slot-box" {...hoverOf(hintedCell)}>
 						<ItemInSlot
 							content={slotContent(hintedCell.shown.onSlot.item, pageGameData.state)}
 							room="mark"
@@ -237,10 +220,7 @@
 		cursor: default;
 		width: 32px;
 		height: 32px;
-		box-sizing: border-box;
 		padding: 2px;
-		background: var(--slot-box);
-		box-shadow: inset 0 0 0 1px var(--slot-line);
 	}
 
 	.no-gear {

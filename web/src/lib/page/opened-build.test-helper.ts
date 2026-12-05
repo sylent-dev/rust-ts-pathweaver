@@ -5,19 +5,29 @@ import type {
 	ReadBuild,
 	ShownChanges,
 	ShownInventory,
-	ShownSkills
+	ShownSkills,
+	ShownUpcomingHints
 } from '#lib/core.ts';
 
+/** What a build kept in a core of the tests gives at each level, nothing for what isn't given. */
+export interface KeptInTests {
+	changesAt?: (level: number) => ShownChanges;
+	skillsAt?: (level: number) => ShownSkills;
+	inventoryAt?: (level: number, charms: CharmsOfTheGame) => ShownInventory;
+	upcomingHintsAfter?: (level: number, charms: CharmsOfTheGame) => ShownUpcomingHints;
+}
+
 /**
- * A build kept in a core of the tests, giving these changes, skills and inventory at each level, which
- * throws as wasm-bindgen does once it is let go: a second `free`, or a level asked for after the
- * first.
+ * A build kept in a core of the tests, giving these changes, skills, inventory and upcoming hints at
+ * each level, which throws as wasm-bindgen does once it is let go: a second `free`, or a level
+ * asked for after the first.
  */
-export function keptInTests(
-	changesAt: (level: number) => ShownChanges = () => ({ changes: [], more: 0 }),
-	skillsAt: (level: number) => ShownSkills = () => ({ skills: [] }),
-	inventoryAt: (level: number, charms: CharmsOfTheGame) => ShownInventory = () => ({ cells: [] })
-): ReadBuild['kept'] {
+export function keptInTests({
+	changesAt = () => ({ changes: [], more: 0 }),
+	skillsAt = () => ({ skills: [] }),
+	inventoryAt = () => ({ cells: [] }),
+	upcomingHintsAfter = () => ({ hints: [] })
+}: KeptInTests = {}): ReadBuild['kept'] {
 	let isFreed = false;
 	const alive = (): void => {
 		if (isFreed) {
@@ -36,6 +46,10 @@ export function keptInTests(
 		inventoryAt: (level, charms) => {
 			alive();
 			return inventoryAt(level, charms);
+		},
+		upcomingHintsAfter: (level, charms) => {
+			alive();
+			return upcomingHintsAfter(level, charms);
 		},
 		free: () => {
 			alive();

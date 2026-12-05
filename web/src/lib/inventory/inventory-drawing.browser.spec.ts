@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { ShownCell } from '#lib/core.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { cellHolding } from './shown-cells.test-helper.ts';
 import type { WeaponSet } from './inventory-layout.ts';
@@ -17,16 +18,19 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-/** The drawing of these cells for a weapon set, at this size of a cell. */
+/** The drawing of these cells for a weapon set, at the size of a cell its place sets, if any. */
 async function drawingOf(
 	cells: ShownCell[],
 	weaponSet: WeaponSet = 1,
-	cellPixels = 32
+	cellPixels?: number
 ): Promise<HTMLElement> {
 	await pageGameData.load();
 	const target = document.createElement('div');
+	if (cellPixels !== undefined) {
+		target.style.setProperty('--cell-pixels', `${cellPixels}px`);
+	}
 	document.body.append(target);
-	mountForTest(InventoryDrawing, { target, props: { cells, weaponSet, cellPixels } });
+	mountForTest(InventoryDrawing, { target, props: { cells, weaponSet } });
 	flushSync();
 	return target;
 }
@@ -48,7 +52,7 @@ function placeOf(drawing: HTMLElement, box: HTMLElement): number[] {
 }
 
 describe('the drawing of the inventory', () => {
-	it('places the boxes as the game does, at the size of a cell', async () => {
+	it('places the boxes as the game does, at the size of a cell its place sets, else 32 pixels', async () => {
 		const drawing = await drawingOf([]);
 		expect(drawing.firstElementChild?.getBoundingClientRect().width).toBe(288);
 		expect([
@@ -61,9 +65,20 @@ describe('the drawing of the inventory', () => {
 			[165, 240, 32, 32]
 		]);
 
+		// The Inventory tab, and a wide window; a third charm at 124 of the 24 units of a cell,
+		// rounded to a whole pixel.
 		const large = await drawingOf([], 1, 44);
 		expect(large.firstElementChild?.getBoundingClientRect().width).toBe(396);
-		expect(placeOf(large, boxOf(large, 'Weapon1'))).toEqual([0, 0, 88, 176]);
+		expect([
+			placeOf(large, boxOf(large, 'Weapon1')),
+			placeOf(large, boxOf(large, 'Charm1', 2))
+		]).toEqual([
+			[0, 0, 88, 176],
+			[227, 330, 44, 44]
+		]);
+		const wide = await drawingOf([], 1, 56);
+		expect(wide.firstElementChild?.getBoundingClientRect().width).toBe(504);
+		expect(placeOf(wide, boxOf(wide, 'Charm1', 2))).toEqual([289, 420, 56, 56]);
 	});
 
 	it('puts each cell in its box, the weapons of the weapon set drawn', async () => {

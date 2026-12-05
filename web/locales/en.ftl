@@ -298,6 +298,21 @@ inventory-hint-without-text = A hint without text
 inventory-unknown = Unknown
 # The tooltip of a slot of the drawing without a hint. $slotName (String): its name (slot-name).
 inventory-empty-slot = { $slotName }: nothing
+# The name a screen reader says of a slot of the drawing of the Inventory tab, a button that shows
+# its hint in the box: the item its hint names, then its slot in words (« Ring · left »).
+inventory-slot-choice = { $item }, { $slot }
+# After the name of a ring or a flask, and a « · » (cards-separator), which of them: the ring
+# on the left (Ring1) or on the right (Ring2), the flask of life (its cell 0) or of mana (cell 1).
+inventory-ring-left = left
+inventory-ring-right = right
+inventory-flask-life = life
+inventory-flask-mana = mana
+# The tooltip of the grey sticky note of a text of its author in a box too small for its words, in
+# the Inventory tab, where no card opens on hover.
+inventory-free-text-note = A text of the author, not an item of the game
+# The title of the hints that come after the level, under the drawing of the Inventory tab, a tile
+# each; nothing at all when none comes.
+inventory-upcoming = Upcoming
 
 ## The card of a hinted slot on hover, in the drawer of the Overview.
 

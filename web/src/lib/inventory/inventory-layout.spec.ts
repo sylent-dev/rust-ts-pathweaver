@@ -7,6 +7,7 @@ import {
 	isShownWithWeaponSet,
 	slotBoxes,
 	UNITS_PER_CELL,
+	weaponSetOf,
 	type WeaponSet
 } from './inventory-layout.ts';
 
@@ -85,6 +86,11 @@ describe('the layout of the inventory', () => {
 			'Trinket1',
 			'Weapon3'
 		]);
+	});
+
+	it('gives a weapon and an offhand their weapon set, none to the other slots', () => {
+		const slots = ['Weapon1', 'Offhand1', 'Weapon2', 'Offhand2', 'Helm1', 'Ring2', 'Weapon3'];
+		expect(slots.map(weaponSetOf)).toEqual([1, 1, 2, 2, undefined, undefined, undefined]);
 	});
 
 	it('keys a cell by its slot, its column and its row', () => {

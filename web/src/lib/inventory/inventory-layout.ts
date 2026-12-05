@@ -111,11 +111,18 @@ export function hasRoomForWords(box: SlotBox): boolean {
 	return box.widthUnits >= 2 * UNITS_PER_CELL;
 }
 
+/** The weapon set of a weapon or an offhand, none for a slot the same with both sets. */
+export function weaponSetOf(slot: string): WeaponSet | undefined {
+	return WEAPON_SETS.find((weaponSet) =>
+		SLOTS_OF_A_WEAPON_SET.some((base) => slot === `${base}${weaponSet}`)
+	);
+}
+
 /**
  * Whether a slot is shown with a weapon set: every slot but the weapon and the offhand of the
  * other set. A slot the drawing has no place for (an unknown id) is shown with both.
  */
 export function isShownWithWeaponSet(slot: string, weaponSet: WeaponSet): boolean {
-	const otherWeaponSet: WeaponSet = weaponSet === 1 ? 2 : 1;
-	return !SLOTS_OF_A_WEAPON_SET.some((base) => slot === `${base}${otherWeaponSet}`);
+	const weaponSetOfTheSlot = weaponSetOf(slot);
+	return weaponSetOfTheSlot === undefined || weaponSetOfTheSlot === weaponSet;
 }

@@ -88,11 +88,13 @@ function inventoryDrawing(level, hints, { set = STATE.inventorySet, cell = INVEN
   return `<div class="app-inventory${choosable ? " is-choosable" : ""}" style="width:${px(216)};height:${px(216)}">${slots}</div>`;
 }
 
-// The slots the drawing has no place for, under it: a thumbnail, the slot, the name.
-function inventoryOthers(level, hints, said = false) {
+// The slots the drawing has no place for, under it: a thumbnail, the slot, the name; `extra`, as for the
+// drawing, what a line adds where a click chooses it (the Inventory tab).
+function inventoryOthers(level, hints, said = false, extra) {
   const others = hints.filter(hint => !inLayout(hint.id));
-  return others.length ? `<ul class="app-inventory-others">${others.map(hint => [hint, hintItem(hint)]).map(([hint, item]) =>
-    `<li ${hintAttributes(hint, item, level)}><span class="app-item-thumb">${thumbInner(item, said)}</span><span class="app-inventory-slot">${escapeHtml(item.slot)}</span><span class="app-inventory-name">${escapeHtml(item.name)}</span>${item.unknown ? '<span class="app-unknown-word">unknown</span>' : ""}</li>`).join("")}</ul>` : "";
+  const more = hint => (extra ? extra(hint.id, hint.x) : { attributes: "", className: "" });
+  return others.length ? `<ul class="app-inventory-others${extra ? " is-choosable" : ""}">${others.map(hint => [hint, hintItem(hint)]).map(([hint, item]) =>
+    `<li class="${more(hint).className}" ${hintAttributes(hint, item, level)} ${more(hint).attributes}><span class="app-item-thumb">${thumbInner(item, said)}</span><span class="app-inventory-slot">${escapeHtml(item.slot)}</span><span class="app-inventory-name">${escapeHtml(item.name)}</span>${item.unknown ? '<span class="app-unknown-word">unknown</span>' : ""}</li>`).join("")}</ul>` : "";
 }
 
 // The inventory at a level, from the hints of the build (or given ones, for a case of the mock-up); without its

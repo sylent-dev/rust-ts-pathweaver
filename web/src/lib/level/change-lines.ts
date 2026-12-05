@@ -37,9 +37,16 @@ export interface ChangeLine {
 	gem?: GemOfLine;
 	/** The notes of the author on the gem it names, which the card of its mark shows; none without one. */
 	authorNotes?: AuthorNotesOfLine;
-	/** The tab that shows its change. */
-	tab: BuildTab;
+	/** Where a click leads: the tab that shows its change. */
+	leadsTo: LeadsTo;
 }
+
+/**
+ * The tab that shows a change: a line of the gear also leads to the hint it names, which the
+ * Inventory tab shows in its box.
+ */
+export type LeadsTo =
+	{ tab: Exclude<BuildTab, 'inventory'> } | { tab: 'inventory'; hint: SlotHint };
 
 /** The gem of a line, by its ids. */
 export interface GemOfLine {
@@ -141,7 +148,7 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 				category: 'note',
 				name: itemName(change.hint.item),
 				detail: t('changes-new-text', { slot: slotName(change.hint.slot) }),
-				tab: 'inventory'
+				leadsTo: { tab: 'inventory', hint: change.hint }
 			};
 	}
 }
@@ -152,7 +159,7 @@ function gemLine(
 	category: ChangeCategory,
 	name: string
 ): Omit<ChangeLine, 'detail'> {
-	return { sign, category, name, tab: 'skills' };
+	return { sign, category, name, leadsTo: { tab: 'skills' } };
 }
 
 /** The gem of a line of a skill, in its own row. */
@@ -170,7 +177,12 @@ function authorNotesOf(
 
 /** A line of passives, which the tree shows. */
 function passivesLine(sign: ChangeSign, count: number): Omit<ChangeLine, 'detail'> {
-	return { sign, category: 'passive', name: t('changes-passives', { count }), tab: 'tree' };
+	return {
+		sign,
+		category: 'passive',
+		name: t('changes-passives', { count }),
+		leadsTo: { tab: 'tree' }
+	};
 }
 
 /** After passives taken, their weapon set: nothing for those of both sets. */
@@ -186,13 +198,13 @@ function nameEndOf(weaponSet: PassivesWeaponSet): Pick<ChangeLine, 'nameEnd'> {
 }
 
 /** A line of a hint, or of its text, which the Inventory tab shows. */
-function hintLine(sign: ChangeSign, { item }: SlotHint): Omit<ChangeLine, 'detail'> {
+function hintLine(sign: ChangeSign, hint: SlotHint): Omit<ChangeLine, 'detail'> {
 	return {
 		sign,
 		category: 'gear',
-		name: itemName(item),
-		isUnique: item.kind === 'unique',
-		tab: 'inventory'
+		name: itemName(hint.item),
+		isUnique: hint.item.kind === 'unique',
+		leadsTo: { tab: 'inventory', hint }
 	};
 }
 

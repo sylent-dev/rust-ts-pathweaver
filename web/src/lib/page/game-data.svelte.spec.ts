@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameData } from '#lib/game-data/game-data.ts';
-import { PageGameData } from './game-data.svelte.ts';
+import { charmsOfTheGame, PageGameData } from './game-data.svelte.ts';
 
 const loadGameData = vi.hoisted(() => vi.fn<() => Promise<GameData>>());
 vi.mock('#lib/game-data/game-data.ts', () => ({ loadGameData }));
@@ -42,6 +42,15 @@ describe('the game data of the page', () => {
 		expect(await again).toBe(DATA);
 		expect(gameData.state).toEqual({ kind: 'loaded', gameData: DATA });
 		expect(loadGameData).toHaveBeenCalledTimes(2);
+	});
+
+	it('know their charms once loaded, none before or after a failure', () => {
+		const charms = { bases: ['Thawing Charm'], uniques: ['Nascent Hope'] };
+		expect([
+			charmsOfTheGame({ kind: 'loaded', gameData: { ...DATA, charms } }),
+			charmsOfTheGame({ kind: 'loading' }),
+			charmsOfTheGame({ kind: 'failed' })
+		]).toEqual([charms, { bases: [], uniques: [] }, { bases: [], uniques: [] }]);
 	});
 
 	it('start loading for a part of the page that reads their state, a failure left in it', async () => {
