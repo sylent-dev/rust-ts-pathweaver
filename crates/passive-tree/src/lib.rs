@@ -23,7 +23,10 @@
 #[cfg(test)]
 mod fixtures;
 mod format;
+#[cfg(test)]
+mod game_version;
 mod named_ids;
+mod neighbours;
 #[cfg(test)]
 mod tests;
 mod tree_error;
@@ -31,6 +34,7 @@ mod tree_error;
 use std::collections::BTreeMap;
 
 use format::TreeFile;
+use neighbours::{neighbour_places, place_of};
 
 pub use format::{
     PassiveCondition, PassiveKind, ReplacementPassive, Replacements, TreeAscendancy, TreeClass,
@@ -44,6 +48,9 @@ pub use tree_error::{TreeError, TreePart};
 pub struct PassiveTree {
     /// Sorted by id.
     passives: Vec<TreePassive>,
+    /// For each passive, in the order of `passives`, the places in that list of the passives a
+    /// link joins it to.
+    neighbour_places: Vec<Vec<usize>>,
     links: Vec<TreeLink>,
     classes: BTreeMap<String, TreeClass>,
 }
@@ -59,15 +66,32 @@ impl PassiveTree {
         let file: TreeFile = serde_json::from_str(text).map_err(|error| TreeError::NotATree {
             reason: error.to_string(),
         })?;
-        file.check_named_ids()?;
+        file.check_ids_of_passives_and_classes()?;
         let passives_by_id = file.passives.into_iter();
+        let passives: Vec<TreePassive> = passives_by_id
+            .map(|(id, passive)| passive.with_id(id))
+            .collect();
         Ok(Self {
-            passives: passives_by_id
-                .map(|(id, passive)| passive.with_id(id))
-                .collect(),
+            neighbour_places: neighbour_places(&passives, &file.links)?,
+            passives,
             links: file.links,
             classes: file.classes,
         })
+    }
+
+    /// The passive of this id, when the tree has it.
+    #[must_use]
+    pub fn passive(&self, id: &str) -> Option<&TreePassive> {
+        self.passives.get(place_of(&self.passives, id)?)
+    }
+
+    /// The passives a link joins to the passive of this id, in either direction, in the order
+    /// of the links: none for a passive without a link; `None` when the tree doesn't have the
+    /// passive.
+    #[must_use]
+    pub fn neighbours(&self, id: &str) -> Option<impl Iterator<Item = &TreePassive> + use<'_>> {
+        let places = self.neighbour_places.get(place_of(&self.passives, id)?)?;
+        Some(places.iter().filter_map(|&place| self.passives.get(place)))
     }
 
     /// The passives a build can name, sorted by id.

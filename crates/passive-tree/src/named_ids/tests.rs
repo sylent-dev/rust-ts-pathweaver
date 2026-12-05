@@ -19,13 +19,6 @@ fn unknown_ascendancy(id: &str, named_by: TreePart) -> TreeError {
     }
 }
 
-fn link(from: &str, to: &str) -> TreePart {
-    TreePart::Link {
-        from: from.to_owned(),
-        to: to.to_owned(),
-    }
-}
-
 fn passive(id: &str) -> TreePart {
     TreePart::Passive { id: id.to_owned() }
 }
@@ -43,23 +36,6 @@ fn ascendancy(id: &str) -> TreePart {
 /// A passive a class or an ascendancy has in place of `replaced`, as the file writes them.
 fn replacement_of(replaced: &str) -> serde_json::Value {
     json!({replaced: {"id": "another_passive", "kind": "small", "iconIndex": 1}})
-}
-
-#[test]
-fn a_link_joins_two_passives_of_the_tree() {
-    assert_eq!(
-        read_witch_tree_with("/links/0/from", json!("spells9")),
-        Err(unknown_passive("spells9", link("spells9", "spells1")))
-    );
-    assert_eq!(
-        read_witch_tree_with("/links/1/to", json!("spells9")),
-        Err(unknown_passive("spells9", link("spells2", "spells9")))
-    );
-    // The id of an ascendancy and the name of a class aren't those of a passive.
-    assert_eq!(
-        read_witch_tree_with("/links/0/to", json!("Witch1")),
-        Err(unknown_passive("Witch1", link("witch_start", "Witch1")))
-    );
 }
 
 #[test]
@@ -144,28 +120,5 @@ fn an_ascendancy_has_the_passives_of_an_ascendancy_of_a_class() {
             json!("Witch2")
         ),
         Err(unknown_ascendancy("Witch2", ascendancy("Witch1b")))
-    );
-}
-
-#[test]
-fn the_first_unknown_id_is_that_of_the_links_then_of_the_passives_then_of_the_classes() {
-    let mut tree = crate::fixtures::witch_tree();
-    *tree.pointer_mut("/classes/Witch/start").unwrap() = json!("witch_end");
-    *tree
-        .pointer_mut("/passives/AscendancyWitch1Start/ascendancy")
-        .unwrap() = json!("Witch2");
-    let read = |tree: &serde_json::Value| crate::PassiveTree::read(&tree.to_string());
-    assert_eq!(
-        read(&tree),
-        Err(unknown_ascendancy(
-            "Witch2",
-            passive("AscendancyWitch1Start")
-        ))
-    );
-
-    *tree.pointer_mut("/links/1/from").unwrap() = json!("spells9");
-    assert_eq!(
-        read(&tree),
-        Err(unknown_passive("spells9", link("spells9", "spells1")))
     );
 }

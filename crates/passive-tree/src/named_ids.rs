@@ -1,39 +1,26 @@
-//! Whether every id a tree file names is one it has, so that what reads the tree never follows
-//! an id to nothing: a link joins two passives of the tree, a class starts from one, and so on.
-//! What the converter alone checks stays its own (`docs/game-data.md`, The passive tree): no
-//! link from a passive to itself, no second link between two passives.
+//! Whether every id the passives and the classes of a tree file name is one the file has, so
+//! that what reads the tree never follows an id to nothing: a class starts from a passive of
+//! the tree, a passive names an ascendancy of a class, and so on. The two passives of a link
+//! are checked where they are found (`neighbours.rs`). What the converter alone checks stays
+//! its own (`docs/game-data.md`, The passive tree): no link from a passive to itself, no second
+//! link between two passives.
 
 use crate::format::{Replacements, TreeClass, TreeFile};
 use crate::tree_error::{TreeError, TreePart};
 
 impl TreeFile {
-    /// Checks every id the file names: the two passives of a link; the ascendancy of a
+    /// Checks every id the passives and the classes of the file name: the ascendancy of a
     /// passive, and the ascendancy and the passives the game offers it on; the passive a class
     /// starts from, and those a class or an ascendancy has another in place of; the ascendancy
     /// whose passives another has.
     ///
     /// # Errors
     ///
-    /// The first id that no passive of the file has, or no ascendancy of its classes, with the
-    /// part that names it: the links in their order, then the passives and the classes in the
-    /// order of their ids and names.
-    pub(crate) fn check_named_ids(&self) -> Result<(), TreeError> {
-        self.check_ids_of_links()?;
+    /// An id that no passive of the file has, or no ascendancy of its classes, with the part
+    /// that names it.
+    pub(crate) fn check_ids_of_passives_and_classes(&self) -> Result<(), TreeError> {
         self.check_ids_of_passives()?;
         self.check_ids_of_classes()
-    }
-
-    /// Checks the two passives of each link.
-    fn check_ids_of_links(&self) -> Result<(), TreeError> {
-        for link in &self.links {
-            let this_link = || TreePart::Link {
-                from: link.from.clone(),
-                to: link.to.clone(),
-            };
-            self.check_passive(&link.from, &this_link)?;
-            self.check_passive(&link.to, &this_link)?;
-        }
-        Ok(())
     }
 
     /// Checks the ascendancy of each passive, and the ascendancy and the passives the game
