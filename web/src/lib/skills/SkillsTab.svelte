@@ -32,7 +32,7 @@
 	cards.closeWhenChanged(() => rows);
 </script>
 
-<div class="skills-tab">
+<div class="skills-tab build-tab-scroller">
 	<div class="cards graph-paper">
 		{#each rows as row, index (index)}
 			<SkillCard {row} {cards} {level} />
@@ -43,14 +43,6 @@
 <PinnedGemAndNoteCards {cards} />
 
 <style>
-	.skills-tab {
-		height: var(--build-tab-height);
-		overflow-y: auto;
-		box-sizing: border-box;
-		background: var(--side-column);
-		scrollbar-width: thin;
-	}
-
 	/* The graph paper on the content rather than on the box that scrolls, so that it runs to its
 	   end. */
 	.cards {
