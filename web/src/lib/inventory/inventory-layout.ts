@@ -4,7 +4,7 @@
 // layout at their own size of a cell.
 
 import type { InventoryCell } from '#lib/core.ts';
-import { isSameCell, WEAPON_SETS, type WeaponSet } from './inventory-cells.ts';
+import { isSameCell, type WeaponSet } from './inventory-cells.ts';
 
 /**
  * The units the layout is written in, 24 to a cell of the game, so that the boxes fall where the
@@ -25,37 +25,39 @@ export interface SlotBox {
 	readonly heightUnits: number;
 }
 
-/**
- * The slots that follow the weapon set, by the start of their id: `Weapon` is `Weapon1` with set
- * I, `Weapon2` with set II; the other slots are the same with both.
- */
-const SLOTS_OF_A_WEAPON_SET = ['Weapon', 'Offhand'];
-
-/** A box of the layout, its slot written without its weapon set. */
+/** A box of the layout: the slot it draws, the cell in a slot of several, its weapon set. */
 interface BoxOfTheLayout extends Omit<SlotBox, 'cell'> {
 	readonly slot: string;
 	readonly column: number;
+	/** The set of a weapon or an offhand, drawn with it alone; none for a slot drawn with both. */
+	readonly weaponSet: WeaponSet | undefined;
 }
 
-/** A box of a slot of one cell, or of a cell of a slot of several. */
+/**
+ * A box of a slot of one cell, or of a cell of a slot of several, and of a weapon set for a
+ * weapon or an offhand.
+ */
 function box(
 	slot: string,
 	[leftUnits, topUnits, widthUnits, heightUnits]: [number, number, number, number],
-	column = 0
+	{ column = 0, weaponSet }: { column?: number; weaponSet?: WeaponSet } = {}
 ): BoxOfTheLayout {
-	return { slot, leftUnits, topUnits, widthUnits, heightUnits, column };
+	return { slot, leftUnits, topUnits, widthUnits, heightUnits, column, weaponSet };
 }
 
 /**
  * The boxes of the game, measured by eye on its inventory for the mock-up (2j3): the staff, one
- * cell by four, in a weapon slot of two by four; `Flask1` holds the two flasks, the life flask in
- * its cell 0 and the mana flask in its cell 1, as Mobalytics and Maxroll write them; `Charm1` the
- * three charms (specs.md, Inventory).
+ * cell by four, in a weapon slot of two by four; the weapon and the offhand of each set at the
+ * same place; `Flask1` holds the two flasks, the life flask in its cell 0 and the mana flask in
+ * its cell 1, as Mobalytics and Maxroll write them; `Charm1` the three charms (specs.md,
+ * Inventory).
  */
 const LAYOUT: readonly BoxOfTheLayout[] = [
-	box('Weapon', [0, 0, 48, 96]),
+	box('Weapon1', [0, 0, 48, 96], { weaponSet: 1 }),
+	box('Weapon2', [0, 0, 48, 96], { weaponSet: 2 }),
 	box('Helm1', [84, 0, 48, 48]),
-	box('Offhand', [168, 0, 48, 96]),
+	box('Offhand1', [168, 0, 48, 96], { weaponSet: 1 }),
+	box('Offhand2', [168, 0, 48, 96], { weaponSet: 2 }),
 	box('Amulet1', [138, 24, 24, 24]),
 	box('Ring1', [54, 66, 24, 24]),
 	box('BodyArmour1', [84, 54, 48, 72]),
@@ -65,22 +67,22 @@ const LAYOUT: readonly BoxOfTheLayout[] = [
 	box('Boots1', [156, 108, 48, 48]),
 	box('Flask1', [32, 168, 24, 48]),
 	box('Charm1', [68, 180, 24, 24]),
-	box('Charm1', [96, 180, 24, 24], 1),
-	box('Charm1', [124, 180, 24, 24], 2),
-	box('Flask1', [160, 168, 24, 48], 1)
+	box('Charm1', [96, 180, 24, 24], { column: 1 }),
+	box('Charm1', [124, 180, 24, 24], { column: 2 }),
+	box('Flask1', [160, 168, 24, 48], { column: 1 })
 ];
-
-/** The id of a slot of the layout with a weapon set: `Weapon` and set II give `Weapon2`. */
-function slotWith(slot: string, weaponSet: WeaponSet): string {
-	return SLOTS_OF_A_WEAPON_SET.includes(slot) ? `${slot}${weaponSet}` : slot;
-}
 
 /** The boxes of the drawing with a weapon set, from the top of the drawing down. */
 export function slotBoxes(weaponSet: WeaponSet): SlotBox[] {
-	return LAYOUT.map(({ slot, column, ...place }) => ({
-		cell: { slot: slotWith(slot, weaponSet), column, row: 0 },
-		...place
-	}));
+	return LAYOUT.filter((box) => box.weaponSet === undefined || box.weaponSet === weaponSet).map(
+		({ slot, column, leftUnits, topUnits, widthUnits, heightUnits }) => ({
+			cell: { slot, column, row: 0 },
+			leftUnits,
+			topUnits,
+			widthUnits,
+			heightUnits
+		})
+	);
 }
 
 /**
@@ -96,11 +98,12 @@ export function hasRoomForWords(box: SlotBox): boolean {
 	return box.widthUnits >= 2 * UNITS_PER_CELL;
 }
 
-/** The weapon set of a weapon or an offhand, none for a slot the same with both sets. */
+/**
+ * The weapon set of a weapon or an offhand, as the drawing writes it; none for a slot drawn with
+ * both sets, or that it has no place for.
+ */
 export function weaponSetOf(slot: string): WeaponSet | undefined {
-	return WEAPON_SETS.find((weaponSet) =>
-		SLOTS_OF_A_WEAPON_SET.some((base) => slot === `${base}${weaponSet}`)
-	);
+	return LAYOUT.find((box) => box.slot === slot)?.weaponSet;
 }
 
 /**
