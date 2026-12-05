@@ -13,7 +13,6 @@
        Inventory tab sets 44px, 56px in a wide window, which a container query of its place
        chooses. -->
 <script lang="ts">
-	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { cellKey } from './inventory-cells.ts';
@@ -24,21 +23,21 @@
 		UNITS_PER_CELL
 	} from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
-	import { isShownCell, type SlotChoice, settlesAfterItsFlash } from './slot-choice.ts';
+	import { isShownCell, settlesAfterItsFlash } from './slot-choice.ts';
 	import { slotContent } from './slot-content.ts';
 	import { cellInWords, hintedItemName } from './slot-words.ts';
-	import type { SlotHover } from './slot-on-hover.ts';
+	import { choiceOfSlots, explainsTheNote, hoverOfSlots, type SlotAction } from './slot-action.ts';
 
 	interface Props {
 		/** The boxes of the weapon set shown, each with the hinted cell it draws (slotsOfTheSet). */
 		boxes: readonly DrawnSlot[];
-		/** What a hinted slot does on hover; none where its card isn't shown. */
-		hoverOf?: ((hintedCell: ShownCell) => SlotHover) | undefined;
-		/** What a click on a hinted slot does; none where its hint isn't chosen. */
-		choice?: SlotChoice | undefined;
+		/** What a hinted slot does: opens its card on hover, or chooses its hint by a click. */
+		action: SlotAction;
 	}
 
-	let { boxes, hoverOf, choice }: Props = $props();
+	let { boxes, action }: Props = $props();
+	const hoverOf = $derived(hoverOfSlots(action));
+	const choice = $derived(choiceOfSlots(action));
 
 	/**
 	 * A length of the layout at the side of a cell its place sets, rounded so that the edges fall on
@@ -88,7 +87,7 @@
 			{...hintedCell && hoverOf?.(hintedCell)}
 		>
 			{#if hintedCell !== undefined}
-				<ItemInSlot {content} {room} explainsTheNote={hoverOf === undefined} />
+				<ItemInSlot {content} {room} explainsTheNote={explainsTheNote(action)} />
 			{:else if room === 'words'}
 				<span class="empty-name">{slotName}</span>
 			{/if}

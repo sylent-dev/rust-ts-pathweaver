@@ -29,6 +29,7 @@
 	import InventoryDrawing from './InventoryDrawing.svelte';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import SlotCard from './SlotCard.svelte';
+	import type { SlotAction } from './slot-action.ts';
 	import { slotContent } from './slot-content.ts';
 	import { type SlotOnHover, slotHover } from './slot-on-hover.ts';
 	import UnplacedSlots from './UnplacedSlots.svelte';
@@ -68,6 +69,8 @@
 			{ hint: hintedCell.shown, slot: hintedCell.cell.slot, level },
 			() => column
 		);
+	/** A hinted slot of the drawing or of the list opens the card of its hint on hover. */
+	const slotAction: SlotAction = { kind: 'card', hoverOf };
 
 	/** The height of the bar, which the sheet is cut to while closed; none until measured. */
 	let barHeightPixels = $state(0);
@@ -92,8 +95,8 @@
 		{#if namesGear}
 			<div class="blind">
 				<div class="unrolled">
-					<InventoryDrawing boxes={slots.boxes} {hoverOf} />
-					<UnplacedSlots unplaced={slots.unplaced} {hoverOf} />
+					<InventoryDrawing boxes={slots.boxes} action={slotAction} />
+					<UnplacedSlots unplaced={slots.unplaced} action={slotAction} />
 				</div>
 			</div>
 		{/if}

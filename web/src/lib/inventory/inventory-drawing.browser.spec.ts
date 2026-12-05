@@ -9,7 +9,7 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
-import { cellHolding } from './shown-cells.test-helper.ts';
+import { CARD_NEVER_OPENED, cellHolding } from './shown-cells.test-helper.ts';
 import type { WeaponSet } from './inventory-cells.ts';
 import { slotsOfTheSet } from './inventory-layout.ts';
 import InventoryDrawing from './InventoryDrawing.svelte';
@@ -33,7 +33,7 @@ async function drawingOf(
 	document.body.append(target);
 	mountForTest(InventoryDrawing, {
 		target,
-		props: { boxes: slotsOfTheSet(cells, weaponSet).boxes }
+		props: { boxes: slotsOfTheSet(cells, weaponSet).boxes, action: CARD_NEVER_OPENED }
 	});
 	flushSync();
 	return target;

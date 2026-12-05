@@ -20,7 +20,7 @@
 	import HintBox from './HintBox.svelte';
 	import { slotsOfTheSet } from './inventory-layout.ts';
 	import InventoryDrawing from './InventoryDrawing.svelte';
-	import type { SlotChoice } from './slot-choice.ts';
+	import type { SlotAction } from './slot-action.ts';
 	import { hintOfTheBox, isShownUpcoming } from './box-hint.ts';
 	import UnplacedSlots from './UnplacedSlots.svelte';
 	import UpcomingHints from './UpcomingHints.svelte';
@@ -59,18 +59,22 @@
 	onDestroy(() => {
 		chosenHint.settle();
 	});
-	const slotChoice: SlotChoice = {
-		get shownCell() {
-			return boxHint?.kind === 'atLevel' ? boxHint.cell : undefined;
-		},
-		get isJustChosen() {
-			return flashesTheSlotShown;
-		},
-		choose: (cell) => {
-			chosenHint.choose({ kind: 'slot', cell });
-		},
-		settle: () => {
-			chosenHint.settle();
+	/** A hinted slot chooses its hint, which the box shows; no card opens on hover. */
+	const slotAction: SlotAction = {
+		kind: 'choice',
+		choice: {
+			get shownCell() {
+				return boxHint?.kind === 'atLevel' ? boxHint.cell : undefined;
+			},
+			get isJustChosen() {
+				return flashesTheSlotShown;
+			},
+			choose: (cell) => {
+				chosenHint.choose({ kind: 'slot', cell });
+			},
+			settle: () => {
+				chosenHint.settle();
+			}
 		}
 	};
 </script>
@@ -82,9 +86,9 @@
 				{#if namesGear}<WeaponSetSwitch />{/if}
 			</div>
 			<div class="drawing">
-				<InventoryDrawing boxes={slots.boxes} choice={slotChoice} />
+				<InventoryDrawing boxes={slots.boxes} action={slotAction} />
 			</div>
-			<UnplacedSlots unplaced={slots.unplaced} choice={slotChoice} />
+			<UnplacedSlots unplaced={slots.unplaced} action={slotAction} />
 			<UpcomingHints
 				hints={upcomingHints}
 				isShown={(upcoming) => isShownUpcoming(boxHint, upcoming)}

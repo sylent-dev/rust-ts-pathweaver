@@ -8,7 +8,7 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
-import { cellHolding } from './shown-cells.test-helper.ts';
+import { CARD_NEVER_OPENED, cellHolding } from './shown-cells.test-helper.ts';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import { slotsOfTheSet } from './inventory-layout.ts';
 import UnplacedSlots from './UnplacedSlots.svelte';
@@ -24,7 +24,10 @@ async function listOf(cells: ShownCell[]): Promise<HTMLElement> {
 	const target = document.createElement('div');
 	target.style.width = '300px';
 	document.body.append(target);
-	mountForTest(UnplacedSlots, { target, props: { unplaced: slotsOfTheSet(cells, 1).unplaced } });
+	mountForTest(UnplacedSlots, {
+		target,
+		props: { unplaced: slotsOfTheSet(cells, 1).unplaced, action: CARD_NEVER_OPENED }
+	});
 	flushSync();
 	return target;
 }
