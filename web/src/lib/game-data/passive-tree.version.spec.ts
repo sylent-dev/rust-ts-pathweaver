@@ -239,12 +239,12 @@ describe(`the links of ${GAME_VERSION}`, () => {
 		]);
 		// How far the turn of a curved link is from half a circle, in radians.
 		const gapToHalfACircle = (link: TreeLink, curveCentre: TreePosition): number => {
-			const [fromAngle, toAngle] = endsOf(link).map((end) =>
-				Math.atan2(end.y - curveCentre.y, end.x - curveCentre.x)
-			) as [number, number];
-			return Math.abs(
-				((((toAngle - fromAngle) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI
-			);
+			const angleOf = (end: TreePassive): number =>
+				Math.atan2(end.y - curveCentre.y, end.x - curveCentre.x);
+			const [from, to] = endsOf(link);
+			const fullTurn = 2 * Math.PI;
+			const turn = (((angleOf(to) - angleOf(from)) % fullTurn) + fullTurn) % fullTurn;
+			return Math.abs(turn - Math.PI);
 		};
 		const gaps = { ofHalfTurns: [] as number[], ofOtherCurvedLinks: [] as number[] };
 		for (const link of tree.links) {

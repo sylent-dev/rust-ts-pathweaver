@@ -103,6 +103,21 @@ describe('curveWayOf', () => {
 		]);
 	});
 
+	it('measures the turn around the centre of the edge, wherever its first node is', () => {
+		// Around (100, -50): from below the centre to its left, a quarter of a turn clockwise.
+		const edge: CurvedEdge = {
+			fromKey: '7',
+			toKey: '8',
+			from: { x: 100, y: -30 },
+			to: { x: 80, y: -50 },
+			centre: { x: 100, y: -50 }
+		};
+		expect(curveWayOf(edge, pobTurns('clockwise'))).toEqual({
+			kind: 'shortWay',
+			isConfirmedByPob: true
+		});
+	});
+
 	it('turns a link along half a circle the way of Path of Building, a little less or more than half included', () => {
 		expect([
 			curveWayOf(edgeTo(Math.PI), pobTurns('clockwise')),

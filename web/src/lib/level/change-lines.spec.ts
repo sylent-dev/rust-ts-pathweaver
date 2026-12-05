@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelChange, MarkupText } from '#lib/core.ts';
-import { TREE_WITHOUT_A_PASSIVE } from '#lib/game-data/game-data.test-helper.ts';
+import { gameDataWith } from '#lib/game-data/game-data.test-helper.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { changeLines, gemNameIn } from './change-lines.ts';
 
@@ -262,20 +262,12 @@ describe('the names of the gems of the lines', () => {
 	it("are those of the game data, the end of the id of a gem they don't know or while they load", () => {
 		const loaded = gemNameIn({
 			kind: 'loaded',
-			gameData: {
-				version: '0.5.5',
-				charms: { bases: [], uniques: [] },
-				passiveTree: TREE_WITHOUT_A_PASSIVE,
+			gameData: gameDataWith({
 				gem: (id) =>
 					id === 'Metadata/Items/Gems/SkillGemSpark'
 						? { name: 'Spark', kind: 'skill', attributes: [], tags: [] }
-						: undefined,
-				ascendancy: () => undefined,
-				portrait: () => undefined,
-				gemIcon: () => undefined,
-				item: () => undefined,
-				itemImage: () => undefined
-			}
+						: undefined
+			})
 		});
 		expect([
 			loaded('Metadata/Items/Gems/SkillGemSpark'),

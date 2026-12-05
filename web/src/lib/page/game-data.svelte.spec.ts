@@ -1,22 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TREE_WITHOUT_A_PASSIVE } from '#lib/game-data/game-data.test-helper.ts';
+import { gameDataWith } from '#lib/game-data/game-data.test-helper.ts';
 import type { GameData } from '#lib/game-data/game-data.ts';
 import { charmsOfTheGame, PageGameData } from './game-data.svelte.ts';
 
 const loadGameData = vi.hoisted(() => vi.fn<() => Promise<GameData>>());
 vi.mock('#lib/game-data/game-data.ts', () => ({ loadGameData }));
 
-const DATA: GameData = {
-	version: '0.5.5',
-	charms: { bases: [], uniques: [] },
-	passiveTree: TREE_WITHOUT_A_PASSIVE,
-	gem: () => undefined,
-	ascendancy: () => undefined,
-	portrait: () => undefined,
-	gemIcon: () => undefined,
-	item: () => undefined,
-	itemImage: () => undefined
-};
+const DATA: GameData = gameDataWith();
 
 describe('the game data of the page', () => {
 	beforeEach(() => {
