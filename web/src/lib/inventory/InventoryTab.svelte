@@ -4,7 +4,8 @@
      inside, on the graph paper of the blocks, cut in two from top to bottom without a line at the
      cut: on the left, 460 pixels, the drawing at 44 pixels a cell, 32 pixels from the edge, without
      a title, the switch of the weapon set alone at its right, the slots it has no place for under
-     it; on the right, a pane as dark as a slot, the graph paper showing under it. From a window of
+     it, then the hints that come after the level (UpcomingHints.svelte) down to its bottom; on the
+     right, a pane as dark as a slot, the graph paper showing under it. From a window of
      1,600 pixels, the drawing at 56 pixels a cell (2k4). No card on hover: the box on the right
      says the hint chosen (6g2). A file whose hints name no gear: its slots empty, without the
      switch. -->
@@ -15,6 +16,7 @@
 	import { isShownWithWeaponSet } from './inventory-layout.ts';
 	import InventoryDrawing from './InventoryDrawing.svelte';
 	import UnplacedSlots from './UnplacedSlots.svelte';
+	import UpcomingHints from './UpcomingHints.svelte';
 	import WeaponSetSwitch from './WeaponSetSwitch.svelte';
 
 	interface Props {
@@ -28,8 +30,11 @@
 	pageGameData.startLoad();
 
 	const namesGear = $derived(build.totals.hints > 0);
+	const charms = $derived(charmsOfTheGame(pageGameData.state));
 	/** Asked of the core at each level, not at each change of the weapon set. */
-	const inventory = $derived(build.kept.inventoryAt(level, charmsOfTheGame(pageGameData.state)));
+	const inventory = $derived(build.kept.inventoryAt(level, charms));
+	/** Of both weapon sets, each tile saying its own. */
+	const upcomingHints = $derived(build.kept.upcomingHintsAfter(level, charms).hints);
 	const cellsOfTheSet = $derived(
 		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
 	);
@@ -45,6 +50,7 @@
 				<InventoryDrawing cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
 			</div>
 			<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
+			<UpcomingHints hints={upcomingHints} />
 		</div>
 		<div class="hint-pane"></div>
 	</div>

@@ -1,16 +1,17 @@
 // The Inventory tab in a real browser: the drawing at the size of a cell of the tab, in its half,
-// the switch of the weapon set at its right, the slots it has no place for under it, the tab as
-// high as the Overview and scrolling inside.
+// the switch of the weapon set at its right, the slots it has no place for under it, then the
+// tiles of the hints upcoming; the tab as high as the Overview and scrolling inside.
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ShownCell } from '#lib/core.ts';
+import type { ShownCell, ShownUpcomingHint } from '#lib/core.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openedBuild, keptInTests } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import { cellHolding } from './shown-cells.test-helper.ts';
 import InventoryTab from './InventoryTab.svelte';
 
@@ -21,12 +22,16 @@ afterEach(async () => {
 });
 
 /**
- * The tab of a build of these cells at every level and of this count of hints, alone on the page,
- * the game data of the page loaded, in a window of this width.
+ * The tab of a build of these cells and these hints upcoming at every level, and of this count of
+ * hints, alone on the page, the game data of the page loaded, in a window of this width.
  */
 async function tabOf(
 	cells: ShownCell[],
-	{ hintCount = cells.length, windowWidth = 960 } = {}
+	{
+		upcoming = [],
+		hintCount = cells.length + upcoming.length,
+		windowWidth = 960
+	}: { upcoming?: ShownUpcomingHint[]; hintCount?: number; windowWidth?: number } = {}
 ): Promise<HTMLElement> {
 	await pageGameData.load();
 	const target = document.createElement('div');
@@ -39,7 +44,12 @@ async function tabOf(
 		props: {
 			build: {
 				totals: { ...build.totals, hints: hintCount },
-				kept: keptInTests(undefined, undefined, () => ({ cells }))
+				kept: keptInTests(
+					undefined,
+					undefined,
+					() => ({ cells }),
+					() => ({ hints: upcoming })
+				)
 			},
 			level: 1
 		}
@@ -58,14 +68,34 @@ function partOf(tab: HTMLElement, selector: string): HTMLElement {
 }
 
 /** Where an element is from the left and the top of the tab, and its size, in pixels. */
-function placeOf(tab: HTMLElement, selector: string): number[] {
+function placeOf(tab: HTMLElement, part: string | Element): number[] {
 	const origin = tab.getBoundingClientRect();
-	const { left, top, width, height } = partOf(tab, selector).getBoundingClientRect();
+	const element = typeof part === 'string' ? partOf(tab, part) : part;
+	const { left, top, width, height } = element.getBoundingClientRect();
 	return [left - origin.left, top - origin.top, width, height].map(Math.round);
 }
 
 const BOW = cellHolding('Weapon1', { kind: 'unique', name: 'Widowhail' });
 const UNKNOWN_SLOT = cellHolding('Pocket1', { kind: 'named', name: 'A lucky coin' });
+
+/** A hint that comes at a level on the cell of a slot. */
+function upcomingAt(level: number, { cell, shown }: ShownCell): ShownUpcomingHint {
+	return { level, cell, hint: shown };
+}
+
+/** The hints upcoming of a build: a staff for set II at 65, the mana flask at 70, a free text. */
+const UPCOMING = [
+	upcomingAt(65, cellHolding('Weapon2', { kind: 'unique', name: 'The Searing Touch' })),
+	upcomingAt(70, cellHolding('Flask1', { kind: 'named', name: 'Ultimate Mana Flask' }, 1)),
+	upcomingAt(70, cellHolding('Ring1', { kind: 'unnamed' }))
+];
+
+/** Each tile of « Upcoming »: its name, then its level and its slot. */
+function tilesOf(tab: HTMLElement): string[][] {
+	return [...tab.querySelectorAll('.tile')].map((tile) =>
+		[...tile.querySelectorAll('.name, .level-and-slot')].map((words) => words.textContent.trim())
+	);
+}
 
 describe('the Inventory tab', () => {
 	it('draws the slots at 44 pixels a cell, 32 pixels from its left edge, the switch at its right', async () => {
@@ -97,6 +127,54 @@ describe('the Inventory tab', () => {
 		expect(listLeft).toBe(32);
 		expect(listTop).toBeGreaterThanOrEqual(drawingTop + drawingHeight);
 		expect(partOf(tab, '.unplaced').textContent).toContain('A lucky coin');
+	});
+
+	it('tiles the hints upcoming in two columns, by their order, each its level and its slot', async () => {
+		const tab = await tabOf([BOW], { upcoming: UPCOMING });
+		expect(partOf(tab, '.upcoming h3').textContent).toBe('Upcoming');
+		expect(tilesOf(tab)).toEqual([
+			['The Searing Touch', '65 · Weapon · Set II'],
+			['Ultimate Mana Flask', '70 · Flask · mana'],
+			['A hint without text', '70 · Ring · left']
+		]);
+		// Two columns the width of the drawing, 4 pixels apart, the tiles 38 pixels high.
+		const places = [...tab.querySelectorAll('.tile')].map((tile) => placeOf(tab, tile));
+		const firstTop = places[0]?.[1] ?? 0;
+		expect(places).toEqual([
+			[32, firstTop, 196, 38],
+			[32 + 200, firstTop, 196, 38],
+			[32, firstTop + 42, 196, 38]
+		]);
+	});
+
+	it('writes the name of a unique upcoming in its gold, the level in the accent', async () => {
+		const tab = await tabOf([], { upcoming: UPCOMING });
+		const [unique, named] = tab.querySelectorAll('.tile .name');
+		expect([
+			unique && getComputedStyle(unique).color,
+			named && getComputedStyle(named).color === tokenColour('--unique'),
+			getComputedStyle(partOf(tab, '.tile .level')).color
+		]).toEqual([tokenColour('--unique'), false, tokenColour('--accent')]);
+	});
+
+	it('lays « Upcoming » across the left half, from under the slots to the bottom of the tab', async () => {
+		const tab = await tabOf([BOW], { upcoming: UPCOMING });
+		const [, drawingTop, , drawingHeight] = placeOf(tab, '.drawing > div');
+		const [left, top, width, height] = placeOf(tab, '.upcoming');
+		expect([left, width, top > drawingTop + drawingHeight, top + height]).toEqual([
+			0,
+			460,
+			true,
+			668
+		]);
+	});
+
+	it('shows nothing of « Upcoming » when nothing comes', async () => {
+		const tab = await tabOf([BOW]);
+		expect([tab.querySelector('.upcoming'), tab.textContent.includes('Upcoming')]).toEqual([
+			null,
+			false
+		]);
 	});
 
 	it('draws a file that names no gear without the switch, its slots empty', async () => {

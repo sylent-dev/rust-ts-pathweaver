@@ -5,13 +5,14 @@
      don't know; a line opens the card of its hint on hover where its parent gives one. Nothing when
      the drawing has a place for every cell. -->
 <script lang="ts">
-	import type { HintedItem, ShownCell } from '#lib/core.ts';
+	import type { ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { cellKey, isDrawn, type WeaponSet } from './inventory-layout.ts';
 	import ItemInSlot from './ItemInSlot.svelte';
 	import { slotContent } from './slot-content.ts';
 	import type { SlotHover } from './slot-on-hover.ts';
+	import { hintedItemName } from './slot-words.ts';
 
 	interface Props {
 		/** The cells with a hint at the level, shown with the weapon set. */
@@ -24,11 +25,6 @@
 	let { cells, weaponSet, hoverOf }: Props = $props();
 
 	const unplaced = $derived(cells.filter(({ cell }) => !isDrawn(cell, weaponSet)));
-
-	/** The name of the item a hint names, or that it names none. */
-	function itemName(item: HintedItem): string {
-		return item.kind === 'unnamed' ? t('inventory-hint-without-text') : item.name;
-	}
 </script>
 
 {#if unplaced.length > 0}
@@ -39,7 +35,7 @@
 			<li class="line" {...hoverOf?.(hintedCell)}>
 				<span class="thumbnail slot-box"><ItemInSlot {content} room="mark" /></span>
 				<span class="slot">{t('slot-name', { slot: cell.slot })}</span>
-				<span class="name">{itemName(shown.onSlot.item)}</span>
+				<span class="name">{hintedItemName(shown.onSlot.item)}</span>
 				{#if content?.kind === 'unknown'}<span class="unknown-word">
 						{t('inventory-unknown')}
 					</span>{/if}
