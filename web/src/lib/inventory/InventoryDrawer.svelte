@@ -10,10 +10,15 @@
      (Blind of seven, the owner, 2026-11-20); on a touch screen, a tap in the drawer unrolls it at
      once, a tap elsewhere rolls it back (2m). The sheet is as tall as the drawing and the bar, cut
      to the bar while closed, so that nothing of the bar moves; only the bar takes room in the
-     column. Under the drawing, the slots it has no place for. A file whose hints name no gear: the
-     bar without the switch, saying so, and nothing unrolls. -->
+     column. Under the drawing, the slots it has no place for. A hinted slot, of the drawing, of the
+     thumbnails or of the list, opens the card of its hint on hover (SlotCard.svelte), left of the
+     column; after a tap, until the drawer rolls back. A file whose hints name no gear: the bar
+     without the switch, saying so, and nothing unrolls. -->
 <script lang="ts">
-	import type { CharmsOfTheGame, ReadBuild } from '#lib/core.ts';
+	import { untrack } from 'svelte';
+	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
+	import PinnedCard from '#lib/cards/PinnedCard.svelte';
+	import type { CharmsOfTheGame, ReadBuild, ShownCell } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { tabName } from '#lib/page/build-tab.svelte.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -22,7 +27,9 @@
 	import { cellKey, isShownWithWeaponSet } from './inventory-layout.ts';
 	import InventoryDrawing from './InventoryDrawing.svelte';
 	import ItemInSlot from './ItemInSlot.svelte';
+	import SlotCard from './SlotCard.svelte';
 	import { slotContent } from './slot-content.ts';
+	import { type SlotOnHover, slotHover } from './slot-on-hover.ts';
 	import UnplacedSlots from './UnplacedSlots.svelte';
 	import WeaponSetSwitch from './WeaponSetSwitch.svelte';
 
@@ -30,9 +37,11 @@
 		build: Pick<ReadBuild, 'kept' | 'totals'>;
 		/** The level shown. */
 		level: number;
+		/** The right column, whose left edge the card of a slot lies beside. */
+		column: HTMLElement | undefined;
 	}
 
-	let { build, level }: Props = $props();
+	let { build, level, column }: Props = $props();
 
 	pageGameData.startLoad();
 
@@ -54,6 +63,17 @@
 	const cellsOfTheSet = $derived(
 		inventory.cells.filter(({ cell }) => isShownWithWeaponSet(cell.slot, shownWeaponSet.current))
 	);
+	const slotCard = new CardOnHover<SlotOnHover>();
+	// What carried it may now be another hint, or gone: the level moved, the set changed.
+	slotCard.closeWhenChanged(() => cellsOfTheSet);
+	// After a tap, it stays until the drawer rolls back: a tap elsewhere, or Esc.
+	$effect(() => {
+		if (!popup.isOpen('inventory-drawer')) untrack(() => slotCard.close());
+	});
+	/** What a hinted cell does on hover, wherever the drawer shows it. */
+	const hoverOf = (hinted: ShownCell) =>
+		slotHover(slotCard, { hint: hinted.shown, slot: hinted.cell.slot, level }, () => column);
+
 	/** The height of the bar, which the sheet is cut to while closed; none until measured. */
 	let barHeightPixels = $state(0);
 	/**
@@ -81,8 +101,9 @@
 						cells={cellsOfTheSet}
 						weaponSet={shownWeaponSet.current}
 						cellPixels={CELL_PIXELS}
+						{hoverOf}
 					/>
-					<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} />
+					<UnplacedSlots cells={cellsOfTheSet} weaponSet={shownWeaponSet.current} {hoverOf} />
 				</div>
 			</div>
 		{/if}
@@ -94,9 +115,12 @@
 		</div>
 		{#if namesGear}
 			<div class="thumbnails">
-				{#each cellsOfTheSet as { cell, shown } (cellKey(cell))}
-					<span class="thumbnail">
-						<ItemInSlot content={slotContent(shown.onSlot.item, pageGameData.state)} room="mark" />
+				{#each cellsOfTheSet as hinted (cellKey(hinted.cell))}
+					<span class="thumbnail" {...hoverOf(hinted)}>
+						<ItemInSlot
+							content={slotContent(hinted.shown.onSlot.item, pageGameData.state)}
+							room="mark"
+						/>
 					</span>
 				{/each}
 			</div>
@@ -105,6 +129,11 @@
 		{/if}
 	</div>
 </div>
+<PinnedCard card={slotCard}>
+	{#snippet children(slotOnHover)}
+		<SlotCard card={slotOnHover} />
+	{/snippet}
+</PinnedCard>
 
 <style>
 	.drawer {
@@ -197,6 +226,7 @@
 	}
 
 	.thumbnail {
+		cursor: default;
 		width: 32px;
 		height: 32px;
 		box-sizing: border-box;

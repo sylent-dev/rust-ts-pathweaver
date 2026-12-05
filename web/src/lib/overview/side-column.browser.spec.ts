@@ -241,9 +241,9 @@ describe('the right column of the Overview', () => {
 		mark.dispatchEvent(new PointerEvent('pointerenter'));
 		flushSync();
 
-		// The cards of the column: its gem, then its note.
-		const card = document.querySelectorAll<HTMLElement>('.pinned-card')[1];
-		await expect.poll(() => card?.classList.contains('is-open')).toBe(true);
+		// The card of the note alone opens, whatever the order of the cards of the page.
+		await expect.poll(() => document.querySelectorAll('.pinned-card.is-open').length).toBe(1);
+		const card = document.querySelector<HTMLElement>('.pinned-card.is-open');
 		const parts = card?.querySelectorAll('.title-words, .note-text') ?? [];
 		expect([...parts].map((part) => part.textContent)).toEqual(['Cast on Critical', 'Big hits']);
 		// The column of the test lies at the left of the window: the card, without room on its

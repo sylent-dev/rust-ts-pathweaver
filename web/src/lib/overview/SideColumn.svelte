@@ -45,7 +45,7 @@
 		<SkillRows {build} {level} {litGem} {column} {cards} />
 	</div>
 	<div class="drawer-place">
-		<InventoryDrawer {build} {level} />
+		<InventoryDrawer {build} {level} {column} />
 	</div>
 </aside>
 <PinnedGemAndNoteCards {cards} />
