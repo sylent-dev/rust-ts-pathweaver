@@ -1,7 +1,7 @@
 {
     "name": "Sample · Ice Shot Deadeye",
     "author": "Pathweaver",
-    "description": "<l>{<b>{A sample build of Pathweaver}}\nEvery part a <i>{.build} file can hold: <green>{the passives}, <blue>{the skills} and their supports, <gold>{the gear} of both weapon sets, from level 1 to 100.\n<s>{<grey>{Its passives are placeholders until the tree is drawn.}}",
+    "description": "<l>{<b>{A sample build of Pathweaver}}\nEvery part a <i>{.build} file can hold: <green>{the passives}, <blue>{the skills} and their supports, <gold>{the gear} of both weapon sets, from level 1 to 100.",
     "ascendancy": "Ranger1",
     "link": "https://pathweaver.sylent.tools/faq",
     "passives": [
