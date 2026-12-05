@@ -18,15 +18,6 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
-  // The tree of the game (5b1, js/tree-game.js): what the data of the tree left open, each fallback the
-  // recommendation of Claude Code.
-  treeLinks: { label: "Links", options: { curved: "Curved, as the game", straight: "Straight" }, fallback: "curved" },
-  treeHalf: { label: "Half circles", options: { arc: "Half a circle", straight: "Straight" }, fallback: "arc" },
-  treeWaits: { label: "Behind others", options: { plain: "As any notable", linked: "Linked to those it waits for" }, fallback: "plain" },
-  treeOptions: { label: "Options", options: { all: "Every option", taken: "The one taken" }, fallback: "all" },
-  treePaths: { label: "Pathfinder", options: { hidden: "Links hidden", drawn: "Links drawn" }, fallback: "hidden" },
-  treeSmith: { label: "Smith of Kitava", options: { hidden: "Links hidden, as the game", drawn: "Links drawn" }, fallback: "hidden" },
-  treeLone: { label: "Without a link", options: { taken: "Those the build takes", all: "All 22" }, fallback: "taken" },
 };
 
 const SECTIONS = [];

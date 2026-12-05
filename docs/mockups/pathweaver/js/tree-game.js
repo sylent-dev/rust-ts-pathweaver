@@ -1,12 +1,11 @@
 // The tree of the game as the application reads it (5b1): the `tree.json` and the sheets of the
 // version the website serves (web/src/lib/game-data/, docs/game-data.md, The passive tree), drawn with
-// the passives of the sample build (web/static/sample.build), where the windows approved keep the tree
-// of 0.5.2 of tools/make-data.py, its links straight (js/tree.js). It settles what 5a1 found in the
-// data: the links the game curves, the three that follow half a circle, the notables behind other
-// passives, the options of a choice of an ascendancy, the links of the Pathfinder to the passives of
-// other classes, those the Smith of Kitava hides and the passives without a link; one group of tabs
-// each (js/page.js). The page is served from the root of the repository (serve.py), which these
-// addresses rely on.
+// the passives of the sample build (web/static/sample.build), where the other windows keep the tree
+// of 0.5.2 of tools/make-data.py, its links straight (js/tree.js). The reference of the links and of
+// what a build shows of the tree (specs.md, Passive tree; the owner, 2026-12-05): the links curved as
+// the game curves them, three of them along half a circle; neither the links the game hides nor those
+// from an ascendancy to the rest of the tree; no passive without a link, unless the build takes it.
+// The page is served from the root of the repository (serve.py), which these addresses rely on.
 
 const GAME_FOLDER = "../../web/src/lib/game-data/0.5.5";
 const SAMPLE_BUILD = "../../web/static/sample.build";
@@ -43,14 +42,9 @@ const styleKind = passive => STYLE_KIND[passive.kind] ?? passive.kind;
 const HALF_CIRCLE_ORBITS = { "area_attacks49>area_attacks59": 1, "chaos12>chaos37": -1, "criticals23>criticals37": -1 };
 const HALF_TURN_MARGIN = 0.02;   // radians
 
-// The options of a choice of an ascendancy (« Far Shot » and « Point Blank » of the Deadeye): the tree
-// export marks them (`isMultipleChoiceOption`), `tree.json` doesn't yet; at 0.5.5, the fifteen small
-// passives of an ascendancy whose id says « Notable ».
-const isChoiceOption = passive => passive.ascendancy !== undefined && passive.kind === "small" && passive.id.includes("Notable");
-
-// The tree, once its files are read: `passives` in the order of the file, `place` their index by id,
-// `links` by those indices with their curve, `linked` the indices of the passives a link joins,
-// `sheets` the index of the art and `art` its images.
+// The tree, once its files are read: `passives` in the order of the file, `links` by their indices
+// with their curve, `linked` the indices of the passives a link joins, `sheets` the index of the art
+// and `art` its images; `sample` the ascendancy and the passives of the sample build.
 let GAME = null;
 
 async function loadGameTree() {
@@ -71,7 +65,7 @@ async function loadGameTree() {
   // Each passive of the sample as js/tree.js reads one: its index, its levels, its weapon set.
   const taken = sample.passives.map(entry => [place.get(entry.id), ...entry.level_interval, entry.weapon_set ?? 0]);
   const linked = new Set(links.flatMap(({ a, b }) => [a, b]));
-  GAME = { passives, place, links, linked, sheets, art, sample: { ascendancy: sample.ascendancy, taken } };
+  GAME = { passives, links, linked, sheets, art, sample: { ascendancy: sample.ascendancy, taken } };
   mountGameTrees();
 }
 
@@ -82,46 +76,26 @@ function curveOf(link, from, to) {
   const { x, y } = link.curveCentre;
   const [start, end] = [from, to].map(passive => Math.atan2(passive.y - y, passive.x - x));
   const turn = (end - start + Math.PI * 2) % (Math.PI * 2);
-  const half = Math.abs(turn - Math.PI) < HALF_TURN_MARGIN;
-  const anticlockwise = half ? HALF_CIRCLE_ORBITS[`${link.from}>${link.to}`] === 1 : turn > Math.PI;
-  return { x, y, radius: Math.hypot(from.x - x, from.y - y), start, end, anticlockwise, half };
+  const isHalfCircle = Math.abs(turn - Math.PI) < HALF_TURN_MARGIN;
+  const anticlockwise = isHalfCircle ? HALF_CIRCLE_ORBITS[`${link.from}>${link.to}`] === 1 : turn > Math.PI;
+  return { x, y, radius: Math.hypot(from.x - x, from.y - y), start, end, anticlockwise };
 }
-// The curve a link is drawn along, after the tabs of the page, or null for a straight link.
-const curveDrawn = link => (link.curve && chosen.treeLinks === "curved" && (!link.curve.half || chosen.treeHalf === "arc") ? link.curve : null);
-
 // What a build of an ascendancy shows of the tree: the passives of every class and those of its
-// ascendancy, at the centre (specs.md, Passive tree), without those the game offers to another
-// ascendancy alone; and their links, after the tabs of the page, which may leave out the options of a
-// choice and the passives without a link (the sixteen notables « DeliriumAnoint… » and the six jewel
-// sockets of the 22 `isBlighted` of the export) that the build doesn't take. `taken` holds the indices
-// of the passives the build takes at any level.
+// ascendancy, at the centre, without those the game offers to another ascendancy alone nor those
+// without a link the build doesn't take (the sixteen notables « DeliriumAnoint… » and the six jewel
+// sockets of the 22 `isBlighted` of the export); and the links between them the game draws. `taken`
+// holds the indices of the passives the build takes at any level.
 function gameScene(ascendancy, taken) {
-  const { passives, place, links, linked } = GAME;
+  const { passives, links, linked } = GAME;
   const shown = passives.map((passive, index) => (passive.ascendancy ?? ascendancy) === ascendancy
     && (passive.unlockedBy?.ascendancy ?? ascendancy) === ascendancy
-    && (chosen.treeOptions === "all" || !isChoiceOption(passive) || taken.has(index))
-    && (chosen.treeLone === "all" || linked.has(index) || taken.has(index)));
-  const drawn = links.filter(({ a, b }) => shown[a] && shown[b] && isLinkDrawn(passives[a], passives[b]));
-  if (chosen.treeWaits === "linked") {
-    // A notable behind other passives, linked to each of those it waits for that no link joins it to.
-    const joined = new Set(drawn.map(({ a, b }) => `${Math.min(a, b)}-${Math.max(a, b)}`));
-    for (const [index, passive] of passives.entries()) {
-      if (!shown[index] || passive.unlockedBy === undefined || passive.unlockedBy.ascendancy !== undefined) continue;
-      for (const other of passive.unlockedBy.passives.map(id => place.get(id))) {
-        if (!joined.has(`${Math.min(index, other)}-${Math.max(index, other)}`)) drawn.push({ a: index, b: other, curve: null });
-      }
-    }
-  }
-  return { shown, links: drawn };
+    && (linked.has(index) || taken.has(index)));
+  return { shown, links: links.filter(({ a, b }) => shown[a] && shown[b] && isLinkDrawn(passives[a], passives[b])) };
 }
-// Between two passives shown: the links the Smith of Kitava hides, then those from an ascendancy to
-// the rest of the tree, never drawn from its start (specs.md, Passive tree), the others those of the
-// Pathfinder.
-function isLinkDrawn(a, b) {
-  if (a.hidesItsLinks || b.hidesItsLinks) return chosen.treeSmith === "drawn";
-  if ((a.ascendancy === undefined) === (b.ascendancy === undefined)) return true;
-  return a.kind !== "classStart" && b.kind !== "classStart" && chosen.treePaths === "drawn";
-}
+// Between two passives shown: not the links the game hides (those of the Smith of Kitava), nor those
+// from an ascendancy to the rest of the tree (from the start of a class, and those of the Pathfinder
+// to the passives of other classes).
+const isLinkDrawn = (a, b) => !a.hidesItsLinks && !b.hidesItsLinks && (a.ascendancy === undefined) === (b.ascendancy === undefined);
 
 // Draws a scene in a canvas, as drawTree of js/tree.js draws the tree of the mock-up, whose layers,
 // tokens and shapes it keeps: the links by state, the art of the game from close enough, the shapes
@@ -151,7 +125,7 @@ function drawGameTree(canvas, scene, states, sets, view, look) {
     context.beginPath();
     for (const link of scene.links) {
       if (Math.min(stateOf(link.a), stateOf(link.b)) !== layer || (layer === 2 && (sets[link.a] & sets[link.b] || 3) !== set)) continue;
-      const curve = curveDrawn(link);
+      const { curve } = link;
       context.moveTo(...screen(passives[link.a]));
       if (curve) context.arc(...screen(curve), curve.radius * view.scale, curve.start, curve.end, curve.anticlockwise);
       else context.lineTo(...screen(passives[link.b]));
@@ -217,20 +191,16 @@ function drawGameTree(canvas, scene, states, sets, view, look) {
 // without one every passive drawn as taken, so that the links read; the passives their first view
 // frames, and the deepest scale that frame may take, in pixels per unit of the game.
 const idsIn = ids => passive => ids.includes(passive.id);
-const PATHFINDER_ENDS = ["energy_shield15", "spells18", "armour6", "melee17"];
+const ofAscendancy = ascendancy => passive => passive.ascendancy === ascendancy;
 const GAME_CASES = {
-  sample: { ascendancy: "Ranger1", level: 72, frames: (_, index, taken) => taken.has(index) },
-  curves: { ascendancy: "Ranger1", frames: idsIn(["chaos2", "chaos37"]), maxScale: 0.3 },
-  halfAttacks: { ascendancy: "Ranger1", frames: idsIn(["area_attacks49", "area_attacks59"]), maxScale: 0.9 },
-  halfChaos: { ascendancy: "Ranger1", frames: idsIn(["chaos12", "chaos37"]), maxScale: 0.9 },
-  halfCriticals: { ascendancy: "Ranger1", frames: idsIn(["criticals23", "criticals37"]), maxScale: 0.9 },
-  renegade: { ascendancy: "Ranger1", frames: idsIn(["armour_and_evasion45", "armour_and_evasion37", "armour_and_evasion41", "armour_and_evasion44"]), maxScale: 0.4 },
-  hollowkeeper: { ascendancy: "Ranger1", frames: idsIn(["evasion_and_energy_shield37", "evasion_and_energy_shield28", "evasion_and_energy_shield31"]), maxScale: 0.4 },
-  spiritWalker: { ascendancy: "Huntress2", frames: passive => passive.ascendancy === "Huntress2" },
-  deadeye: { ascendancy: "Ranger1", level: 100, frames: passive => passive.ascendancy === "Ranger1" },
-  pathfinder: { ascendancy: "Ranger3", frames: passive => passive.ascendancy === "Ranger3" || PATHFINDER_ENDS.includes(passive.id) },
-  smith: { ascendancy: "Warrior3", frames: passive => passive.ascendancy === "Warrior3" },
-  lone: { ascendancy: "Ranger1", level: 100, frames: idsIn(["voices_jewel_slot1", "voices_jewel_slot5", "DeliriumAnoint_DesertsScorn"]), maxScale: 0.25 },
+  sample: { level: 72, frames: (_, index, taken) => taken.has(index) },
+  curves: { frames: idsIn(["chaos2", "chaos37"]), maxScale: 0.3 },
+  halfAttacks: { frames: idsIn(["area_attacks49", "area_attacks59"]), maxScale: 0.9 },
+  halfChaos: { frames: idsIn(["chaos12", "chaos37"]), maxScale: 0.9 },
+  halfCriticals: { frames: idsIn(["criticals23", "criticals37"]), maxScale: 0.9 },
+  deadeye: { level: 100, frames: ofAscendancy("Ranger1") },
+  pathfinder: { ascendancy: "Ranger3", frames: ofAscendancy("Ranger3") },
+  smith: { ascendancy: "Warrior3", frames: ofAscendancy("Warrior3") },
   oracle: { ascendancy: "Druid1", frames: idsIn(["oracle_beast_corruption15_"]), maxScale: 0.2 },
 };
 
@@ -238,11 +208,11 @@ const GAME_CASES = {
 STATE.gameViews = {};
 const GAME_ZOOM_RANGE = [0.005, 1.5];
 
-// Draws a window of the section: its scene and its states after its case and the tabs of the page.
+// Draws a window of the section: its scene and its states after its case.
 function drawGameCase(canvas) {
-  const key = canvas.dataset.case, { ascendancy, level, frames, maxScale = Infinity } = GAME_CASES[key];
   const { passives, sample } = GAME;
-  // Without a level, a passive without a link stays one the build doesn't take: the tab alone shows it.
+  const key = canvas.dataset.case, { ascendancy = sample.ascendancy, level, frames, maxScale = Infinity } = GAME_CASES[key];
+  // Without a level, a passive without a link stays one the build doesn't take.
   const taken = level === undefined ? GAME.linked : new Set(sample.taken.map(([index]) => index));
   const scene = gameScene(ascendancy, taken);
   const states = level === undefined ? new Uint8Array(passives.length).fill(2) : treeStates(sample.taken, passives.length, level);
