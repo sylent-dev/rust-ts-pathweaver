@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { PassiveSheets } from '#lib/game-data/format.ts';
 import { ShapeError } from './json-shape.ts';
-import { convertPassiveSheets, iconOf, passiveSheetsJson } from './passive-sheets.ts';
+import {
+	convertPassiveSheets,
+	iconIndexOf,
+	iconIndexOfReplacement,
+	passiveSheetsJson
+} from './passive-sheets.ts';
 
 /** The index of a sheet as the tree export writes it: its frames by key, `[x, y, width, height]`. */
 function sheetIndex(frames: Record<string, [number, number, number, number]>, scale = '0.5') {
@@ -63,7 +68,7 @@ describe('convertPassiveSheets', () => {
 			},
 			new ShapeError(
 				'skills-disabled.frames.notableInactive:Art/damage.png',
-				'the place of the same icon in colour'
+				'the rectangle of the same icon in colour'
 			)
 		],
 		[
@@ -77,7 +82,7 @@ describe('convertPassiveSheets', () => {
 			},
 			new ShapeError(
 				'skills-disabled.frames.notableInactive:Art/damage.png',
-				'the place of the same icon in colour'
+				'the rectangle of the same icon in colour'
 			)
 		],
 		[
@@ -96,6 +101,20 @@ describe('convertPassiveSheets', () => {
 			'a sheet at another scale than the icons',
 			{ ...sheetIndexes(), frames: sheetIndex({ 'frame:PSSkillFrame': [0, 0, 40, 40] }, '1') },
 			new ShapeError('frame.meta.scale', 'the scale of the sheet of the icons, 0.5')
+		],
+		[
+			'a greyed sheet at another scale than the icons',
+			{
+				...sheetIndexes(),
+				greyedIcons: sheetIndex(
+					{
+						'normalInactive:Art/damage.png': [0, 0, 34, 34],
+						'notableInactive:Art/damage.png': [34, 0, 49, 49]
+					},
+					'1'
+				)
+			},
+			new ShapeError('skills-disabled.meta.scale', 'the scale of the sheet of the icons, 0.5')
 		],
 		[
 			"a scale that isn't a number",
@@ -123,7 +142,7 @@ describe('convertPassiveSheets', () => {
 	});
 });
 
-describe('iconOf', () => {
+describe('iconIndexOf', () => {
 	const iconIndexByKey = new Map([
 		['normalActive:Art/damage.png', 0],
 		['notableActive:Art/damage.png', 1]
@@ -131,19 +150,25 @@ describe('iconOf', () => {
 	const node = { id: 'projectiles15', entry: { icon: 'Art/damage.png' }, place: 'tree.nodes.7' };
 
 	it('finds the art of a node at the size of the kind of its passive', () => {
-		expect(iconOf(node, 'small', iconIndexByKey)).toBe(0);
-		expect(iconOf(node, 'notable', iconIndexByKey)).toBe(1);
+		expect(iconIndexOf(node, 'small', iconIndexByKey)).toBe(0);
+		expect(iconIndexOf(node, 'notable', iconIndexByKey)).toBe(1);
 	});
 
 	it('gives none to a kind drawn by its frame alone, whatever art its node names', () => {
-		expect(iconOf(node, 'jewelSocket', iconIndexByKey)).toBeUndefined();
-		expect(iconOf({ ...node, entry: {} }, 'classStart', iconIndexByKey)).toBeUndefined();
+		expect(iconIndexOf(node, 'jewelSocket', iconIndexByKey)).toBeUndefined();
+		expect(iconIndexOf({ ...node, entry: {} }, 'classStart', iconIndexByKey)).toBeUndefined();
 	});
 
 	it("stops at an art the sheets don't hold at that size", () => {
-		expect(() => iconOf(node, 'keystone', iconIndexByKey)).toThrow(
+		expect(() => iconIndexOf(node, 'keystone', iconIndexByKey)).toThrow(
 			new ShapeError('tree.nodes.7.icon', 'an icon of the sheets, keystoneActive:Art/damage.png')
 		);
+	});
+
+	it('finds the art of a passive that replaces another at the size of its kind', () => {
+		const replacement = { ...node, id: 'attack_damage1', place: 'tree.skillOverrides.71' };
+		expect(iconIndexOfReplacement(replacement, 'small', iconIndexByKey)).toBe(0);
+		expect(iconIndexOfReplacement(replacement, 'notable', iconIndexByKey)).toBe(1);
 	});
 });
 

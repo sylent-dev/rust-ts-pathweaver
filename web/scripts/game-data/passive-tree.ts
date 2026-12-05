@@ -5,24 +5,27 @@
 
 import type {
 	PassiveCondition,
-	PassiveKind,
 	PassiveTree,
-	ReplacementPassive,
+	ReplaceableKind,
+	Replacements,
+	TreeAscendancy,
 	TreeClass,
 	TreeLink,
-	TreePassive
+	TreePassive,
+	TreePosition
 } from '#lib/game-data/format.ts';
 import {
 	arrayAt,
 	type JsonObject,
 	numberAt,
 	objectAt,
+	optionalBooleanAt,
 	optionalStringAt,
 	ShapeError
 } from './json-shape.ts';
-import { iconOf } from './passive-sheets.ts';
+import { iconIndexOf, iconIndexOfReplacement } from './passive-sheets.ts';
 import { tableJson } from './table-json.ts';
-import { type ExportClass, readClasses } from './tree-classes.ts';
+import { type ExportClass, readClasses, type Replacement } from './tree-classes.ts';
 import {
 	type ExportNodes,
 	kindOf,
@@ -38,7 +41,7 @@ export interface ConvertedPassiveTree {
 	nodesLeftOut: NodesLeftOut;
 	/** The edges from a node to itself (`crossbow9` at 0.5.5), which link nothing. */
 	edgeToItselfCount: number;
-	/** The passives of a class in place of a node the export doesn't have (`ReadClasses`). */
+	/** The passives in place of a node the export doesn't have (`ClassesOfTheExport`). */
 	replacementOfNoNodeCount: number;
 }
 
@@ -50,6 +53,34 @@ export function toHundredths(coordinate: number): number {
 	return Math.round(coordinate * 100) / 100;
 }
 
+/** What writing the passive of a node needs beside the node. */
+interface PassiveSources {
+	/** The nodes a build can name, by their key, for those a condition names. */
+	passiveNodes: ReadonlyMap<string, PassiveNode>;
+	/** The ids of the ascendancies a build can have. */
+	ascendancyIds: ReadonlySet<string>;
+	/** The index of each icon of the sheets by its key (`convertPassiveSheets`). */
+	iconIndexByKey: ReadonlyMap<string, number>;
+}
+
+/**
+ * The id of an ascendancy a node names, for itself or in its condition, or `undefined` when it
+ * names none. It is one a build can have, with a name: a passive of an ascendancy to come would
+ * be drawn for no build, and a condition on one would hide its passives from every build, which
+ * stops the script.
+ */
+function ascendancyIdAt(
+	value: unknown,
+	place: string,
+	ascendancyIds: ReadonlySet<string>
+): string | undefined {
+	const ascendancyId = optionalStringAt(value, place);
+	if (ascendancyId !== undefined && !ascendancyIds.has(ascendancyId)) {
+		throw new ShapeError(place, 'the id of an ascendancy with a name');
+	}
+	return ascendancyId;
+}
+
 /**
  * The condition of a node (`unlockConstraint`: the keys of the nodes to take first, and the
  * ascendancy of the build when it must be one), by the ids of its passives.
@@ -57,11 +88,11 @@ export function toHundredths(coordinate: number): number {
 function conditionAt(
 	value: unknown,
 	place: string,
-	passiveNodes: ReadonlyMap<string, PassiveNode>
+	{ passiveNodes, ascendancyIds }: PassiveSources
 ): PassiveCondition {
 	const constraint = objectAt(value, place);
 	const condition: PassiveCondition = { passives: [] };
-	const ascendancy = optionalStringAt(constraint.ascendancy, `${place}.ascendancy`);
+	const ascendancy = ascendancyIdAt(constraint.ascendancy, `${place}.ascendancy`, ascendancyIds);
 	if (ascendancy !== undefined) {
 		condition.ascendancy = ascendancy;
 	}
@@ -76,24 +107,8 @@ function conditionAt(
 	return condition;
 }
 
-/** What writing the passive of a node needs beside the node. */
-interface PassiveSources {
-	/** The nodes a build can name, by their key, for those a condition names. */
-	passiveNodes: ReadonlyMap<string, PassiveNode>;
-	/** The ids of the ascendancies a build can have. */
-	ascendancyIds: ReadonlySet<string>;
-	/** The place of each icon of the sheets by its key (`convertPassiveSheets`). */
-	iconIndexByKey: ReadonlyMap<string, number>;
-}
-
-/**
- * The passive of a node. The ascendancy of a passive is one a build can have, with a name: the
- * passives of an ascendancy to come would be drawn for no build, which stops the script.
- */
-function passiveOf(
-	node: PassiveNode,
-	{ passiveNodes, ascendancyIds, iconIndexByKey }: PassiveSources
-): TreePassive {
+/** The passive of a node, at the position of the export. */
+function passiveOf(node: PassiveNode, sources: PassiveSources): TreePassive {
 	const { entry, place } = node;
 	const kind = kindOf(node);
 	const passive: TreePassive = {
@@ -101,23 +116,23 @@ function passiveOf(
 		y: toHundredths(numberAt(entry.y, `${place}.y`)),
 		kind
 	};
-	const icon = iconOf(node, kind, iconIndexByKey);
-	if (icon !== undefined) {
-		passive.icon = icon;
+	const iconIndex = iconIndexOf(node, kind, sources.iconIndexByKey);
+	if (iconIndex !== undefined) {
+		passive.iconIndex = iconIndex;
 	}
-	const ascendancy = optionalStringAt(entry.ascendancyId, `${place}.ascendancyId`);
+	const ascendancy = ascendancyIdAt(
+		entry.ascendancyId,
+		`${place}.ascendancyId`,
+		sources.ascendancyIds
+	);
 	if (ascendancy !== undefined) {
-		if (!ascendancyIds.has(ascendancy)) {
-			throw new ShapeError(`${place}.ascendancyId`, 'the id of an ascendancy with a name');
-		}
 		passive.ascendancy = ascendancy;
 	}
 	if (entry.unlockConstraint !== undefined) {
-		passive.unlockedBy = conditionAt(
-			entry.unlockConstraint,
-			`${place}.unlockConstraint`,
-			passiveNodes
-		);
+		passive.unlockedBy = conditionAt(entry.unlockConstraint, `${place}.unlockConstraint`, sources);
+	}
+	if (optionalBooleanAt(entry.hideConnection, `${place}.hideConnection`)) {
+		passive.hidesItsLinks = true;
 	}
 	return passive;
 }
@@ -126,7 +141,7 @@ function passiveOf(
  * The centre of the curve of an edge (`orbitX` and `orbitY`, written together), or `undefined`
  * for a straight edge.
  */
-function curveCentreAt(edge: JsonObject, place: string): TreeLink['curveCentre'] {
+function curveCentreAt(edge: JsonObject, place: string): TreePosition | undefined {
 	if (edge.orbitX === undefined && edge.orbitY === undefined) {
 		return undefined;
 	}
@@ -153,23 +168,25 @@ function passiveNodeAt(
 }
 
 /** The order of two ids, that of their characters, the same on every computer. */
-function compareIds(one: string, other: string): number {
-	if (one === other) {
+function compareIds(id: string, otherId: string): number {
+	if (id === otherId) {
 		return 0;
 	}
-	return one < other ? -1 : 1;
+	return id < otherId ? -1 : 1;
 }
 
 /**
  * The links between two passives, sorted by their ids so that the diff of a new version shows
  * those that changed. An edge to a node left out is left out with it, and so is an edge from a
- * node to itself, counted.
+ * node to itself, counted. A second edge between two nodes, in either direction, stops the
+ * script: the graph would count a neighbour twice.
  */
 function linksBetween(
 	edges: unknown[],
 	exportNodes: ExportNodes
 ): { links: TreeLink[]; edgeToItselfCount: number } {
 	const links: TreeLink[] = [];
+	const linkedPairs = new Set<string>();
 	let edgeToItselfCount = 0;
 	edges.forEach((edgeEntry, index) => {
 		const place = `tree.edges[${index}]`;
@@ -183,6 +200,11 @@ function linksBetween(
 			edgeToItselfCount += 1;
 			return;
 		}
+		const pair = [from.id, to.id].sort().join(' and ');
+		if (linkedPairs.has(pair)) {
+			throw new ShapeError(place, `the only edge between ${pair}`);
+		}
+		linkedPairs.add(pair);
 		const link: TreeLink = { from: from.id, to: to.id };
 		const curveCentre = curveCentreAt(edge, place);
 		if (curveCentre !== undefined) {
@@ -190,58 +212,77 @@ function linksBetween(
 		}
 		links.push(link);
 	});
-	links.sort((one, other) => compareIds(one.from, other.from) || compareIds(one.to, other.to));
+	links.sort(
+		(link, otherLink) => compareIds(link.from, otherLink.from) || compareIds(link.to, otherLink.to)
+	);
 	return { links, edgeToItselfCount };
 }
 
 /**
- * The kinds of the passives a class may have another in place of, and of that other: a kind with
- * a rule of its own (an attribute the player chooses, a jewel socket, a start) replaced or
+ * The kind of a passive replaced, or that replaces, a small passive or a notable: a kind with a
+ * rule of its own (an attribute the player chooses, a jewel socket, a start) replaced or
  * replacing would need that rule decided, and stops the script.
  */
-const REPLACEABLE_KINDS: ReadonlySet<PassiveKind> = new Set(['small', 'notable']);
-
-/** Stops the script at a passive replaced, or that replaces, of a kind out of {@link REPLACEABLE_KINDS}. */
-function checkIsReplaceable(node: PassiveNode): void {
+function replaceableKindOf(node: PassiveNode): ReplaceableKind {
 	const kind = kindOf(node);
-	if (!REPLACEABLE_KINDS.has(kind)) {
+	if (kind !== 'small' && kind !== 'notable') {
 		throw new ShapeError(`the kind of ${node.place}, ${kind}`, 'a small passive or a notable');
 	}
+	return kind;
 }
 
-/** The passive that replaces another as the tree writes it: its id, its kind and its icon. */
-function replacementPassiveOf(
-	replacement: PassiveNode,
+/**
+ * The replacements of a class or of an ascendancy as the tree writes them, by the id of the
+ * passive replaced, or `undefined` when it has none.
+ */
+function replacementsOf(
+	replacements: readonly Replacement[],
 	iconIndexByKey: ReadonlyMap<string, number>
-): ReplacementPassive {
-	checkIsReplaceable(replacement);
-	const kind = kindOf(replacement);
-	const icon = iconOf(replacement, kind, iconIndexByKey);
-	if (icon === undefined) {
-		throw new ShapeError(`the kind of ${replacement.place}, ${kind}`, 'a kind with an icon');
+): Replacements | undefined {
+	if (replacements.length === 0) {
+		return undefined;
 	}
-	return { id: replacement.id, kind, icon };
+	const byReplacedId: Replacements = {};
+	for (const { replaced, replacement } of replacements) {
+		// The kind of the passive replaced is written with that passive: here it is only checked.
+		replaceableKindOf(replaced);
+		const kind = replaceableKindOf(replacement);
+		byReplacedId[replaced.id] = {
+			id: replacement.id,
+			kind,
+			iconIndex: iconIndexOfReplacement(replacement, kind, iconIndexByKey)
+		};
+	}
+	return byReplacedId;
 }
 
-/** A class as the tree writes it, its replacements by the id of the passive replaced. */
+/** A class as the tree writes it, with its ascendancies by their id. */
 function treeClassOf(
-	{ startId, ascendancyIds, replacements }: ExportClass,
+	exportClass: ExportClass,
 	iconIndexByKey: ReadonlyMap<string, number>
 ): TreeClass {
-	const treeClass: TreeClass = { start: startId, ascendancies: ascendancyIds };
-	if (replacements.length > 0) {
-		treeClass.replacements = {};
-		for (const { replaced, replacement } of replacements) {
-			checkIsReplaceable(replaced);
-			treeClass.replacements[replaced.id] = replacementPassiveOf(replacement, iconIndexByKey);
+	const treeClass: TreeClass = { start: exportClass.startId, ascendancies: {} };
+	for (const ascendancy of exportClass.ascendancies) {
+		const treeAscendancy: TreeAscendancy = {};
+		if (ascendancy.passivesOf !== undefined) {
+			treeAscendancy.passivesOf = ascendancy.passivesOf;
 		}
+		const replacements = replacementsOf(ascendancy.replacements, iconIndexByKey);
+		if (replacements !== undefined) {
+			treeAscendancy.replacements = replacements;
+		}
+		treeClass.ascendancies[ascendancy.id] = treeAscendancy;
+	}
+	const replacements = replacementsOf(exportClass.replacements, iconIndexByKey);
+	if (replacements !== undefined) {
+		treeClass.replacements = replacements;
 	}
 	return treeClass;
 }
 
 /**
  * The passive tree of the tree export: every node a build can name but the masteries (`specs.md`,
- * Passive tree), at its place in the export, with the place of its icon in the sheets
+ * Passive tree), at its position in the export, with the index of its icon in the sheets
  * (`convertPassiveSheets`), the links between them, and the classes a build can be of.
  */
 export function convertPassiveTree(
@@ -251,27 +292,26 @@ export function convertPassiveTree(
 	const tree = objectAt(treeExport, 'tree');
 	const nodes = objectAt(tree.nodes, 'tree.nodes');
 	const { passiveNodes, nodesLeftOut } = readPassiveNodes(nodes);
-	const { classes: exportClasses, replacementOfNoNodeCount } = readClasses(tree, {
-		nodes,
-		passiveNodes
-	});
+	const exportNodes: ExportNodes = { nodes, passiveNodes };
+	const { classes: exportClasses, replacementOfNoNodeCount } = readClasses(tree, exportNodes);
 	const classes: Record<string, TreeClass> = {};
 	for (const exportClass of exportClasses) {
 		classes[exportClass.name] = treeClassOf(exportClass, iconIndexByKey);
 	}
 	const sources: PassiveSources = {
 		passiveNodes,
-		ascendancyIds: new Set(exportClasses.flatMap((exportClass) => exportClass.ascendancyIds)),
+		ascendancyIds: new Set(
+			exportClasses.flatMap((exportClass) =>
+				exportClass.ascendancies.map((ascendancy) => ascendancy.id)
+			)
+		),
 		iconIndexByKey
 	};
 	const passives: Record<string, TreePassive> = {};
 	for (const node of passiveNodes.values()) {
 		passives[node.id] = passiveOf(node, sources);
 	}
-	const { links, edgeToItselfCount } = linksBetween(arrayAt(tree.edges, 'tree.edges'), {
-		nodes,
-		passiveNodes
-	});
+	const { links, edgeToItselfCount } = linksBetween(arrayAt(tree.edges, 'tree.edges'), exportNodes);
 	return {
 		tree: { passives, links, classes },
 		nodesLeftOut,

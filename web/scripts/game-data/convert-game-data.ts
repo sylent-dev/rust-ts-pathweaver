@@ -239,18 +239,24 @@ async function copyPassiveSheets(downloads: Downloads): Promise<void> {
 function reportPassiveTree(converted: ConvertedPassiveTree): void {
 	const { tree, nodesLeftOut } = converted;
 	const curvedLinkCount = tree.links.filter((link) => link.curveCentre !== undefined).length;
-	const replacementCountWords = Object.entries(tree.classes).flatMap(([name, treeClass]) =>
-		treeClass.replacements === undefined
-			? []
-			: [`${name} ${Object.keys(treeClass.replacements).length}`]
-	);
+	const replacementCountWords = Object.entries(tree.classes)
+		.flatMap(([name, treeClass]) => [
+			{ name, replacements: treeClass.replacements },
+			...Object.entries(treeClass.ascendancies).map(([id, ascendancy]) => ({
+				name: id,
+				replacements: ascendancy.replacements
+			}))
+		])
+		.flatMap(({ name, replacements }) =>
+			replacements === undefined ? [] : [`${name} ${Object.keys(replacements).length}`]
+		);
 	console.log(
 		`${Object.keys(tree.passives).length} passives and ${tree.links.length} links of the tree ` +
-			`(${curvedLinkCount} curved); the passives a class has in place of others: ` +
+			`(${curvedLinkCount} curved); the passives a class or an ascendancy has in place of others: ` +
 			`${replacementCountWords.join(', ')}; left out: masteries ${nodesLeftOut.masteryCount}, ` +
 			`nodes without an id ${nodesLeftOut.withoutIdCount}, ` +
 			`edges from a node to itself ${converted.edgeToItselfCount}, ` +
-			`passives of a class in place of a node the export doesn't have ${converted.replacementOfNoNodeCount}`
+			`passives in place of a node the export doesn't have ${converted.replacementOfNoNodeCount}`
 	);
 }
 

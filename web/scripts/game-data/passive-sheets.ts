@@ -3,7 +3,12 @@
 // `assets/skills-disabled.webp` the same icons greyed at the same places, `assets/frame.webp` the
 // frames; the `.json` beside each places its rectangles by a key. The sheets are kept whole.
 
-import type { PassiveKind, PassiveSheets, Rectangle } from '#lib/game-data/format.ts';
+import type {
+	PassiveKind,
+	PassiveSheets,
+	Rectangle,
+	ReplaceableKind
+} from '#lib/game-data/format.ts';
 import { objectAt, ShapeError, stringAt } from './json-shape.ts';
 import { rectangleAt } from './sprite-index.ts';
 import type { PassiveNode } from './tree-nodes.ts';
@@ -21,7 +26,7 @@ export const EXPORT_SHEET_NAMES = {
  * `keystone`); `undefined` for the kinds the tree draws by their frame alone, as the mock-up
  * does (2i).
  */
-const ICON_SIZE_BY_KIND: Readonly<Record<PassiveKind, string | undefined>> = {
+const ICON_SIZE_BY_KIND = {
 	small: 'normal',
 	attribute: 'normal',
 	notable: 'notable',
@@ -29,7 +34,7 @@ const ICON_SIZE_BY_KIND: Readonly<Record<PassiveKind, string | undefined>> = {
 	jewelSocket: undefined,
 	classStart: undefined,
 	ascendancyStart: undefined
-};
+} as const satisfies Record<PassiveKind, 'normal' | 'notable' | 'keystone' | undefined>;
 
 /** The mark of an icon in colour in its key, and of the same icon greyed in the other sheet. */
 const IN_COLOUR = 'Active:';
@@ -59,19 +64,19 @@ function readSheetIndex(sheetIndex: unknown, place: string): SheetIndex {
 	return { scale, rectangleByKey };
 }
 
-/** Whether two rectangles are the same place of a sheet. */
-function isSamePlace(one: Rectangle, other: Rectangle): boolean {
+/** Whether two rectangles are the same one of a sheet. */
+function isSameRectangle(rectangle: Rectangle, otherRectangle: Rectangle): boolean {
 	return (
-		one.x === other.x &&
-		one.y === other.y &&
-		one.width === other.width &&
-		one.height === other.height
+		rectangle.x === otherRectangle.x &&
+		rectangle.y === otherRectangle.y &&
+		rectangle.width === otherRectangle.width &&
+		rectangle.height === otherRectangle.height
 	);
 }
 
 /**
  * Stops the script unless the greyed sheet holds each icon of the sheet in colour, and no other,
- * at the same place: the tree draws both from one list of places.
+ * in the same rectangle: the tree draws both from one list of rectangles.
  */
 function checkGreyedIconsMatch(
 	inColour: SheetIndex,
@@ -87,10 +92,10 @@ function checkGreyedIconsMatch(
 	for (const [key, rectangle] of inColour.rectangleByKey) {
 		const greyedKey = key.replace(IN_COLOUR, GREYED);
 		const greyedRectangle = greyed.rectangleByKey.get(greyedKey);
-		if (greyedRectangle === undefined || !isSamePlace(rectangle, greyedRectangle)) {
+		if (greyedRectangle === undefined || !isSameRectangle(rectangle, greyedRectangle)) {
 			throw new ShapeError(
 				`${greyedPlace}.frames.${greyedKey}`,
-				'the place of the same icon in colour'
+				'the rectangle of the same icon in colour'
 			);
 		}
 	}
@@ -125,7 +130,7 @@ export interface ExportSheetIndexes {
 	frames: unknown;
 }
 
-/** The index of the sheets of the website, and the place of each icon in it by its key. */
+/** The index of the sheets of the website, and the index of each icon in it by its key. */
 export interface ConvertedPassiveSheets {
 	sheets: PassiveSheets;
 	/** By the key of the sheet in colour, such as `normalActive:Art/2DArt/SkillIcons/passives/damage.png`. */
@@ -154,25 +159,42 @@ export function convertPassiveSheets(indexes: ExportSheetIndexes): ConvertedPass
 }
 
 /**
- * The place of the icon of a passive among those of the sheets, from the art its node names
- * (`icon`) at the size of its kind; `undefined` for a kind drawn without an icon. An icon the
- * sheets don't hold stops the script.
+ * The index of the icon of a node among those of the sheets, from the art the node names (`icon`)
+ * at a size. An icon the sheets don't hold stops the script.
  */
-export function iconOf(
+function iconIndexAtSize(
 	{ entry, place }: PassiveNode,
+	size: 'normal' | 'notable' | 'keystone',
+	iconIndexByKey: ReadonlyMap<string, number>
+): number {
+	const key = `${size}${IN_COLOUR}${stringAt(entry.icon, `${place}.icon`)}`;
+	const iconIndex = iconIndexByKey.get(key);
+	if (iconIndex === undefined) {
+		throw new ShapeError(`${place}.icon`, `an icon of the sheets, ${key}`);
+	}
+	return iconIndex;
+}
+
+/**
+ * The index of the icon of a passive among those of the sheets, at the size of its kind;
+ * `undefined` for a kind drawn without an icon, whatever art its node names.
+ */
+export function iconIndexOf(
+	node: PassiveNode,
 	kind: PassiveKind,
 	iconIndexByKey: ReadonlyMap<string, number>
 ): number | undefined {
 	const size = ICON_SIZE_BY_KIND[kind];
-	if (size === undefined) {
-		return undefined;
-	}
-	const key = `${size}${IN_COLOUR}${stringAt(entry.icon, `${place}.icon`)}`;
-	const icon = iconIndexByKey.get(key);
-	if (icon === undefined) {
-		throw new ShapeError(`${place}.icon`, `an icon of the sheets, ${key}`);
-	}
-	return icon;
+	return size === undefined ? undefined : iconIndexAtSize(node, size, iconIndexByKey);
+}
+
+/** The index of the icon of a passive that replaces another, of a kind that always has one. */
+export function iconIndexOfReplacement(
+	replacement: PassiveNode,
+	kind: ReplaceableKind,
+	iconIndexByKey: ReadonlyMap<string, number>
+): number {
+	return iconIndexAtSize(replacement, ICON_SIZE_BY_KIND[kind], iconIndexByKey);
 }
 
 /**

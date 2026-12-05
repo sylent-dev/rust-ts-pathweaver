@@ -3,20 +3,30 @@ import type { PassiveTree, TreePassive } from '#lib/game-data/format.ts';
 import { withAscendanciesAtTheCentre } from './ascendancies-at-the-centre.ts';
 import { ShapeError } from './json-shape.ts';
 
-/** A small passive of an ascendancy at a place of the box of that ascendancy. */
+/** A small passive of an ascendancy at a position of the box of that ascendancy. */
 function ascendancyPassive(ascendancy: string, x: number, y: number): TreePassive {
 	return { x, y, kind: 'small', ascendancy };
 }
 
-/** A tree of the passives and the links given, the start of a class 1,000 units from its centre. */
+/**
+ * The starts of three classes, 1,300, 1,000 and 1,250 units from the centre of the tree: the ring
+ * is at the nearest, neither the first nor the last of them.
+ */
+const CLASS_STARTS: Record<string, TreePassive> = {
+	warrior1: { x: 0, y: 1300, kind: 'classStart' },
+	ranger596: { x: 600, y: -800, kind: 'classStart' },
+	witch595: { x: -1250, y: 0, kind: 'classStart' }
+};
+
+/** A tree of the passives and the links given, with {@link CLASS_STARTS}. */
 function treeOf(
 	passives: Record<string, TreePassive>,
 	links: PassiveTree['links'] = []
 ): PassiveTree {
 	return {
-		passives: { ranger596: { x: 600, y: -800, kind: 'classStart' }, ...passives },
+		passives: { ...CLASS_STARTS, ...passives },
 		links,
-		classes: { Ranger: { start: 'ranger596', ascendancies: ['Ranger1', 'Ranger3'] } }
+		classes: { Ranger: { start: 'ranger596', ascendancies: { Ranger1: {}, Ranger3: {} } } }
 	};
 }
 
@@ -35,7 +45,7 @@ describe('withAscendanciesAtTheCentre', () => {
 			})
 		);
 		expect(moved.passives).toEqual({
-			ranger596: { x: 600, y: -800, kind: 'classStart' },
+			...CLASS_STARTS,
 			deadeye1: ascendancyPassive('Ranger1', -85, -170),
 			deadeye2: ascendancyPassive('Ranger1', 85, 170),
 			deadeye3: ascendancyPassive('Ranger1', 85, -170),
@@ -68,8 +78,8 @@ describe('withAscendanciesAtTheCentre', () => {
 		]);
 	});
 
-	it('stops when an ascendancy comes closer than 100 units to the ring of the starts of the classes', () => {
-		// The ring at 1,000 units: a passive 1,058 units from the centre of its box lands at 899.3,
+	it('stops when an ascendancy comes closer than 100 units to the start of a class nearest to the centre', () => {
+		// The ring at 1,000 units, the nearest start: a passive 1,058 units from the centre of its box lands at 899.3,
 		// with 100.7 units to spare; one at 1,060 units lands at 901, with 99.
 		const fitting = treeOf({
 			deadeye1: ascendancyPassive('Ranger1', 0, 5000),
@@ -87,6 +97,17 @@ describe('withAscendanciesAtTheCentre', () => {
 				"Ranger1 doesn't fit inside the ring of the starts of the classes: " +
 					'901 units from the centre, the ring at 1000'
 			)
+		);
+	});
+
+	it('stops at a tree without the start of a class, which has no ring', () => {
+		const tree: PassiveTree = {
+			passives: { deadeye1: ascendancyPassive('Ranger1', 900000, 0) },
+			links: [],
+			classes: {}
+		};
+		expect(() => withAscendanciesAtTheCentre(tree)).toThrow(
+			new ShapeError('the passives of the tree', 'the start of a class')
 		);
 	});
 
