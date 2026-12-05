@@ -13,16 +13,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
+	type DrawnItems,
 	GAME_LANGUAGE,
 	GAME_VERSION,
+	type Gems,
 	gemIconFolder,
 	itemImageFolder,
-	type Sources
+	type Sources,
+	type Uniques
 } from '#lib/game-data/format.ts';
 import { convertAscendancies } from './ascendancies.ts';
-import { withoutMissingArt, writeArtFiles } from './game-art.ts';
+import { type ArtFiles, withoutMissingArt, writeArtFiles } from './game-art.ts';
 import { convertGems } from './gems.ts';
-import { convertItems } from './items.ts';
+import { type ClassLeftOut, convertItems } from './items.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
 import { type UniqueBlock, uniqueBlocks, uniqueFileNames } from './unique-blocks.ts';
 import { withTooltips } from './unique-tooltips.ts';
@@ -33,6 +36,7 @@ import {
 	pobFile,
 	pobFolder,
 	POB_COMMIT,
+	POB_UNIQUES_FOLDER,
 	repoeFile,
 	TREE_COMMIT,
 	treeFile
@@ -49,69 +53,122 @@ async function write(relativePath: string, text: string): Promise<void> {
 	console.log(`wrote ${path.relative(webDirectory, target)}`);
 }
 
-async function main(): Promise<void> {
+/** The downloads of the run, in the cache folder given or in a new temporary one. */
+async function downloadsOfTheRun(): Promise<Downloads> {
 	const { values } = parseArgs({ options: { cache: { type: 'string' } } });
 	const cache = values.cache ?? (await mkdtemp(path.join(os.tmpdir(), 'pathweaver-game-data-')));
-	const downloads = new Downloads(cache);
 	console.log(`downloads in ${cache}`);
-	checkMagick();
+	return new Downloads(cache);
+}
 
+/** The versions of the sources read, the version of RePoE checked against that of the game. */
+async function readSources(downloads: Downloads): Promise<Sources> {
 	const sources: Sources = {
 		treeExport: TREE_COMMIT,
 		repoe: (await downloads.text(repoeFile('version.txt'))).trim()
 	};
 	checkRepoeVersion(sources.repoe, GAME_VERSION);
-	const { gems: convertedGems, icons } = convertGems(
+	return sources;
+}
+
+/** The art copied into a static folder: how many files, and those RePoE doesn't serve. */
+interface CopiedArt {
+	folder: string;
+	fileCount: number;
+	missing: Set<string>;
+}
+
+/** Copies the art into a folder of the static files of the version (`static/<folder>`). */
+async function copyArt(
+	downloads: Downloads,
+	art: ArtFiles,
+	staticFolder: string
+): Promise<CopiedArt> {
+	const folder = path.join(webDirectory, 'static', staticFolder);
+	const missing = await writeArtFiles(downloads, art, folder);
+	return { folder, fileCount: art.entries().length - missing.size, missing };
+}
+
+/** The words of the report of one kind of art: its files, one file, and what it is the art of. */
+interface ArtWords {
+	files: string;
+	file: string;
+	artOf: string;
+}
+
+/** Prints how many files of art were written, and each file RePoE doesn't serve. */
+function reportArt(copied: CopiedArt, words: ArtWords): void {
+	console.log(
+		`wrote ${copied.fileCount} ${words.files} in ${path.relative(webDirectory, copied.folder)}`
+	);
+	for (const file of [...copied.missing].sort()) {
+		console.log(`no ${words.file} served for ${file}: its ${words.artOf} have none`);
+	}
+}
+
+/** The blocks of the uniques of Path of Building, a base the game data don't keep read as none. */
+async function readUniqueBlocks(
+	downloads: Downloads,
+	baseNames: ReadonlySet<string>
+): Promise<UniqueBlock[]> {
+	const blocks: UniqueBlock[] = [];
+	for (const file of uniqueFileNames(await downloads.json(pobFolder(POB_UNIQUES_FOLDER)))) {
+		const text = await downloads.text(pobFile(`${POB_UNIQUES_FOLDER}/${file}`));
+		blocks.push(...uniqueBlocks(text, baseNames, file));
+	}
+	return blocks;
+}
+
+/** The gems of the game data, without the icons RePoE doesn't serve. */
+async function convertGemsAndIcons(
+	downloads: Downloads
+): Promise<{ gems: Gems; gemIcons: CopiedArt }> {
+	const { gems, icons } = convertGems(
 		await downloads.json(repoeFile('skill_gems.min.json')),
 		await downloads.json(repoeFile('skills.min.json')),
 		await downloads.json(repoeFile('gem_tags.min.json'))
 	);
-	const { ascendancies, portraits } = convertAscendancies(
-		await downloads.json(treeFile('data.json'))
-	);
-	const cuts = await portraitCuts(downloads, portraits);
-	const iconFolder = path.join(webDirectory, 'static', gemIconFolder(GAME_VERSION));
-	const missingIcons = await writeArtFiles(downloads, icons, iconFolder);
-	const gems = withoutMissingArt(convertedGems, 'icon', missingIcons);
+	const gemIcons = await copyArt(downloads, icons, gemIconFolder(GAME_VERSION));
+	return { gems: withoutMissingArt(gems, 'icon', gemIcons.missing), gemIcons };
+}
+
+/** The items, without the images RePoE doesn't serve, the uniques with their tooltips. */
+interface ItemsWithTooltips {
+	bases: DrawnItems;
+	itemImages: CopiedArt;
+	sharedNames: string[];
+	classesLeftOut: ClassLeftOut[];
+	uniques: Uniques;
+	uniquesWithoutACurrentBase: string[];
+}
+
+/** The items of RePoE, their images, and the tooltips of the uniques from Path of Building. */
+async function convertItemsAndTooltips(downloads: Downloads): Promise<ItemsWithTooltips> {
 	const items = convertItems(
 		await downloads.json(repoeFile('base_items.min.json')),
 		await downloads.json(repoeFile('uniques.min.json')),
 		await downloads.json(repoeFile('item_classes.min.json'))
 	);
-	const imageFolder = path.join(webDirectory, 'static', itemImageFolder(GAME_VERSION));
-	const missingImages = await writeArtFiles(downloads, items.images, imageFolder);
-	const bases = withoutMissingArt(items.bases, 'image', missingImages);
-	const uniqueFolder = 'src/Data/Uniques';
-	const blocks: UniqueBlock[] = [];
-	const baseNames = new Set(Object.keys(items.bases));
-	for (const file of uniqueFileNames(await downloads.json(pobFolder(uniqueFolder)))) {
-		const text = await downloads.text(pobFile(`${uniqueFolder}/${file}`));
-		blocks.push(...uniqueBlocks(text, baseNames, file));
-	}
+	const itemImages = await copyArt(downloads, items.images, itemImageFolder(GAME_VERSION));
+	const blocks = await readUniqueBlocks(downloads, new Set(Object.keys(items.bases)));
 	const { uniques, uniquesWithoutACurrentBase } = withTooltips(
-		withoutMissingArt(items.uniques, 'image', missingImages),
+		withoutMissingArt(items.uniques, 'image', itemImages.missing),
 		blocks,
 		items.bases,
-		uniqueFolder
+		POB_UNIQUES_FOLDER
 	);
+	return {
+		bases: withoutMissingArt(items.bases, 'image', itemImages.missing),
+		itemImages,
+		sharedNames: items.sharedNames,
+		classesLeftOut: items.classesLeftOut,
+		uniques,
+		uniquesWithoutACurrentBase
+	};
+}
 
-	await write('sources.json', `${JSON.stringify(sources, null, '\t')}\n`);
-	await write(path.join(GAME_LANGUAGE, 'gems.json'), tableJson(gems));
-	await write(path.join(GAME_LANGUAGE, 'ascendancies.json'), tableJson(ascendancies));
-	await write(path.join(GAME_LANGUAGE, 'bases.json'), tableJson(bases));
-	await write(path.join(GAME_LANGUAGE, 'uniques.json'), tableJson(uniques));
-	await writePortraits(cuts, path.join(versionDirectory, 'portraits'));
-	console.log(`wrote ${portraits.length} portraits`);
-	const iconCount = icons.entries().length - missingIcons.size;
-	console.log(`wrote ${iconCount} icons of gems in ${path.relative(webDirectory, iconFolder)}`);
-	for (const file of [...missingIcons].sort()) {
-		console.log(`no icon served for ${file}: its gems have none`);
-	}
-	const imageCount = items.images.entries().length - missingImages.size;
-	console.log(`wrote ${imageCount} images of items in ${path.relative(webDirectory, imageFolder)}`);
-	for (const file of [...missingImages].sort()) {
-		console.log(`no image served for ${file}: its items have none`);
-	}
+/** Prints the uniques with and without a tooltip, and those whose base is the last written. */
+function reportTooltips(uniques: Uniques, uniquesWithoutACurrentBase: string[]): void {
 	const withoutTooltip = Object.entries(uniques).flatMap(([name, unique]) =>
 		unique.tooltip === undefined ? [name] : []
 	);
@@ -122,8 +179,12 @@ async function main(): Promise<void> {
 	console.log(
 		`the last base written, none being of the current version: ${uniquesWithoutACurrentBase.join(', ')}`
 	);
+}
+
+/** Prints the counts of the items, the names several share, and the item classes left out. */
+function reportItems(items: ItemsWithTooltips): void {
 	console.log(
-		`${Object.keys(bases).length} bases and ${Object.keys(uniques).length} uniques; ` +
+		`${Object.keys(items.bases).length} bases and ${Object.keys(items.uniques).length} uniques; ` +
 			`a name several share, taken from the first: ${items.sharedNames.join(', ')}`
 	);
 	const classesLeftOut = items.classesLeftOut.map(
@@ -132,6 +193,31 @@ async function main(): Promise<void> {
 	console.log(
 		`the item classes left out, not being equipment (bases, uniques): ${classesLeftOut.join(', ')}`
 	);
+}
+
+async function main(): Promise<void> {
+	const downloads = await downloadsOfTheRun();
+	checkMagick();
+	const sources = await readSources(downloads);
+	const { gems, gemIcons } = await convertGemsAndIcons(downloads);
+	const { ascendancies, portraits } = convertAscendancies(
+		await downloads.json(treeFile('data.json'))
+	);
+	const cuts = await portraitCuts(downloads, portraits);
+	const items = await convertItemsAndTooltips(downloads);
+
+	await write('sources.json', `${JSON.stringify(sources, null, '\t')}\n`);
+	await write(path.join(GAME_LANGUAGE, 'gems.json'), tableJson(gems));
+	await write(path.join(GAME_LANGUAGE, 'ascendancies.json'), tableJson(ascendancies));
+	await write(path.join(GAME_LANGUAGE, 'bases.json'), tableJson(items.bases));
+	await write(path.join(GAME_LANGUAGE, 'uniques.json'), tableJson(items.uniques));
+	await writePortraits(cuts, path.join(versionDirectory, 'portraits'));
+	console.log(`wrote ${portraits.length} portraits`);
+
+	reportArt(gemIcons, { files: 'icons of gems', file: 'icon', artOf: 'gems' });
+	reportArt(items.itemImages, { files: 'images of items', file: 'image', artOf: 'items' });
+	reportTooltips(items.uniques, items.uniquesWithoutACurrentBase);
+	reportItems(items);
 	const withoutDescription = Object.values(gems).filter(
 		(gem) => gem.description === undefined
 	).length;
