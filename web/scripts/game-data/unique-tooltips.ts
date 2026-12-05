@@ -68,7 +68,8 @@ function variantsByKind(block: UniqueBlock): {
 	const options: VariantOption[] = [];
 	block.variants.forEach((name, index) => {
 		const place = index + 1;
-		switch (variantKind(name)) {
+		const kind = variantKind(name);
+		switch (kind) {
 			case 'version':
 				versionPlaces.push(place);
 				break;
@@ -78,6 +79,9 @@ function variantsByKind(block: UniqueBlock): {
 			case 'outdatedVersion':
 			case 'outdatedOption':
 				break;
+			default:
+				// A kind added to `VariantKind` and not sorted here stops the type check.
+				kind satisfies never;
 		}
 	});
 	return { versionPlaces, options };
