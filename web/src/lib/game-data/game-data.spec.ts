@@ -5,7 +5,7 @@ import ascendancies from './0.5.5/en/ascendancies.json';
 import bases from './0.5.5/en/bases.json';
 import gems from './0.5.5/en/gems.json';
 import uniques from './0.5.5/en/uniques.json';
-import { drawnItemOf, loadGameData } from './game-data.ts';
+import { drawnItemOf, loadGameData, unknownUnique } from './game-data.ts';
 
 describe('loadGameData', () => {
 	it('loads the game data of the version and language of the page', async () => {
@@ -92,6 +92,24 @@ describe('loadGameData', () => {
 			data.item({ kind: 'named', name: 'constructor' }),
 			data.itemImage({ kind: 'named', name: 'Any Belt' })
 		]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
+	});
+
+	it('tells a unique it doesn’t know from a known one and from a free text', async () => {
+		const data = await loadGameData();
+		expect([
+			unknownUnique({ kind: 'unique', name: 'Ashen Covenant' }, data),
+			// A base named as a unique is a unique it doesn't know.
+			unknownUnique({ kind: 'unique', name: 'Warmonger Bow' }, data),
+			unknownUnique({ kind: 'unique', name: 'Widowhail' }, data),
+			unknownUnique({ kind: 'named', name: 'Any Belt' }, data),
+			unknownUnique({ kind: 'unnamed' }, data)
+		]).toEqual([
+			{ kind: 'unique', name: 'Ashen Covenant' },
+			{ kind: 'unique', name: 'Warmonger Bow' },
+			undefined,
+			undefined,
+			undefined
+		]);
 	});
 
 	it('draws a unique and a base alike, by what they have in common', async () => {

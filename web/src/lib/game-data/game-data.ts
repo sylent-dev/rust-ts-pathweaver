@@ -83,6 +83,21 @@ export interface GameData {
 	itemImage(hinted: HintedItem): string | undefined;
 }
 
+/** A hint of a unique, which names it by its name. */
+export type UniqueHint = Extract<HintedItem, { kind: 'unique' }>;
+
+/**
+ * The unique a hint names when the game data don't know it, a warning (`specs.md`, Unknown and
+ * invalid entries); none for an item they know, or a name of its author they can't look up, which
+ * is a free text (« Any Belt »).
+ */
+export function unknownUnique(
+	hinted: HintedItem,
+	gameData: Pick<GameData, 'item'>
+): UniqueHint | undefined {
+	return hinted.kind === 'unique' && gameData.item(hinted) === undefined ? hinted : undefined;
+}
+
 /**
  * A table of the game data by id, or by name for the items. A `Map`, so that an id is compared
  * exactly with the ids of the game (`specs.md`, Unknown and invalid entries): an id of a

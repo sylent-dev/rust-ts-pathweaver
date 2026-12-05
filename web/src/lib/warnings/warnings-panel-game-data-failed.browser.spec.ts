@@ -15,7 +15,8 @@ import {
 	skillGemEntry
 } from './warned-build.test-helper.ts';
 
-vi.mock('#lib/game-data/game-data.ts', () => ({
+vi.mock('#lib/game-data/game-data.ts', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/game-data/game-data.ts')>()),
 	loadGameData: () => Promise.reject(new Error('offline'))
 }));
 

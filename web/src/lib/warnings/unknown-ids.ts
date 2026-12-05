@@ -4,7 +4,7 @@
 // file made for another version of the game is the usual cause.
 
 import type { GemEntry, HintEntry, ShownBuild } from '#lib/core.ts';
-import type { GameData } from '#lib/game-data/game-data.ts';
+import { type GameData, unknownUnique } from '#lib/game-data/game-data.ts';
 
 /** A hint entry whose unique the game data don't know. */
 export interface UnknownUniqueEntry {
@@ -51,11 +51,10 @@ export function unknownIdsOf(
 		unknownGemEntries: build.gemEntries.filter(
 			(gemEntry) => gameData.gem(gemEntry.id) === undefined
 		),
-		unknownUniqueEntries: build.hintEntries.flatMap(({ hint, ownLevels }) =>
-			hint.item.kind === 'unique' && gameData.item(hint.item) === undefined
-				? [{ uniqueName: hint.item.name, slot: hint.slot, ownLevels }]
-				: []
-		),
+		unknownUniqueEntries: build.hintEntries.flatMap(({ hint, ownLevels }) => {
+			const unique = unknownUnique(hint.item, gameData);
+			return unique === undefined ? [] : [{ uniqueName: unique.name, slot: hint.slot, ownLevels }];
+		}),
 		unknownSlotEntries: build.hintEntries.filter(({ isSlotKnown }) => !isSlotKnown)
 	};
 }

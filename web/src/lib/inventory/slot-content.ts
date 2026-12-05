@@ -3,6 +3,7 @@
 // of a free text of its author, or an id the game data don't know.
 
 import type { HintedItem } from '#lib/core.ts';
+import { unknownUnique } from '#lib/game-data/game-data.ts';
 import { type GameDataState, loadedGameData } from '#lib/page/game-data.svelte.ts';
 
 /** What a hinted slot holds. */
@@ -14,8 +15,11 @@ export type SlotContent =
 	 * without one; a grey sticky note in a box too small for its words.
 	 */
 	| { kind: 'free-text'; words: string | undefined }
-	/** A unique the game data don't know: its name and the yellow sticky note « ? ». */
-	| { kind: 'unknown'; name: string };
+	/**
+	 * A unique the game data don't know: its name and the yellow sticky note « ? », which says the
+	 * version of the game data.
+	 */
+	| { kind: 'unknown'; name: string; gameDataVersion: string };
 
 /**
  * What a slot holds for the item its hint names, none while the game data load. When they
@@ -29,13 +33,16 @@ export function slotContent(item: HintedItem, gameData: GameDataState): SlotCont
 		return { kind: 'free-text', words: undefined };
 	}
 	const loaded = loadedGameData(gameData);
-	const address = loaded?.itemImage(item);
+	if (loaded === undefined) {
+		return { kind: 'free-text', words: item.name };
+	}
+	const address = loaded.itemImage(item);
 	if (address !== undefined) {
 		return { kind: 'image', address, name: item.name };
 	}
-	if (loaded !== undefined && item.kind === 'unique' && loaded.item(item) === undefined) {
-		return { kind: 'unknown', name: item.name };
+	if (unknownUnique(item, loaded) !== undefined) {
+		return { kind: 'unknown', name: item.name, gameDataVersion: loaded.version };
 	}
-	// A free text, an item without an image, or game data that couldn't load.
+	// A free text, or an item without an image.
 	return { kind: 'free-text', words: item.name };
 }
