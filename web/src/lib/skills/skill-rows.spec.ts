@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Gem, GemKind } from '#lib/game-data/format.ts';
+import { TREE_WITHOUT_A_PASSIVE } from '#lib/game-data/game-data.test-helper.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import type { GameDataState } from '#lib/page/game-data.svelte.ts';
 import { FROM_THE_START, shownSkill, shownSupport } from './shown-skills.test-helper.ts';
@@ -21,6 +22,7 @@ function gameDataOf(...gems: [id: string, kind: GemKind][]): GameDataState {
 		gameData: {
 			version: '0.5.5',
 			charms: { bases: [], uniques: [] },
+			passiveTree: TREE_WITHOUT_A_PASSIVE,
 			gem: (id) => known.get(id),
 			ascendancy: () => undefined,
 			portrait: () => undefined,

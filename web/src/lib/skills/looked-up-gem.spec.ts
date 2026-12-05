@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Gem } from '#lib/game-data/format.ts';
+import { TREE_WITHOUT_A_PASSIVE } from '#lib/game-data/game-data.test-helper.ts';
 import type { GameDataState } from '#lib/page/game-data.svelte.ts';
 import { knownGem, lookUpGem } from './looked-up-gem.ts';
 
@@ -9,6 +10,7 @@ const LOADED: GameDataState = {
 	gameData: {
 		version: '0.5.5',
 		charms: { bases: [], uniques: [] },
+		passiveTree: TREE_WITHOUT_A_PASSIVE,
 		gem: (id) => (id === 'Comet' ? COMET : undefined),
 		ascendancy: () => undefined,
 		portrait: () => undefined,

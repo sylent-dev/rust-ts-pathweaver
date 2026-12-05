@@ -1,10 +1,12 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { drawnTree } from '#lib/core.ts';
 import ascendancies from './0.5.5/en/ascendancies.json';
 import bases from './0.5.5/en/bases.json';
 import gems from './0.5.5/en/gems.json';
 import uniques from './0.5.5/en/uniques.json';
+import passiveSheets from './0.5.5/passive-sheets/sheets.json';
 import { drawnItemOf, type GameData, loadGameData, unknownUnique } from './game-data.ts';
 
 describe('loadGameData', () => {
@@ -150,10 +152,49 @@ describe('loadGameData', () => {
 		expect(readdirSync(folder).sort()).toEqual([...images].sort());
 	});
 
+	it('gives what the passive tree of the version draws, read by the core, each link between two of its passives', async () => {
+		const { drawn } = (await loadGameData()).passiveTree;
+		// Counted by the core (crates/passive-tree/src/game_version.rs): 3,917 and 4,552 at 0.5.5.
+		expect(drawn.passives.length).toBeGreaterThan(3000);
+		expect(drawn.links.length).toBeGreaterThan(drawn.passives.length);
+		const placesOfNoPassive = drawn.links
+			.flatMap((link) => [link.from, link.to])
+			.filter((place) => drawn.passives[place] === undefined);
+		expect(placesOfNoPassive).toEqual([]);
+		// Its curved links as the arc of a canvas, one way or the other.
+		const arcs = drawn.links.flatMap((link) => (link.arc === undefined ? [] : [link.arc]));
+		expect(arcs.length).toBeGreaterThan(1000);
+		expect(new Set(arcs.map((arc) => arc.turnsAnticlockwise))).toEqual(new Set([true, false]));
+	});
+
+	it('gives the index of the sheets of the passives, and the address of the image of each sheet', async () => {
+		const { sheets, sheetAddresses } = (await loadGameData()).passiveTree;
+		expect(sheets).toEqual(passiveSheets);
+		expect(sheetAddresses).toEqual({
+			icons: expect.stringMatching(/0\.5\.5\/passive-sheets\/icons.*\.webp$/) as string,
+			greyedIcons: expect.stringMatching(
+				/0\.5\.5\/passive-sheets\/icons-greyed.*\.webp$/
+			) as string,
+			frames: expect.stringMatching(/0\.5\.5\/passive-sheets\/frames.*\.webp$/) as string
+		});
+	});
+
 	it('says which file is missing for a version it does not have', async () => {
 		const console = vi.spyOn(globalThis.console, 'error').mockImplementation(() => {});
 		await expect(loadGameData('0.1.0')).rejects.toThrow('game data: no en/gems.json for 0.1.0');
 		expect(console).toHaveBeenCalledOnce();
+	});
+});
+
+describe('drawnTree', () => {
+	it('throws for a text the core can’t read as a passive tree, with the words of the core', () => {
+		expect(() => drawnTree('{"passives":{},"links":[]}')).toThrow(
+			'not a passive tree: missing field `classes` at line 1 column 26'
+		);
+		expect(drawnTree('{"passives":{},"links":[],"classes":{}}')).toEqual({
+			passives: [],
+			links: []
+		});
 	});
 });
 

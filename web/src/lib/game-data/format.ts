@@ -312,6 +312,12 @@ export const PASSIVE_SHEET_FILES = {
 	index: 'sheets.json'
 } as const;
 
+/** The sheets of the passives, the images among {@link PASSIVE_SHEET_FILES}. */
+export const PASSIVE_SHEET_NAMES = ['icons', 'greyedIcons', 'frames'] as const;
+
+/** A sheet of the passives, by its name. */
+export type PassiveSheetName = (typeof PASSIVE_SHEET_NAMES)[number];
+
 /** Where the icons and the frames of the passives are in their sheets. */
 export interface PassiveSheets {
 	/**

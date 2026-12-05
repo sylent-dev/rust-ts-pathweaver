@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelChange, MarkupText } from '#lib/core.ts';
+import { TREE_WITHOUT_A_PASSIVE } from '#lib/game-data/game-data.test-helper.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { changeLines, gemNameIn } from './change-lines.ts';
 
@@ -264,6 +265,7 @@ describe('the names of the gems of the lines', () => {
 			gameData: {
 				version: '0.5.5',
 				charms: { bases: [], uniques: [] },
+				passiveTree: TREE_WITHOUT_A_PASSIVE,
 				gem: (id) =>
 					id === 'Metadata/Items/Gems/SkillGemSpark'
 						? { name: 'Spark', kind: 'skill', attributes: [], tags: [] }

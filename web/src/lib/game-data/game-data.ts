@@ -5,11 +5,18 @@
 // Vite copies each file under a name made from its contents, which the browser keeps without
 // asking again (`static/_headers`), and loads a file only when the page asks for it. The icons of
 // the gems and the images of the items are static files instead (`gemIconFolder`,
-// `itemImageFolder`), too many for their addresses in the code.
+// `itemImageFolder`), too many for their addresses in the code. The passive tree is read by the
+// core, which the page gives the text of `tree.json` to (docs/technical-choices.md, Passive tree).
 
 import { asset } from '$app/paths';
 import type { AssetPath } from '$app/types';
-import type { CharmsOfTheGame, HintedItem } from '#lib/core.ts';
+import {
+	type CharmsOfTheGame,
+	type DrawnTree,
+	drawnTree,
+	type HintedItem,
+	loadCore
+} from '#lib/core.ts';
 import {
 	type Ascendancies,
 	type Ascendancy,
@@ -21,6 +28,11 @@ import {
 	type DrawnItem,
 	itemImageFolder,
 	type DrawnItems,
+	PASSIVE_SHEET_FILES,
+	PASSIVE_SHEET_NAMES,
+	PASSIVE_SHEETS_FOLDER,
+	type PassiveSheetName,
+	type PassiveSheets,
 	type Unique,
 	type Uniques,
 	portraitFile,
@@ -35,6 +47,17 @@ const baseFiles = import.meta.glob<DrawnItems>('./*/*/bases.json', { import: 'de
 const uniqueFiles = import.meta.glob<Uniques>('./*/*/uniques.json', { import: 'default' });
 // The addresses of the portraits only, a few bytes each: an image loads when the page shows it.
 const portraitFiles = import.meta.glob<string>('./*/portraits/*.webp', {
+	query: '?url',
+	import: 'default',
+	eager: true
+});
+// The text of `tree.json`, as the core reads it, not the object Vite would make of it.
+const treeFiles = import.meta.glob<string>('./*/tree.json', { query: '?raw', import: 'default' });
+const passiveSheetIndexFiles = import.meta.glob<PassiveSheets>('./*/passive-sheets/sheets.json', {
+	import: 'default'
+});
+// The addresses of the sheets only, as those of the portraits.
+const passiveSheetFiles = import.meta.glob<string>('./*/passive-sheets/*.webp', {
 	query: '?url',
 	import: 'default',
 	eager: true
@@ -54,6 +77,19 @@ export function drawnItemOf(item: ItemOfTheGame): DrawnItem {
 	return item.foundIn === 'uniques' ? item.unique : item.base;
 }
 
+/** The passive tree of a version of the game, as the page draws it. */
+export interface TreeOfTheGame {
+	/**
+	 * What the tree draws when it reads no build, its passives and its links, as the core gives
+	 * them from `tree.json` (see crates/wasm/src/drawn_tree.rs).
+	 */
+	readonly drawn: DrawnTree;
+	/** Where the icons and the frames of the passives are in their sheets. */
+	readonly sheets: PassiveSheets;
+	/** The address of the image of each sheet: an image loads when the tree draws from it. */
+	readonly sheetAddresses: Readonly<Record<PassiveSheetName, string>>;
+}
+
 /** The class of the items RePoE names charms, which Maxroll writes in `Trinket1`. */
 const CHARM_ITEM_CLASS = 'Charm';
 
@@ -66,6 +102,7 @@ export interface GameData {
 	 * (`specs.md`, Inventory), since it doesn't read the game data.
 	 */
 	readonly charms: CharmsOfTheGame;
+	readonly passiveTree: TreeOfTheGame;
 	/** The gem of an id, such as `Metadata/Items/Gem/SkillGemSpark`, or `undefined` if unknown. */
 	gem(id: string): Gem | undefined;
 	/** The ascendancy of an id, such as `Witch3b`, or `undefined` if unknown. */
@@ -126,20 +163,49 @@ async function load<T>(
 	return file();
 }
 
+/** The address of the image of each sheet of the passives of a version, or says which is missing. */
+function passiveSheetAddresses(version: string): Record<PassiveSheetName, string> {
+	const addressOf = (sheet: PassiveSheetName): string => {
+		const name = `${PASSIVE_SHEETS_FOLDER}/${PASSIVE_SHEET_FILES[sheet]}`;
+		const address = passiveSheetFiles[`./${version}/${name}`];
+		if (address === undefined) {
+			throw new Error(`game data: no ${name} for ${version}`);
+		}
+		return address;
+	};
+	const [icons, greyedIcons, frames] = PASSIVE_SHEET_NAMES.map(addressOf);
+	return { icons, greyedIcons, frames };
+}
+
 /**
- * Loads the game data of a version and a language. A failure is written to the console with its
- * cause, then passed on to the page, which says it.
+ * Loads the passive tree of a version: the core, which reads the text of `tree.json` and gives
+ * what the tree draws, and the index of the sheets. A `tree.json` the core can't read throws,
+ * with the words of the core.
+ */
+async function loadTree(version: string): Promise<TreeOfTheGame> {
+	const [treeJson, sheets] = await Promise.all([
+		load(treeFiles, version, 'tree.json'),
+		load(passiveSheetIndexFiles, version, `${PASSIVE_SHEETS_FOLDER}/${PASSIVE_SHEET_FILES.index}`),
+		loadCore()
+	]);
+	return { drawn: drawnTree(treeJson), sheets, sheetAddresses: passiveSheetAddresses(version) };
+}
+
+/**
+ * Loads the game data of a version and a language, the passive tree read by the core among them.
+ * A failure is written to the console with its cause, then passed on to the page, which says it.
  */
 export async function loadGameData(
 	version: string = GAME_VERSION,
 	language: string = GAME_LANGUAGE
 ): Promise<GameData> {
 	try {
-		const [gems, ascendancies, bases, uniques] = await Promise.all([
+		const [gems, ascendancies, bases, uniques, passiveTree] = await Promise.all([
 			load(gemFiles, version, `${language}/gems.json`).then(byExactKey),
 			load(ascendancyFiles, version, `${language}/ascendancies.json`).then(byExactKey),
 			load(baseFiles, version, `${language}/bases.json`).then(byExactKey),
-			load(uniqueFiles, version, `${language}/uniques.json`).then(byExactKey)
+			load(uniqueFiles, version, `${language}/uniques.json`).then(byExactKey),
+			loadTree(version)
 		]);
 		const item = (hinted: HintedItem): ItemOfTheGame | undefined => {
 			switch (hinted.kind) {
@@ -162,6 +228,7 @@ export async function loadGameData(
 		return {
 			version,
 			charms: { bases: charmNames(bases), uniques: charmNames(uniques) },
+			passiveTree,
 			gem: (id) => gems.get(id),
 			ascendancy: (id) => ascendancies.get(id),
 			portrait: (ascendancyId, side) =>

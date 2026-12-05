@@ -21,6 +21,7 @@ import {
 	gemIconFolder,
 	itemImageFolder,
 	PASSIVE_SHEET_FILES,
+	PASSIVE_SHEET_NAMES,
 	PASSIVE_SHEETS_FOLDER,
 	type Sources,
 	type Uniques
@@ -229,7 +230,7 @@ async function convertSheetIndexes(downloads: Downloads): Promise<ConvertedPassi
 async function copyPassiveSheets(downloads: Downloads): Promise<void> {
 	const folder = path.join(versionDirectory, PASSIVE_SHEETS_FOLDER);
 	await mkdir(folder, { recursive: true });
-	for (const sheet of ['icons', 'greyedIcons', 'frames'] as const) {
+	for (const sheet of PASSIVE_SHEET_NAMES) {
 		const source = await downloads.path(treeFile(`assets/${EXPORT_SHEET_NAMES[sheet]}.webp`));
 		const target = path.join(folder, PASSIVE_SHEET_FILES[sheet]);
 		await copyFile(source, target);
