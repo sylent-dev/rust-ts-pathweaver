@@ -138,6 +138,21 @@ describe('the Inventory tab', () => {
 		expect(boxWordsOf(flaskTab)).toEqual(['Any mana flask', 'Flask · mana', 'New at level 75']);
 	});
 
+	it('says what a grey note is in its tooltip, on a small slot, a line of the list and a tile', async () => {
+		const ring = cellHolding('Ring1', { kind: 'named', name: 'Any ring' });
+		const pocket = cellHolding('Pocket1', { kind: 'unnamed' });
+		const tab = await tabOf([ring, pocket], {
+			upcoming: [upcomingAt(70, cellHolding('Ring2', { kind: 'named', name: 'Any ring' }))]
+		});
+		const titleIn = (selector: string) =>
+			tab.querySelector(`${selector} .note`)?.getAttribute('title');
+		expect([titleIn('[data-slot="Ring1"]'), titleIn('.unplaced'), titleIn('.tile')]).toEqual([
+			'A text of the author, not an item of the game',
+			'A hint without text',
+			'A text of the author, not an item of the game'
+		]);
+	});
+
 	it('draws a file that names no gear without the switch, its slots empty', async () => {
 		const tab = await tabOf([], { hintCount: 0 });
 		expect([

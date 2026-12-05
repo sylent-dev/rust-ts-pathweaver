@@ -105,7 +105,7 @@
 			{...hintedCell && hoverOf?.(hintedCell)}
 		>
 			{#if hintedCell !== undefined}
-				<ItemInSlot {content} {room} />
+				<ItemInSlot {content} {room} explainsTheNote={hoverOf === undefined} />
 			{:else if room === 'words'}
 				<span class="empty-name">{slotName}</span>
 			{/if}

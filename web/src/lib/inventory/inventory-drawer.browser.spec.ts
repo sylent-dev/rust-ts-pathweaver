@@ -61,6 +61,8 @@ describe('the bar of the drawer of the inventory', () => {
 			'Thawing Charm',
 			'Thawing Charm'
 		]);
+		// Its card says what a grey note is: no tooltip.
+		expect(drawer.querySelectorAll('.note[title]')).toHaveLength(0);
 		await userEvent.click(page.getByRole('button', { name: 'Set II' }));
 		expect(thumbnails(drawer)).toEqual([
 			'grey note',

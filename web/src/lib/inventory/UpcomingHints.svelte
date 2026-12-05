@@ -45,7 +45,11 @@
 						onclick={() => choose(upcoming)}
 					>
 						<span class="thumbnail">
-							<ItemInSlot content={slotContent(item, pageGameData.state)} room="mark" />
+							<ItemInSlot
+								content={slotContent(item, pageGameData.state)}
+								room="mark"
+								explainsTheNote
+							/>
 						</span>
 						<span class="words">
 							<span class={['name', item.kind === 'unique' && 'is-unique']}>

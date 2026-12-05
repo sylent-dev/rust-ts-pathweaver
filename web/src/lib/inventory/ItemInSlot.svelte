@@ -3,7 +3,9 @@
      the box; the words of a free text of its author, or the grey sticky note where they don't fit;
      the name of a unique the game data don't know with the yellow sticky note « ? » at its corner,
      or the note alone where the name doesn't fit. Nothing while the game data load. It fills the
-     box of its slot, which sets its size and its edge. -->
+     box of its slot, which sets its size and its edge. Where nothing opens on hover (the Inventory
+     tab), the grey sticky note says what it is in the tooltip of the browser (the owner,
+     2026-11-21: « Image not found » read as an error). -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -16,9 +18,11 @@
 		content: SlotContent | undefined;
 		/** Whether its box has room for words, or for a mark alone (a small slot, a thumbnail). */
 		room: 'words' | 'mark';
+		/** Whether the grey sticky note says what it is in its tooltip, where no card says it. */
+		explainsTheNote?: boolean;
 	}
 
-	let { content, room }: Props = $props();
+	let { content, room, explainsTheNote = false }: Props = $props();
 
 	const notInGameData = $derived(
 		t('warnings-not-in-game-data', { version: loadedGameData(pageGameData.state)?.version ?? '' })
@@ -37,7 +41,18 @@
 		{:else if room === 'words' && content.words !== undefined}
 			<span class="words">{content.words}</span>
 		{:else}
-			<FreeTextNote />
+			<span
+				class="note"
+				title={explainsTheNote
+					? t(
+							content.words === undefined
+								? 'inventory-hint-without-text'
+								: 'inventory-free-text-note'
+						)
+					: undefined}
+			>
+				<FreeTextNote />
+			</span>
 		{/if}
 	</span>
 {/if}
@@ -69,6 +84,7 @@
 		overflow-wrap: anywhere;
 	}
 
+	.note,
 	.unknown {
 		display: grid;
 	}

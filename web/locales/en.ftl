@@ -304,6 +304,9 @@ inventory-ring-left = left
 inventory-ring-right = right
 inventory-flask-life = life
 inventory-flask-mana = mana
+# The tooltip of the grey sticky note of a text of its author in a box too small for its words, in
+# the Inventory tab, where no card opens on hover.
+inventory-free-text-note = A text of the author, not an item of the game
 # The title of the hints that come after the level, under the drawing of the Inventory tab, a tile
 # each; nothing at all when none comes.
 inventory-upcoming = Upcoming

@@ -33,7 +33,9 @@
 			{@const { cell, shown } = hintedCell}
 			{@const content = slotContent(shown.onSlot.item, pageGameData.state)}
 			<li class="line" {...hoverOf?.(hintedCell)}>
-				<span class="thumbnail slot-box"><ItemInSlot {content} room="mark" /></span>
+				<span class="thumbnail slot-box">
+					<ItemInSlot {content} room="mark" explainsTheNote={hoverOf === undefined} />
+				</span>
 				<span class="slot">{t('slot-name', { slot: cell.slot })}</span>
 				<span class="name">{hintedItemName(shown.onSlot.item)}</span>
 				{#if content?.kind === 'unknown'}<span class="unknown-word">
