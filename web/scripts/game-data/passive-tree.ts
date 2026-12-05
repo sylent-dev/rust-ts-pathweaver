@@ -62,7 +62,7 @@ const KIND_BY_FLAG: readonly (readonly [string, PassiveKind])[] = [
  * A coordinate of the export to the hundredth of a unit, as most are written: a few carry the
  * noise of their computation (`-1798.3200000001`).
  */
-function toHundredths(coordinate: number): number {
+export function toHundredths(coordinate: number): number {
 	return Math.round(coordinate * 100) / 100;
 }
 

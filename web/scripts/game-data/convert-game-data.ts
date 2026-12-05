@@ -1,6 +1,7 @@
 // Converts the game data of one version of the game into the files of the website (see
-// docs/game-data.md and the `update-game-data` skill), in `src/lib/game-data/<version>/`, and the
-// icons of the gems and the images of the items in `static/game-data/<version>/`:
+// docs/game-data.md and the `update-game-data` skill), in `src/lib/game-data/<version>/`, the
+// passive tree among them, and the icons of the gems and the images of the items in
+// `static/game-data/<version>/`:
 //
 //     node scripts/game-data/convert-game-data.ts [--cache <folder>]
 //
@@ -23,9 +24,11 @@ import {
 	type Uniques
 } from '#lib/game-data/format.ts';
 import { convertAscendancies } from './ascendancies.ts';
+import { withAscendanciesAtTheCentre } from './ascendancies-at-the-centre.ts';
 import { type ArtFiles, withoutMissingArt, writeArtFiles } from './game-art.ts';
 import { convertGems } from './gems.ts';
 import { type ClassLeftOut, convertItems } from './items.ts';
+import { type ConvertedPassiveTree, convertPassiveTree, passiveTreeJson } from './passive-tree.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
 import { type UniqueBlock, uniqueBlocks, uniqueFileNames } from './unique-blocks.ts';
 import { withTooltips } from './unique-tooltips.ts';
@@ -201,18 +204,31 @@ function reportItems(items: ItemsWithTooltips): void {
 	);
 }
 
+/** Prints the counts of the passive tree, and of what the tree export has that it leaves out. */
+function reportPassiveTree({ tree, nodesLeftOut, edgeToItselfCount }: ConvertedPassiveTree): void {
+	const curvedLinkCount = tree.links.filter((link) => link.curveCentre !== undefined).length;
+	console.log(
+		`${Object.keys(tree.passives).length} passives and ${tree.links.length} links of the tree ` +
+			`(${curvedLinkCount} curved); left out: masteries ${nodesLeftOut.masteryCount}, ` +
+			`nodes without an id ${nodesLeftOut.withoutIdCount}, ` +
+			`edges from a node to itself ${edgeToItselfCount}`
+	);
+}
+
 async function main(): Promise<void> {
 	const downloads = await downloadsOfTheRun();
 	checkMagick();
 	const sources = await readSources(downloads);
-	const { ascendancies, portraits } = convertAscendancies(
-		await downloads.json(treeFile('data.json'))
-	);
+	const treeExport = await downloads.json(treeFile('data.json'));
+	const { ascendancies, portraits } = convertAscendancies(treeExport);
+	const passiveTree = convertPassiveTree(treeExport);
+	const drawnTree = withAscendanciesAtTheCentre(passiveTree.tree);
 	const cuts = await portraitCuts(downloads, portraits);
 	const { gems, copiedGemIcons } = await convertGemsAndIcons(downloads);
 	const items = await convertItemsAndTooltips(downloads);
 
 	await write('sources.json', `${JSON.stringify(sources, null, '\t')}\n`);
+	await write('tree.json', passiveTreeJson(drawnTree));
 	await write(path.join(GAME_LANGUAGE, 'gems.json'), tableJson(gems));
 	await write(path.join(GAME_LANGUAGE, 'ascendancies.json'), tableJson(ascendancies));
 	await write(path.join(GAME_LANGUAGE, 'bases.json'), tableJson(items.bases));
@@ -220,6 +236,7 @@ async function main(): Promise<void> {
 	await writePortraits(cuts, path.join(versionDirectory, 'portraits'));
 	console.log(`wrote ${portraits.length} portraits`);
 
+	reportPassiveTree(passiveTree);
 	reportArt(copiedGemIcons, { files: 'icons of gems', file: 'icon', artOf: 'gems' });
 	reportArt(items.copiedItemImages, { files: 'images of items', file: 'image', artOf: 'items' });
 	reportTooltips(items.uniques, items.uniquesWithoutACurrentBase);

@@ -173,7 +173,7 @@ describe('convertPassiveTree', () => {
 			new ShapeError('tree.nodes.2.ascendancyId', 'the id of an ascendancy with a name')
 		],
 		[
-			'an edge to a key the export doesn’t have',
+			"an edge to a key the export doesn't have",
 			treeExport({ 7: node('projectiles15') }, [{ from: 7, to: 8 }]),
 			new ShapeError('tree.edges[0].to', 'the key of a node')
 		],
@@ -191,7 +191,7 @@ describe('convertPassiveTree', () => {
 			new ShapeError('tree.nodes.7.unlockConstraint.nodes[0]', 'the key of a node a build can name')
 		],
 		[
-			'a start of a class the export doesn’t list',
+			"a start of a class the export doesn't list",
 			{ classes: CLASSES, nodes: { 1: node('ranger596', { classStartIndex: [2] }) }, edges: [] },
 			new ShapeError('tree.nodes.1.classStartIndex[0]', 'the index of a class')
 		],
