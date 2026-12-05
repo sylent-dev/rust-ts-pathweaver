@@ -298,6 +298,21 @@ inventory-unknown = Unknown
 # The tooltip of a slot of the drawing without a hint. $slotName (String): its name (slot-name).
 inventory-empty-slot = { $slotName }: nothing
 
+## The card of a hinted slot on hover, in the drawer of the Overview.
+
+# The subtitle of a unique, before its base. $kind (String): its item class in lower case
+# (« gloves »).
+slot-card-unique-kind = Unique { $kind }
+# In the body, in the weak grey, for a unique Path of Building doesn't have yet.
+slot-card-stats-missing = Its stats are not in the data yet
+# Over the options of a unique of choices, in the weak grey, its options in chips under it. The
+# game rolls them; no « Choose ». $chosen (Number): how many are taken; $options (Number): how
+# many there are.
+slot-card-choice = { $chosen ->
+    [1] One of these { $options }
+   *[other] { $chosen } of these { $options }
+}
+
 ## The Skills tab: a card per skill at the level, its supports written out.
 
 # On the top edge of the card of a skill new at the level, and at the right of the line of a

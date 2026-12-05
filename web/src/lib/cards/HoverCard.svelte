@@ -16,7 +16,9 @@
      body whole, its head included (the owner, 2026-11-21), as much room over its title as between
      it and « From the author », 12 pixels; its title names what carries the note, its place first
      in the weak grey (« Spark · Efficiency II »). Over the tree, its parts see-through at 10 %;
-     over rows, opaque. -->
+     over rows, opaque.
+     Its custom property: `--title-colour`, the colour of its title (the colour of the text; the
+     gold of a unique on the card of a slot). -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { MarkupText } from '#lib/core.ts';
@@ -135,6 +137,7 @@
 
 	.title-words {
 		display: block;
+		color: var(--title-colour, inherit);
 		overflow: hidden;
 		font-size: 14px;
 		font-weight: 600;
