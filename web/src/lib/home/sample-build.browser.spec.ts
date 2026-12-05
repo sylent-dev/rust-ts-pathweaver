@@ -39,22 +39,45 @@ describe('the sample file', () => {
 	it('holds every part of the format: stages from 1 to 100 and a respec, notes on each part, a guide', () => {
 		const build = JSON.parse(sample) as SampleBuild;
 		const passives = build.passives.filter((passive) => typeof passive !== 'string');
-		const starts = new Set(passives.map(({ level_interval }) => level_interval?.[0]));
-		const ends = new Set(passives.map(({ level_interval }) => level_interval?.[1]));
-		// A character has no passive point at level 1: the first stage is that of its gear.
+		const passiveStarts = new Set(passives.map(({ level_interval }) => level_interval?.[0]));
+		const passiveEnds = new Set(passives.map(({ level_interval }) => level_interval?.[1]));
+		// The first stage is that of the skills and of the gear: a character has no passive point at
+		// level 1, which the core checks on the sample (crates/passive-tree/src/sample_build.rs).
+		const skillStarts = new Set(
+			build.skills.map((skill) =>
+				typeof skill === 'string' ? undefined : skill.level_interval?.[0]
+			)
+		);
 		const gearStarts = new Set(
-			build.inventory_slots.map(({ level_interval }) => level_interval[0])
+			build.inventory_slots.map(({ level_interval }) => level_interval?.[0])
 		);
 
 		expect([
-			gearStarts.has(1) && !starts.has(1),
-			ends.has(100),
-			ends.has(RESPEC_LEVEL - 1) && starts.has(RESPEC_LEVEL),
+			skillStarts.has(1) && gearStarts.has(1),
+			passiveEnds.has(100),
+			passiveEnds.has(RESPEC_LEVEL - 1) && passiveStarts.has(RESPEC_LEVEL),
 			[build.passives, build.skills, build.inventory_slots].every((part) =>
 				part.some((entry) => typeof entry !== 'string' && entry.additional_text !== undefined)
 			),
 			build.description !== undefined && build.link !== undefined
 		]).toEqual([true, true, true, true, true]);
+	});
+
+	it('changes at the levels the guides of docs/tests quote', async () => {
+		const read = await readText(sample);
+		if (read.kind !== 'build') {
+			throw new Error('the sample is not a build');
+		}
+		const { markers, changeCounts } = read.build.levels;
+		read.build.kept.free();
+
+		// « ← four times (the level band says 70) », « → three times (the level band says 85) »
+		// (docs/tests/inventory.md, test 6).
+		expect(markers).toEqual([
+			3, 8, 10, 12, 18, 24, 30, 32, 36, 40, 45, 50, 55, 60, 65, 70, 72, 80, 85
+		]);
+		// « 4 changes » at 72 (docs/tests/inventory.md, test 7).
+		expect(changeCounts.find(({ level }) => level === 72)).toEqual({ level: 72, changeCount: 4 });
 	});
 
 	it('fills every slot of both weapon sets, with uniques and with bases, and passives of each set', () => {
@@ -155,10 +178,13 @@ interface SampleBuild {
 	passives: (
 		string | (Noted & { id: string; level_interval?: [number, number]; weapon_set?: number })
 	)[];
-	skills: (string | (Noted & { id: string; support_skills?: { id: string }[] }))[];
+	skills: (
+		| string
+		| (Noted & { id: string; level_interval?: [number, number]; support_skills?: { id: string }[] })
+	)[];
 	inventory_slots: (Noted & {
 		inventory_id: string;
 		unique_name?: string;
-		level_interval: [number, number];
+		level_interval?: [number, number];
 	})[];
 }
