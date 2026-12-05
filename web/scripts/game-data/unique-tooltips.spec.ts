@@ -167,6 +167,71 @@ describe('uniqueTooltip', () => {
 		});
 	});
 
+	it('puts a line of every option of today on every tooltip, even when it names older options too', () => {
+		// Three variants named and two options of today: counting the variants named, not the
+		// options of the choice, would put the line on each option instead.
+		const guidingPalm = block({
+			variants: ['Fire (Pre 0.2.1 )', 'Fire', 'Cold'],
+			explicits: [
+				line('(20-30)% increased Cast Speed', { variants: [1, 2, 3] }),
+				line('Fire', { variants: [2] }),
+				line('Cold', { variants: [3] })
+			]
+		});
+		expect([tooltipOf(guidingPalm).explicits, tooltipOf(guidingPalm).choices]).toEqual([
+			['(20-30)% increased Cast Speed'],
+			[
+				{
+					chosenCount: 1,
+					options: [
+						{ name: 'Fire', implicits: [], explicits: ['Fire'] },
+						{ name: 'Cold', implicits: [], explicits: ['Cold'] }
+					]
+				}
+			]
+		]);
+	});
+
+	it('reads the version of a line before its option', () => {
+		const unique = block({
+			variants: ['Fire', 'Cold'],
+			versions: ['Pre 0.5.0', 'Current'],
+			explicits: [
+				line('Old fire', { variants: [1], versions: [1] }),
+				line('Fire', { variants: [1], versions: [2] }),
+				line('Cold', { variants: [2] })
+			]
+		});
+		expect(tooltipOf(unique).choices?.[0]?.options).toEqual([
+			{ name: 'Fire', implicits: [], explicits: ['Fire'] },
+			{ name: 'Cold', implicits: [], explicits: ['Cold'] }
+		]);
+	});
+
+	it('puts a line of an older version variant and of an option on that option alone', () => {
+		const unique = block({
+			variants: ['Pre 0.4.0', 'Fire', 'Cold'],
+			explicits: [
+				line('Fire', { variants: [2] }),
+				line('Old version or cold', { variants: [1, 3] })
+			]
+		});
+		expect(tooltipOf(unique)).toEqual({
+			base: 'Moulded Mitts',
+			implicits: [],
+			explicits: [],
+			choices: [
+				{
+					chosenCount: 1,
+					options: [
+						{ name: 'Fire', implicits: [], explicits: ['Fire'] },
+						{ name: 'Cold', implicits: [], explicits: ['Old version or cold'] }
+					]
+				}
+			]
+		});
+	});
+
 	it('reads the versions among the options apart from them, an older one or the current one', () => {
 		const theVertex = block({
 			variants: ['Pre 0.4.0', 'Equipment', 'Skill Gems'],
