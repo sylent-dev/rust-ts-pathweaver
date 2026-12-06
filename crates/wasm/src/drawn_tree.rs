@@ -2,7 +2,7 @@
 //! version of the game read by the core, and what the tree draws of it, given whole in one
 //! crossing rather than a passive or a link at a time.
 
-use pathweaver_passive_tree::{PassiveTree, TreeError, TreePassive, TurnWay};
+use pathweaver_passive_tree::{PassiveTree, TreeError, TurnWay};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
@@ -92,13 +92,14 @@ impl From<pathweaver_passive_tree::PassiveKind> for PassiveKind {
     }
 }
 
-impl From<&TreePassive> for DrawnPassive {
-    fn from(passive: &TreePassive) -> Self {
+impl From<pathweaver_passive_tree::DrawnPassive<'_>> for DrawnPassive {
+    fn from(passive: pathweaver_passive_tree::DrawnPassive<'_>) -> Self {
+        let position = passive.tree_passive.position;
         Self {
-            x: passive.position.x,
-            y: passive.position.y,
-            kind: passive.kind.into(),
-            icon_index: passive.icon_index,
+            x: position.x,
+            y: position.y,
+            kind: passive.kind().into(),
+            icon_index: passive.icon_index(),
         }
     }
 }

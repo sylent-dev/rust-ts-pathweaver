@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use crate::fixtures::{ids_reached_from, tree_of_the_version};
-use crate::{PassiveKind, PassiveTree, TreePassive, TreePosition, TurnWay};
+use crate::{DrawnPassive, PassiveKind, PassiveTree, TreePassive, TreePosition, TurnWay};
 
 /// The ids of the neighbours of the passive `id`, sorted.
 fn sorted_neighbour_ids<'tree>(tree: &'tree PassiveTree, id: &str) -> Vec<&'tree str> {
@@ -246,5 +246,65 @@ fn the_tree_of_the_version_draws_for_each_ascendancy_its_passives_and_their_link
             ("Witch3", 3_936, 4_570),
             ("Witch3b", 3_936, 4_570),
         ]
+    );
+}
+
+#[test]
+fn the_tree_of_the_version_draws_the_passives_of_three_classes_and_of_the_abyssal_lich_as_others() {
+    let tree = tree_of_the_version();
+
+    let mut replacement_counts = Vec::new();
+    for (class_name, class) in tree.classes() {
+        for ascendancy_id in class.ascendancies.keys() {
+            let drawn = tree.drawn_for_a_build(Some(ascendancy_id), &BTreeSet::new());
+            let passives = drawn.passives.iter();
+            let replacement_count = passives
+                .filter(|passive| passive.replacement.is_some())
+                .count();
+            if replacement_count > 0 {
+                replacement_counts.push((
+                    class_name.as_str(),
+                    ascendancy_id.as_str(),
+                    replacement_count,
+                ));
+            }
+        }
+    }
+    // The 18 of the Druid, the 18 of the Huntress and the 23 of the Witch, for each of their
+    // ascendancies, and thirteen more of the passives of the Lich for the Abyssal Lich
+    // (`Witch3b`); none without a link, which the tree wouldn't draw.
+    assert_eq!(
+        replacement_counts,
+        [
+            ("Druid", "Druid1", 18),
+            ("Druid", "Druid2", 18),
+            ("Huntress", "Huntress1", 18),
+            ("Huntress", "Huntress2", 18),
+            ("Huntress", "Huntress3", 18),
+            ("Witch", "Witch1", 23),
+            ("Witch", "Witch2", 23),
+            ("Witch", "Witch3", 23),
+            ("Witch", "Witch3b", 36),
+        ]
+    );
+    // Four of the thirteen of the Abyssal Lich are notables, « Rupture the Flesh » in place
+    // of « Rupture the Soul » of the Lich among them (`docs/game-data.md`, The passive tree).
+    let of_the_abyssal_lich = tree.drawn_for_a_build(Some("Witch3b"), &BTreeSet::new());
+    let passives_of_the_lich_replaced = of_the_abyssal_lich
+        .passives
+        .iter()
+        .filter(|passive| passive.tree_passive.ascendancy.is_some())
+        .filter(|passive| passive.replacement.is_some());
+    let kinds_of_its_own_replacements: Vec<PassiveKind> = passives_of_the_lich_replaced
+        .map(DrawnPassive::kind)
+        .collect();
+    let count_of = |kind: PassiveKind| {
+        let kinds = kinds_of_its_own_replacements.iter();
+        kinds.filter(|&&its_kind| its_kind == kind).count()
+    };
+    assert_eq!(kinds_of_its_own_replacements.len(), 13);
+    assert_eq!(
+        [PassiveKind::Notable, PassiveKind::Small].map(count_of),
+        [4, 9]
     );
 }

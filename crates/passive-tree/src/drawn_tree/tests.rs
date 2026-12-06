@@ -3,7 +3,8 @@ use std::f64::consts::{FRAC_PI_2, PI};
 
 use serde_json::{Value, json};
 
-use crate::{DrawnLink, DrawnTree, LinkArc, PassiveTree, TreePosition, TurnWay};
+use crate::fixtures::witch_tree;
+use crate::{DrawnLink, DrawnTree, LinkArc, PassiveKind, PassiveTree, TreePosition, TurnWay};
 
 /// The tree of the passives and the links given, written as in `tree.json`, with the Druid,
 /// its Oracle, `Druid1`, and its Shaman, `Druid2`.
@@ -17,7 +18,9 @@ fn tree_of(passives: &Value, links: &Value) -> PassiveTree {
 /// The ids of the passives drawn, in their order.
 fn drawn_ids<'tree>(drawn: &DrawnTree<'tree>) -> Vec<&'tree str> {
     let passives = drawn.passives.iter();
-    passives.map(|passive| passive.id.as_str()).collect()
+    passives
+        .map(|passive| passive.tree_passive.id.as_str())
+        .collect()
 }
 
 /// The links drawn, each by the ids of its two passives.
@@ -197,6 +200,50 @@ fn no_link_is_drawn_between_an_ascendancy_and_the_rest_of_the_tree() {
             ("AscendancyDruid1Start", "AscendancyDruid1Small1"),
             ("bears2", "bears1"),
             ("bears1", "oracle1"),
+        ]
+    );
+}
+
+/// What each passive drawn is drawn as: the id a build names it by, then the id of its texts,
+/// its kind and the index of its icon.
+fn drawn_as<'tree>(
+    drawn: &DrawnTree<'tree>,
+) -> Vec<(&'tree str, &'tree str, PassiveKind, Option<u32>)> {
+    let passives = drawn.passives.iter();
+    passives
+        .map(|passive| {
+            let id = passive.tree_passive.id.as_str();
+            (id, passive.texts_id(), passive.kind(), passive.icon_index())
+        })
+        .collect()
+}
+
+#[test]
+fn a_passive_the_build_has_another_in_place_of_is_drawn_as_that_other() {
+    let tree = PassiveTree::read(&witch_tree().to_string()).unwrap();
+
+    // The Witch has a notable in place of the small passive `spells1`, and its `Witch1b`
+    // another start for the ascendancy whose passives it has, drawn once taken: nothing links
+    // it in this tree.
+    assert_eq!(
+        drawn_as(&drawn_for(&tree, "Witch1b", &["AscendancyWitch1Start"])),
+        [
+            (
+                "AscendancyWitch1Start",
+                "AscendancyAltWitch1Start",
+                PassiveKind::Small,
+                Some(9)
+            ),
+            ("spells1", "witch_spells1", PassiveKind::Notable, Some(10)),
+            ("witch_start", "witch_start", PassiveKind::ClassStart, None),
+        ]
+    );
+    // Without a build, each passive as the tree has it.
+    assert_eq!(
+        drawn_as(&tree.drawn_without_a_build()),
+        [
+            ("spells1", "spells1", PassiveKind::Small, Some(7)),
+            ("witch_start", "witch_start", PassiveKind::ClassStart, None),
         ]
     );
 }

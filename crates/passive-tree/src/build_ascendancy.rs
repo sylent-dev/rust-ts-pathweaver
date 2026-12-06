@@ -1,8 +1,8 @@
 //! The ascendancy a build file names, as the tree has it: the passives the game offers to its
-//! builds (`specs.md`, Passive tree).
+//! builds, and those it or its class has in place of others (`specs.md`, Passive tree).
 
 use crate::PassiveTree;
-use crate::format::{TreeAscendancy, TreePassive};
+use crate::format::{ReplacementPassive, TreeAscendancy, TreeClass, TreePassive};
 use crate::passive_offer::PassiveOffer;
 
 /// An ascendancy of the tree, by the id a build file names it by.
@@ -11,6 +11,7 @@ pub(crate) struct BuildAscendancy<'tree> {
     /// Its id, such as `Witch3b`.
     id: &'tree str,
     ascendancy: &'tree TreeAscendancy,
+    class: &'tree TreeClass,
 }
 
 impl<'tree> BuildAscendancy<'tree> {
@@ -18,6 +19,13 @@ impl<'tree> BuildAscendancy<'tree> {
     /// passive of its own that of another (`Witch3` for `Witch3b`, the Abyssal Lich).
     fn id_of_its_passives(&self) -> &'tree str {
         self.ascendancy.passives_of.as_deref().unwrap_or(self.id)
+    }
+
+    /// The passive the ascendancy or its class has in place of the passive of this id, if any;
+    /// that of the ascendancy first, were both to replace one (none does at 0.5.5).
+    pub(crate) fn replacement_of(&self, passive_id: &str) -> Option<&'tree ReplacementPassive> {
+        let of_the_ascendancy = self.ascendancy.replacements.get(passive_id);
+        of_the_ascendancy.or_else(|| self.class.replacements.get(passive_id))
     }
 
     /// Whether the game offers a passive to the builds of the ascendancy.
@@ -48,7 +56,11 @@ impl PassiveTree {
         let mut classes = self.classes.values();
         classes.find_map(|class| {
             let (id, ascendancy) = class.ascendancies.get_key_value(id)?;
-            Some(BuildAscendancy { id, ascendancy })
+            Some(BuildAscendancy {
+                id,
+                ascendancy,
+                class,
+            })
         })
     }
 }

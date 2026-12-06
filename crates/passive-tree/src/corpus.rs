@@ -48,7 +48,7 @@ fn the_tree_draws_for_each_build_of_the_corpus_the_passives_it_writes_but_those_
         let ids_drawn: BTreeSet<&str> = drawn
             .passives
             .iter()
-            .map(|passive| passive.id.as_str())
+            .map(|passive| passive.tree_passive.id.as_str())
             .collect();
         let ids_not_drawn: Vec<&str> = ids_written.difference(&ids_drawn).copied().collect();
         if !ids_not_drawn.is_empty() {

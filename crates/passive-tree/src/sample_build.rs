@@ -69,7 +69,7 @@ fn the_tree_draws_every_passive_of_the_sample_for_it() {
     let ids_drawn: BTreeSet<&str> = drawn
         .passives
         .iter()
-        .map(|passive| passive.id.as_str())
+        .map(|passive| passive.tree_passive.id.as_str())
         .collect();
     assert_eq!(
         ids_written.difference(&ids_drawn).collect::<Vec<_>>(),
