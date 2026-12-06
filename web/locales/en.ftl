@@ -353,6 +353,28 @@ slot-card-choice = { $chosen ->
 
 ## The Skills tab: a card per skill at the level, its supports written out.
 
+# The subtitle of the card of a passive on hover: its kind, after « Ascendancy » for a passive of
+# the ascendancy at the centre of the tree (« Ascendancy · Notable »). $kind (String): the kind of
+# the passive.
+tree-card-kind = { $kind ->
+    [small] Passive
+    [attribute] Attribute
+    [notable] Notable
+    [keystone] Keystone
+    [jewelSocket] Jewel socket
+    [classStart] Class start
+   *[ascendancyStart] Start
+}
+tree-card-of-the-ascendancy = Ascendancy
+# In the card of a passive, under its stats: its state at the level shown, the word « level »
+# written out, then after « · » the weapon set it is taken in when it is of one alone.
+# $level (Number): the level it is taken at, or next taken at.
+tree-card-taken = Taken at level { $level }
+tree-card-taken-later = Taken later, at level { $level }
+tree-card-not-taken = Not taken
+tree-card-first-set = set I
+tree-card-second-set = set II
+
 # On the top edge of the card of a skill new at the level, and at the right of the line of a
 # support or of a triggered skill new at the level; written in capitals.
 skills-new = New

@@ -6,7 +6,7 @@
 
 import type { DrawnItem, DrawnItems } from '#lib/game-data/format.ts';
 import { ArtFiles, artFileName, isDdsFilePath } from './game-art.ts';
-import { gameWords } from './game-words.ts';
+import { gameWords } from '#lib/game-data/game-words.ts';
 import {
 	type JsonObject,
 	numberAt,

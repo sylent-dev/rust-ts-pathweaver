@@ -11,4 +11,14 @@ describe('gameWords', () => {
 	it('writes the line breaks of the game as one character, without the spaces around the text', () => {
 		expect(gameWords(' First line.\r\nSecond line.\r\n')).toBe('First line.\nSecond line.');
 	});
+
+	it('keeps the words of the markup of the game, without its tags, one inside another too', () => {
+		expect(
+			[
+				'Grants Skill: <underline>{Mirage Deadeye}',
+				'<bold>{A <underline>{nested} tag}',
+				'A brace left {open}'
+			].map(gameWords)
+		).toEqual(['Grants Skill: Mirage Deadeye', 'A nested tag', 'A brace left {open}']);
+	});
 });
