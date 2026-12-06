@@ -10,7 +10,7 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
-import type { PassiveOfCard } from './passive-on-hover.ts';
+import type { PassiveCardContent } from './passive-on-hover.ts';
 import PassiveCard from './PassiveCard.svelte';
 
 beforeAll(async () => {
@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 /** The card of a passive, alone on the page. */
-function cardOf(card: PassiveOfCard): HTMLElement {
+function cardOf(card: PassiveCardContent): HTMLElement {
 	const target = document.createElement('div');
 	document.body.append(target);
 	mountForTest(PassiveCard, { target, props: { card } });

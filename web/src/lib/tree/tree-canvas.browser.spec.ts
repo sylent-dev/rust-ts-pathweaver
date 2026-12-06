@@ -14,7 +14,7 @@ import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
 import TreeCanvas from './TreeCanvas.svelte';
 import { shownTreeAtLevel } from './tree-at-level.test-helper.svelte.ts';
-import type { PassiveHovered } from './tree-hover.ts';
+import type { PassiveOnThePage } from './tree-hover.ts';
 import { isPaintedAt, pixelAt, sheetOf, treeOf } from './tree.test-helper.ts';
 
 afterEach(() => {
@@ -44,7 +44,7 @@ async function shownCanvas(tree: TreeOfTheGame, box = boxOf(280, 200)): Promise<
 }
 
 /** What the canvas last told of the pointer: the passives under it, and the moves of the tree. */
-const told: { passivesHovered: (PassiveHovered | undefined)[]; treeMoves: number } = {
+const told: { passivesHovered: (PassiveOnThePage | undefined)[]; treeMoves: number } = {
 	passivesHovered: [],
 	treeMoves: 0
 };
@@ -59,7 +59,7 @@ function propsOf(tree: TreeOfTheGame, portraitAddress?: string) {
 	told.passivesHovered = [];
 	told.treeMoves = 0;
 	return {
-		onpassivehover: (passive: PassiveHovered | undefined) => told.passivesHovered.push(passive),
+		onpassivehover: (passive: PassiveOnThePage | undefined) => told.passivesHovered.push(passive),
 		ontreemoved: () => (told.treeMoves += 1),
 		tree,
 		drawn: tree.drawn,

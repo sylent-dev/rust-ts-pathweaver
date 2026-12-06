@@ -8,8 +8,8 @@ use crate::PassiveTree;
 /// When a build takes a passive, against a level, as its card says it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TakenOnTheCard {
-    /// Taken at the level, held since this level without a break (« Taken at level N »): its
-    /// entries that follow one another or overlap are one hold, as those of a gem.
+    /// Taken at the level, held since this level without a break (« Taken at level N »), in a
+    /// weapon set it is held in at the level ([`Build::passive_held_since`]).
     Since(u32),
     /// Not taken at the level, taken next at this level (« Taken later, at level N »).
     Later(u32),
@@ -31,7 +31,7 @@ impl PassiveTree {
     /// on hover. None for a passive the build takes neither at the level nor after it (« Not
     /// taken »), and for a place no passive drawn has.
     #[must_use]
-    pub fn on_its_card<'build>(
+    pub fn passive_on_its_card<'build>(
         &self,
         build: &'build Build,
         drawn_place: usize,
@@ -42,9 +42,9 @@ impl PassiveTree {
             .passive_takings()
             .filter(|taking| taking.passive.id == id)
             .collect();
-        if let Some(hold) = build.passive_hold_at(id, level) {
+        if let Some(since) = build.passive_held_since(id, level) {
             return Some(PassiveOnItsCard {
-                taken: TakenOnTheCard::Since(hold.first()),
+                taken: TakenOnTheCard::Since(since),
                 notes: notes_of(&takings, |levels| levels.contains(level)),
             });
         }
@@ -60,14 +60,16 @@ impl PassiveTree {
     }
 }
 
-/// The notes of the author on the takings of a passive whose levels `are_noted` keeps, each
-/// once, in the order of the file.
+/// The notes of the author on the takings of a passive whose levels say they are on its card
+/// (`is_on_the_card`), each once, in the order of the file.
 fn notes_of<'build>(
     takings: &[PassiveTaking<'build>],
-    are_noted: impl Fn(LevelRange) -> bool,
+    is_on_the_card: impl Fn(LevelRange) -> bool,
 ) -> Notes<'build> {
-    let noted = takings.iter().filter(|taking| are_noted(taking.levels));
-    noted.filter_map(|taking| taking.note).collect()
+    let on_the_card = takings
+        .iter()
+        .filter(|taking| is_on_the_card(taking.levels));
+    on_the_card.filter_map(|taking| taking.note).collect()
 }
 
 #[cfg(test)]

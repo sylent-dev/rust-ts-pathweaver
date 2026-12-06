@@ -353,38 +353,17 @@ slot-card-choice = { $chosen ->
 
 ## The Skills tab: a card per skill at the level, its supports written out.
 
-# The subtitle of the card of a passive on hover: its kind, after « Ascendancy » for a passive of
-# the ascendancy at the centre of the tree (« Ascendancy · Notable »). $kind (String): the kind of
-# the passive.
-tree-card-kind = { $kind ->
-    [small] Passive
-    [attribute] Attribute
-    [notable] Notable
-    [keystone] Keystone
-    [jewelSocket] Jewel socket
-    [classStart] Class start
-   *[ascendancyStart] Start
-}
-tree-card-of-the-ascendancy = Ascendancy
-# In the card of a passive, under its stats: its state at the level shown, the word « level »
-# written out, then after « · » the weapon set it is taken in when it is of one alone.
-# $level (Number): the level it is taken at, or next taken at.
-tree-card-taken = Taken at level { $level }
-tree-card-taken-later = Taken later, at level { $level }
-tree-card-not-taken = Not taken
-tree-card-first-set = set I
-tree-card-second-set = set II
-
 # On the top edge of the card of a skill new at the level, and at the right of the line of a
 # support or of a triggered skill new at the level; written in capitals.
 skills-new = New
 
-## The cards on hover: of a gem, of a note of the author (and later of a passive, of a slot).
+## The cards on hover: of a gem, of a note of the author, of a passive (that of a slot above).
 
 # The title of the note of the author in a card, after the mark of a note, in the weak grey.
 cards-from-the-author = From the author
-# Between two tags of a gem in the subtitle of its card, and between what carries a note and
-# its place in the title of its card (« Spark · Efficiency II »).
+# Between two tags of a gem in the subtitle of its card, between what carries a note and its
+# place in the title of its card (« Spark · Efficiency II »), and in the card of a passive
+# (« Ascendancy · Notable », « Taken at level 70 · set I »).
 cards-separator = {" · "}
 # Under the notes of the author in the card of a gem set with more than a hundred different
 # notes, in the weak grey: those that aren't shown. $count (Number), from 1.
@@ -407,6 +386,28 @@ cards-from-level = From level { $first }
 cards-from-level-to = From level { $first } to { $last }
 cards-from-the-start = From the start
 cards-from-the-start-until = From the start, until { $last }
+
+# The subtitle of the card of a passive on hover: its kind, after « Ascendancy » for a passive of
+# the ascendancy at the centre of the tree (« Ascendancy · Notable »). $kind (String): the kind of
+# the passive.
+tree-card-kind = { $kind ->
+    [small] Passive
+    [attribute] Attribute
+    [notable] Notable
+    [keystone] Keystone
+    [jewelSocket] Jewel socket
+    [classStart] Class start
+   *[ascendancyStart] Start
+}
+tree-card-of-the-ascendancy = Ascendancy
+# In the card of a passive, under its stats: its state at the level shown, the word « level »
+# written out, then after « · » the weapon set it is taken in when it is of one alone.
+# $level (Number): the level it is taken at, or next taken at.
+tree-card-taken = Taken at level { $level }
+tree-card-taken-later = Taken later, at level { $level }
+tree-card-not-taken = Not taken
+tree-card-first-set = set I
+tree-card-second-set = set II
 
 ## The window of « N changes »: what changes at the level shown, a line a change.
 

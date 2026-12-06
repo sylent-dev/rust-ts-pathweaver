@@ -12,7 +12,7 @@ import { t } from '#lib/i18n.ts';
  * The card of a passive: the passive drawn and its place among those drawn, what the core says of
  * it, its weapon sets.
  */
-export interface PassiveOnHover extends ContentOfCard {
+export interface PlacedPassiveCard extends ContentOfCard {
 	/** Its place among the passives of `DrawnTree`, which the pointer stays on or leaves. */
 	readonly drawnPlace: number;
 	readonly passive: Pick<DrawnPassive, 'kind' | 'offer' | 'textsId'>;
@@ -23,7 +23,7 @@ export interface PassiveOnHover extends ContentOfCard {
 }
 
 /** What the card of a passive says, without where it lies. */
-export type PassiveOfCard = Omit<PassiveOnHover, 'position'>;
+export type PassiveCardContent = Omit<PlacedPassiveCard, 'position'>;
 
 /** The words of the card of a passive. */
 export interface PassiveCardWords {
@@ -78,7 +78,7 @@ function stateWords(onItsCard: ShownPassiveOnItsCard): string {
  * them, the card then named by the id of its texts).
  */
 export function passiveCardWords(
-	{ passive, onItsCard, weaponSets }: PassiveOfCard,
+	{ passive, onItsCard, weaponSets }: PassiveCardContent,
 	text: PassiveText | undefined
 ): PassiveCardWords {
 	const kind = t('tree-card-kind', { kind: passive.kind });

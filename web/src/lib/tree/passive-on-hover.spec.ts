@@ -4,10 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ShownPassiveOnItsCard } from '#lib/core.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
-import { passiveCardWords, type PassiveOfCard } from './passive-on-hover.ts';
+import { passiveCardWords, type PassiveCardContent } from './passive-on-hover.ts';
 
 /** A small passive of every build, taken since 16 in both sets, without a note. */
-const takenSince16: PassiveOfCard = {
+const takenSince16: PassiveCardContent = {
 	drawnPlace: 0,
 	passive: { kind: 'small', offer: 'everyBuild', textsId: 'cold_penetration8' },
 	onItsCard: { kind: 'takenSince', level: 16, authorNotes: { notes: [], more: 0 } },
@@ -55,8 +55,10 @@ describe('the words of the card of a passive', () => {
 	});
 
 	it('says its state at the level, the word « level » written out, and the weapon set it is of alone', () => {
-		const stateOf = (onItsCard: ShownPassiveOnItsCard, weaponSets: PassiveOfCard['weaponSets']) =>
-			passiveCardWords({ ...takenSince16, onItsCard, weaponSets }, coldPenetration).state;
+		const stateOf = (
+			onItsCard: ShownPassiveOnItsCard,
+			weaponSets: PassiveCardContent['weaponSets']
+		) => passiveCardWords({ ...takenSince16, onItsCard, weaponSets }, coldPenetration).state;
 		const none = { notes: [], more: 0 };
 		expect([
 			stateOf({ kind: 'takenSince', level: 70, authorNotes: none }, 'firstSetAlone'),

@@ -66,7 +66,7 @@ impl KeptBuild {
         level: u32,
     ) -> ShownPassiveOnItsCard {
         tree.tree()
-            .on_its_card(&self.build, drawn_place, level)
+            .passive_on_its_card(&self.build, drawn_place, level)
             .into()
     }
 

@@ -4,7 +4,7 @@
 
 import type { Box } from '#lib/cards/card-placement.ts';
 import type { DrawnTree } from '#lib/core.ts';
-import { shapeRadiusPixels } from './tree-drawing.ts';
+import { type ArtAtView, drawnRadiusPixels, type TakenAtLevel } from './tree-drawing.ts';
 import { type CanvasPlace, type CanvasSize, placeOnCanvas, type TreeView } from './tree-view.ts';
 
 /**
@@ -13,35 +13,43 @@ import { type CanvasPlace, type CanvasSize, placeOnCanvas, type TreeView } from 
  */
 const SMALLEST_REACH_PIXELS = 8;
 
-/** A passive under the pointer: its place among those drawn, and where it is drawn. */
-export interface PassiveUnderPointer {
+/** A passive under the pointer: its place among those drawn, and where it is drawn, in the pixels of the canvas. */
+export interface PassiveOnTheCanvas {
 	/** Its place among the passives of `DrawnTree`, which the core reads its card by. */
 	readonly drawnPlace: number;
 	/** Its centre on the canvas. */
 	readonly centre: CanvasPlace;
-	/** The radius of its shape on the canvas, which its card lies beside. */
+	/** The radius it is drawn at on the canvas, which its card lies beside. */
 	readonly radiusPixels: number;
 }
 
+/** What tells where the passives are drawn and how large: the tree, the level, the art. */
+export interface PassivesDrawn {
+	drawn: DrawnTree;
+	takenAtLevel: TakenAtLevel;
+	art: ArtAtView;
+}
+
 /**
- * The passive drawn under a place of the canvas: the nearest within the radius of its shape, or
- * within 8 pixels for one drawn smaller; none away from every passive. Every passive drawn is
- * looked at, as the drawing places each of them at every frame: no grid.
+ * The passive drawn under a place of the canvas: the nearest within the radius it is drawn at
+ * (its frame once the art is drawn, else its shape), or within 8 pixels for one drawn smaller;
+ * none away from every passive. Every passive drawn is looked at, as the drawing places each of
+ * them at every frame: no grid.
  */
 export function passiveUnder(
-	drawn: DrawnTree,
+	{ drawn, takenAtLevel, art }: PassivesDrawn,
 	view: TreeView,
 	size: CanvasSize,
 	pointer: CanvasPlace
-): PassiveUnderPointer | undefined {
-	let nearest: (PassiveUnderPointer & { distancePixels: number }) | undefined;
+): PassiveOnTheCanvas | undefined {
+	let nearest: (PassiveOnTheCanvas & { distancePixels: number }) | undefined;
 	for (const [drawnPlace, passive] of drawn.passives.entries()) {
 		const centre = placeOnCanvas(view, size, passive);
 		const distancePixels = Math.hypot(
 			centre.xPixels - pointer.xPixels,
 			centre.yPixels - pointer.yPixels
 		);
-		const radiusPixels = shapeRadiusPixels(passive.kind, view);
+		const radiusPixels = drawnRadiusPixels(passive, takenAtLevel[drawnPlace], art, view);
 		const isWithinReach = distancePixels <= Math.max(radiusPixels, SMALLEST_REACH_PIXELS);
 		if (isWithinReach && (nearest === undefined || distancePixels < nearest.distancePixels)) {
 			nearest = { drawnPlace, centre, radiusPixels, distancePixels };
@@ -55,17 +63,17 @@ export function passiveUnder(
 }
 
 /** A passive under the pointer, as the page places its card: in the pixels of the window. */
-export interface PassiveHovered {
+export interface PassiveOnThePage {
 	/** Its place among the passives of `DrawnTree`. */
 	readonly drawnPlace: number;
-	/** The box of its shape. */
+	/** The box it is drawn in: its frame, or its shape. */
 	readonly passiveBox: Box;
 	/** The box of the canvas of the tree, which its card stays inside. */
 	readonly treeBox: Box;
 }
 
 /** A passive under the pointer on a canvas whose box in the window is `canvasBox`. */
-export function hoveredOnThePage(passive: PassiveUnderPointer, canvasBox: Box): PassiveHovered {
+export function passiveOnThePage(passive: PassiveOnTheCanvas, canvasBox: Box): PassiveOnThePage {
 	const { drawnPlace, centre, radiusPixels } = passive;
 	const { left, top, right, bottom } = canvasBox;
 	const x = left + centre.xPixels;

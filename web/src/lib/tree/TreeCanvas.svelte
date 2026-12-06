@@ -21,7 +21,13 @@
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
 	import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import { loadedImage, loadSheetImages } from './tree-images.ts';
-	import { drawTree, type SheetImages, takenAtLevelOf, type TreeInk } from './tree-drawing.ts';
+	import {
+		artAtView,
+		drawTree,
+		type SheetImages,
+		takenAtLevelOf,
+		type TreeInk
+	} from './tree-drawing.ts';
 	import {
 		FRAME_GLIDE_MILLISECONDS,
 		type Glide,
@@ -31,7 +37,7 @@
 		ZOOM_OF_A_BUTTON
 	} from './tree-glide.ts';
 	import { treeInkAt } from './tree-ink.ts';
-	import { hoveredOnThePage, type PassiveHovered, passiveUnder } from './tree-hover.ts';
+	import { passiveOnThePage, type PassiveOnThePage, passiveUnder } from './tree-hover.ts';
 	import { hasEnded } from './tree-motion.ts';
 	import {
 		SET_SWITCH_MILLISECONDS,
@@ -65,7 +71,7 @@
 		 * Told the passive under the pointer as it moves over the canvas, none once it is off
 		 * every passive or off the canvas.
 		 */
-		onpassivehover: (passive: PassiveHovered | undefined) => void;
+		onpassivehover: (passive: PassiveOnThePage | undefined) => void;
 		/** Told when a drag or the wheel moves the tree under the pointer. */
 		ontreemoved: () => void;
 	}
@@ -343,13 +349,18 @@
 		if (event.buttons !== 0 || canvas === null || surface === undefined || view === undefined) {
 			return;
 		}
-		const passive = passiveUnder(drawn, view, surface.size, {
+		const passivesDrawn = {
+			drawn,
+			takenAtLevel,
+			art: artAtView(tree.sheets, art !== undefined, view)
+		};
+		const passive = passiveUnder(passivesDrawn, view, surface.size, {
 			xPixels: event.offsetX,
 			yPixels: event.offsetY
 		});
 		isOnAPassive = passive !== undefined;
 		onpassivehover(
-			passive === undefined ? undefined : hoveredOnThePage(passive, canvas.getBoundingClientRect())
+			passive === undefined ? undefined : passiveOnThePage(passive, canvas.getBoundingClientRect())
 		);
 	}
 

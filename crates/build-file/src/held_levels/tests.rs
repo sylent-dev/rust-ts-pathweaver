@@ -116,18 +116,32 @@ fn build_taking(passives: &serde_json::Value) -> Build {
 }
 
 #[test]
-fn a_passive_is_held_through_its_entries_that_follow_one_another_or_overlap_whatever_their_weapon_set()
- {
+fn a_passive_is_held_since_its_entries_that_follow_one_another_in_a_set_its_shared_ones_in_both() {
     let build = build_taking(&serde_json::json!([
-        {"id": "bears1", "level_interval": [10, 30], "weapon_set": 1},
-        {"id": "bears1", "level_interval": [31, 50], "weapon_set": 2},
-        {"id": "bears1", "level_interval": [45, 60]},
+        {"id": "bears1", "level_interval": [10, 30]},
+        {"id": "bears1", "level_interval": [31, 60], "weapon_set": 1},
+        {"id": "bears1", "level_interval": [50, 60], "weapon_set": 2},
         {"id": "bears1", "level_interval": [70, 80]},
         {"id": "bears2", "level_interval": [61, 69]}
     ]));
 
-    assert_eq!(build.passive_hold_at("bears1", 40), Some(levels(10, 60)));
-    assert_eq!(build.passive_hold_at("bears1", 75), Some(levels(70, 80)));
+    // Set I since 10; set II from 10 to 30, then since 50: the earliest, 10.
+    assert_eq!(build.passive_held_since("bears1", 55), Some(10));
+    // One level apart, a hold of its own, in both sets.
+    assert_eq!(build.passive_held_since("bears1", 75), Some(70));
+}
+
+#[test]
+fn a_passive_that_goes_from_one_weapon_set_to_the_other_is_held_since_the_set_it_is_in_has_it() {
+    let build = build_taking(&serde_json::json!([
+        {"id": "bears1", "level_interval": [10, 30], "weapon_set": 1},
+        {"id": "bears1", "level_interval": [31, 100], "weapon_set": 2}
+    ]));
+
+    assert_eq!(
+        [20, 50].map(|level| build.passive_held_since("bears1", level)),
+        [Some(10), Some(31)]
+    );
 }
 
 #[test]
@@ -138,8 +152,8 @@ fn a_passive_is_held_nowhere_it_is_not_taken_at_the_level() {
     ]));
 
     assert_eq!(
-        [9, 31, 40].map(|level| build.passive_hold_at("bears1", level)),
+        [9, 31, 40].map(|level| build.passive_held_since("bears1", level)),
         [None, None, None]
     );
-    assert_eq!(build.passive_hold_at("bears3", 20), None);
+    assert_eq!(build.passive_held_since("bears3", 20), None);
 }

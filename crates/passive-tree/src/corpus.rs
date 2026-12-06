@@ -246,7 +246,7 @@ fn the_card_of_each_passive_of_the_corpus_says_what_the_tree_draws_of_it_at_ever
                     .find(|passive| passive.drawn_place == drawn_place)
                     .map(|passive| passive.state);
                 let taken = tree
-                    .on_its_card(build, drawn_place, level)
+                    .passive_on_its_card(build, drawn_place, level)
                     .map(|card| card.taken);
                 match (state, taken) {
                     (
@@ -302,7 +302,7 @@ fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() 
     let drawn_count = tree.drawn_for(build).passives.len();
     let start = std::time::Instant::now();
     for drawn_place in 0..drawn_count {
-        std::hint::black_box(tree.on_its_card(build, drawn_place, 50));
+        std::hint::black_box(tree.passive_on_its_card(build, drawn_place, 50));
     }
     let per_card = start.elapsed() / u32::try_from(drawn_count).unwrap();
     println!(

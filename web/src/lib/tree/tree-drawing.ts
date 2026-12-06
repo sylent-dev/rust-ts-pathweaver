@@ -8,7 +8,14 @@
 // set (tree-set-switch.ts). Under it all, the portrait of the ascendancy of the
 // build at the centre, around its passives.
 
-import type { DrawnTree, PassiveAtLevel, PassiveKind, TakenIn, TreeAtLevel } from '#lib/core.ts';
+import type {
+	DrawnPassive,
+	DrawnTree,
+	PassiveAtLevel,
+	PassiveKind,
+	TakenIn,
+	TreeAtLevel
+} from '#lib/core.ts';
 import type { PassiveSheetName, PassiveSheets, Rectangle } from '#lib/game-data/format.ts';
 import { frameNameOf, SMALL_FRAME } from './tree-art.ts';
 import type { SetStrengths } from './tree-set-switch.ts';
@@ -383,7 +390,7 @@ function isFarPastTheEdges({ xPixels, yPixels }: CanvasPlace, size: CanvasSize):
 }
 
 /** The radius of the shape of a passive of this kind, in pixels, never smaller than a dot. */
-export function shapeRadiusPixels(kind: PassiveKind, view: TreeView): number {
+function shapeRadiusPixels(kind: PassiveKind, view: TreeView): number {
 	return Math.max(SMALLEST_SHAPE_RADIUS_PIXELS, SHAPE_RADIUS[kind] * view.pixelsPerUnit);
 }
 
@@ -396,6 +403,65 @@ function shapeColours(ink: PassiveInk): Record<Look, { fill: string; line: strin
 	};
 }
 
+/** How the art of the passives is drawn at a view. */
+export interface ArtAtView {
+	sheets: PassiveSheets;
+	/** Whether the art is drawn: the sheets have loaded, and the view is close enough. */
+	isDrawn: boolean;
+	/** How many pixels of the canvas a pixel of the sheets takes. */
+	pixelsPerSheetPixel: number;
+}
+
+/**
+ * How the art is drawn at a view, its sheets loaded or not (`isLoaded`): from the view where the
+ * frame of a small passive is 2 pixels wide.
+ */
+export function artAtView(sheets: PassiveSheets, isLoaded: boolean, view: TreeView): ArtAtView {
+	const pixelsPerSheetPixel = view.pixelsPerUnit / sheets.scale;
+	const smallFrame: Rectangle | undefined = sheets.frames[SMALL_FRAME];
+	const isCloseEnough =
+		smallFrame !== undefined && smallFrame.width * pixelsPerSheetPixel >= ART_FROM_FRAME_PIXELS;
+	return { sheets, isDrawn: isLoaded && isCloseEnough, pixelsPerSheetPixel };
+}
+
+/** The frame of the art a passive is drawn in, none while it is drawn as its shape. */
+function drawnFrame(
+	passive: DrawnPassive,
+	taken: PassiveAtLevel | undefined,
+	art: ArtAtView
+): Rectangle | undefined {
+	if (!art.isDrawn) {
+		return undefined;
+	}
+	const frameName = frameNameOf(passive, lookOf(taken) === 'lit' ? 'taken' : 'notTaken');
+	return frameName === undefined ? undefined : art.sheets.frames[frameName];
+}
+
+/**
+ * The radius a passive is drawn at, in pixels: half the width of its frame once the art is
+ * drawn, about twice its shape; else its shape. What the pointer reaches it within, and what its
+ * card lies beside.
+ */
+export function drawnRadiusPixels(
+	passive: DrawnPassive,
+	taken: PassiveAtLevel | undefined,
+	art: ArtAtView,
+	view: TreeView
+): number {
+	return radiusInFrame(drawnFrame(passive, taken, art), passive.kind, { art, view });
+}
+
+/** The radius of a passive drawn in this frame of the art, or as its shape without one. */
+function radiusInFrame(
+	frame: Rectangle | undefined,
+	kind: PassiveKind,
+	{ art, view }: { art: ArtAtView; view: TreeView }
+): number {
+	return frame === undefined
+		? shapeRadiusPixels(kind, view)
+		: (frame.width * art.pixelsPerSheetPixel) / 2;
+}
+
 /**
  * Draws the passives inside the canvas or just past its edges: its icon under its frame for each
  * one the art is drawn for, in colour when taken, greyed otherwise; one path of the shapes of the
@@ -406,12 +472,9 @@ function drawPassives(
 	{ drawn, takenAtLevel, sheets, art, ink }: TreeScene,
 	{ view, size }: ViewOnCanvas
 ): void {
-	const pixelsPerSheetPixel = view.pixelsPerUnit / sheets.scale;
-	const smallFrame: Rectangle | undefined = sheets.frames[SMALL_FRAME];
-	const drawnArt =
-		smallFrame !== undefined && smallFrame.width * pixelsPerSheetPixel >= ART_FROM_FRAME_PIXELS
-			? art
-			: undefined;
+	const artAt = artAtView(sheets, art !== undefined, view);
+	const { pixelsPerSheetPixel } = artAt;
+	const drawnArt = artAt.isDrawn ? art : undefined;
 	const shapes: Record<Look, Path2D> = {
 		dimmed: new Path2D(),
 		faded: new Path2D(),
@@ -427,14 +490,8 @@ function drawPassives(
 		}
 		const look = lookOf(takenAtLevel[place]);
 		const isLit = look === 'lit';
-		const frameName = frameNameOf(passive, isLit ? 'taken' : 'notTaken');
-		// The frame of the art, none while the passive is drawn as its shape.
-		const frame: Rectangle | undefined =
-			drawnArt === undefined || frameName === undefined ? undefined : sheets.frames[frameName];
-		const radiusPixels =
-			frame === undefined
-				? shapeRadiusPixels(passive.kind, view)
-				: (frame.width * pixelsPerSheetPixel) / 2;
+		const frame = drawnFrame(passive, takenAtLevel[place], artAt);
+		const radiusPixels = radiusInFrame(frame, passive.kind, { art: artAt, view });
 		if (takenAtLevel[place]?.state === 'newlyTaken') {
 			addShape(newRings, 'circle', centre, radiusPixels + NEW_RING_GAP_PIXELS);
 		}

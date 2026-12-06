@@ -7,10 +7,10 @@
 <script lang="ts">
 	import HoverCard from '#lib/cards/HoverCard.svelte';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
-	import { passiveCardWords, type PassiveOfCard } from './passive-on-hover.ts';
+	import { passiveCardWords, type PassiveCardContent } from './passive-on-hover.ts';
 
 	interface Props {
-		card: PassiveOfCard;
+		card: PassiveCardContent;
 	}
 
 	let { card }: Props = $props();

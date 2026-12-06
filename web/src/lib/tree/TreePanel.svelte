@@ -16,8 +16,8 @@
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import PassiveCard from './PassiveCard.svelte';
-	import type { PassiveOnHover } from './passive-on-hover.ts';
-	import type { PassiveHovered } from './tree-hover.ts';
+	import type { PlacedPassiveCard } from './passive-on-hover.ts';
+	import type { PassiveOnThePage } from './tree-hover.ts';
 	import TreeCanvas from './TreeCanvas.svelte';
 	import TreeControls from './TreeControls.svelte';
 	import TreeLegend from './TreeLegend.svelte';
@@ -55,7 +55,7 @@
 	/** The canvas the controls zoom, none while it isn't shown. */
 	let treeCanvas = $state<TreeCanvas>();
 
-	const passiveCard = new CardOnHover<PassiveOnHover>();
+	const passiveCard = new CardOnHover<PlacedPassiveCard>();
 	// What carried it may now be another passive, in another state: the level moved, or the build.
 	passiveCard.closeWhenChanged(() => atLevel);
 
@@ -64,7 +64,7 @@
 	 * reaches another passive, never at each move over the same; off every passive, the pointer
 	 * has its moment to reach the card.
 	 */
-	function showPassiveCard(hovered: PassiveHovered | undefined): void {
+	function showPassiveCard(hovered: PassiveOnThePage | undefined): void {
 		if (
 			hovered === undefined ||
 			tree === undefined ||

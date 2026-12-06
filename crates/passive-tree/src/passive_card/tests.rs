@@ -43,7 +43,7 @@ fn card_of(
         .iter()
         .position(|passive| passive.tree_passive.id == id)
         .unwrap();
-    let card = tree.on_its_card(build, drawn_place, level)?;
+    let card = tree.passive_on_its_card(build, drawn_place, level)?;
     Some((card.taken, card.notes.iter().map(str::to_owned).collect()))
 }
 
@@ -83,11 +83,12 @@ fn a_passive_taken_is_held_since_the_first_level_of_its_entries_without_a_break_
 fn a_passive_taken_later_is_taken_at_its_next_level_with_the_notes_of_the_entries_that_start_there()
 {
     let tree = druid_tree();
+    // The entries of 45 and 30 later in the file than one that starts after them.
     let build = oracle_taking(&json!([
-        {"id": "bears2", "level_interval": [30, 40], "weapon_set": 1, "additional_text": "first"},
-        {"id": "bears2", "level_interval": [30, 50], "weapon_set": 2, "additional_text": "second"},
+        {"id": "bears2", "level_interval": [70, 80], "additional_text": "last"},
         {"id": "bears2", "level_interval": [45, 60], "additional_text": "not yet"},
-        {"id": "bears2", "level_interval": [70, 80], "additional_text": "last"}
+        {"id": "bears2", "level_interval": [30, 40], "weapon_set": 1, "additional_text": "first"},
+        {"id": "bears2", "level_interval": [30, 50], "weapon_set": 2, "additional_text": "second"}
     ]));
 
     assert_eq!(
@@ -111,5 +112,19 @@ fn a_passive_taken_neither_at_the_level_nor_after_it_says_nothing_nor_does_a_pla
     assert_eq!(card_of(&tree, &build, "bears3", 21), None);
     assert_eq!(card_of(&tree, &build, "bears2", 21), None);
     let places_drawn = tree.drawn_for(&build).passives.len();
-    assert_eq!(tree.on_its_card(&build, places_drawn, 21), None);
+    assert_eq!(tree.passive_on_its_card(&build, places_drawn, 21), None);
+}
+
+#[test]
+fn a_passive_gone_from_one_weapon_set_to_the_other_is_taken_since_the_set_it_is_in_has_it() {
+    let tree = druid_tree();
+    let build = oracle_taking(&json!([
+        {"id": "bears1", "level_interval": [10, 30], "weapon_set": 1},
+        {"id": "bears1", "level_interval": [31, 100], "weapon_set": 2}
+    ]));
+
+    assert_eq!(
+        [20, 50].map(|level| card_of(&tree, &build, "bears1", level)),
+        [Some(says(Since(10), &[])), Some(says(Since(31), &[]))]
+    );
 }
