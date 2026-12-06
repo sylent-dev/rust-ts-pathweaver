@@ -22,6 +22,7 @@ import {
 	type TreeInk,
 	type TreeScene
 } from './tree-drawing.ts';
+import { type SetStrengths, strengthsShowing } from './tree-set-switch.ts';
 import { sheetOf } from './tree.test-helper.ts';
 import type { CanvasSize, TreeView } from './tree-view.ts';
 
@@ -128,22 +129,37 @@ function takenAs(state: TakenState, weaponSets: TakenIn = 'bothSets'): PassiveAt
 }
 
 /**
- * What a scene holds beside its passives: none of them taken, without art nor portrait, unless
- * given.
+ * What a scene holds beside its passives: none of them taken, without art nor portrait, set I
+ * shown, unless given.
  */
 interface SceneParts {
 	links?: DrawnLink[];
 	loadedArt?: SheetImages;
 	takenAtLevel?: TakenAtLevel;
 	portrait?: CanvasImageSource;
+	setStrengths?: SetStrengths;
 }
 
 /** A scene of these passives and links, with the art or before it has loaded. */
 function sceneOf(
 	passives: DrawnPassive[],
-	{ links = [], loadedArt, takenAtLevel = [], portrait }: SceneParts = {}
+	{
+		links = [],
+		loadedArt,
+		takenAtLevel = [],
+		portrait,
+		setStrengths = strengthsShowing(1)
+	}: SceneParts = {}
 ): TreeScene {
-	return { drawn: { passives, links }, takenAtLevel, sheets, art: loadedArt, portrait, ink };
+	return {
+		drawn: { passives, links },
+		takenAtLevel,
+		sheets,
+		art: loadedArt,
+		portrait,
+		ink,
+		setStrengths
+	};
 }
 
 /** A canvas, of the size of the tests unless given another, a pixel of the page a pixel of the canvas. */
@@ -332,7 +348,7 @@ describe('the links of the tree of a build at a level', () => {
 		]);
 	});
 
-	it('draws a link taken of one weapon set alone in its colour, set I strong and set II at 35 %, one of set I and set II shared', () => {
+	it('draws a link taken of one weapon set alone in its colour, at the strength of its set, one of set I and set II shared', () => {
 		const context = emptyCanvas();
 		const { passives, links } = linkedPairs(4);
 		const takenAtLevel = [
@@ -346,11 +362,12 @@ describe('the links of the tree of a build at a level', () => {
 			takenAs('taken', 'bothSets')
 		];
 
-		drawTree(context, sceneOf(passives, { links, takenAtLevel }), fromMidway, size);
+		const setStrengths = { firstSet: 0.5, secondSet: 0.8 };
+		drawTree(context, sceneOf(passives, { links, takenAtLevel, setStrengths }), fromMidway, size);
 
 		expect(middlesOfLinks(context, 4)).toEqual([
-			['set I', 100],
-			['set II', 35],
+			['set I', 50],
+			['set II', 80],
 			['a lit link', 100],
 			['a lit link', 100]
 		]);

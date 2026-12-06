@@ -9,6 +9,7 @@
 	import type { ReadBuild } from '#lib/core.ts';
 	import type { PortraitSide } from '#lib/game-data/format.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import TreeCanvas from './TreeCanvas.svelte';
 	import TreeControls from './TreeControls.svelte';
 	import TreeLegend from './TreeLegend.svelte';
@@ -49,7 +50,14 @@
 
 <div class="tree-panel graph-paper">
 	{#if tree !== undefined && drawn !== undefined && atLevel !== undefined}
-		<TreeCanvas {tree} {drawn} {atLevel} {portraitAddress} bind:this={treeCanvas} />
+		<TreeCanvas
+			{tree}
+			{drawn}
+			{atLevel}
+			{portraitAddress}
+			shownSet={shownWeaponSet.current}
+			bind:this={treeCanvas}
+		/>
 		<TreeLegend {level} isSnapshot={build.levels.isSnapshot} />
 		<TreeControls
 			pointsSpent={atLevel.pointsSpent}

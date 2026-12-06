@@ -12,6 +12,7 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { keptInTests, noPassiveAt, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import { pixelAt } from './tree.test-helper.ts';
 import { placeOnCanvas, viewFitting } from './tree-view.ts';
 import '#lib/style/tokens.css';
@@ -292,6 +293,26 @@ describe('the panel of the passive tree', () => {
 		const { left, right } = canvasIn(document.body).getBoundingClientRect();
 		const box = counts.element().getBoundingClientRect();
 		expect((box.left + box.right) / 2).toBeCloseTo((left + right) / 2, 0);
+	});
+
+	it('shows the weapon set chosen under the tree on the whole page, as the inventory chooses it', async () => {
+		await panelOfABuild();
+		const setButtons = page.getByRole('group', { name: 'Weapon set' }).getByRole('button');
+		const pressed = (): (string | null)[] =>
+			setButtons.elements().map((button) => button.getAttribute('aria-pressed'));
+		expect(setButtons.elements().map((button) => button.textContent.trim())).toEqual([
+			'Set I',
+			'Set II'
+		]);
+		expect(pressed()).toEqual(['true', 'false']);
+
+		await page.getByRole('button', { name: 'Set II' }).click();
+
+		expect(shownWeaponSet.current).toBe(2);
+		expect(pressed()).toEqual(['false', 'true']);
+		shownWeaponSet.show(1);
+		flushSync();
+		expect(pressed()).toEqual(['true', 'false']);
 	});
 
 	it('names the colours of the links and the ring of what is new at the level in the legend', async () => {

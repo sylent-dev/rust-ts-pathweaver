@@ -1,6 +1,7 @@
 // The glide of the view of the passive tree from one view to another (specs.md, Window layout, the
 // tree: the zoom; js/tree-motion.js of the mock-up, 2i4): − and + in 200 ms around the middle of
-// the canvas, the frame in 350 ms, the zoom and the centre together, slowing to the end. Its rules
+// the canvas, the frame in 350 ms, the zoom and the centre together, slowing to the end; and how far
+// any motion of the tree has gone (the switch of the weapon set, tree-set-switch.ts). Its rules
 // apart from its canvas (TreeCanvas.svelte), which asks for the view at each frame of the screen.
 
 import { type CanvasSize, type TreeView, zoomedView } from './tree-view.ts';
@@ -14,13 +15,17 @@ export const FRAME_GLIDE_MILLISECONDS = 350;
 /** How much − and + zoom at each click (js/tree.js of the mock-up). */
 export const ZOOM_OF_A_BUTTON = 1.4;
 
-/** A glide of the view, from the moment it starts. */
-export interface Glide {
-	from: TreeView;
-	to: TreeView;
+/** A motion of the tree, from the moment it starts. */
+export interface Motion {
 	/** When it starts, in milliseconds, on the clock of the frames of the screen. */
 	startMilliseconds: number;
 	durationMilliseconds: number;
+}
+
+/** A glide of the view. */
+export interface Glide extends Motion {
+	from: TreeView;
+	to: TreeView;
 }
 
 /** The curve that slows to its end: from 0 to 1 as the time goes from 0 to 1. */
@@ -28,18 +33,23 @@ function easeOut(time: number): number {
 	return 1 - (1 - time) ** 3;
 }
 
-/** How far a glide has gone at a moment, from 0 before it starts to 1 once it has ended. */
-function progressOf(glide: Glide, nowMilliseconds: number): number {
-	if (glide.durationMilliseconds <= 0) {
+/** How far a motion has gone at a moment, from 0 before it starts to 1 once it has ended. */
+function progressOf(motion: Motion, nowMilliseconds: number): number {
+	if (motion.durationMilliseconds <= 0) {
 		return 1;
 	}
-	const time = (nowMilliseconds - glide.startMilliseconds) / glide.durationMilliseconds;
+	const time = (nowMilliseconds - motion.startMilliseconds) / motion.durationMilliseconds;
 	return Math.min(1, Math.max(0, time));
 }
 
-/** Whether a glide has reached its view at a moment. */
-export function hasEnded(glide: Glide, nowMilliseconds: number): boolean {
-	return progressOf(glide, nowMilliseconds) >= 1;
+/** Whether a motion has ended at a moment. */
+export function hasEnded(motion: Motion, nowMilliseconds: number): boolean {
+	return progressOf(motion, nowMilliseconds) >= 1;
+}
+
+/** How far a motion has gone at a moment, slowing to its end: from 0 before it starts to 1 once it has ended. */
+export function easedProgress(motion: Motion, nowMilliseconds: number): number {
+	return easeOut(progressOf(motion, nowMilliseconds));
 }
 
 /**
@@ -52,7 +62,7 @@ export function viewAlong(glide: Glide, nowMilliseconds: number): TreeView {
 	if (hasEnded(glide, nowMilliseconds)) {
 		return to;
 	}
-	const progress = easeOut(progressOf(glide, nowMilliseconds));
+	const progress = easedProgress(glide, nowMilliseconds);
 	return {
 		centre: {
 			x: from.centre.x + (to.centre.x - from.centre.x) * progress,

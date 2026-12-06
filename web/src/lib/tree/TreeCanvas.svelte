@@ -1,17 +1,21 @@
 <!-- The canvas of the passive tree (specs.md, Passive tree, and Window layout, the tree;
      js/tree-game.js and js/tree-motion.js of the mock-up): the tree of a build at a level drawn in
      the whole box of its parent over the portrait of its ascendancy once it has loaded, drawn
-     again when the level changes, framed on the passives of the build when it first shows (whole
-     for a build that takes none), dragged with the pointer and zoomed with the wheel around it, at
-     once; zoomed by − and + and framed again by its controls, gliding, at once when the system
-     asks for less motion; a drag or the wheel stops a glide where it is.
-     Its view (tree-view.ts), its glide (tree-glide.ts) and its drawing (tree-drawing.ts) hold its
-     rules; it sizes its canvas to the pixels of the screen, loads the sheets of the art and the
-     portrait, and draws at most once per frame of the screen. -->
+     again when the level changes, the links of the weapon set shown strong, the two sets swapping
+     their strength when another is shown; framed on the passives of the build when it first shows
+     (whole for a build that takes none), dragged with the pointer and zoomed with the wheel around
+     it, at once; zoomed by − and + and framed again by its controls, gliding; every motion at once
+     when the system asks for less motion; a drag or the wheel stops a glide where it is.
+     Its view (tree-view.ts), its glide (tree-glide.ts), the switch of its sets
+     (tree-set-switch.ts) and its drawing (tree-drawing.ts) hold its rules; it sizes its canvas to
+     the pixels of the screen, loads the sheets of the art and the portrait, and draws at most once
+     per frame of the screen. -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { DrawnTree, TreeAtLevel } from '#lib/core.ts';
 	import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 	import { t } from '#lib/i18n.ts';
+	import type { WeaponSet } from '#lib/inventory/inventory-cells.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
 	import { loadedImage, loadSheetImages } from './tree-images.ts';
@@ -26,6 +30,13 @@
 		ZOOM_OF_A_BUTTON
 	} from './tree-glide.ts';
 	import { treeInkAt } from './tree-ink.ts';
+	import {
+		SET_SWITCH_MILLISECONDS,
+		type SetStrengths,
+		type SetSwitch,
+		strengthsAlong,
+		strengthsShowing
+	} from './tree-set-switch.ts';
 	import {
 		type CanvasSize,
 		draggedBy,
@@ -45,9 +56,11 @@
 		atLevel: TreeAtLevel;
 		/** The address of the portrait of the ascendancy of the build, none without one. */
 		portraitAddress: string | undefined;
+		/** The weapon set whose links are drawn strong. */
+		shownSet: WeaponSet;
 	}
 
-	let { tree, drawn, atLevel, portraitAddress }: Props = $props();
+	let { tree, drawn, atLevel, portraitAddress, shownSet }: Props = $props();
 
 	const takenAtLevel = $derived(takenAtLevelOf(drawn, atLevel));
 
@@ -59,6 +72,10 @@
 	let view: TreeView | undefined;
 	/** The glide of the view under way, none when the view stays where it is. */
 	let glide: Glide | undefined;
+	/** The strengths of the links of each weapon set alone, none until the tree is first drawn. */
+	let setStrengths: SetStrengths | undefined;
+	/** The switch of the sets under way, none when their strengths stay as they are. */
+	let setSwitch: SetSwitch | undefined;
 	/** None until the sheets have loaded. */
 	let art: SheetImages | undefined;
 	/** The portrait of the ascendancy, none until it has loaded or without one. */
@@ -71,9 +88,18 @@
 	/** Draws the tree as it is now. */
 	function draw(): void {
 		if (surface !== undefined && view !== undefined) {
+			setStrengths ??= strengthsShowing(shownSet);
 			drawTree(
 				surface.context,
-				{ drawn, takenAtLevel, sheets: tree.sheets, art, portrait, ink: surface.ink },
+				{
+					drawn,
+					takenAtLevel,
+					sheets: tree.sheets,
+					art,
+					portrait,
+					ink: surface.ink,
+					setStrengths
+				},
 				view,
 				surface.size
 			);
@@ -85,6 +111,7 @@
 		drawingRequest ??= requestAnimationFrame((nowMilliseconds) => {
 			drawingRequest = undefined;
 			moveAlongTheGlide(nowMilliseconds);
+			moveAlongTheSetSwitch(nowMilliseconds);
 			draw();
 		});
 	}
@@ -100,6 +127,22 @@
 		view = viewAlong(glide, nowMilliseconds);
 		if (hasEnded(glide, nowMilliseconds)) {
 			glide = undefined;
+		} else {
+			drawAtNextFrame();
+		}
+	}
+
+	/**
+	 * Sets the strengths of the sets where their switch is at a frame of the screen, and asks for
+	 * the next frame until the switch ends.
+	 */
+	function moveAlongTheSetSwitch(nowMilliseconds: number): void {
+		if (setSwitch === undefined) {
+			return;
+		}
+		setStrengths = strengthsAlong(setSwitch, nowMilliseconds);
+		if (hasEnded(setSwitch, nowMilliseconds)) {
+			setSwitch = undefined;
 		} else {
 			drawAtNextFrame();
 		}
@@ -212,6 +255,22 @@
 		return () => {
 			isOfTheBuild = false;
 		};
+	});
+
+	// Another weapon set shown: the two sets swap their strength from where they are, at once when
+	// the system asks for less motion; a tree not drawn yet is first drawn with it shown.
+	$effect(() => {
+		const to = strengthsShowing(shownSet);
+		if (setStrengths === undefined) {
+			return;
+		}
+		setSwitch = {
+			from: setStrengths,
+			to,
+			startMilliseconds: performance.now(),
+			durationMilliseconds: untrack(() => asksForLessMotion.current) ? 0 : SET_SWITCH_MILLISECONDS
+		};
+		drawAtNextFrame();
 	});
 
 	// The tree of another level, or of another build, drawn at the next frame.
