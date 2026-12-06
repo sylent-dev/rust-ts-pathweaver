@@ -1,9 +1,13 @@
 // What the browser tests of the passive tree share: a tree written by hand, sheets of one colour,
 // and what a canvas holds at a place.
 
-import type { DrawnPassive } from '#lib/core.ts';
 import type { PassiveSheets } from '#lib/game-data/format.ts';
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
+import {
+	keptTreeInTests,
+	passiveOfEveryBuild,
+	type PlacedPassive
+} from '#lib/game-data/game-data.test-helper.ts';
 
 /** A sheet of one colour, 256 pixels wide and high, as a canvas. */
 export function sheetOf(colour: string): HTMLCanvasElement {
@@ -22,15 +26,16 @@ export function sheetOf(colour: string): HTMLCanvasElement {
 export const SHEETS_WITHOUT_ART: PassiveSheets = { scale: 0.5, icons: [], frames: {} };
 
 /**
- * A tree of these passives, without a link, its sheets images of one colour each: the icons in
- * colour cyan, greyed yellow, the frames magenta.
+ * A tree of these passives, which the game offers to every build, without a link, its sheets
+ * images of one colour each: the icons in colour cyan, greyed yellow, the frames magenta.
  */
 export function treeOf(
-	passives: DrawnPassive[],
+	passives: PlacedPassive[],
 	sheets: PassiveSheets = SHEETS_WITHOUT_ART
 ): TreeOfTheGame {
 	return {
-		drawn: { passives, links: [] },
+		kept: keptTreeInTests(),
+		drawn: { passives: passives.map(passiveOfEveryBuild), links: [] },
 		sheets,
 		sheetAddresses: {
 			icons: sheetOf('#00ffff').toDataURL(),

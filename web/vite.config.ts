@@ -60,6 +60,8 @@ export default defineConfig({
 				test: {
 					name: 'client',
 					environment: './vitest-node-client.ts',
+					// The core loaded in Node, which the game data of the tests read their tree through.
+					setupFiles: ['src/node-tests-setup.ts'],
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			},

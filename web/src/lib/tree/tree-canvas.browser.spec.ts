@@ -5,8 +5,8 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
-import type { DrawnPassive } from '#lib/core.ts';
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
+import type { PlacedPassive } from '#lib/game-data/game-data.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/tokens.css';
 import TreeCanvas from './TreeCanvas.svelte';
@@ -68,7 +68,7 @@ function holdTheGlides(): void {
  * Two notables 2,000 units apart, which a box of 280 pixels fits at a tenth of a pixel a unit:
  * 40 pixels from its left and right edges, at its mid-height, 4 pixels of radius.
  */
-const twoNotables: DrawnPassive[] = [
+const twoNotables: PlacedPassive[] = [
 	{ x: -1000, y: 0, kind: 'notable', iconIndex: undefined },
 	{ x: 1000, y: 0, kind: 'notable', iconIndex: undefined }
 ];

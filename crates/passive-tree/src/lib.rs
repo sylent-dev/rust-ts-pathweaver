@@ -20,6 +20,9 @@
     )
 )]
 
+mod build_ascendancy;
+#[cfg(test)]
+mod corpus;
 mod drawn_tree;
 #[cfg(test)]
 mod fixtures;
@@ -28,6 +31,8 @@ mod format;
 mod game_version;
 mod named_ids;
 mod neighbours;
+mod passive_offer;
+mod passives_at_level;
 #[cfg(test)]
 mod sample_build;
 #[cfg(test)]
@@ -39,10 +44,14 @@ use std::collections::BTreeMap;
 use format::TreeFile;
 use neighbours::{neighbour_places, place_of};
 
-pub use drawn_tree::{DrawnLink, DrawnTree, LinkArc};
+pub use drawn_tree::{DrawnLink, DrawnPassive, DrawnTree, LinkArc};
 pub use format::{
     LinkCurve, PassiveCondition, PassiveKind, ReplaceableKind, ReplacementPassive, Replacements,
     TreeAscendancy, TreeClass, TreeLink, TreePassive, TreePosition, TurnWay,
+};
+pub use passive_offer::PassiveOffer;
+pub use passives_at_level::{
+    ASCENDANCY_POINTS, PassiveAtLevel, PointsSpent, TakenIn, TakenState, TreeAtLevel,
 };
 pub use tree_error::{TreeError, TreePart};
 

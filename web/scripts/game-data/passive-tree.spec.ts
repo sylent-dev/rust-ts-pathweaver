@@ -171,6 +171,24 @@ describe('convertPassiveTree', () => {
 		});
 	});
 
+	it('marks a passive that costs no point, free or an option of a choice, and no other', () => {
+		const { tree } = convert(
+			treeExport({
+				7: node('masterwork', { isNotable: true, isFree: true }),
+				8: node('far_shot', { isMultipleChoiceOption: true }),
+				9: node('proximity', { isNotable: true, isMultipleChoice: true }),
+				10: node('point_blank', { isMultipleChoiceOption: false, isFree: false })
+			})
+		);
+		expect(tree.passives).toEqual({
+			masterwork: { x: 0, y: 0, kind: 'notable', iconIndex: 1, costsNoPoint: true },
+			far_shot: { x: 0, y: 0, kind: 'small', iconIndex: 0, costsNoPoint: true },
+			// The notable the choice is made on costs its point.
+			proximity: { x: 0, y: 0, kind: 'notable', iconIndex: 1 },
+			point_blank: { x: 0, y: 0, kind: 'small', iconIndex: 0 }
+		});
+	});
+
 	it('links two passives by their ids, sorted by their characters, with the centre of a curved link', () => {
 		const { tree } = convert(
 			treeExport(

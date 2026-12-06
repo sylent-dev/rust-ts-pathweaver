@@ -18,6 +18,7 @@ fn bare_passive(id: &str, (x, y): (f64, f64), kind: PassiveKind) -> TreePassive 
         ascendancy: None,
         unlocked_by: None,
         hides_its_links: false,
+        costs_no_point: false,
     }
 }
 
@@ -55,6 +56,7 @@ fn a_tree_is_read_with_every_field_of_its_format() {
                     passives: vec!["spells1".to_owned()],
                 }),
                 hides_its_links: true,
+                costs_no_point: true,
                 ..bare_passive("spells2", (80.0, -1700.0), PassiveKind::Notable)
             },
             bare_passive("witch_start", (0.0, -1442.83), PassiveKind::ClassStart),
@@ -341,7 +343,7 @@ fn the_reason_of_a_text_that_is_not_a_tree_is_where_its_reading_stopped() {
         PassiveTree::read(text),
         Err(TreeError::NotATree {
             reason: "unknown field `colour`, expected one of `x`, `y`, `kind`, `iconIndex`, \
-                     `ascendancy`, `unlockedBy`, `hidesItsLinks` at line 3 column 46"
+                     `ascendancy`, `unlockedBy`, `hidesItsLinks`, `costsNoPoint` at line 3 column 46"
                 .to_owned()
         })
     );

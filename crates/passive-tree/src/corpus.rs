@@ -1,0 +1,217 @@
+//! The passives of the builds of the corpus (`docs/build-files-in-the-wild.md`) on the tree of
+//! the version, whose files are kept out of Git in `inputs/builds/`. Run it with
+//! `cargo test -p pathweaver-passive-tree corpus -- --ignored`.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use pathweaver_build_file::{Build, Entry, PassiveInSet, WeaponSet};
+
+use crate::fixtures::tree_of_the_version;
+use crate::{TakenIn, TakenState};
+
+/// The builds of the corpus, by the name of their file.
+fn corpus() -> BTreeMap<String, Build> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../inputs/builds");
+    let files = std::fs::read_dir(folder)
+        .unwrap()
+        .map(|file| file.unwrap().path());
+    files
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "build")
+        })
+        .map(|path| {
+            let name = path.file_name().unwrap().to_str().unwrap().to_owned();
+            let build = Build::read(&std::fs::read_to_string(&path).unwrap()).unwrap();
+            (name, build)
+        })
+        .collect()
+}
+
+/// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: the tree draws for each
+/// build every passive its file writes, but the made-up id of a fixture, and the ten passives
+/// of the Pathfinder (`Ranger3`) a file of Mobalytics writes in a build it names a Deadeye
+/// (`Ranger1`), which the game doesn't offer to the ascendancy the file names.
+#[test]
+#[ignore = "reads the corpus of inputs/builds"]
+fn the_tree_draws_for_each_build_of_the_corpus_the_passives_it_writes_but_those_of_two_files() {
+    let tree = tree_of_the_version();
+
+    let mut ids_not_drawn_by_file = BTreeMap::new();
+    let corpus = corpus();
+    assert_eq!(corpus.len(), 32);
+    for (file_name, build) in &corpus {
+        let passives_written = build.passives.get().into_iter().flatten();
+        let ids_written: BTreeSet<&str> = passives_written.map(Entry::id).collect();
+        let drawn = tree.drawn_for(build);
+        let ids_drawn: BTreeSet<&str> = drawn
+            .passives
+            .iter()
+            .map(|passive| passive.tree_passive.id.as_str())
+            .collect();
+        let ids_not_drawn: Vec<&str> = ids_written.difference(&ids_drawn).copied().collect();
+        if !ids_not_drawn.is_empty() {
+            ids_not_drawn_by_file.insert(file_name.as_str(), ids_not_drawn);
+        }
+    }
+    assert_eq!(
+        ids_not_drawn_by_file,
+        BTreeMap::from([
+            (
+                "companion-fixture-deadeye.build",
+                vec!["not_a_real_passive_123"]
+            ),
+            (
+                "mobalytics-fubgun-ice-shot-deadeye-live-gear.build",
+                vec![
+                    "AscendancyRanger3Notable1_",
+                    "AscendancyRanger3Notable2",
+                    "AscendancyRanger3Notable8_1",
+                    "AscendancyRanger3Notable8_Choice_",
+                    "AscendancyRanger3Notable9",
+                    "AscendancyRanger3Small3",
+                    "AscendancyRanger3Small4",
+                    "AscendancyRanger3Small8",
+                    "AscendancyRanger3Small9",
+                    "AscendancyRanger3Start",
+                ]
+            ),
+        ])
+    );
+}
+
+/// The ids of the passives a build holds at a level that the tree draws for it, each with the
+/// weapon sets its links are drawn in, from the reference of the core (`Build::at_level`).
+fn held_and_drawn_at<'build>(
+    build: &'build Build,
+    ids_drawn: &BTreeSet<&str>,
+    level: u32,
+) -> BTreeMap<&'build str, TakenIn> {
+    let mut sets_by_id = BTreeMap::<&str, BTreeSet<WeaponSet>>::new();
+    for PassiveInSet { id, weapon_set } in build
+        .at_level(level)
+        .passives
+        .into_iter()
+        .map(|held| held.what)
+    {
+        if ids_drawn.contains(id) {
+            sets_by_id.entry(id).or_default().insert(weapon_set);
+        }
+    }
+    let taken_in = |sets: BTreeSet<WeaponSet>| match (
+        sets.contains(&WeaponSet::Shared),
+        sets.contains(&WeaponSet::First),
+        sets.contains(&WeaponSet::Second),
+    ) {
+        (true, _, _) | (false, true, true) => TakenIn::BothSets,
+        (false, true, false) => TakenIn::FirstSetAlone,
+        _ => TakenIn::SecondSetAlone,
+    };
+    sets_by_id
+        .into_iter()
+        .map(|(id, sets)| (id, taken_in(sets)))
+        .collect()
+}
+
+/// Checked on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16, against the reference of
+/// the core at every level: the passives a build holds there that the tree draws, in their
+/// weapon sets; new those held in a set they weren't at the level before, but at the lowest
+/// level covered; taken later those it holds after the level alone, in the sets of the next
+/// level it holds them at; and no more points spent than passives held.
+#[test]
+#[ignore = "reads the corpus of inputs/builds"]
+fn the_passives_of_each_build_of_the_corpus_at_each_level_are_those_it_holds_there() {
+    let tree = tree_of_the_version();
+
+    for (file_name, build) in &corpus() {
+        let drawn = tree.drawn_for(build);
+        let id_of = |drawn_place: usize| drawn.passives[drawn_place].tree_passive.id.as_str();
+        let ids_drawn: BTreeSet<&str> = (0..drawn.passives.len()).map(id_of).collect();
+        let held_at = |level: u32| held_and_drawn_at(build, &ids_drawn, level);
+        let in_sets_at = |level: u32| -> BTreeSet<PassiveInSet<'_>> {
+            let held = build.at_level(level).passives.into_iter();
+            held.map(|held| held.what)
+                .filter(|passive| ids_drawn.contains(passive.id))
+                .collect()
+        };
+        let covered = build.covered_levels();
+        for level in 1..=100 {
+            let at_level = tree.at_level(build, level);
+            let with_states = |states: &[TakenState]| -> BTreeMap<&str, TakenIn> {
+                let passives = at_level.passives.iter();
+                passives
+                    .filter(|passive| states.contains(&passive.state))
+                    .map(|passive| (id_of(passive.drawn_place), passive.weapon_sets))
+                    .collect()
+            };
+            let context = format!("{file_name} at level {level}");
+            let held = held_at(level);
+            let taken = with_states(&[TakenState::Taken, TakenState::NewlyTaken]);
+            assert_eq!(taken, held, "{context}");
+            let started_here: BTreeSet<&str> = if level > covered.first() && covered.contains(level)
+            {
+                let before = in_sets_at(level - 1);
+                let started = in_sets_at(level).into_iter();
+                started
+                    .filter(|passive| !before.contains(passive))
+                    .map(|passive| passive.id)
+                    .collect()
+            } else {
+                BTreeSet::new()
+            };
+            let newly_taken = with_states(&[TakenState::NewlyTaken]);
+            assert_eq!(
+                newly_taken.keys().copied().collect::<BTreeSet<_>>(),
+                started_here,
+                "{context}"
+            );
+            // Each in the weapon sets of the first level after it that it is held at.
+            let mut held_after = BTreeMap::new();
+            for later in level + 1..=100 {
+                for (id, sets) in held_at(later) {
+                    if !held.contains_key(id) {
+                        held_after.entry(id).or_insert(sets);
+                    }
+                }
+            }
+            assert_eq!(
+                with_states(&[TakenState::TakenLater]),
+                held_after,
+                "{context}"
+            );
+            let points = at_level.points_spent;
+            let points_spent =
+                points.shared + points.first_set + points.second_set + points.ascendancy;
+            let in_sets_held = u32::try_from(in_sets_at(level).len()).unwrap();
+            assert!(points_spent <= in_sets_held, "{context}");
+        }
+    }
+}
+
+/// The passives of a level for the build of the corpus with the most passive entries (383, a
+/// file of poe2.tools), read again from the file and the tree at each call rather than kept
+/// between levels: measured on 2026-12-06 at 0.5.5, on the computer of the owner, 0.44 ms a
+/// level unoptimised and 0.07 ms optimised (`--release`), against 16.7 ms a frame at 60
+/// frames a second. Run it with `cargo test --release -p pathweaver-passive-tree well_under --
+/// --ignored --nocapture`.
+#[test]
+#[ignore = "a measure; reads the corpus of inputs/builds"]
+fn the_passives_of_a_level_are_read_in_well_under_a_frame_of_the_screen() {
+    let tree = tree_of_the_version();
+
+    let corpus = corpus();
+    let (file_name, build) = corpus
+        .iter()
+        .max_by_key(|(_, build)| build.passive_takings().count())
+        .unwrap();
+    let start = std::time::Instant::now();
+    for level in 1..=100 {
+        std::hint::black_box(tree.at_level(build, level));
+    }
+    let per_level = start.elapsed() / 100;
+    println!(
+        "{file_name}: {} passive entries, {per_level:?} a level",
+        build.passive_takings().count()
+    );
+}

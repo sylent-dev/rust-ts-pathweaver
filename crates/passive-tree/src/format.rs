@@ -81,6 +81,9 @@ pub struct TreePassive {
     pub unlocked_by: Option<PassiveCondition>,
     /// Whether the game doesn't draw its links, which the tree holds as the others.
     pub hides_its_links: bool,
+    /// Whether a build takes it without spending a point: free, or an option of a choice of an
+    /// ascendancy, whose notable costs the point. The starts cost none either, by their kind.
+    pub costs_no_point: bool,
 }
 
 /// A passive as `tree.json` writes it, under its id.
@@ -95,6 +98,8 @@ pub(crate) struct FilePassive {
     pub(crate) unlocked_by: Option<PassiveCondition>,
     #[serde(default)]
     hides_its_links: bool,
+    #[serde(default)]
+    costs_no_point: bool,
 }
 
 impl FilePassive {
@@ -111,6 +116,7 @@ impl FilePassive {
             ascendancy: self.ascendancy,
             unlocked_by: self.unlocked_by,
             hides_its_links: self.hides_its_links,
+            costs_no_point: self.costs_no_point,
         }
     }
 }

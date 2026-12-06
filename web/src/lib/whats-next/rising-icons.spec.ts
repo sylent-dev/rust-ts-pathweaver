@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawnPassive } from '#lib/core.ts';
 import type { Rectangle } from '#lib/game-data/format.ts';
+import { passiveOfEveryBuild } from '#lib/game-data/game-data.test-helper.ts';
 import { backgroundOfIcon, RISING_ICON_COUNT, risingIcons } from './rising-icons.ts';
 
 /** The icon of an index in the sheets of {@link treeOf}: a square of 10 pixels in a row. */
@@ -15,12 +16,8 @@ const treeOf = (passives: DrawnPassive[]) => ({
 	sheets: { scale: 0.5, icons: Array.from({ length: 20 }, (_, index) => iconAt(index)), frames: {} }
 });
 
-const passive = (kind: DrawnPassive['kind'], iconIndex?: number): DrawnPassive => ({
-	x: 0,
-	y: 0,
-	kind,
-	iconIndex
-});
+const passive = (kind: DrawnPassive['kind'], iconIndex?: number): DrawnPassive =>
+	passiveOfEveryBuild({ x: 0, y: 0, kind, iconIndex });
 
 describe("the icons that rise behind the cards of What's next", () => {
 	it('are those of the notables, each icon once, in the order of the tree', () => {

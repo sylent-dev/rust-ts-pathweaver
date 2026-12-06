@@ -54,8 +54,8 @@ pub use changes::{
 pub use entries::{Entry, InventorySlot, Passive, Skill, Support};
 pub use guide::Guide;
 pub use held::{
-    BuildAtLevel, Held, HintItem, HintOnSlot, NOTES_SHOWN, Notes, PassiveInSet, ShownNotes,
-    SupportOnSkill, WeaponSet,
+    BuildAtLevel, Held, HintItem, HintOnSlot, NOTES_SHOWN, Notes, PassiveInSet, PassiveTaking,
+    ShownNotes, SupportOnSkill, WeaponSet,
 };
 pub use held_levels::{HeldLevels, HeldSince};
 pub use held_totals::HeldTotals;

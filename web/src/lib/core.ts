@@ -23,14 +23,18 @@ export async function loadCore(): Promise<void> {
  * view of a level at a time, such as its changes, its skills or its inventory (see
  * crates/wasm/src/kept_build.rs, changes.rs, skills.rs and inventory.rs). An author's text
  * crosses as its pieces, each with its style, and whether the core cut it (see
- * crates/wasm/src/markup.rs). What the passive tree draws comes whole from the text of the
- * `tree.json` of the game data, which throws when the core can't read it (see
- * crates/wasm/src/drawn_tree.rs).
+ * crates/wasm/src/markup.rs). The passive tree is read once from the text of the `tree.json` of
+ * the game data, which throws when the core can't read it, and kept in the core for as long as
+ * the page lives (see crates/wasm/src/kept_tree.rs): what it draws without a build comes whole
+ * from it, and what it draws for a build from the build, given the tree (see
+ * crates/wasm/src/drawn_tree.rs), as are the passives of the build at a level and the points it
+ * has spent there (see crates/wasm/src/tree_at_level.rs).
  */
 export {
-	drawnTree,
 	KeptBuild,
+	KeptTree,
 	readBuildFile,
+	readTree,
 	refusedBySize,
 	type BuildGuide,
 	type BuildWarnings,
@@ -61,6 +65,12 @@ export {
 	type ShownUpcomingHint,
 	type ShownUpcomingHints,
 	type PassiveKind,
+	type PassiveAtLevel,
+	type PassiveOffer,
+	type PointsSpent,
+	type TakenIn,
+	type TakenState,
+	type TreeAtLevel,
 	type PassivesWeaponSet,
 	type MarkupColourName,
 	type MarkupPiece,

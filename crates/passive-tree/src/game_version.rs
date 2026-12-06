@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use crate::fixtures::{ids_reached_from, tree_of_the_version};
-use crate::{PassiveKind, PassiveTree, TreePassive, TreePosition, TurnWay};
+use crate::{DrawnPassive, PassiveKind, PassiveTree, TreePassive, TreePosition, TurnWay};
 
 /// The ids of the neighbours of the passive `id`, sorted.
 fn sorted_neighbour_ids<'tree>(tree: &'tree PassiveTree, id: &str) -> Vec<&'tree str> {
@@ -80,6 +80,7 @@ fn a_passive_of_the_version_is_found_by_its_id_with_its_neighbours() {
             ascendancy: None,
             unlocked_by: None,
             hides_its_links: false,
+            costs_no_point: false,
         })
     );
     assert_eq!(
@@ -196,4 +197,149 @@ fn the_tree_of_the_version_draws_the_passives_of_every_build_in_one_piece() {
         }
     }
     assert_eq!(reached.len(), drawn.passives.len());
+}
+
+#[test]
+fn the_tree_of_the_version_draws_for_each_ascendancy_its_passives_and_their_links() {
+    let tree = tree_of_the_version();
+
+    let ascendancy_ids = tree
+        .classes()
+        .values()
+        .flat_map(|class| class.ascendancies.keys());
+    let mut drawn_counts: Vec<(&str, usize, usize)> = ascendancy_ids
+        .map(|id| {
+            let drawn = tree.drawn_for_a_build(Some(id), &BTreeSet::new());
+            (id.as_str(), drawn.passives.len(), drawn.links.len())
+        })
+        .collect();
+    drawn_counts.sort_unstable();
+    // Beside the 3,917 passives and the 4,552 links of every build: the passives of the
+    // ascendancy (429 for the 22 that have their own, those of the Lich for the Abyssal Lich,
+    // `Witch3b`) and the links between them, but those the game hides around « Smith's
+    // Masterwork » of the Smith of Kitava (`Warrior3`); for the Oracle (`Druid1`), the 176
+    // passives the game offers to it alone too. No link from the start of a class to that of
+    // an ascendancy, nor from the Pathfinder (`Ranger3`) to the passives of other classes.
+    assert_eq!(
+        drawn_counts,
+        [
+            ("Druid1", 4_110, 4_765),
+            ("Druid2", 3_934, 4_568),
+            ("Huntress1", 3_936, 4_570),
+            ("Huntress2", 3_935, 4_569),
+            ("Huntress3", 3_934, 4_570),
+            ("Mercenary1", 3_938, 4_572),
+            ("Mercenary2", 3_934, 4_568),
+            ("Mercenary3", 3_937, 4_571),
+            ("Monk1", 3_934, 4_568),
+            ("Monk2", 3_937, 4_572),
+            ("Monk3", 3_941, 4_575),
+            ("Ranger1", 3_936, 4_570),
+            ("Ranger3", 3_941, 4_575),
+            ("Sorceress1", 3_938, 4_572),
+            ("Sorceress2", 3_934, 4_568),
+            ("Sorceress3", 3_940, 4_574),
+            ("Warrior1", 3_934, 4_568),
+            ("Warrior2", 3_934, 4_568),
+            ("Warrior3", 3_941, 4_563),
+            ("Witch1", 3_940, 4_574),
+            ("Witch2", 3_935, 4_569),
+            ("Witch3", 3_936, 4_570),
+            ("Witch3b", 3_936, 4_570),
+        ]
+    );
+}
+
+#[test]
+fn the_tree_of_the_version_draws_the_passives_of_three_classes_and_of_the_abyssal_lich_as_others() {
+    let tree = tree_of_the_version();
+
+    let mut replacement_counts = Vec::new();
+    for (class_name, class) in tree.classes() {
+        for ascendancy_id in class.ascendancies.keys() {
+            let drawn = tree.drawn_for_a_build(Some(ascendancy_id), &BTreeSet::new());
+            let passives = drawn.passives.iter();
+            let replacement_count = passives
+                .filter(|passive| passive.replacement.is_some())
+                .count();
+            if replacement_count > 0 {
+                replacement_counts.push((
+                    class_name.as_str(),
+                    ascendancy_id.as_str(),
+                    replacement_count,
+                ));
+            }
+        }
+    }
+    // The 18 of the Druid, the 18 of the Huntress and the 23 of the Witch, for each of their
+    // ascendancies, and thirteen more of the passives of the Lich for the Abyssal Lich
+    // (`Witch3b`); none without a link, which the tree wouldn't draw.
+    assert_eq!(
+        replacement_counts,
+        [
+            ("Druid", "Druid1", 18),
+            ("Druid", "Druid2", 18),
+            ("Huntress", "Huntress1", 18),
+            ("Huntress", "Huntress2", 18),
+            ("Huntress", "Huntress3", 18),
+            ("Witch", "Witch1", 23),
+            ("Witch", "Witch2", 23),
+            ("Witch", "Witch3", 23),
+            ("Witch", "Witch3b", 36),
+        ]
+    );
+    // Four of the thirteen of the Abyssal Lich are notables, « Rupture the Flesh » in place
+    // of « Rupture the Soul » of the Lich among them (`docs/game-data.md`, The passive tree).
+    let of_the_abyssal_lich = tree.drawn_for_a_build(Some("Witch3b"), &BTreeSet::new());
+    let passives_of_the_lich_replaced = of_the_abyssal_lich
+        .passives
+        .iter()
+        .filter(|passive| passive.tree_passive.ascendancy.is_some())
+        .filter(|passive| passive.replacement.is_some());
+    let kinds_of_its_own_replacements: Vec<PassiveKind> = passives_of_the_lich_replaced
+        .map(DrawnPassive::kind)
+        .collect();
+    let count_of = |kind: PassiveKind| {
+        let kinds = kinds_of_its_own_replacements.iter();
+        kinds.filter(|&&its_kind| its_kind == kind).count()
+    };
+    assert_eq!(kinds_of_its_own_replacements.len(), 13);
+    assert_eq!(
+        [PassiveKind::Notable, PassiveKind::Small].map(count_of),
+        [4, 9]
+    );
+}
+
+#[test]
+fn eighteen_passives_of_the_version_cost_no_point() {
+    let tree = tree_of_the_version();
+
+    let free = tree
+        .passives()
+        .iter()
+        .filter(|passive| passive.costs_no_point);
+    let mut kinds_of_the_free: Vec<(&str, PassiveKind)> = free
+        .map(|passive| (passive.id.as_str(), passive.kind))
+        .collect();
+    kinds_of_the_free.sort_unstable_by_key(|(id, _)| *id);
+    // The three notables `isFree` in the export, then the fifteen options of a choice of an
+    // ascendancy, all of an ascendancy.
+    let (notables, options): (Vec<_>, Vec<_>) = kinds_of_the_free
+        .iter()
+        .partition(|(_, kind)| *kind == PassiveKind::Notable);
+    let notable_ids: Vec<&str> = notables.iter().map(|(id, _)| *id).collect();
+    assert_eq!(
+        notable_ids,
+        [
+            "AscendancyHuntress2Notable9",
+            "AscendancyWarrior3Notable6_0",
+            "AscendancyWitch2Notable3"
+        ]
+    );
+    assert_eq!(options.len(), 15);
+    assert!(
+        options
+            .iter()
+            .all(|(id, kind)| *kind == PassiveKind::Small && id.starts_with("Ascendancy"))
+    );
 }
