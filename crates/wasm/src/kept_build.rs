@@ -5,6 +5,8 @@
 //! for one thing: one call a hover, its notes never sent for every passive at each level. Its
 //! passives are read along the tree of the game, kept beside it (`kept_tree.rs`).
 
+use std::cell::OnceCell;
+
 use pathweaver_build_file::{AscendancyPassives, Build, CharmNames, WithoutTheTree};
 use tsify::Ts;
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
@@ -30,13 +32,21 @@ use crate::tree_at_level::TreeAtLevel;
 pub struct KeptBuild {
     build: Build,
     shown: ShownBuild,
+    /// How many changes each level has along the tree, once asked: the level band asks again
+    /// each time the build is shown, and a file made to cost takes 0.5 s to read them in the
+    /// page. Kept whatever the tree of the call, since the page has one, that of its game data.
+    change_counts_along_the_tree: OnceCell<LevelChangeCounts>,
 }
 
 impl KeptBuild {
     /// The build of a file and what the page shows of it.
     pub(crate) fn new(build: Build) -> Self {
         let shown = ShownBuild::of(&build);
-        Self { build, shown }
+        Self {
+            build,
+            shown,
+            change_counts_along_the_tree: OnceCell::new(),
+        }
     }
 
     /// What the page shows of the build, in plain Rust for `cargo test`.
@@ -73,14 +83,16 @@ impl KeptBuild {
     }
 
     /// How many changes each level of the build has, the passives of an ascendancy told by the
-    /// tree, in plain Rust for `cargo test`.
+    /// tree, read at the first call only, in plain Rust for `cargo test`.
     #[must_use]
-    pub fn shown_change_counts_along_the_tree(&self, tree: &KeptTree) -> LevelChangeCounts {
-        let changing_levels = self.build.changing_levels(tree.tree());
-        let counts = changing_levels.change_counts.into_iter();
-        LevelChangeCounts {
-            counts: counts.map(Into::into).collect(),
-        }
+    pub fn shown_change_counts_along_the_tree(&self, tree: &KeptTree) -> &LevelChangeCounts {
+        self.change_counts_along_the_tree.get_or_init(|| {
+            let changing_levels = self.build.changing_levels(tree.tree());
+            let counts = changing_levels.change_counts.into_iter();
+            LevelChangeCounts {
+                counts: counts.map(Into::into).collect(),
+            }
+        })
     }
 
     /// The passives the build takes that the tree doesn't draw for it, in plain Rust for
@@ -224,7 +236,8 @@ impl KeptBuild {
     /// How many changes each level of the build where something changes has, as the levels of
     /// `shown` count them, but along the tree of the game, the passives of an ascendancy taken
     /// at a level a group of their own; the markers are the same, since passives taken make
-    /// none. Read at each call from every level of the build, as at its opening.
+    /// none. Read from every level of the build at the first call, as at its opening, and kept
+    /// for the next ones: the page has one tree.
     ///
     /// # Errors
     ///
@@ -235,7 +248,7 @@ impl KeptBuild {
         tree: &KeptTree,
     ) -> Result<Ts<LevelChangeCounts>, JsError> {
         Ok(Ts::from_rust(
-            &self.shown_change_counts_along_the_tree(tree),
+            self.shown_change_counts_along_the_tree(tree),
         )?)
     }
 

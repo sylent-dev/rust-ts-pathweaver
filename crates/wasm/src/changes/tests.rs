@@ -343,3 +343,14 @@ fn along_the_tree_the_levels_count_the_passives_of_an_ascendancy_as_a_change_of_
         json!([{ "level": 10, "changeCount": 1 }])
     );
 }
+
+#[test]
+fn the_counts_along_the_tree_are_read_once_and_given_again() {
+    let tree = tree_of_a_druid();
+    let build = oracle_taking_two_passives_at_10();
+
+    let first: *const _ = build.shown_change_counts_along_the_tree(&tree);
+    let second: *const _ = build.shown_change_counts_along_the_tree(&tree);
+    // The same counts kept, not read again.
+    assert!(std::ptr::eq(first, second));
+}
