@@ -5,9 +5,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use pathweaver_build_file::{Build, Entry};
+use pathweaver_build_file::{Build, Entry, PassiveInSet, WeaponSet};
 
 use crate::fixtures::tree_of_the_version;
+use crate::{TakenIn, TakenState};
 
 /// The builds of the corpus, by the name of their file.
 fn corpus() -> BTreeMap<String, Build> {
@@ -78,6 +79,110 @@ fn the_tree_draws_for_each_build_of_the_corpus_the_passives_it_writes_but_those_
             ),
         ])
     );
+}
+
+/// The ids of the passives a build holds at a level that the tree draws for it, each with the
+/// weapon sets its links are drawn in, from the reference of the core (`Build::at_level`).
+fn held_and_drawn_at<'build>(
+    build: &'build Build,
+    ids_drawn: &BTreeSet<&str>,
+    level: u32,
+) -> BTreeMap<&'build str, TakenIn> {
+    let mut sets_by_id = BTreeMap::<&str, BTreeSet<WeaponSet>>::new();
+    for PassiveInSet { id, weapon_set } in build
+        .at_level(level)
+        .passives
+        .into_iter()
+        .map(|held| held.what)
+    {
+        if ids_drawn.contains(id) {
+            sets_by_id.entry(id).or_default().insert(weapon_set);
+        }
+    }
+    let taken_in = |sets: BTreeSet<WeaponSet>| match (
+        sets.contains(&WeaponSet::Shared),
+        sets.contains(&WeaponSet::First),
+        sets.contains(&WeaponSet::Second),
+    ) {
+        (true, _, _) | (false, true, true) => TakenIn::BothSets,
+        (false, true, false) => TakenIn::FirstSetAlone,
+        _ => TakenIn::SecondSetAlone,
+    };
+    sets_by_id
+        .into_iter()
+        .map(|(id, sets)| (id, taken_in(sets)))
+        .collect()
+}
+
+/// Checked on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16, against the reference of
+/// the core at every level: the passives a build holds there that the tree draws, in their
+/// weapon sets; new those held in a set they weren't at the level before, but at the lowest
+/// level covered; taken later those it holds after the level alone; and no more points spent
+/// than passives held.
+#[test]
+#[ignore = "reads the corpus of inputs/builds"]
+fn the_passives_of_each_build_of_the_corpus_at_each_level_are_those_it_holds_there() {
+    let tree = tree_of_the_version();
+
+    for (file_name, build) in &corpus() {
+        let drawn = tree.drawn_for(build);
+        let id_of = |drawn_place: usize| drawn.passives[drawn_place].tree_passive.id.as_str();
+        let ids_drawn: BTreeSet<&str> = (0..drawn.passives.len()).map(id_of).collect();
+        let held_at = |level: u32| held_and_drawn_at(build, &ids_drawn, level);
+        let in_sets_at = |level: u32| -> BTreeSet<PassiveInSet<'_>> {
+            let held = build.at_level(level).passives.into_iter();
+            held.map(|held| held.what)
+                .filter(|passive| ids_drawn.contains(passive.id))
+                .collect()
+        };
+        let covered = build.covered_levels();
+        for level in 1..=100 {
+            let at_level = tree.at_level(build, level);
+            let with_states = |states: &[TakenState]| -> BTreeMap<&str, TakenIn> {
+                let passives = at_level.passives.iter();
+                passives
+                    .filter(|passive| states.contains(&passive.state))
+                    .map(|passive| (id_of(passive.drawn_place), passive.weapon_sets))
+                    .collect()
+            };
+            let context = format!("{file_name} at level {level}");
+            let held = held_at(level);
+            let taken = with_states(&[TakenState::Taken, TakenState::NewlyTaken]);
+            assert_eq!(taken, held, "{context}");
+            let started_here: BTreeSet<&str> = if level > covered.first() && covered.contains(level)
+            {
+                let before = in_sets_at(level - 1);
+                let started = in_sets_at(level).into_iter();
+                started
+                    .filter(|passive| !before.contains(passive))
+                    .map(|passive| passive.id)
+                    .collect()
+            } else {
+                BTreeSet::new()
+            };
+            let newly_taken = with_states(&[TakenState::NewlyTaken]);
+            assert_eq!(
+                newly_taken.keys().copied().collect::<BTreeSet<_>>(),
+                started_here,
+                "{context}"
+            );
+            let held_after: BTreeSet<&str> = (level + 1..=100)
+                .flat_map(|later| held_at(later).into_keys())
+                .filter(|id| !held.contains_key(id))
+                .collect();
+            let taken_later = with_states(&[TakenState::TakenLater]);
+            assert_eq!(
+                taken_later.keys().copied().collect::<BTreeSet<_>>(),
+                held_after,
+                "{context}"
+            );
+            let points = at_level.points_spent;
+            let points_spent =
+                points.shared + points.first_set + points.second_set + points.ascendancy;
+            let in_sets_held = u32::try_from(in_sets_at(level).len()).unwrap();
+            assert!(points_spent <= in_sets_held, "{context}");
+        }
+    }
 }
 
 /// The passives of a level for the build of the corpus with the most passive entries (383, a
