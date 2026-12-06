@@ -46,6 +46,7 @@ export function treeInkAt(canvas: Element): TreeInk {
 			fadedLine: tokenAt(canvas, '--tree-later'),
 			lit: tokenAt(canvas, '--tree-taken')
 		},
+		newRing: tokenAt(canvas, '--accent'),
 		shapes: {
 			small: shapeAt(canvas, '--tree-shape-small'),
 			notable: shapeAt(canvas, '--tree-shape-notable'),

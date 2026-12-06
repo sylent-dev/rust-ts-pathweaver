@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
-import { sheetImage } from '#lib/tree/sheet-images.ts';
+import { loadedImage } from '#lib/tree/sheet-images.ts';
 import { treeOf } from '#lib/tree/tree.test-helper.ts';
 import RisingIcons from './RisingIcons.svelte';
 
@@ -92,7 +92,7 @@ describe("the icons that rise behind the cards of What's next", () => {
 
 		const box = boxOfIcons(twoNotables);
 		// Once the sheet has loaded, when the icons would show.
-		await sheetImage(twoNotables.sheetAddresses.icons);
+		await loadedImage(twoNotables.sheetAddresses.icons);
 		await tick();
 
 		expect(iconsIn(box)).toEqual([]);

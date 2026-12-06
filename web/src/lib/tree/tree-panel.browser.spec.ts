@@ -12,6 +12,8 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { keptInTests, noPassiveAt, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { pixelAt } from './tree.test-helper.ts';
+import { placeOnCanvas, viewFitting } from './tree-view.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 
@@ -157,6 +159,25 @@ describe('the panel of the passive tree', () => {
 		const { passiveTree } = await pageGameData.load();
 		expect(drawnFor).toEqual([passiveTree.kept]);
 		expect(levels).toEqual([100, 40]);
+	});
+
+	it('draws the portrait of the ascendancy of the build at the centre of its tree, at 40 %', async () => {
+		await page.viewport(960, 800);
+		const { passiveTree } = await pageGameData.load();
+		const build = { ...openedBuild('a build'), ascendancy: 'Ranger1' };
+		openBuilds.open(build);
+		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build } });
+		flushSync();
+		const canvas = canvasIn(document.body);
+
+		const size = { widthPixels: 630, heightPixels: 668 };
+		const centre = placeOnCanvas(viewFitting(passiveTree.drawn.passives, size), size, {
+			x: 0,
+			y: 0
+		});
+		await expect
+			.poll(() => pixelAt(canvas, Math.round(centre.xPixels), Math.round(centre.yPixels))[3])
+			.toBe(102);
 	});
 
 	it('leaves the pointer to the tree under the gradient of its bar, beside its buttons', async () => {

@@ -44,7 +44,9 @@ const INKS = [
 	'a lit shape',
 	'an icon in colour',
 	'a greyed icon',
-	'a frame'
+	'a frame',
+	'a new ring',
+	'the portrait'
 ] as const;
 
 /** What a pixel of the canvas holds, by the ink or the sheet that left it. */
@@ -63,7 +65,9 @@ const COLOURS: Readonly<Record<(typeof INKS)[number], string>> = {
 	'a lit shape': '#808080',
 	'an icon in colour': '#00ffff',
 	'a greyed icon': '#ffff00',
-	'a frame': '#ff00ff'
+	'a frame': '#ff00ff',
+	'a new ring': '#8000c0',
+	'the portrait': '#408000'
 };
 
 /** The ink of the tests, a link taken 2 pixels wide, so that it fills the pixels it crosses. */
@@ -83,6 +87,7 @@ const ink: TreeInk = {
 		fadedLine: COLOURS['the line of a faded shape'],
 		lit: COLOURS['a lit shape']
 	},
+	newRing: COLOURS['a new ring'],
 	shapes: { small: 'circle', notable: 'circle', keystone: 'diamond', jewelSocket: 'diamond' }
 };
 
@@ -122,19 +127,23 @@ function takenAs(state: TakenState, weaponSets: TakenIn = 'bothSets'): PassiveAt
 	return { drawnPlace: 0, state, weaponSets };
 }
 
-/** What a scene holds beside its passives: none of them taken, without art, unless given. */
+/**
+ * What a scene holds beside its passives: none of them taken, without art nor portrait, unless
+ * given.
+ */
 interface SceneParts {
 	links?: DrawnLink[];
 	loadedArt?: SheetImages;
 	takenAtLevel?: TakenAtLevel;
+	portrait?: CanvasImageSource;
 }
 
 /** A scene of these passives and links, with the art or before it has loaded. */
 function sceneOf(
 	passives: DrawnPassive[],
-	{ links = [], loadedArt, takenAtLevel = [] }: SceneParts = {}
+	{ links = [], loadedArt, takenAtLevel = [], portrait }: SceneParts = {}
 ): TreeScene {
-	return { drawn: { passives, links }, takenAtLevel, sheets, art: loadedArt, ink };
+	return { drawn: { passives, links }, takenAtLevel, sheets, art: loadedArt, portrait, ink };
 }
 
 /** A canvas, of the size of the tests unless given another, a pixel of the page a pixel of the canvas. */
@@ -511,6 +520,65 @@ describe('the passives of the tree of a build at a level, as the shapes of the s
 			['a lit shape', 'a lit shape'],
 			['the fill of a shape', 'the line of a faded shape'],
 			['the fill of a shape', 'the line of a shape']
+		]);
+	});
+});
+
+describe('what is new at the level, and the portrait of the ascendancy', () => {
+	it('rings a passive new at the level 5 pixels past its shape, never one taken before', () => {
+		const context = emptyCanvas();
+		// Small passives of 13 pixels here, at 50 and 150 pixels of the canvas.
+		const passives = [passive('small', -100, 0), passive('small', 100, 0)];
+		const takenAtLevel = [takenAs('newlyTaken'), takenAs('taken')];
+
+		drawTree(context, sceneOf(passives, { takenAtLevel }), fromClose, size);
+
+		expect([
+			paintedAt(context, 50 + 18, 100),
+			paintedAt(context, 50, 100 - 18),
+			paintedAt(context, 50 + 15, 100),
+			paintedAt(context, 150 + 18, 100)
+		]).toEqual(['a new ring', 'a new ring', 'nothing', 'nothing']);
+	});
+
+	it('rings a passive new at the level 5 pixels past its frame, once the art is drawn', () => {
+		const context = emptyCanvas();
+		// Its frame of a passive taken, 51 pixels wide, around (100, 100).
+		const takenAtLevel = [takenAs('newlyTaken')];
+
+		drawTree(
+			context,
+			sceneOf([passive('small', 0, 0)], { loadedArt: art, takenAtLevel }),
+			fromClose,
+			size
+		);
+
+		expect([paintedAt(context, 100 + 30, 100), paintedAt(context, 100 + 20, 100)]).toEqual([
+			'a new ring',
+			'a frame'
+		]);
+	});
+
+	it('draws the portrait of the ascendancy in a disc of 1,380 units at the centre, at 40 %, under the links', () => {
+		const context = emptyCanvas();
+		// A twentieth of a pixel a unit: a disc of 69 pixels around (100, 100), and a link along the
+		// row of pixels 100.
+		const fromFurther: TreeView = { centre: { x: 0, y: 0 }, pixelsPerUnit: 0.05 };
+		const passives = [passive('small', -1800, 10), passive('small', 1800, 10)];
+		const portrait = sheetOf(COLOURS['the portrait']);
+
+		drawTree(context, sceneOf(passives, { links: [link(0, 1)], portrait }), fromFurther, size);
+
+		const at = (x: number, y: number): [Painted, number] => [
+			paintedAt(context, x, y),
+			opacityAt(context, x, y)
+		];
+		expect([at(100, 100), at(100, 130), at(100, 160), at(147, 147), at(150, 150)]).toEqual([
+			['a dimmed link', 100],
+			['the portrait', 40],
+			['the portrait', 40],
+			['the portrait', 40],
+			['nothing', 0]
 		]);
 	});
 });

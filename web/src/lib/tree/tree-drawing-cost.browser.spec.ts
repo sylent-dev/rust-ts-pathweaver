@@ -67,6 +67,7 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 			takenAtLevel: takenAtLevelOf(drawn, atLevel),
 			sheets: passiveTree.sheets,
 			art: await loadSheetImages(passiveTree.sheetAddresses),
+			portrait: undefined,
 			ink: treeInkAt(canvas)
 		};
 		const whole = viewFitting(drawn.passives, size);

@@ -5,7 +5,7 @@
 	import TreePanel from './TreePanel.svelte';
 
 	interface Props {
-		build: Pick<ReadBuild, 'kept'>;
+		build: Pick<ReadBuild, 'kept' | 'ascendancy'>;
 		/** The level shown. */
 		level: number;
 	}

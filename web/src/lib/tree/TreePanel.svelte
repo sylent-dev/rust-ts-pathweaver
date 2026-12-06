@@ -1,27 +1,39 @@
 <!-- The panel of the passive tree (specs.md, Window layout, the tree; js/overview.js of the
      mock-up, treePanel): the tree in the shade of the level band, on the graph paper of the
      blocks, in the whole room its parent gives it, beside the right column of the Overview and
-     alone on the Tree tab, its controls over it: the tree of the build shown, at its level. Empty
+     alone on the Tree tab, its controls over it: the tree of the build shown, at its level, over
+     the portrait of its ascendancy. Empty
      while the game data load, and when they couldn't.
      Its parent may draw its right edge (--tree-panel-edge, none by default): the line between the
      tree and the column of the Overview. -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
+	import type { PortraitSide } from '#lib/game-data/format.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import TreeCanvas from './TreeCanvas.svelte';
 	import TreeControls from './TreeControls.svelte';
 
 	interface Props {
-		build: Pick<ReadBuild, 'kept'>;
+		build: Pick<ReadBuild, 'kept' | 'ascendancy'>;
 		/** The level shown. */
 		level: number;
 	}
 
 	let { build, level }: Props = $props();
 
+	/**
+	 * The side of the portrait under the tree: the largest, about 300 pixels across in the
+	 * Overview (specs.md, Passive tree), more in the Tree tab and once zoomed.
+	 */
+	const PORTRAIT_SIDE: PortraitSide = 520;
+
 	pageGameData.startLoad();
 
-	const tree = $derived(loadedGameData(pageGameData.state)?.passiveTree);
+	const gameData = $derived(loadedGameData(pageGameData.state));
+	const tree = $derived(gameData?.passiveTree);
+	const portraitAddress = $derived(
+		build.ascendancy === undefined ? undefined : gameData?.portrait(build.ascendancy, PORTRAIT_SIDE)
+	);
 	/** What the tree draws for the build, read once for the build and the tree. */
 	const drawn = $derived(tree === undefined ? undefined : build.kept.drawnTree(tree.kept));
 	const atLevel = $derived(tree === undefined ? undefined : build.kept.treeAt(tree.kept, level));
@@ -32,7 +44,7 @@
 
 <div class="tree-panel graph-paper">
 	{#if tree !== undefined && drawn !== undefined && atLevel !== undefined}
-		<TreeCanvas {tree} {drawn} {atLevel} bind:this={treeCanvas} />
+		<TreeCanvas {tree} {drawn} {atLevel} {portraitAddress} bind:this={treeCanvas} />
 		<TreeControls
 			onzoomout={() => treeCanvas?.zoomByAClick('out')}
 			onzoomin={() => treeCanvas?.zoomByAClick('in')}

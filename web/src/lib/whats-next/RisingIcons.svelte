@@ -8,7 +8,7 @@
 <script lang="ts">
 	import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
-	import { sheetImage } from '#lib/tree/sheet-images.ts';
+	import { loadedImage } from '#lib/tree/sheet-images.ts';
 	import {
 		backgroundOfIcon,
 		type ImageSize,
@@ -34,7 +34,7 @@
 		}
 		const address = tree.sheetAddresses.icons;
 		let isStillShown = true;
-		sheetImage(address).then(
+		loadedImage(address).then(
 			(image) => {
 				if (isStillShown) {
 					sheet = { address, size: { width: image.naturalWidth, height: image.naturalHeight } };

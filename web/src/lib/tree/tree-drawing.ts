@@ -3,7 +3,9 @@
 // then the passives, with the icons and the frames of the game once a frame is wide enough to be
 // seen, as the shapes of the style from afar and until the sheets have loaded. At the level, the
 // passives the build has taken are lit, in colour, those it takes later faded and the others
-// dimmed; a link is drawn as the weaker of its two passives, in the colour of its weapon set.
+// dimmed, those it takes at this very level ringed; a link is drawn as the weaker of its two
+// passives, in the colour of its weapon set. Under it all, the portrait of the ascendancy of the
+// build at the centre, around its passives.
 
 import type { DrawnTree, PassiveAtLevel, PassiveKind, TakenIn, TreeAtLevel } from '#lib/core.ts';
 import type { PassiveSheetName, PassiveSheets, Rectangle } from '#lib/game-data/format.ts';
@@ -57,6 +59,8 @@ export interface PassiveInk {
 export interface TreeInk {
 	links: LinkInk;
 	passives: PassiveInk;
+	/** The colour of the ring around a passive taken at the level, new there. */
+	newRing: string;
 	shapes: PassiveShapes;
 }
 
@@ -77,6 +81,8 @@ export interface TreeScene {
 	sheets: PassiveSheets;
 	/** None until the sheets have loaded: the passives are the shapes of the style. */
 	art: SheetImages | undefined;
+	/** The portrait of the ascendancy of the build; none until it has loaded, or without one. */
+	portrait: CanvasImageSource | undefined;
 	ink: TreeInk;
 }
 
@@ -117,6 +123,22 @@ const SHAPE_RADIUS: Readonly<Record<PassiveKind, number>> = {
 	classStart: 52,
 	ascendancyStart: 52
 };
+
+/**
+ * The radius of the portrait of the ascendancy around the centre of the tree, in units of the
+ * tree: inside the frames of the starts of the classes, 1,443 units from the centre (js/tree.js
+ * of the mock-up), around the passives of the ascendancy, 1,267 units at most at 0.5.5.
+ */
+const PORTRAIT_RADIUS = 1380;
+
+/** The opacity of the portrait (specs.md, Passive tree; 2i2, the owner, 2026-11-20). */
+const PORTRAIT_OPACITY = 0.4;
+
+/** The width of the ring around a passive new at the level, in pixels (js/tree.js). */
+const NEW_RING_WIDTH_PIXELS = 2;
+
+/** How far the ring of a passive new at the level is from its edge, in pixels (js/tree.js). */
+const NEW_RING_GAP_PIXELS = 5;
 
 /** The smallest radius of a shape, in pixels, so that a passive stays a dot from afar. */
 const SMALLEST_SHAPE_RADIUS_PIXELS = 1.5;
@@ -374,8 +396,8 @@ function shapeColours(ink: PassiveInk): Record<Look, { fill: string; line: strin
 
 /**
  * Draws the passives inside the canvas or just past its edges: its icon under its frame for each
- * one the art is drawn for, in colour when taken, greyed otherwise; and one path of the shapes of
- * the others for each look, filled then lined.
+ * one the art is drawn for, in colour when taken, greyed otherwise; one path of the shapes of the
+ * others for each look, filled then lined; and the rings of those new at the level.
  */
 function drawPassives(
 	context: CanvasRenderingContext2D,
@@ -389,6 +411,7 @@ function drawPassives(
 			? art
 			: undefined;
 	const shapes = new Map(LOOKS.map((look) => [look, new Path2D()]));
+	const newRings = new Path2D();
 
 	context.imageSmoothingQuality = 'high';
 	for (const [place, passive] of drawn.passives.entries()) {
@@ -401,11 +424,14 @@ function drawPassives(
 		const frameName = frameNameOf(passive, isLit ? 'taken' : 'notTaken');
 		const frame: Rectangle | undefined =
 			frameName === undefined ? undefined : sheets.frames[frameName];
+		const radiusPixels =
+			drawnArt === undefined || frame === undefined
+				? Math.max(SMALLEST_SHAPE_RADIUS_PIXELS, SHAPE_RADIUS[passive.kind] * view.pixelsPerUnit)
+				: (frame.width * pixelsPerSheetPixel) / 2;
+		if (takenAtLevel[place]?.state === 'newlyTaken') {
+			addShape(newRings, 'circle', centre, radiusPixels + NEW_RING_GAP_PIXELS);
+		}
 		if (drawnArt === undefined || frame === undefined) {
-			const radiusPixels = Math.max(
-				SMALLEST_SHAPE_RADIUS_PIXELS,
-				SHAPE_RADIUS[passive.kind] * view.pixelsPerUnit
-			);
 			const path = shapes.get(look);
 			if (path !== undefined) {
 				addShape(path, shapeOf(passive.kind, ink.shapes), centre, radiusPixels);
@@ -428,12 +454,39 @@ function drawPassives(
 		context.lineWidth = 1;
 		context.stroke(path);
 	}
+	// How many are new, the box « New at N » says (specs.md, Passive tree).
+	context.strokeStyle = ink.newRing;
+	context.lineWidth = NEW_RING_WIDTH_PIXELS;
+	context.stroke(newRings);
+}
+
+/** Draws the portrait of the ascendancy at the centre of the tree, in a disc, see-through. */
+function drawPortrait(
+	context: CanvasRenderingContext2D,
+	portrait: CanvasImageSource,
+	{ view, size }: ViewOnCanvas
+): void {
+	const centre = placeOnCanvas(view, size, { x: 0, y: 0 });
+	const radiusPixels = PORTRAIT_RADIUS * view.pixelsPerUnit;
+	const disc = new Path2D();
+	addShape(disc, 'circle', centre, radiusPixels);
+	context.save();
+	context.clip(disc);
+	context.globalAlpha = PORTRAIT_OPACITY;
+	context.drawImage(
+		portrait,
+		centre.xPixels - radiusPixels,
+		centre.yPixels - radiusPixels,
+		radiusPixels * 2,
+		radiusPixels * 2
+	);
+	context.restore();
 }
 
 /**
- * Draws the tree of a build at a level in a canvas, in place of what it held: the links, then
- * the passives over them. The context counts in the pixels of the page: its canvas scales it to
- * those of the screen.
+ * Draws the tree of a build at a level in a canvas, in place of what it held: the portrait of its
+ * ascendancy, the links over it, then the passives and their rings. The context counts in the
+ * pixels of the page: its canvas scales it to those of the screen.
  */
 export function drawTree(
 	context: CanvasRenderingContext2D,
@@ -442,6 +495,9 @@ export function drawTree(
 	size: CanvasSize
 ): void {
 	context.clearRect(0, 0, size.widthPixels, size.heightPixels);
+	if (scene.portrait !== undefined) {
+		drawPortrait(context, scene.portrait, { view, size });
+	}
 	drawLinks(context, scene, { view, size });
 	drawPassives(context, scene, { view, size });
 }

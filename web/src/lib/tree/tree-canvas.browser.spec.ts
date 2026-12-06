@@ -12,7 +12,7 @@ import { noPassiveAt } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/tokens.css';
 import TreeCanvas from './TreeCanvas.svelte';
 import { shownTreeAtLevel } from './tree-at-level.test-helper.svelte.ts';
-import { isPaintedAt, pixelAt, treeOf } from './tree.test-helper.ts';
+import { isPaintedAt, pixelAt, sheetOf, treeOf } from './tree.test-helper.ts';
 
 afterEach(() => {
 	unmountEveryComponent();
@@ -41,13 +41,14 @@ async function shownCanvas(tree: TreeOfTheGame, box = boxOf(280, 200)): Promise<
 
 /**
  * The props of the canvas of a tree: every passive it draws, the passives at the level those of
- * `shownTreeAtLevel`, none taken when it mounts.
+ * `shownTreeAtLevel`, none taken when it mounts, the portrait at this address if any.
  */
-function propsOf(tree: TreeOfTheGame) {
+function propsOf(tree: TreeOfTheGame, portraitAddress?: string) {
 	shownTreeAtLevel.current = noPassiveAt();
 	return {
 		tree,
 		drawn: tree.drawn,
+		portraitAddress,
 		get atLevel() {
 			return shownTreeAtLevel.current;
 		}
@@ -289,6 +290,23 @@ describe('the canvas of the passive tree', () => {
 		// In the colour of the passives taken (--tree-taken).
 		await expect.poll(() => pixelAt(canvas, 40, 100)).toEqual([227, 234, 245, 255]);
 		expect(pixelAt(canvas, 240, 100)).toEqual([12, 17, 27, 255]);
+	});
+
+	it('draws the portrait of the ascendancy once it has loaded, at 40 % at the centre of the tree', async () => {
+		const box = boxOf(280, 200);
+		mountForTest(TreeCanvas, {
+			target: box,
+			props: propsOf(treeOf(twoNotables), sheetOf('#ff8000').toDataURL())
+		});
+		flushSync();
+		const canvas = box.querySelector('canvas');
+		if (canvas === null) {
+			throw new Error('no canvas');
+		}
+
+		// The centre of the tree at the middle of the canvas, 60 pixels above it: inside the disc of
+		// 138 pixels, away from the notables.
+		await expect.poll(() => pixelAt(canvas, 140, 40)[3]).toBe(102);
 	});
 
 	it('keeps the shapes of the style when its sheets cannot load, and says so', async () => {
