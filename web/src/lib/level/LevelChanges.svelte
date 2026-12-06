@@ -22,7 +22,7 @@
 	import type { NoteCardPlacing, NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { popup } from '#lib/page/popup.svelte.ts';
 	import { changeLines, gemNameIn, type LeadsTo } from './change-lines.ts';
-	import { changesAtLevel } from './changes-at-level.ts';
+	import { changesAtLevel } from './along-the-tree.ts';
 	import { lineNoteMarkHover } from './line-notes-card.ts';
 	import ChangeName from './ChangeName.svelte';
 	import ChangeSign from './ChangeSign.svelte';

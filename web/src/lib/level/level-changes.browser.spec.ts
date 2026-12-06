@@ -57,21 +57,22 @@ const CHANGES: Record<number, LevelChange[]> = {
 	]
 };
 
-/** A build that changes at 30 and at 60, kept in a core that gives the changes above. */
+/**
+ * A build that changes at 30 and at 60, kept in a core that gives the changes above, the same
+ * from the file alone and along the tree.
+ */
 function changingBuild(): ReadBuild {
+	const changeCounts = [
+		{ level: 30, changeCount: 3 },
+		{ level: 60, changeCount: 1 }
+	];
 	return {
 		...openedBuild('Changes', [30, 60]),
-		levels: {
-			lowest: 1,
-			highest: 100,
-			markers: [30, 60],
-			changeCounts: [
-				{ level: 30, changeCount: 3 },
-				{ level: 60, changeCount: 1 }
-			],
-			isSnapshot: false
-		},
-		kept: keptInTests({ changesAt: (level) => ({ changes: CHANGES[level] ?? [], more: 0 }) })
+		levels: { lowest: 1, highest: 100, markers: [30, 60], changeCounts, isSnapshot: false },
+		kept: keptInTests({
+			changesAt: (level) => ({ changes: CHANGES[level] ?? [], more: 0 }),
+			changeCountsAlongTheTree: () => ({ counts: changeCounts })
+		})
 	};
 }
 
@@ -91,16 +92,14 @@ async function bandAt(level: number): Promise<void> {
  */
 async function largeBandAt(count: number): Promise<void> {
 	await page.viewport(960, 800);
+	const changeCounts = [{ level: 2, changeCount: count }];
 	const build: ReadBuild = {
 		...openedBuild('Large'),
-		levels: {
-			lowest: 1,
-			highest: 100,
-			markers: [2],
-			changeCounts: [{ level: 2, changeCount: count }],
-			isSnapshot: false
-		},
-		kept: keptInTests({ changesAt: () => ({ changes: CHANGES[60] ?? [], more: count - 1 }) })
+		levels: { lowest: 1, highest: 100, markers: [2], changeCounts, isSnapshot: false },
+		kept: keptInTests({
+			changesAt: () => ({ changes: CHANGES[60] ?? [], more: count - 1 }),
+			changeCountsAlongTheTree: () => ({ counts: changeCounts })
+		})
 	};
 	openBuilds.open(build);
 	openBuilds.showLevel(2);

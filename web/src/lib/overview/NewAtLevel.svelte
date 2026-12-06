@@ -14,7 +14,7 @@
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { changeLines, type GemOfLine, gemNameIn } from '#lib/level/change-lines.ts';
-	import { changesAtLevel } from '#lib/level/changes-at-level.ts';
+	import { changesAtLevel } from '#lib/level/along-the-tree.ts';
 	import { lineNoteMarkHover } from '#lib/level/line-notes-card.ts';
 	import ChangeName from '#lib/level/ChangeName.svelte';
 	import ChangeSign from '#lib/level/ChangeSign.svelte';

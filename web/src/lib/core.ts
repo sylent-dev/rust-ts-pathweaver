@@ -51,6 +51,7 @@ export {
 	type InvalidIntervalWarning,
 	type LevelChange,
 	type LevelChangeCount,
+	type LevelChangeCounts,
 	type LinkArc,
 	type ShownAuthorNotes,
 	type ShownCell,
@@ -88,7 +89,7 @@ export {
 /**
  * A build the core has read: what the page shows of it, and the build kept in the core, asked for
  * a level (`changesAt`, `changesAlongTheTree`, `skillsAt`, `inventoryAt`, `upcomingHintsAfter`,
- * `treeAt`), for what its
+ * `treeAt`), for the changes of its levels along the tree (`changeCountsAlongTheTree`), for what its
  * tree draws (`drawnTree`), for the card of a passive on hover (`passiveOnItsCard`) and let go
  * once it closes (`free`).
  */
@@ -97,6 +98,7 @@ export type ReadBuild = ShownBuild & {
 		KeptBuild,
 		| 'changesAt'
 		| 'changesAlongTheTree'
+		| 'changeCountsAlongTheTree'
 		| 'skillsAt'
 		| 'inventoryAt'
 		| 'upcomingHintsAfter'

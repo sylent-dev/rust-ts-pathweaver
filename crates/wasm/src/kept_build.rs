@@ -15,6 +15,7 @@ use crate::inventory::{
     CharmsOfTheGame, ShownCell, ShownInventory, ShownUpcomingHint, ShownUpcomingHints,
 };
 use crate::kept_tree::KeptTree;
+use crate::levels::LevelChangeCounts;
 use crate::passive_card::ShownPassiveOnItsCard;
 use crate::read::ShownBuild;
 use crate::skills::{ShownSkill, ShownSkills};
@@ -68,6 +69,17 @@ impl KeptBuild {
         tree.tree()
             .passive_on_its_card(&self.build, drawn_place, level)
             .into()
+    }
+
+    /// How many changes each level of the build has, the passives of an ascendancy told by the
+    /// tree, in plain Rust for `cargo test`.
+    #[must_use]
+    pub fn shown_change_counts_along_the_tree(&self, tree: &KeptTree) -> LevelChangeCounts {
+        let changing_levels = self.build.changing_levels(tree.tree());
+        let counts = changing_levels.change_counts.into_iter();
+        LevelChangeCounts {
+            counts: counts.map(Into::into).collect(),
+        }
     }
 
     /// What changes at a level of the build, read from its file alone, in plain Rust for
@@ -183,6 +195,24 @@ impl KeptBuild {
             drawn_place,
             level,
         ))?)
+    }
+
+    /// How many changes each level of the build where something changes has, as the levels of
+    /// `shown` count them, but along the tree of the game, the passives of an ascendancy taken
+    /// at a level a group of their own; the markers are the same, since passives taken make
+    /// none. Read at each call from every level of the build, as at its opening.
+    ///
+    /// # Errors
+    ///
+    /// When the result can't be made a JavaScript object, which it never is.
+    #[wasm_bindgen(js_name = changeCountsAlongTheTree)]
+    pub fn change_counts_along_the_tree(
+        &self,
+        tree: &KeptTree,
+    ) -> Result<Ts<LevelChangeCounts>, JsError> {
+        Ok(Ts::from_rust(
+            &self.shown_change_counts_along_the_tree(tree),
+        )?)
     }
 
     /// What changes at a level of the build, the lines of its window of « N changes », in the

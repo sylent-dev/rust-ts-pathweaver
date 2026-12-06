@@ -2,6 +2,7 @@ use serde_json::json;
 
 use super::*;
 use crate::fixtures::{kept, kept_json, plain_note, style_json};
+use crate::kept_build::KeptBuild;
 use crate::kept_tree::KeptTree;
 use crate::markup::note_markup;
 
@@ -270,9 +271,9 @@ fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids(
     );
 }
 
-#[test]
-fn along_the_tree_the_passives_of_an_ascendancy_cross_as_a_group_of_their_own() {
-    let tree = KeptTree::read(
+/// A tree of a Druid and one passive of its ascendancy, the Oracle.
+fn tree_of_a_druid() -> KeptTree {
+    KeptTree::read(
         &json!({
             "passives": {
                 "start": {"x": 0, "y": 0, "kind": "classStart"},
@@ -286,8 +287,12 @@ fn along_the_tree_the_passives_of_an_ascendancy_cross_as_a_group_of_their_own() 
         })
         .to_string(),
     )
-    .unwrap();
-    let build = kept_json(&json!({
+    .unwrap()
+}
+
+/// An Oracle that takes at level 10 a passive of every class and one of its ascendancy.
+fn oracle_taking_two_passives_at_10() -> KeptBuild {
+    kept_json(&json!({
         "name": "An Oracle",
         "ascendancy": "Druid1",
         "passives": [
@@ -295,7 +300,13 @@ fn along_the_tree_the_passives_of_an_ascendancy_cross_as_a_group_of_their_own() 
             {"id": "bears1", "level_interval": [10, 100]},
             {"id": "AscendancyDruid1Small1", "level_interval": [10, 100]}
         ]
-    }));
+    }))
+}
+
+#[test]
+fn along_the_tree_the_passives_of_an_ascendancy_cross_as_a_group_of_their_own() {
+    let tree = tree_of_a_druid();
+    let build = oracle_taking_two_passives_at_10();
 
     assert_eq!(
         serde_json::to_value(build.shown_changes_along_the_tree(&tree, 10)).unwrap(),
@@ -314,5 +325,21 @@ fn along_the_tree_the_passives_of_an_ascendancy_cross_as_a_group_of_their_own() 
             group: PassivesGroup::Shared,
             passive_count: 2,
         }]
+    );
+}
+
+#[test]
+fn along_the_tree_the_levels_count_the_passives_of_an_ascendancy_as_a_change_of_their_own() {
+    let tree = tree_of_a_druid();
+    let build = oracle_taking_two_passives_at_10();
+
+    assert_eq!(
+        serde_json::to_value(build.shown_change_counts_along_the_tree(&tree)).unwrap(),
+        json!({ "counts": [{ "level": 10, "changeCount": 2 }] })
+    );
+    // From the file alone, as the build is read before the tree.
+    assert_eq!(
+        serde_json::to_value(&build.shown_build().levels.change_counts).unwrap(),
+        json!([{ "level": 10, "changeCount": 1 }])
     );
 }
