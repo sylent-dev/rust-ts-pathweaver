@@ -339,6 +339,31 @@ describe('the canvas of the passive tree', () => {
 		await expect.poll(() => pixelAt(canvas, 140, 40)[3]).toBe(102);
 	});
 
+	it('draws the tree without the portrait when it cannot load, and says so', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const box = boxOf(280, 200);
+		mountForTest(TreeCanvas, {
+			target: box,
+			props: propsOf(treeOf(twoNotables), 'data:image/webp;base64,')
+		});
+		flushSync();
+		const canvas = box.querySelector('canvas');
+		if (canvas === null) {
+			throw new Error('no canvas');
+		}
+
+		await expect
+			.poll(() => logged.mock.calls.map(([said]) => said))
+			.toEqual(['tree: the portrait of the ascendancy could not load']);
+		expect(
+			arePaintedAt(canvas, [
+				[40, 100],
+				[240, 100],
+				[140, 40]
+			])
+		).toEqual([true, true, false]);
+	});
+
 	it('keeps the shapes of the style when its sheets cannot load, and says so', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const tree = {

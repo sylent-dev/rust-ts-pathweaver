@@ -14,7 +14,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
-	import { loadedImage, loadSheetImages } from './sheet-images.ts';
+	import { loadedImage, loadSheetImages } from './tree-images.ts';
 	import { drawTree, type SheetImages, takenAtLevelOf, type TreeInk } from './tree-drawing.ts';
 	import {
 		FRAME_GLIDE_MILLISECONDS,

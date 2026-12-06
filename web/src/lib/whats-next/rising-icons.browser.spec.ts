@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
-import { loadedImage } from '#lib/tree/sheet-images.ts';
+import { loadedImage } from '#lib/tree/tree-images.ts';
 import { treeOf } from '#lib/tree/tree.test-helper.ts';
 import RisingIcons from './RisingIcons.svelte';
 

@@ -1,8 +1,8 @@
 // The view of the passive tree in its canvas (specs.md, Passive tree, and Window layout, the
 // tree): which place of the tree is at the middle of the canvas and at which scale, the frame
-// that fits passives in it, those of a build, a drag and a zoom around a point. Its rules apart from its drawing
-// (tree-drawing.ts) and from its canvas (TreeCanvas.svelte), from js/tree.js and
-// js/tree-motion.js of the mock-up.
+// that fits passives in it, those of a build, a drag and a zoom around a point. Its rules apart
+// from its drawing (tree-drawing.ts) and from its canvas (TreeCanvas.svelte), from js/tree.js
+// and js/tree-motion.js of the mock-up.
 
 import type { DrawnTree, TreeAtLevel } from '#lib/core.ts';
 

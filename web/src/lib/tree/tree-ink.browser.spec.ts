@@ -44,14 +44,14 @@ describe('the ink of the passive tree', () => {
 		expect([ink.links.dimmed, ink.shapes.jewelSocket]).toEqual(['#123456', 'circle']);
 	});
 
-	it('keeps the numbers of the style for a token that holds none', () => {
+	it('draws a link taken a pixel wide, and one taken later opaque, for a token that holds no number', () => {
 		const block = document.createElement('div');
 		block.style.setProperty('--tree-edge-width', 'wide');
 		block.style.setProperty('--tree-later-set-strength', 'faint');
 
 		const { links } = treeInkAt(canvasIn(block));
 
-		expect([links.litWidthPixels, links.fadedSetStrength]).toEqual([1.8, 0.6]);
+		expect([links.litWidthPixels, links.fadedSetStrength]).toEqual([1, 1]);
 	});
 
 	it('draws a circle for a shape the tree does not draw', () => {

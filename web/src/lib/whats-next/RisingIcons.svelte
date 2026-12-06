@@ -3,12 +3,12 @@
      of the tree in colour, of three sizes, rising without end from under the panel, each at its
      own moment, at 30 % at most (the owner, on a slider). Which and where in rising-icons.ts; the
      sheet of the icons in colour loaded once for the page with those of the tree
-     (sheet-images.ts). None when the system asks for less motion, nor until the sheet has
+     (tree-images.ts). None when the system asks for less motion, nor until the sheet has
      loaded, nor when it couldn't: the box reads as well without them. -->
 <script lang="ts">
 	import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
-	import { loadedImage } from '#lib/tree/sheet-images.ts';
+	import { loadedImage } from '#lib/tree/tree-images.ts';
 	import {
 		backgroundOfIcon,
 		type ImageSize,

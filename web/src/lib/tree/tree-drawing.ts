@@ -320,12 +320,17 @@ function drawLinks(
 	{ drawn: { passives, links }, takenAtLevel, ink }: TreeScene,
 	{ view, size }: ViewOnCanvas
 ): void {
-	const paths = new Map(LINK_GROUPS.map((group) => [group, new Path2D()]));
+	const paths: Record<LinkGroup, Path2D> = {
+		dimmed: new Path2D(),
+		'faded shared': new Path2D(),
+		'faded firstSet': new Path2D(),
+		'faded secondSet': new Path2D(),
+		'lit shared': new Path2D(),
+		'lit firstSet': new Path2D(),
+		'lit secondSet': new Path2D()
+	};
 	for (const { from, to, arc } of links) {
-		const path = paths.get(groupOfLink(takenAtLevel[from], takenAtLevel[to]));
-		if (path === undefined) {
-			continue;
-		}
+		const path = paths[groupOfLink(takenAtLevel[from], takenAtLevel[to])];
 		const start = placeOnCanvas(view, size, passives[from]);
 		path.moveTo(start.xPixels, start.yPixels);
 		if (arc === undefined) {
@@ -344,12 +349,12 @@ function drawLinks(
 		}
 	}
 	const strokes = linkStrokes(ink.links);
-	for (const [group, path] of paths) {
+	for (const group of LINK_GROUPS) {
 		const { colour, widthPixels, strength } = strokes[group];
 		context.strokeStyle = colour;
 		context.lineWidth = widthPixels;
 		context.globalAlpha = strength;
-		context.stroke(path);
+		context.stroke(paths[group]);
 	}
 	context.globalAlpha = 1;
 }
@@ -385,6 +390,11 @@ function isFarPastTheEdges({ xPixels, yPixels }: CanvasPlace, size: CanvasSize):
 	);
 }
 
+/** The radius of the shape of a passive of this kind, in pixels, never smaller than a dot. */
+function shapeRadiusPixels(kind: PassiveKind, view: TreeView): number {
+	return Math.max(SMALLEST_SHAPE_RADIUS_PIXELS, SHAPE_RADIUS[kind] * view.pixelsPerUnit);
+}
+
 /** The fill and the line of the shapes of the passives of each look. */
 function shapeColours(ink: PassiveInk): Record<Look, { fill: string; line: string }> {
 	return {
@@ -410,7 +420,11 @@ function drawPassives(
 		smallFrame !== undefined && smallFrame.width * pixelsPerSheetPixel >= ART_FROM_FRAME_PIXELS
 			? art
 			: undefined;
-	const shapes = new Map(LOOKS.map((look) => [look, new Path2D()]));
+	const shapes: Record<Look, Path2D> = {
+		dimmed: new Path2D(),
+		faded: new Path2D(),
+		lit: new Path2D()
+	};
 	const newRings = new Path2D();
 
 	context.imageSmoothingQuality = 'high';
@@ -422,20 +436,18 @@ function drawPassives(
 		const look = lookOf(takenAtLevel[place]);
 		const isLit = look === 'lit';
 		const frameName = frameNameOf(passive, isLit ? 'taken' : 'notTaken');
+		// The frame of the art, none while the passive is drawn as its shape.
 		const frame: Rectangle | undefined =
-			frameName === undefined ? undefined : sheets.frames[frameName];
+			drawnArt === undefined || frameName === undefined ? undefined : sheets.frames[frameName];
 		const radiusPixels =
-			drawnArt === undefined || frame === undefined
-				? Math.max(SMALLEST_SHAPE_RADIUS_PIXELS, SHAPE_RADIUS[passive.kind] * view.pixelsPerUnit)
+			frame === undefined
+				? shapeRadiusPixels(passive.kind, view)
 				: (frame.width * pixelsPerSheetPixel) / 2;
 		if (takenAtLevel[place]?.state === 'newlyTaken') {
 			addShape(newRings, 'circle', centre, radiusPixels + NEW_RING_GAP_PIXELS);
 		}
 		if (drawnArt === undefined || frame === undefined) {
-			const path = shapes.get(look);
-			if (path !== undefined) {
-				addShape(path, shapeOf(passive.kind, ink.shapes), centre, radiusPixels);
-			}
+			addShape(shapes[look], shapeOf(passive.kind, ink.shapes), centre, radiusPixels);
 			continue;
 		}
 		const icon: Rectangle | undefined =
@@ -447,12 +459,12 @@ function drawPassives(
 		drawFromSheet(context, drawnArt.frames, frame, { centre, pixelsPerSheetPixel });
 	}
 	const colours = shapeColours(ink.passives);
-	for (const [look, path] of shapes) {
+	for (const look of LOOKS) {
 		context.fillStyle = colours[look].fill;
-		context.fill(path);
+		context.fill(shapes[look]);
 		context.strokeStyle = colours[look].line;
 		context.lineWidth = 1;
-		context.stroke(path);
+		context.stroke(shapes[look]);
 	}
 	// How many are new, the box « New at N » says (specs.md, Passive tree).
 	context.strokeStyle = ink.newRing;

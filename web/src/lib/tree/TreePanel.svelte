@@ -2,8 +2,7 @@
      mock-up, treePanel): the tree in the shade of the level band, on the graph paper of the
      blocks, in the whole room its parent gives it, beside the right column of the Overview and
      alone on the Tree tab, its controls over it: the tree of the build shown, at its level, over
-     the portrait of its ascendancy. Empty
-     while the game data load, and when they couldn't.
+     the portrait of its ascendancy. Empty while the game data load, and when they couldn't.
      Its parent may draw its right edge (--tree-panel-edge, none by default): the line between the
      tree and the column of the Overview. -->
 <script lang="ts">
@@ -34,9 +33,14 @@
 	const portraitAddress = $derived(
 		build.ascendancy === undefined ? undefined : gameData?.portrait(build.ascendancy, PORTRAIT_SIDE)
 	);
+	/**
+	 * The build kept in the core, the same object while the build is shown: what depends on it
+	 * isn't read again when the list of the open builds changes around it.
+	 */
+	const kept = $derived(build.kept);
 	/** What the tree draws for the build, read once for the build and the tree. */
-	const drawn = $derived(tree === undefined ? undefined : build.kept.drawnTree(tree.kept));
-	const atLevel = $derived(tree === undefined ? undefined : build.kept.treeAt(tree.kept, level));
+	const drawn = $derived(tree === undefined ? undefined : kept.drawnTree(tree.kept));
+	const atLevel = $derived(tree === undefined ? undefined : kept.treeAt(tree.kept, level));
 
 	/** The canvas the controls zoom, none while it isn't shown. */
 	let treeCanvas = $state<TreeCanvas>();

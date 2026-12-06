@@ -38,13 +38,13 @@ async function panelOfABuild(): Promise<HTMLElement> {
 }
 
 /**
- * The panel of the tabs of the build shown, which follows the build shown, in a page of 960
- * pixels, a build open and the game data loaded.
+ * The panel of the tabs of the build shown, which follows the build shown as the page gives it,
+ * in a page of 960 pixels, this build open and the game data loaded.
  */
-async function panelOfTheBuildShown(): Promise<HTMLElement> {
+async function panelOfTheBuildShown(build = openedBuild('a build')): Promise<HTMLElement> {
 	await page.viewport(960, 800);
 	await pageGameData.load();
-	openBuilds.open(openedBuild('a build'));
+	openBuilds.open(build);
 	const target = document.createElement('div');
 	target.style.cssText = 'position: absolute; left: 0; top: 0; width: 960px;';
 	document.body.append(target);
@@ -221,6 +221,29 @@ describe('the panel of the passive tree', () => {
 		flushSync();
 
 		await expect.poll(() => fittedBy(canvasIn(panel))).toBe('its height');
+	});
+
+	it('reads the tree of the build shown again only for another build, not when another closes', async () => {
+		const drawnFor: KeptTree[] = [];
+		const shown = {
+			...openedBuild('the build shown'),
+			kept: keptInTests({
+				drawnTree: (tree) => {
+					drawnFor.push(tree);
+					return tree.drawnWithoutABuild();
+				}
+			})
+		};
+		await panelOfTheBuildShown(shown);
+		openBuilds.open(openedBuild('another build'));
+		openBuilds.show(shown.contentKey);
+		flushSync();
+		drawnFor.length = 0;
+
+		openBuilds.close('another build');
+		flushSync();
+
+		expect(drawnFor).toEqual([]);
 	});
 
 	it('leaves the pointer to the tree under the gradient of its bar, beside its buttons', async () => {
