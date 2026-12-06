@@ -181,6 +181,10 @@ tab-about = About
 
 # What a screen reader says in place of the drawing of the tree.
 tree-label = Passive tree
+# What a screen reader says of the buttons of the zoom, at the right of the bar under the tree.
+tree-zoom-out = Zoom out
+tree-zoom-in = Zoom in
+tree-fit = Fit the build
 
 ## Why a file is refused, written after its name, which the page shows in the colour of the text
 ## and the reason in the red; without a period at its end (the owner, 2026-11-23).

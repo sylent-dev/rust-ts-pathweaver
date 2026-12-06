@@ -1,15 +1,27 @@
 <!-- The canvas of the passive tree (specs.md, Passive tree, and Window layout, the tree;
-     js/tree-game.js of the mock-up): the tree of the game drawn in the whole box of its parent,
-     framed whole when it first shows, dragged with the pointer and zoomed with the wheel around
-     it. Its view (tree-view.ts) and its drawing (tree-drawing.ts) hold its rules; it sizes its
-     canvas to the pixels of the screen, loads the sheets of the art and draws at most once per
-     frame of the screen. -->
+     js/tree-game.js and js/tree-motion.js of the mock-up): the tree of the game drawn in the whole
+     box of its parent, framed whole when it first shows, dragged with the pointer and zoomed with
+     the wheel around it, at once; zoomed by − and + and framed again by its controls, gliding,
+     at once when the system asks for less motion; a drag or the wheel stops a glide where it is.
+     Its view (tree-view.ts), its glide (tree-glide.ts) and its drawing (tree-drawing.ts) hold its
+     rules; it sizes its canvas to the pixels of the screen, loads the sheets of the art and draws
+     at most once per frame of the screen. -->
 <script lang="ts">
 	import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 	import { t } from '#lib/i18n.ts';
+	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
 	import { loadSheetImages } from './sheet-images.ts';
 	import { drawTree, type SheetImages, type TreeInk } from './tree-drawing.ts';
+	import {
+		FRAME_GLIDE_MILLISECONDS,
+		type Glide,
+		hasEnded,
+		viewAlong,
+		viewZoomedByAButton,
+		ZOOM_GLIDE_MILLISECONDS,
+		ZOOM_OF_A_BUTTON
+	} from './tree-glide.ts';
 	import { treeInkAt } from './tree-ink.ts';
 	import {
 		type CanvasSize,
@@ -33,6 +45,8 @@
 	let surface: { context: CanvasRenderingContext2D; size: CanvasSize; ink: TreeInk } | undefined;
 	/** None until the canvas has a box to fit the tree in. */
 	let view: TreeView | undefined;
+	/** The glide of the view under way, none when the view stays where it is. */
+	let glide: Glide | undefined;
 	/** None until the sheets have loaded. */
 	let art: SheetImages | undefined;
 	/** The drawing asked for at the next frame of the screen, none when nothing has changed. */
@@ -47,12 +61,58 @@
 		}
 	}
 
-	/** Asks for a drawing at the next frame of the screen, one whatever the number of calls. */
+	/**
+	 * Asks for a drawing at the next frame of the screen, one whatever the number of calls, the
+	 * view where its glide is at that frame, and the next frame asked for until the glide ends.
+	 */
 	function drawAtNextFrame(): void {
-		drawingRequest ??= requestAnimationFrame(() => {
+		drawingRequest ??= requestAnimationFrame((nowMilliseconds) => {
 			drawingRequest = undefined;
+			if (glide !== undefined) {
+				view = viewAlong(glide, nowMilliseconds);
+				if (hasEnded(glide, nowMilliseconds)) {
+					glide = undefined;
+				} else {
+					drawAtNextFrame();
+				}
+			}
 			draw();
 		});
+	}
+
+	/** Glides the view to another, at once when the system asks for less motion. */
+	function glideTo(to: TreeView, durationMilliseconds: number): void {
+		if (view === undefined) {
+			return;
+		}
+		glide = {
+			from: view,
+			to,
+			startMilliseconds: performance.now(),
+			durationMilliseconds: asksForLessMotion.current ? 0 : durationMilliseconds
+		};
+		drawAtNextFrame();
+	}
+
+	/** The view that fits the whole tree in the canvas. */
+	function viewOfTheWholeTree(size: CanvasSize): TreeView {
+		return viewFitting(tree.drawn.passives, size);
+	}
+
+	/** Zooms by a click of − (`out`) or + (`in`), around the middle of the canvas. */
+	export function zoomByAClick(way: 'in' | 'out'): void {
+		if (surface === undefined || view === undefined) {
+			return;
+		}
+		const factor = way === 'in' ? ZOOM_OF_A_BUTTON : 1 / ZOOM_OF_A_BUTTON;
+		glideTo(viewZoomedByAButton(view, surface.size, glide, factor), ZOOM_GLIDE_MILLISECONDS);
+	}
+
+	/** Frames the whole tree again: the passives of the build come with it (5c). */
+	export function fit(): void {
+		if (surface !== undefined) {
+			glideTo(viewOfTheWholeTree(surface.size), FRAME_GLIDE_MILLISECONDS);
+		}
 	}
 
 	/**
@@ -69,7 +129,7 @@
 		element.height = Math.round(size.heightPixels * devicePixelRatio);
 		context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
 		surface = { context, size, ink: treeInkAt(element) };
-		view ??= viewFitting(tree.drawn.passives, size);
+		view ??= viewOfTheWholeTree(size);
 		draw();
 	}
 
@@ -107,6 +167,7 @@
 	/** The drag of the tree, its handlers set once (pointer-drag.ts). */
 	const dragOfTree = dragged({
 		start(place) {
+			glide = undefined;
 			lastDragPlace = { clientX: place.clientX, clientY: place.clientY };
 		},
 		move({ clientX, clientY }) {
@@ -128,12 +189,16 @@
 		}
 	});
 
-	/** Zooms at once around the pointer, the page under the tree not scrolling. */
+	/**
+	 * Zooms at once around the pointer, the page under the tree not scrolling, a glide stopped
+	 * where it is.
+	 */
 	function zoomWithWheel(event: WheelEvent): void {
 		event.preventDefault();
 		if (surface === undefined || view === undefined) {
 			return;
 		}
+		glide = undefined;
 		view = zoomedView(view, surface.size, {
 			factor: zoomFactorOfWheel(event),
 			around: { xPixels: event.offsetX, yPixels: event.offsetY }
