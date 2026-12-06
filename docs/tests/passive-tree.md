@@ -1,6 +1,6 @@
-# The passive tree: the tests (5b3, 5b4, 5c3)
+# The passive tree: the tests (5b3, 5b4, 5c3, 5c4)
 
-The Overview and the Tree tab draw the passive tree of the build in a canvas, with the icons and the frames of the game, dragged with the pointer, zoomed with the wheel, and zoomed by − and + and framed again by the buttons at the bottom right of the tree, which glide. At the level shown, the passives the build has taken are lit in colour, those it takes later faded and the others dimmed, the links in the colours of their weapon sets; what the build takes at this very level is ringed; its ascendancy sits at the centre over its portrait; and the tree opens framed on the passives of the build, as the frame button frames it again. These tests check what only a real browser shows: the tree of the build at its levels, the drag, the wheel, the glide of the buttons, the sharpness of the canvas and its speed. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+The Overview and the Tree tab draw the passive tree of the build in a canvas, with the icons and the frames of the game, dragged with the pointer, zoomed with the wheel, and zoomed by − and + and framed again by the buttons at the bottom right of the tree, which glide. At the level shown, the passives the build has taken are lit in colour, those it takes later faded and the others dimmed, the links in the colours of their weapon sets; what the build takes at this very level is ringed; its ascendancy sits at the centre over its portrait; and the tree opens framed on the passives of the build, as the frame button frames it again. A legend at the top names the colours of the links; the bar at the bottom counts the points spent at the level and switches the weapon set shown, the same as the inventory's. These tests check what only a real browser shows: the tree of the build at its levels, the drag, the wheel, the glide of the buttons, the sharpness of the canvas and its speed, the legend, the counts and the switch of the weapon set. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
@@ -8,7 +8,7 @@ The Overview and the Tree tab draw the passive tree of the build in a canvas, wi
 2. Run every test in Firefox, then again in a Chromium (Chrome, Edge, Brave), in a window at least 960 pixels wide.
 3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
 4. The sample build, opened by **Open a sample build** on the first visit (`web/static/sample.build`): a Deadeye, which takes a passive at each level from 2 to 88, gives ten back at its respec at 60, and takes two passives of set I at 70 and two of set II at 72.
-5. For test 11, the Titan of `inputs/builds/ggg-titan-warrior-sample.build`.
+5. For tests 11 and 12, the Titan of `inputs/builds/ggg-titan-warrior-sample.build`, a snapshot.
 
 ## The tests
 
@@ -45,7 +45,13 @@ The Overview and the Tree tab draw the passive tree of the build in a canvas, wi
 11. **Another build on the Tree tab**: on the Tree tab, zoom in with + three times; drop `ggg-titan-warrior-sample.build` on the page; then click the tab of the sample in the band of the open builds.
    ✅ The Titan opens on the Tree tab framed on its own passives, with the portrait of the Titan at the centre, not at the zoom left on the sample. Back to the sample, its tree is framed on its passives again, at the level it was left at.
 
-12. **Your own scenarios**: whatever else you want to try: another build of `inputs/builds/`, the level moved while the tree is zoomed, the tree dragged far out of its room and brought back, another tab opened and the Overview shown again, a second screen, many quick clicks of − and + up to the bounds of the zoom, the buttons reached with Tab and pressed with Enter.
+12. **The legend and the counts**: open the sample build and look at the top of the tree, then at the middle of the bar at its bottom; click ◀ until the level reads 72, then 70; drag the slider of the level to 2. Press the tree on the words of the legend and drag it, then on the counts. Last, drop `ggg-titan-warrior-sample.build` on the page.
+    ✅ At the top of the tree, in the middle, a line of small grey words over a dark gradient that clears downward: « shared » after a short white line, « set I » after a red one, « set II » after a green one, « new at 100 » after a white dot ringed in blue, each mark on the middle of the letters beside it. In the middle of the bar, in small grey figures: « 87 points · I 2 · II 2 · Ascendancy 8/8 ». At 72, « new at 72 » and « 71 points · I 2 · II 2 · Ascendancy 6/8 »; at 70, « 69 points · I 2 · II 0 · Ascendancy 6/8 »; at 2, « new at 2 » and « 1 point · I 0 · II 0 · Ascendancy 0/8 », « point » without an s. The counts stay in the middle of the bar whatever the width of the window. Pressed on the legend or on the counts, the tree follows the pointer as anywhere else. The Titan, a snapshot, has no « new at » in its legend: « shared », « set I », « set II » alone; its counts read « 32 points · I 0 · II 0 · Ascendancy 2/8 ».
+
+13. **The weapon set**: open the sample build; look at the bottom left of the tree, then click **Set II** there and watch the links. Look at the switch of the inventory, at the right of « Inventory » at the foot of the right column. Click **Set I** in that switch, then go to the **Tree** tab and to the **Inventory** tab. Last, ask the browser for less motion as in test 10, click **Set II** under the tree, then give the motion back.
+    ✅ **Set I** and **Set II** at the bottom left, without a box, « Set I » in red and « Set II » grey; under the pointer, a button sits on a faint tile. Set I shown, the two red links of set I are strong and the three green links of set II faint. At the click of **Set II**, in about a fifth of a second, the green links grow strong as the red ones fade, never by a jump; « Set II » turns green and « Set I » grey. The switch of the inventory shows **Set II** too, filled with green, and its slots show the weapons of set II. A click of **Set I** in the inventory brings the tree back to set I, its links swapping their strength the same way, and its buttons back to « Set I » in red. The Tree tab and the Inventory tab show set I too. With less motion, the links of set II are strong at once, without a glide, and the colour of the buttons changes at once.
+
+14. **Your own scenarios**: whatever else you want to try: another build of `inputs/builds/`, the level moved while the tree is zoomed, the tree dragged far out of its room and brought back, another tab opened and the Overview shown again, a second screen, many quick clicks of − and + up to the bounds of the zoom, the buttons reached with Tab and pressed with Enter, Set I and Set II clicked in a quick row, a build opened while set II is shown.
 
 ## Results
 
@@ -62,4 +68,6 @@ The Overview and the Tree tab draw the passive tree of the build in a canvas, wi
 | 9. A glide stopped | | |
 | 10. Less motion | | |
 | 11. Another build on the Tree tab | | |
-| 12. Your own scenarios | | |
+| 12. The legend and the counts | | |
+| 13. The weapon set | | |
+| 14. Your own scenarios | | |
