@@ -8,6 +8,7 @@ import type { LevelChange, ReadBuild } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { chosenHint } from '#lib/page/chosen-hint.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
@@ -142,6 +143,43 @@ describe('the window of « N changes »', () => {
 			(line) => line.querySelector('.name svg')?.getAttribute('data-shape') ?? 'none'
 		);
 		expect(marks).toEqual(['hexagon', 'none', 'none']);
+	});
+
+	it('lists the changes along the tree once the game data are there, the passives of the ascendancy apart', async () => {
+		await pageGameData.load();
+		await page.viewport(960, 800);
+		const ofTheAscendancy: LevelChange = {
+			kind: 'passivesTaken',
+			group: 'ascendancy',
+			passiveCount: 2
+		};
+		const changeCounts = [{ level: 30, changeCount: 4 }];
+		const build: ReadBuild = {
+			...openedBuild('Changes', [30]),
+			levels: { lowest: 1, highest: 100, markers: [30], changeCounts, isSnapshot: false },
+			kept: keptInTests({
+				changesAt: (level) => ({ changes: CHANGES[level] ?? [], more: 0 }),
+				changesAlongTheTree: (_tree, level) => ({
+					changes: [...(CHANGES[level] ?? []), ofTheAscendancy],
+					more: 0
+				}),
+				changeCountsAlongTheTree: () => ({ counts: changeCounts })
+			})
+		};
+		openBuilds.open(build);
+		openBuilds.showLevel(30);
+		mountForTest(LevelBand, { target: document.body, props: { build } });
+		flushSync();
+
+		await page.getByRole('button', { name: '4 changes' }).click();
+
+		expect(windowWords()).toEqual([
+			'4 changes at 30',
+			'+ Skill Spark with 2 supports',
+			'+ Passive 12 passives of set I',
+			'⇄ Gear Sacramental Robe Body · for Wyrmscale Coat',
+			'+ Passive 2 passives of the ascendancy'
+		]);
 	});
 
 	it('stays open as the level moves, its lines replaced, unseen where nothing changes', async () => {

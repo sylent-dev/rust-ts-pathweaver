@@ -283,6 +283,28 @@ describe('the right column of the Overview', () => {
 		expect(column.querySelector('.lines')).toBeNull();
 	});
 
+	it('says what is new along the tree, the passives of the ascendancy that the file alone would not tell apart', async () => {
+		const column = await columnAt(60, {
+			...openedBuild('key'),
+			kept: keptInTests({
+				changesAt,
+				skillsAt,
+				changesAlongTheTree: (_tree, level) =>
+					level === 60
+						? {
+								changes: [{ kind: 'passivesTaken', group: 'ascendancy', passiveCount: 2 }],
+								more: 0
+							}
+						: changesAt(level)
+			})
+		});
+
+		expect([
+			column.querySelector('h2')?.textContent,
+			column.querySelector('.lines li')?.textContent.replace(/\s+/g, ' ').trim()
+		]).toEqual(['New at 60', '+ 2 passives of the ascendancy']);
+	});
+
 	it('draws six lines, then « and N more changes », which opens the window of « N changes »', async () => {
 		const column = await columnAt(30);
 

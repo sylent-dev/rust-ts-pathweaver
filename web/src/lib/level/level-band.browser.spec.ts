@@ -104,15 +104,22 @@ describe('the level band', () => {
 		expect(words(element).slice(0, 4)).toEqual(['Level 70', '–', '1 change', '80']);
 	});
 
-	it('counts the passives of the ascendancy apart once the tree of the game data is there', async () => {
-		await pageGameData.load();
+	it('counts the changes of the file until the tree of the game data is there, then the passives of the ascendancy apart', async () => {
+		// The first test of the file to load them, after the band: as a page opens a build.
+		expect(pageGameData.state.kind).toBe('loading');
 		// At 70, passives of every class and of the ascendancy, one change for the file alone.
 		const element = await band(guideOfTheMaps(2));
-
 		openBuilds.showLevel(70);
 		flushSync();
+		const beforeTheTree = words(element).slice(0, 4);
 
-		expect(words(element).slice(0, 4)).toEqual(['Level 70', '–', '2 changes', '80']);
+		await pageGameData.load();
+		flushSync();
+
+		expect([beforeTheTree, words(element).slice(0, 4)]).toEqual([
+			['Level 70', '–', '1 change', '80'],
+			['Level 70', '–', '2 changes', '80']
+		]);
 	});
 
 	it('shows the level under a click on the track, the focus on the cursor', async () => {
