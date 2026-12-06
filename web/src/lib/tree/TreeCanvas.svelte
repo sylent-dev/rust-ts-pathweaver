@@ -1,18 +1,20 @@
 <!-- The canvas of the passive tree (specs.md, Passive tree, and Window layout, the tree;
-     js/tree-game.js and js/tree-motion.js of the mock-up): the tree of the game drawn in the whole
-     box of its parent, framed whole when it first shows, dragged with the pointer and zoomed with
-     the wheel around it, at once; zoomed by − and + and framed again by its controls, gliding,
-     at once when the system asks for less motion; a drag or the wheel stops a glide where it is.
+     js/tree-game.js and js/tree-motion.js of the mock-up): the tree of a build at a level drawn in
+     the whole box of its parent, drawn again when the level changes, framed whole when it first
+     shows, dragged with the pointer and zoomed with the wheel around it, at once; zoomed by − and
+     + and framed again by its controls, gliding, at once when the system asks for less motion; a
+     drag or the wheel stops a glide where it is.
      Its view (tree-view.ts), its glide (tree-glide.ts) and its drawing (tree-drawing.ts) hold its
      rules; it sizes its canvas to the pixels of the screen, loads the sheets of the art and draws
      at most once per frame of the screen. -->
 <script lang="ts">
+	import type { DrawnTree, TreeAtLevel } from '#lib/core.ts';
 	import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 	import { t } from '#lib/i18n.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
 	import { loadSheetImages } from './sheet-images.ts';
-	import { drawTree, type SheetImages, type TreeInk } from './tree-drawing.ts';
+	import { drawTree, type SheetImages, takenAtLevelOf, type TreeInk } from './tree-drawing.ts';
 	import {
 		FRAME_GLIDE_MILLISECONDS,
 		type Glide,
@@ -33,11 +35,17 @@
 	} from './tree-view.ts';
 
 	interface Props {
-		/** The passive tree of the game data. */
-		tree: TreeOfTheGame;
+		/** The passive tree of the game data: its sheets. */
+		tree: Pick<TreeOfTheGame, 'sheets' | 'sheetAddresses'>;
+		/** What the tree draws for the build. */
+		drawn: DrawnTree;
+		/** The passives of the build at the level. */
+		atLevel: TreeAtLevel;
 	}
 
-	let { tree }: Props = $props();
+	let { tree, drawn, atLevel }: Props = $props();
+
+	const takenAtLevel = $derived(takenAtLevelOf(drawn, atLevel));
 
 	/** The canvas, null while it isn't drawn: Svelte sets it back to null when it is taken away. */
 	let canvas = $state<HTMLCanvasElement | null>(null);
@@ -57,7 +65,12 @@
 	/** Draws the tree as it is now. */
 	function draw(): void {
 		if (surface !== undefined && view !== undefined) {
-			drawTree(surface.context, { tree, art, ink: surface.ink }, view, surface.size);
+			drawTree(
+				surface.context,
+				{ drawn, takenAtLevel, sheets: tree.sheets, art, ink: surface.ink },
+				view,
+				surface.size
+			);
 		}
 	}
 
@@ -99,7 +112,7 @@
 
 	/** The view that fits the whole tree in the canvas. */
 	function viewOfTheWholeTree(size: CanvasSize): TreeView {
-		return viewFitting(tree.drawn.passives, size);
+		return viewFitting(drawn.passives, size);
 	}
 
 	/** Zooms by a click of − (`out`) or + (`in`), around the middle of the canvas. */
@@ -169,6 +182,12 @@
 				drawingRequest = undefined;
 			}
 		};
+	});
+
+	// The tree of another level, or of another build, drawn at the next frame.
+	$effect(() => {
+		void takenAtLevel;
+		drawAtNextFrame();
 	});
 
 	/** The drag of the tree, its handlers set once (pointer-drag.ts). */

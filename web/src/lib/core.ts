@@ -86,12 +86,18 @@ export {
 
 /**
  * A build the core has read: what the page shows of it, and the build kept in the core, asked for
- * a level (`changesAt`, `skillsAt`, `inventoryAt`, `upcomingHintsAfter`) and let go once it
- * closes (`free`).
+ * a level (`changesAt`, `skillsAt`, `inventoryAt`, `upcomingHintsAfter`, `treeAt`), for what its
+ * tree draws (`drawnTree`) and let go once it closes (`free`).
  */
 export type ReadBuild = ShownBuild & {
 	readonly kept: Pick<
 		KeptBuild,
-		'changesAt' | 'skillsAt' | 'inventoryAt' | 'upcomingHintsAfter' | 'free'
+		| 'changesAt'
+		| 'skillsAt'
+		| 'inventoryAt'
+		| 'upcomingHintsAfter'
+		| 'drawnTree'
+		| 'treeAt'
+		| 'free'
 	>;
 };

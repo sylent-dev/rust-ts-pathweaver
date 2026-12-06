@@ -5,11 +5,12 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
+import type { KeptTree } from '#lib/core.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { keptInTests, noPassiveAt, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
@@ -126,6 +127,36 @@ describe('the panel of the passive tree', () => {
 		await page.getByRole('button', { name: 'Fit the build' }).click();
 
 		await expect.poll(() => fittedBy(canvas)).toBe('its width');
+	});
+
+	it('draws the tree of the build shown, read once, at the level shown', async () => {
+		await page.viewport(960, 800);
+		await pageGameData.load();
+		const drawnFor: KeptTree[] = [];
+		const levels: number[] = [];
+		const build = {
+			...openedBuild('a build'),
+			kept: keptInTests({
+				drawnTree: (tree) => {
+					drawnFor.push(tree);
+					return tree.drawnWithoutABuild();
+				},
+				treeAt: (_tree, level) => {
+					levels.push(level);
+					return noPassiveAt();
+				}
+			})
+		};
+		openBuilds.open(build);
+		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build } });
+		flushSync();
+
+		openBuilds.showLevel(40);
+		flushSync();
+
+		const { passiveTree } = await pageGameData.load();
+		expect(drawnFor).toEqual([passiveTree.kept]);
+		expect(levels).toEqual([100, 40]);
 	});
 
 	it('leaves the pointer to the tree under the gradient of its bar, beside its buttons', async () => {

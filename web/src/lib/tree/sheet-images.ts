@@ -32,11 +32,12 @@ export function sheetImage(address: string): Promise<HTMLImageElement> {
 
 /** Loads the images of the sheets the tree draws from, at these addresses. */
 export async function loadSheetImages(
-	addresses: Pick<TreeOfTheGame['sheetAddresses'], keyof SheetImages>
+	addresses: TreeOfTheGame['sheetAddresses']
 ): Promise<SheetImages> {
-	const [greyedIcons, frames] = await Promise.all([
+	const [icons, greyedIcons, frames] = await Promise.all([
+		sheetImage(addresses.icons),
 		sheetImage(addresses.greyedIcons),
 		sheetImage(addresses.frames)
 	]);
-	return { greyedIcons, frames };
+	return { icons, greyedIcons, frames };
 }

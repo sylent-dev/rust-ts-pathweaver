@@ -33,7 +33,7 @@
 	{:else if shownTab.current === 'skills'}
 		<SkillsTab {build} {level} />
 	{:else if shownTab.current === 'tree'}
-		<TreeTab />
+		<TreeTab {build} {level} />
 	{:else if shownTab.current === 'inventory'}
 		<!-- Drawn again for each build shown, as the Overview: the flash of a slot just chosen in one
 		     build settles as the tab is left, never playing on the slot chosen in another. -->

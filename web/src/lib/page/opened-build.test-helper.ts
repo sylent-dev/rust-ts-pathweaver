@@ -2,11 +2,14 @@
 
 import type {
 	CharmsOfTheGame,
+	DrawnTree,
+	KeptTree,
 	ReadBuild,
 	ShownChanges,
 	ShownInventory,
 	ShownSkills,
-	ShownUpcomingHints
+	ShownUpcomingHints,
+	TreeAtLevel
 } from '#lib/core.ts';
 
 /** What a build kept in a core of the tests gives at each level, nothing for what isn't given. */
@@ -15,18 +18,31 @@ export interface KeptInTests {
 	skillsAt?: (level: number) => ShownSkills;
 	inventoryAt?: (level: number, charms: CharmsOfTheGame) => ShownInventory;
 	upcomingHintsAfter?: (level: number, charms: CharmsOfTheGame) => ShownUpcomingHints;
+	drawnTree?: (tree: KeptTree) => DrawnTree;
+	treeAt?: (tree: KeptTree, level: number) => TreeAtLevel;
+}
+
+/** A build that takes no passive at any level, with the eight points of ascendancy of the game. */
+export function noPassiveAt(): TreeAtLevel {
+	return {
+		passives: [],
+		pointsSpent: { shared: 0, firstSet: 0, secondSet: 0, ascendancy: 0, ascendancyPoints: 8 }
+	};
 }
 
 /**
- * A build kept in a core of the tests, giving these changes, skills, inventory and upcoming hints at
- * each level, which throws as wasm-bindgen does once it is let go: a second `free`, or a level
- * asked for after the first.
+ * A build kept in a core of the tests, giving these changes, skills, inventory, upcoming hints and
+ * passives at each level, and the tree it draws (by default, what the tree draws without a
+ * build), which throws as wasm-bindgen does once it is let go: a second `free`, or a level asked
+ * for after the first.
  */
 export function keptInTests({
 	changesAt = () => ({ changes: [], more: 0 }),
 	skillsAt = () => ({ skills: [] }),
 	inventoryAt = () => ({ cells: [] }),
-	upcomingHintsAfter = () => ({ hints: [] })
+	upcomingHintsAfter = () => ({ hints: [] }),
+	drawnTree = (tree) => tree.drawnWithoutABuild(),
+	treeAt = noPassiveAt
 }: KeptInTests = {}): ReadBuild['kept'] {
 	let isFreed = false;
 	const alive = (): void => {
@@ -50,6 +66,14 @@ export function keptInTests({
 		upcomingHintsAfter: (level, charms) => {
 			alive();
 			return upcomingHintsAfter(level, charms);
+		},
+		drawnTree: (tree) => {
+			alive();
+			return drawnTree(tree);
+		},
+		treeAt: (tree, level) => {
+			alive();
+			return treeAt(tree, level);
 		},
 		free: () => {
 			alive();

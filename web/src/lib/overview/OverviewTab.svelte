@@ -15,7 +15,7 @@
 </script>
 
 <div class="overview">
-	<TreePanel />
+	<TreePanel {build} {level} />
 	<SideColumn {build} {level} />
 </div>
 

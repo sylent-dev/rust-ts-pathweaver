@@ -19,12 +19,33 @@ function shapeAt(element: Element, token: string): PassiveShape {
 	return isPassiveShape(value) ? value : 'circle';
 }
 
+/**
+ * The number a token of the style holds; the fallback, the value of the token in the style, for
+ * one that holds none, so that the tree still shows.
+ */
+function numberAt(element: Element, token: string, fallback: number): number {
+	const value = Number.parseFloat(tokenAt(element, token));
+	return Number.isFinite(value) ? value : fallback;
+}
+
 /** What the style draws the tree with, where its canvas is. */
 export function treeInkAt(canvas: Element): TreeInk {
 	return {
-		link: tokenAt(canvas, '--tree-edge'),
-		passiveFill: tokenAt(canvas, '--tree-node'),
-		passiveLine: tokenAt(canvas, '--tree-node-line'),
+		links: {
+			dimmed: tokenAt(canvas, '--tree-edge'),
+			faded: tokenAt(canvas, '--tree-later'),
+			lit: tokenAt(canvas, '--tree-edge-taken'),
+			litWidthPixels: numberAt(canvas, '--tree-edge-width', 1.8),
+			firstSet: tokenAt(canvas, '--tree-set-1'),
+			secondSet: tokenAt(canvas, '--tree-set-2'),
+			fadedSetStrength: numberAt(canvas, '--tree-later-set-strength', 0.6)
+		},
+		passives: {
+			fill: tokenAt(canvas, '--tree-node'),
+			line: tokenAt(canvas, '--tree-node-line'),
+			fadedLine: tokenAt(canvas, '--tree-later'),
+			lit: tokenAt(canvas, '--tree-taken')
+		},
 		shapes: {
 			small: shapeAt(canvas, '--tree-shape-small'),
 			notable: shapeAt(canvas, '--tree-shape-notable'),
