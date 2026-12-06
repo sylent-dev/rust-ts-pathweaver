@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use pathweaver_build_file::{Build, Entry, PassiveInSet, WeaponSet};
 
 use crate::fixtures::{ids_reached_from, tree_of_the_version};
-use crate::{PassiveTree, TakenState, TreeClass};
+use crate::{ASCENDANCY_POINTS, PassiveTree, PointsSpent, TakenState, TreeClass};
 
 /// The sample build, read.
 fn sample_build() -> Build {
@@ -171,7 +171,7 @@ fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_t
 
     // The reference of the core (`Build::at_level`), at every level, compared by id.
     for level in 1..=100 {
-        let at_level = tree.passives_at_level(&sample, level);
+        let at_level = tree.at_level(&sample, level).passives;
         let id_of = |drawn_place: usize| drawn.passives[drawn_place].tree_passive.id.as_str();
         let ids_with = |states: &[TakenState]| -> BTreeSet<&str> {
             let passives = at_level.iter();
@@ -212,10 +212,46 @@ fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_t
     }
     // One passive a level from 2, the respec of 60 taking thirteen.
     let newly_taken_at = |level: u32| {
-        let passives = tree.passives_at_level(&sample, level).into_iter();
+        let passives = tree.at_level(&sample, level).passives.into_iter();
         passives
             .filter(|passive| passive.state == TakenState::NewlyTaken)
             .count()
     };
     assert_eq!([2, 59, 60, 88, 89].map(newly_taken_at), [1, 1, 13, 1, 0]);
+}
+
+#[test]
+fn the_sample_spends_every_point_of_its_ascendancy_and_two_in_each_weapon_set() {
+    let (tree, sample) = (tree_of_the_version(), sample_build());
+    let points_at = |level: u32| tree.at_level(&sample, level).points_spent;
+
+    // A point a level from 2, as `the_sample_holds_no_more_passives_than…` counts them; its
+    // Deadeye, its start and the option « Point Blank » costing none, two at each trial.
+    assert_eq!(points_at(1), PointsSpent::default());
+    assert_eq!(
+        points_at(30),
+        PointsSpent {
+            shared: 29,
+            ascendancy: 2,
+            ..PointsSpent::default()
+        }
+    );
+    assert_eq!(
+        points_at(71),
+        PointsSpent {
+            shared: 70,
+            first_set: 2,
+            second_set: 0,
+            ascendancy: 6,
+        }
+    );
+    assert_eq!(
+        points_at(100),
+        PointsSpent {
+            shared: 87,
+            first_set: 2,
+            second_set: 2,
+            ascendancy: ASCENDANCY_POINTS,
+        }
+    );
 }

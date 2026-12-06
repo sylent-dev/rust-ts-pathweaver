@@ -1,11 +1,12 @@
 use pathweaver_build_file::Build;
 use serde_json::{Value, json};
 
-use crate::{PassiveAtLevel, PassiveTree, TakenIn, TakenState};
+use crate::{PassiveAtLevel, PassiveTree, PointsSpent, TakenIn, TakenState};
 
 /// A tree of the Druid: its start, four passives of every class in a row, its Oracle (`Druid1`)
-/// with a passive of its own, a passive the game offers to the Oracle alone, and a passive
-/// without a link.
+/// with its start, a small passive, a notable of a choice and an option of it, which costs no
+/// point, its Shaman (`Druid2`) with a passive, a passive the game offers to the Oracle alone,
+/// and a passive without a link.
 fn druid_tree() -> PassiveTree {
     let small = |ascendancy: Option<&str>| {
         let mut passive = json!({"x": 0, "y": 0, "kind": "small"});
@@ -22,6 +23,16 @@ fn druid_tree() -> PassiveTree {
             "bears3": small(None),
             "bears4": small(None),
             "AscendancyDruid1Small1": small(Some("Druid1")),
+            "AscendancyDruid1Start": {
+                "x": 0, "y": 0, "kind": "ascendancyStart", "ascendancy": "Druid1"
+            },
+            "AscendancyDruid1Choice": {
+                "x": 0, "y": 0, "kind": "notable", "ascendancy": "Druid1"
+            },
+            "AscendancyDruid1Option": {
+                "x": 0, "y": 0, "kind": "small", "ascendancy": "Druid1", "costsNoPoint": true
+            },
+            "AscendancyDruid2Small1": small(Some("Druid2")),
             "oracle1": {
                 "x": 0, "y": 0, "kind": "small",
                 "unlockedBy": {"ascendancy": "Druid1", "passives": []}
@@ -34,7 +45,11 @@ fn druid_tree() -> PassiveTree {
             {"from": "bears2", "to": "bears3"},
             {"from": "bears3", "to": "bears4"},
             {"from": "bears4", "to": "oracle1"},
-            {"from": "start", "to": "AscendancyDruid1Small1"}
+            {"from": "start", "to": "AscendancyDruid1Small1"},
+            {"from": "AscendancyDruid1Start", "to": "AscendancyDruid1Small1"},
+            {"from": "AscendancyDruid1Small1", "to": "AscendancyDruid1Choice"},
+            {"from": "AscendancyDruid1Choice", "to": "AscendancyDruid1Option"},
+            {"from": "start", "to": "AscendancyDruid2Small1"}
         ],
         "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}, "Druid2": {}}}}
     });
@@ -54,7 +69,7 @@ fn passives_at(
     level: u32,
 ) -> Vec<(String, TakenState, TakenIn)> {
     let drawn = tree.drawn_for(build);
-    let passives = tree.passives_at_level(build, level).into_iter();
+    let passives = tree.at_level(build, level).passives.into_iter();
     passives
         .map(
             |PassiveAtLevel {
@@ -231,5 +246,77 @@ fn the_passives_the_tree_does_not_draw_for_the_build_are_not_listed() {
     assert_eq!(
         passives_at(&tree, &shaman, 50),
         [at("bears1", Taken, BothSets)]
+    );
+}
+
+/// The points a build of the Oracle that takes these passives has spent at a level.
+fn points_at(passives: &Value, level: u32) -> PointsSpent {
+    druid_tree()
+        .at_level(&oracle_taking(passives), level)
+        .points_spent
+}
+
+#[test]
+fn a_build_spends_a_point_on_each_passive_it_has_taken_shared_or_in_each_weapon_set_alone() {
+    let passives = json!([
+        "start",
+        "bears1",
+        {"id": "bears2", "weapon_set": 1},
+        {"id": "bears3", "weapon_set": 2},
+        {"id": "bears4", "weapon_set": 1},
+        {"id": "bears4", "weapon_set": 2},
+        {"id": "oracle1", "weapon_set": 0},
+        {"id": "oracle1", "weapon_set": 1},
+        {"id": "anoint1", "level_interval": [10, 20]}
+    ]);
+
+    // The start costs none; `bears4`, taken in each set alone, a point in each; `oracle1`,
+    // shared and of set I, a point shared.
+    let at_level_5 = PointsSpent {
+        shared: 2,
+        first_set: 2,
+        second_set: 2,
+        ascendancy: 0,
+    };
+    assert_eq!(points_at(&passives, 5), at_level_5);
+    assert_eq!(
+        points_at(&passives, 15),
+        PointsSpent {
+            shared: 3,
+            ..at_level_5
+        }
+    );
+    // Given back at 21.
+    assert_eq!(points_at(&passives, 21), at_level_5);
+}
+
+#[test]
+fn a_passive_of_the_ascendancy_costs_a_point_of_the_ascendancy_but_its_start_and_an_option() {
+    let passives = json!([
+        "AscendancyDruid1Start",
+        {"id": "AscendancyDruid1Small1", "weapon_set": 1},
+        "AscendancyDruid1Choice",
+        "AscendancyDruid1Option"
+    ]);
+
+    assert_eq!(
+        points_at(&passives, 50),
+        PointsSpent {
+            ascendancy: 2,
+            ..PointsSpent::default()
+        }
+    );
+}
+
+#[test]
+fn a_passive_the_tree_does_not_draw_for_the_build_costs_no_point() {
+    let passives = json!(["AscendancyDruid2Small1", "made_up_passive_id", "bears1"]);
+
+    assert_eq!(
+        points_at(&passives, 50),
+        PointsSpent {
+            shared: 1,
+            ..PointsSpent::default()
+        }
     );
 }

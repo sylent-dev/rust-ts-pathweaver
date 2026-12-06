@@ -99,7 +99,7 @@ fn the_passives_of_a_level_are_read_in_well_under_a_frame_of_the_screen() {
         .unwrap();
     let start = std::time::Instant::now();
     for level in 1..=100 {
-        std::hint::black_box(tree.passives_at_level(build, level));
+        std::hint::black_box(tree.at_level(build, level));
     }
     let per_level = start.elapsed() / 100;
     println!(

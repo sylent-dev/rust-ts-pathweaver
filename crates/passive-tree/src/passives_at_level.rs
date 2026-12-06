@@ -1,7 +1,7 @@
 //! The passives of a build on its tree at a level of the character (`specs.md`, Passive tree):
 //! those it has taken up to the level, those new at it, those it takes later, and the weapon
 //! sets of each, read from its file alone, as the changes of a level are (`specs.md`, The
-//! level).
+//! level); and the points it has spent on them.
 
 use std::collections::BTreeMap;
 
@@ -9,7 +9,72 @@ use pathweaver_build_file::{Build, WeaponSet};
 
 use crate::PassiveTree;
 use crate::drawn_tree::build_ascendancy_id;
+use crate::format::{PassiveKind, TreePassive};
 use crate::neighbours::place_of;
+use crate::passive_offer::PassiveOffer;
+
+/// The points of ascendancy a character can spend: two at each of the four trials of the
+/// ascendancy (the mock-up, `ASCENDANCY_POINTS` of `js/levels.js`).
+pub const ASCENDANCY_POINTS: u32 = 8;
+
+/// The passives of a build on its tree at a level, and the points it has spent there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TreeAtLevel {
+    /// The passives the tree draws for the build that it takes at a level or another, by their
+    /// place among the passives drawn: those it doesn't take, before nor after, are dimmed and
+    /// aren't listed.
+    pub passives: Vec<PassiveAtLevel>,
+    pub points_spent: PointsSpent,
+}
+
+/// The points a build has spent on the passives it has taken at a level: those the tree draws
+/// for it alone, a passive the game doesn't offer it costing none (`specs.md`, Passive tree).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PointsSpent {
+    /// On the passives shared by both weapon sets, but those of the ascendancy.
+    pub shared: u32,
+    /// On the passives of set I alone.
+    pub first_set: u32,
+    /// On the passives of set II alone.
+    pub second_set: u32,
+    /// On the passives of the ascendancy, whatever their weapon set, out of
+    /// [`ASCENDANCY_POINTS`].
+    pub ascendancy: u32,
+}
+
+impl PointsSpent {
+    /// These points and those of a passive held in these weapon sets at the level: none for a
+    /// passive that costs no point (a start, a free passive, an option of a choice), one point
+    /// of the ascendancy for one of its passives, else one point shared, or one in each set it
+    /// is taken in alone.
+    fn with_the_points_of(mut self, passive: &TreePassive, sets: SetsHeld) -> Self {
+        let costs_no_point = passive.costs_no_point
+            || matches!(
+                passive.kind,
+                PassiveKind::ClassStart | PassiveKind::AscendancyStart
+            );
+        if costs_no_point || sets.is_empty() {
+            return self;
+        }
+        let add_one = |points: &mut u32| *points = points.saturating_add(1);
+        match passive.offer() {
+            PassiveOffer::ItsAscendancy(_) => add_one(&mut self.ascendancy),
+            PassiveOffer::EveryBuild | PassiveOffer::OneAscendancyAlone(_) => {
+                if sets.shared {
+                    add_one(&mut self.shared);
+                } else {
+                    if sets.first {
+                        add_one(&mut self.first_set);
+                    }
+                    if sets.second {
+                        add_one(&mut self.second_set);
+                    }
+                }
+            }
+        }
+        self
+    }
+}
 
 /// A passive the tree draws for a build that the build takes at a level or another, at one
 /// level: the passives it doesn't take, before nor after, are dimmed and aren't listed.
@@ -116,25 +181,34 @@ impl HoldsAround {
 impl PassiveTree {
     /// The passives the tree draws for a build that the build takes at a level or another,
     /// each with its state at `level` and its weapon sets, by their place among the passives
-    /// drawn. A passive the tree doesn't draw for the build (an id it doesn't have, a passive
-    /// of another ascendancy) isn't listed.
+    /// drawn, and the points it has spent at the level. A passive the tree doesn't draw for the
+    /// build (an id it doesn't have, a passive of another ascendancy) isn't listed and costs no
+    /// point.
     #[must_use]
-    pub fn passives_at_level(&self, build: &Build, level: u32) -> Vec<PassiveAtLevel> {
+    pub fn at_level(&self, build: &Build, level: u32) -> TreeAtLevel {
         let ascendancy_of_build =
             build_ascendancy_id(build).and_then(|id| self.build_ascendancy(id));
         let ids_of_passives_taken = build.ids_of_passives_taken();
         let drawn_place_of_each_passive =
             self.drawn_place_of_each_passive(ascendancy_of_build, &ids_of_passives_taken);
         let level_before = level.saturating_sub(1);
-        let mut holds_by_drawn_place = BTreeMap::<usize, HoldsAround>::new();
+        // By the place of the passive in the tree, with its place among the passives drawn: in
+        // the same order.
+        let mut holds_by_place = BTreeMap::<usize, (usize, HoldsAround)>::new();
         for taking in build.passive_takings() {
-            let place_in_tree = place_of(&self.passives, taking.passive.id);
-            let drawn_place = place_in_tree
-                .and_then(|place| drawn_place_of_each_passive.get(place).copied().flatten());
+            let Some(place_in_tree) = place_of(&self.passives, taking.passive.id) else {
+                continue;
+            };
+            let drawn_place = drawn_place_of_each_passive
+                .get(place_in_tree)
+                .copied()
+                .flatten();
             let Some(drawn_place) = drawn_place else {
                 continue;
             };
-            let holds = holds_by_drawn_place.entry(drawn_place).or_default();
+            let (_, holds) = holds_by_place
+                .entry(place_in_tree)
+                .or_insert((drawn_place, HoldsAround::default()));
             let weapon_set = taking.passive.weapon_set;
             if taking.levels.contains(level) {
                 holds.at_the_level = holds.at_the_level.with(weapon_set);
@@ -148,10 +222,18 @@ impl PassiveTree {
         }
         let covered = build.covered_levels();
         let before_is_covered = level > covered.first() && covered.contains(level);
-        let holds = holds_by_drawn_place.into_iter();
-        holds
-            .filter_map(|(drawn_place, holds)| holds.at_level(drawn_place, before_is_covered))
-            .collect()
+        let mut passives = Vec::with_capacity(holds_by_place.len());
+        let mut points_spent = PointsSpent::default();
+        for (place_in_tree, (drawn_place, holds)) in holds_by_place {
+            if let Some(passive) = self.passives.get(place_in_tree) {
+                points_spent = points_spent.with_the_points_of(passive, holds.at_the_level);
+            }
+            passives.extend(holds.at_level(drawn_place, before_is_covered));
+        }
+        TreeAtLevel {
+            passives,
+            points_spent,
+        }
     }
 }
 
