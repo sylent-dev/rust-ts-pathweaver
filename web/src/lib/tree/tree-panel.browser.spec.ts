@@ -5,12 +5,15 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
+import type { KeptTree } from '#lib/core.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { keptInTests, noPassiveAt, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { pixelAt } from './tree.test-helper.ts';
+import { placeOnCanvas, viewFitting } from './tree-view.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 
@@ -30,6 +33,34 @@ async function panelOfABuild(): Promise<HTMLElement> {
 	target.style.cssText = 'position: absolute; left: 0; top: 0; width: 960px;';
 	document.body.append(target);
 	mountForTest(BuildTabPanel, { target, props: { id: 'panel', build } });
+	flushSync();
+	return target;
+}
+
+/**
+ * The panel of the tabs of the build shown, which follows the build shown as the page gives it,
+ * in a page of 960 pixels, this build open and the game data loaded.
+ */
+async function panelOfTheBuildShown(build = openedBuild('a build')): Promise<HTMLElement> {
+	await page.viewport(960, 800);
+	await pageGameData.load();
+	openBuilds.open(build);
+	const target = document.createElement('div');
+	target.style.cssText = 'position: absolute; left: 0; top: 0; width: 960px;';
+	document.body.append(target);
+	mountForTest(BuildTabPanel, {
+		target,
+		props: {
+			id: 'panel',
+			get build() {
+				const shown = openBuilds.current;
+				if (shown === undefined) {
+					throw new Error('no build shown');
+				}
+				return shown;
+			}
+		}
+	});
 	flushSync();
 	return target;
 }
@@ -126,6 +157,93 @@ describe('the panel of the passive tree', () => {
 		await page.getByRole('button', { name: 'Fit the build' }).click();
 
 		await expect.poll(() => fittedBy(canvas)).toBe('its width');
+	});
+
+	it('draws the tree of the build shown, read once, at the level shown', async () => {
+		await page.viewport(960, 800);
+		await pageGameData.load();
+		const drawnFor: KeptTree[] = [];
+		const levels: number[] = [];
+		const build = {
+			...openedBuild('a build'),
+			kept: keptInTests({
+				drawnTree: (tree) => {
+					drawnFor.push(tree);
+					return tree.drawnWithoutABuild();
+				},
+				treeAt: (_tree, level) => {
+					levels.push(level);
+					return noPassiveAt();
+				}
+			})
+		};
+		openBuilds.open(build);
+		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build } });
+		flushSync();
+
+		openBuilds.showLevel(40);
+		flushSync();
+
+		const { passiveTree } = await pageGameData.load();
+		expect(drawnFor).toEqual([passiveTree.kept]);
+		expect(levels).toEqual([100, 40]);
+	});
+
+	it('draws the portrait of the ascendancy of the build at the centre of its tree, at 40 %', async () => {
+		await page.viewport(960, 800);
+		const { passiveTree } = await pageGameData.load();
+		const build = { ...openedBuild('a build'), ascendancy: 'Ranger1' };
+		openBuilds.open(build);
+		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build } });
+		flushSync();
+		const canvas = canvasIn(document.body);
+
+		const size = { widthPixels: 630, heightPixels: 668 };
+		const centre = placeOnCanvas(viewFitting(passiveTree.drawn.passives, size), size, {
+			x: 0,
+			y: 0
+		});
+		await expect
+			.poll(() => pixelAt(canvas, Math.round(centre.xPixels), Math.round(centre.yPixels))[3])
+			.toBe(102);
+	});
+
+	it('frames another build shown on the Tree tab whole again, as it frames the first', async () => {
+		await commands.setMotion('reduce');
+		const panel = await panelOfTheBuildShown();
+		shownTab.show('tree');
+		flushSync();
+		await expect.poll(() => fittedBy(canvasIn(panel))).toBe('its height');
+		await page.getByRole('button', { name: 'Zoom in' }).click();
+		await expect.poll(() => fittedBy(canvasIn(panel))).toBe(undefined);
+
+		openBuilds.open(openedBuild('another build'));
+		flushSync();
+
+		await expect.poll(() => fittedBy(canvasIn(panel))).toBe('its height');
+	});
+
+	it('reads the tree of the build shown again only for another build, not when another closes', async () => {
+		const drawnFor: KeptTree[] = [];
+		const shown = {
+			...openedBuild('the build shown'),
+			kept: keptInTests({
+				drawnTree: (tree) => {
+					drawnFor.push(tree);
+					return tree.drawnWithoutABuild();
+				}
+			})
+		};
+		await panelOfTheBuildShown(shown);
+		openBuilds.open(openedBuild('another build'));
+		openBuilds.show(shown.contentKey);
+		flushSync();
+		drawnFor.length = 0;
+
+		openBuilds.close('another build');
+		flushSync();
+
+		expect(drawnFor).toEqual([]);
 	});
 
 	it('leaves the pointer to the tree under the gradient of its bar, beside its buttons', async () => {

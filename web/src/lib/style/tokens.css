@@ -219,6 +219,9 @@
 	--tree-node-line: #2a3a5c;
 	--tree-taken: var(--text);
 	--tree-later: #4b5f86;
+	/* The opacity of a link taken later of one weapon set alone, in its colour (5c3, the owner,
+     2026-12-06). */
+	--tree-later-set-strength: 0.6;
 	--tree-glow: 0;
 	--tree-glow-colour: transparent;
 	--tree-shape-small: circle;

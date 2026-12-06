@@ -17,11 +17,19 @@ function canvasIn(block: HTMLElement = document.createElement('div')): HTMLCanva
 }
 
 describe('the ink of the passive tree', () => {
-	it('is that of the tokens of the style: a passive in the colour of the page, its shapes', () => {
+	it('is that of the tokens of the style: the sets red and green, a passive in the colour of the page, the ring of the accent, its shapes', () => {
 		expect(treeInkAt(canvasIn())).toEqual({
-			link: '#18223a',
-			passiveFill: '#0c111b',
-			passiveLine: '#2a3a5c',
+			links: {
+				dimmed: '#18223a',
+				faded: '#4b5f86',
+				lit: '#e3eaf5',
+				litWidthPixels: 1.8,
+				firstSet: '#ef4444',
+				secondSet: '#22c55e',
+				fadedSetStrength: 0.6
+			},
+			passives: { fill: '#0c111b', line: '#2a3a5c', fadedLine: '#4b5f86', lit: '#e3eaf5' },
+			newRing: '#60a5fa',
 			shapes: { small: 'circle', notable: 'circle', keystone: 'diamond', jewelSocket: 'diamond' }
 		});
 	});
@@ -33,7 +41,17 @@ describe('the ink of the passive tree', () => {
 
 		const ink = treeInkAt(canvasIn(block));
 
-		expect([ink.link, ink.shapes.jewelSocket]).toEqual(['#123456', 'circle']);
+		expect([ink.links.dimmed, ink.shapes.jewelSocket]).toEqual(['#123456', 'circle']);
+	});
+
+	it('draws a link taken a pixel wide, and one taken later opaque, for a token that holds no number', () => {
+		const block = document.createElement('div');
+		block.style.setProperty('--tree-edge-width', 'wide');
+		block.style.setProperty('--tree-later-set-strength', 'faint');
+
+		const { links } = treeInkAt(canvasIn(block));
+
+		expect([links.litWidthPixels, links.fadedSetStrength]).toEqual([1, 1]);
 	});
 
 	it('draws a circle for a shape the tree does not draw', () => {

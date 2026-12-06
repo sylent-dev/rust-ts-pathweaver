@@ -5,6 +5,8 @@
 // changes there is a change of the game to read, recorded again once read.
 
 import { describe, expect, it } from 'vitest';
+import type { PassiveKind, PassiveOffer } from '#lib/core.ts';
+import { frameNameOf, type TakenOrNot } from '#lib/tree/tree-art.ts';
 import {
 	type Ascendancies,
 	GAME_LANGUAGE,
@@ -336,6 +338,30 @@ describe(`the icons and the texts of the passives of ${GAME_VERSION}`, () => {
 		expect(sheets.icons).toHaveLength(677);
 		expect(Object.keys(sheets.frames)).toHaveLength(39);
 		expect(sheets.scale).toBe(0.5);
+	});
+
+	it('holds every frame the tree draws a passive in, of every kind, offer and look', () => {
+		const offers: PassiveOffer[] = ['everyBuild', 'itsAscendancy', 'oneAscendancyAlone'];
+		const kinds: PassiveKind[] = [
+			'small',
+			'attribute',
+			'notable',
+			'keystone',
+			'jewelSocket',
+			'classStart',
+			'ascendancyStart'
+		];
+		const takenOrNot: TakenOrNot[] = ['notTaken', 'taken'];
+		const frameNames = new Set(
+			offers.flatMap((offer) =>
+				kinds.flatMap((kind) =>
+					takenOrNot.flatMap((taken) => frameNameOf({ kind, offer }, taken) ?? [])
+				)
+			)
+		);
+
+		expect([...frameNames].filter((name) => sheets.frames[name] === undefined)).toEqual([]);
+		expect(frameNames.size).toBe(17);
 	});
 
 	it('names each passive and each passive in place of another, and no other', () => {

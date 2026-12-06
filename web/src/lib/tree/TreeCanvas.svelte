@@ -1,18 +1,21 @@
 <!-- The canvas of the passive tree (specs.md, Passive tree, and Window layout, the tree;
-     js/tree-game.js and js/tree-motion.js of the mock-up): the tree of the game drawn in the whole
-     box of its parent, framed whole when it first shows, dragged with the pointer and zoomed with
-     the wheel around it, at once; zoomed by − and + and framed again by its controls, gliding,
-     at once when the system asks for less motion; a drag or the wheel stops a glide where it is.
+     js/tree-game.js and js/tree-motion.js of the mock-up): the tree of a build at a level drawn in
+     the whole box of its parent over the portrait of its ascendancy once it has loaded, drawn
+     again when the level changes, framed on the passives of the build when it first shows (whole
+     for a build that takes none), dragged with the pointer and zoomed with the wheel around it, at
+     once; zoomed by − and + and framed again by its controls, gliding, at once when the system
+     asks for less motion; a drag or the wheel stops a glide where it is.
      Its view (tree-view.ts), its glide (tree-glide.ts) and its drawing (tree-drawing.ts) hold its
-     rules; it sizes its canvas to the pixels of the screen, loads the sheets of the art and draws
-     at most once per frame of the screen. -->
+     rules; it sizes its canvas to the pixels of the screen, loads the sheets of the art and the
+     portrait, and draws at most once per frame of the screen. -->
 <script lang="ts">
+	import type { DrawnTree, TreeAtLevel } from '#lib/core.ts';
 	import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 	import { t } from '#lib/i18n.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
-	import { loadSheetImages } from './sheet-images.ts';
-	import { drawTree, type SheetImages, type TreeInk } from './tree-drawing.ts';
+	import { loadedImage, loadSheetImages } from './tree-images.ts';
+	import { drawTree, type SheetImages, takenAtLevelOf, type TreeInk } from './tree-drawing.ts';
 	import {
 		FRAME_GLIDE_MILLISECONDS,
 		type Glide,
@@ -27,17 +30,26 @@
 		type CanvasSize,
 		draggedBy,
 		type TreeView,
+		placesOfTheBuild,
 		viewFitting,
 		zoomedView,
 		zoomFactorOfWheel
 	} from './tree-view.ts';
 
 	interface Props {
-		/** The passive tree of the game data. */
-		tree: TreeOfTheGame;
+		/** The passive tree of the game data: its sheets. */
+		tree: Pick<TreeOfTheGame, 'sheets' | 'sheetAddresses'>;
+		/** What the tree draws for the build. */
+		drawn: DrawnTree;
+		/** The passives of the build at the level. */
+		atLevel: TreeAtLevel;
+		/** The address of the portrait of the ascendancy of the build, none without one. */
+		portraitAddress: string | undefined;
 	}
 
-	let { tree }: Props = $props();
+	let { tree, drawn, atLevel, portraitAddress }: Props = $props();
+
+	const takenAtLevel = $derived(takenAtLevelOf(drawn, atLevel));
 
 	/** The canvas, null while it isn't drawn: Svelte sets it back to null when it is taken away. */
 	let canvas = $state<HTMLCanvasElement | null>(null);
@@ -49,6 +61,8 @@
 	let glide: Glide | undefined;
 	/** None until the sheets have loaded. */
 	let art: SheetImages | undefined;
+	/** The portrait of the ascendancy, none until it has loaded or without one. */
+	let portrait: HTMLImageElement | undefined;
 	/** The drawing asked for at the next frame of the screen, none when nothing has changed. */
 	let drawingRequest: number | undefined;
 	/** Where the pointer that drags the tree last was, none while nothing drags it. */
@@ -57,7 +71,12 @@
 	/** Draws the tree as it is now. */
 	function draw(): void {
 		if (surface !== undefined && view !== undefined) {
-			drawTree(surface.context, { tree, art, ink: surface.ink }, view, surface.size);
+			drawTree(
+				surface.context,
+				{ drawn, takenAtLevel, sheets: tree.sheets, art, portrait, ink: surface.ink },
+				view,
+				surface.size
+			);
 		}
 	}
 
@@ -97,9 +116,9 @@
 		drawAtNextFrame();
 	}
 
-	/** The view that fits the whole tree in the canvas. */
-	function viewOfTheWholeTree(size: CanvasSize): TreeView {
-		return viewFitting(tree.drawn.passives, size);
+	/** The view that fits the passives of the build in the canvas. */
+	function viewOfTheBuild(size: CanvasSize): TreeView {
+		return viewFitting(placesOfTheBuild(drawn, atLevel), size);
 	}
 
 	/** Zooms by a click of − (`out`) or + (`in`), around the middle of the canvas. */
@@ -115,16 +134,16 @@
 		);
 	}
 
-	/** Frames the whole tree again: the passives of the build come with it (5c). */
+	/** Frames the passives of the build again. */
 	export function fit(): void {
 		if (surface !== undefined && view !== undefined) {
-			glideBetween(view, viewOfTheWholeTree(surface.size), FRAME_GLIDE_MILLISECONDS);
+			glideBetween(view, viewOfTheBuild(surface.size), FRAME_GLIDE_MILLISECONDS);
 		}
 	}
 
 	/**
 	 * Sizes the canvas to its box in the pixels of the screen, and draws it at once: a canvas
-	 * given a size is emptied. The first box frames the whole tree.
+	 * given a size is emptied. The first box frames the passives of the build.
 	 */
 	function resize(element: HTMLCanvasElement): void {
 		const size = { widthPixels: element.clientWidth, heightPixels: element.clientHeight };
@@ -136,7 +155,7 @@
 		element.height = Math.round(size.heightPixels * devicePixelRatio);
 		context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
 		surface = { context, size, ink: treeInkAt(element) };
-		view ??= viewOfTheWholeTree(size);
+		view ??= viewOfTheBuild(size);
 		draw();
 	}
 
@@ -169,6 +188,36 @@
 				drawingRequest = undefined;
 			}
 		};
+	});
+
+	// The portrait of the ascendancy of the build, drawn once it has loaded.
+	$effect(() => {
+		portrait = undefined;
+		if (portraitAddress === undefined) {
+			return;
+		}
+		let isOfTheBuild = true;
+		loadedImage(portraitAddress).then(
+			(image) => {
+				if (isOfTheBuild) {
+					portrait = image;
+					drawAtNextFrame();
+				}
+			},
+			(error: unknown) => {
+				// The tree stays drawn without it.
+				console.error('tree: the portrait of the ascendancy could not load', error);
+			}
+		);
+		return () => {
+			isOfTheBuild = false;
+		};
+	});
+
+	// The tree of another level, or of another build, drawn at the next frame.
+	$effect(() => {
+		void takenAtLevel;
+		drawAtNextFrame();
 	});
 
 	/** The drag of the tree, its handlers set once (pointer-drag.ts). */

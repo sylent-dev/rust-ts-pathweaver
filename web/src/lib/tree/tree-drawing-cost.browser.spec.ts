@@ -1,9 +1,11 @@
 // The time a drawing of the passive tree takes (docs/technical-choices.md, Passive tree: the
 // simple drawing, without a cached image, unless the application measures worse than the
-// mock-up): the tree of the game drawn again and again in a canvas of the size of the Overview
-// at 960 pixels, the whole tree in view, the costliest drawing, then from as close as the zoom
-// goes. The time is that of the script, as the counter of the mock-up counts it (js/tree.js,
-// countFrame): the browser paints after it. Run it in Chromium:
+// mock-up): the tree of the sample build at level 69, where it has passives taken, taken later
+// and of both weapon sets, over the portrait of its ascendancy, drawn again and again in a
+// canvas of the size of the Overview at 960 pixels, the whole tree in view, the costliest
+// drawing, then from as close as the zoom goes. The time is that of the script, as the counter
+// of the mock-up counts it (js/tree.js, countFrame): the browser paints after it. Run it in
+// Chromium:
 //
 //     VITE_MEASURE=1 npx vitest --run --project browser tree-drawing-cost --reporter=verbose
 //
@@ -14,16 +16,28 @@
 //         the three others, each the first after a pause
 //     from as close as the zoom goes, at 0.5000 pixel a unit: 0.4 to 0.9 ms
 //
+// Measured again the same day (5c3), the sample at level 69 drawn with its passives lit, faded
+// and dimmed and its links in the colours of their sets, in six runs:
+//
+//     the whole tree: 13.7 to 14.8 ms
+//     from as close as the zoom goes: 0.5 to 0.6 ms
+//
+// Then over the portrait of the Deadeye (520 pixels), after the code review, in six runs:
+//
+//     the whole tree: 14.5 to 15.6 ms
+//     from as close as the zoom goes: 0.6 to 0.8 ms
+//
 // The same day, in the same browser, the page of the mock-up drew the whole tree of its section
 // « The passive tree of the game » (js/tree-game.js) in 15.7 ms of script, at the scale the
 // application fits the tree at: on the owner's screen, the mock-up had measured 2 ms a drawing
 // and about 100 frames per second with the whole tree in view (2i3 and 2i4, 2026-11-20).
 
 import { describe, expect, it } from 'vitest';
+import { KeptBuild, readBuildFile } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/tokens.css';
-import { loadSheetImages } from './sheet-images.ts';
-import { drawTree, type TreeScene } from './tree-drawing.ts';
+import { loadedImage, loadSheetImages } from './tree-images.ts';
+import { drawTree, takenAtLevelOf, type TreeScene } from './tree-drawing.ts';
 import { treeInkAt } from './tree-ink.ts';
 import { CLOSEST_PIXELS_PER_UNIT, type TreeView, viewFitting } from './tree-view.ts';
 
@@ -33,9 +47,17 @@ const size = { widthPixels: 630, heightPixels: 668 };
 /** How many drawings a time is the mean of. */
 const DRAWING_COUNT = 30;
 
+/** A level of the sample where it has passives of each look, the four of its sets taken later. */
+const LEVEL_OF_EVERY_LOOK = 69;
+
 describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree of the game', () => {
 	it('takes a time measured', { timeout: 60_000 }, async ({ annotate }) => {
-		const { passiveTree } = await pageGameData.load();
+		const gameData = await pageGameData.load();
+		const { passiveTree } = gameData;
+		const portraitAddress = gameData.portrait('Ranger1', 520);
+		if (portraitAddress === undefined) {
+			throw new Error('no portrait of the Deadeye');
+		}
 		const canvas = document.createElement('canvas');
 		[canvas.width, canvas.height] = [size.widthPixels, size.heightPixels];
 		document.body.append(canvas);
@@ -43,12 +65,24 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 		if (context === null) {
 			throw new Error('no 2D context in this browser');
 		}
+		const sample = readBuildFile(
+			new Uint8Array(await (await fetch('/sample.build')).arrayBuffer())
+		);
+		if (!(sample instanceof KeptBuild)) {
+			throw new Error(`not a build: ${JSON.stringify(sample)}`);
+		}
+		const drawn = sample.drawnTree(passiveTree.kept);
+		const atLevel = sample.treeAt(passiveTree.kept, LEVEL_OF_EVERY_LOOK);
+		sample.free();
 		const scene: TreeScene = {
-			tree: passiveTree,
+			drawn,
+			takenAtLevel: takenAtLevelOf(drawn, atLevel),
+			sheets: passiveTree.sheets,
 			art: await loadSheetImages(passiveTree.sheetAddresses),
+			portrait: await loadedImage(portraitAddress),
 			ink: treeInkAt(canvas)
 		};
-		const whole = viewFitting(passiveTree.drawn.passives, size);
+		const whole = viewFitting(drawn.passives, size);
 		const views: Record<string, TreeView> = {
 			'the whole tree': whole,
 			'from as close as the zoom goes': { ...whole, pixelsPerUnit: CLOSEST_PIXELS_PER_UNIT }

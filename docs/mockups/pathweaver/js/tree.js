@@ -164,10 +164,14 @@ function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = 
   // The links: dimmed, then faded between passives taken later (solid, the owner, 2026-11-19), then lit
   // between passives taken, those of one weapon set alone in its colour, the set away from the switch
   // faint, or both moving while the set switches (js/tree-motion.js).
+  // Those taken later of one weapon set alone in its colour, faint (5c3, the owner, 2026-12-06).
   const takenWidth = number("--tree-edge-width", 2);
+  const laterSetStrength = number("--tree-later-set-strength", 0.6);
   const linkLayers = [
     [0, 3, colour("--tree-edge"), 1, 1],
     [1, 3, colour("--tree-later"), 1, 1],
+    [1, 1, colour("--tree-set-1"), 1, laterSetStrength],
+    [1, 2, colour("--tree-set-2"), 1, laterSetStrength],
     [2, 3, colour("--tree-edge-taken"), takenWidth, 1],
     [2, 1, colour("--tree-set-1"), takenWidth, look[1]],
     [2, 2, colour("--tree-set-2"), takenWidth, look[2]],
@@ -177,7 +181,7 @@ function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = 
     context.beginPath();
     for (const [a, b] of graph.edges) {
       const both = Math.min(states[a] === 3 ? 2 : states[a], states[b] === 3 ? 2 : states[b]);
-      if (both !== layer || (layer === 2 && setOf(a, b) !== set)) continue;
+      if (both !== layer || (layer >= 1 && setOf(a, b) !== set)) continue;
       const [ax, ay] = screen(graph.nodes[a]), [bx, by] = screen(graph.nodes[b]);
       context.moveTo(ax, ay);
       context.lineTo(bx, by);

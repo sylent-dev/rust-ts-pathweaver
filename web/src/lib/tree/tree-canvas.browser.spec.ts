@@ -1,6 +1,6 @@
 // The canvas of the passive tree in a real browser: framed whole in its box, dragged with the
 // pointer, zoomed with the wheel, zoomed by − and + and framed again, gliding or at once, drawn
-// again when its box changes and once its art has loaded.
+// again when its box changes, once its art has loaded and at another level.
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -8,9 +8,11 @@ import { commands } from 'vitest/browser';
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 import type { PlacedPassive } from '#lib/game-data/game-data.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { noPassiveAt } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/tokens.css';
 import TreeCanvas from './TreeCanvas.svelte';
-import { isPaintedAt, pixelAt, treeOf } from './tree.test-helper.ts';
+import { shownTreeAtLevel } from './tree-at-level.test-helper.svelte.ts';
+import { isPaintedAt, pixelAt, sheetOf, treeOf } from './tree.test-helper.ts';
 
 afterEach(() => {
 	unmountEveryComponent();
@@ -37,9 +39,25 @@ async function shownCanvas(tree: TreeOfTheGame, box = boxOf(280, 200)): Promise<
 	return (await shownTree(tree, box)).canvas;
 }
 
+/**
+ * The props of the canvas of a tree: every passive it draws, the passives at the level those of
+ * `shownTreeAtLevel`, none taken when it mounts, the portrait at this address if any.
+ */
+function propsOf(tree: TreeOfTheGame, portraitAddress?: string) {
+	shownTreeAtLevel.current = noPassiveAt();
+	return {
+		tree,
+		drawn: tree.drawn,
+		portraitAddress,
+		get atLevel() {
+			return shownTreeAtLevel.current;
+		}
+	};
+}
+
 /** The component of the canvas of a tree in a box, and its canvas once it has drawn its tree. */
 async function shownTree(tree: TreeOfTheGame, box = boxOf(280, 200)) {
-	const component = mountForTest(TreeCanvas, { target: box, props: { tree } });
+	const component = mountForTest(TreeCanvas, { target: box, props: propsOf(tree) });
 	flushSync();
 	const canvas = box.querySelector('canvas');
 	if (canvas === null) {
@@ -120,9 +138,39 @@ describe('the canvas of the passive tree', () => {
 		).toEqual([true, true, false]);
 	});
 
+	it('frames the passives the build takes at the level or later, not the others', async () => {
+		const box = boxOf(280, 200);
+		const farAway: PlacedPassive = { x: 9000, y: 0, kind: 'notable', iconIndex: undefined };
+		const props = propsOf(treeOf([...twoNotables, farAway]));
+		shownTreeAtLevel.current = {
+			...noPassiveAt(),
+			passives: [
+				{ drawnPlace: 0, state: 'taken', weaponSets: 'bothSets' },
+				{ drawnPlace: 1, state: 'takenLater', weaponSets: 'bothSets' }
+			]
+		};
+		mountForTest(TreeCanvas, { target: box, props });
+		flushSync();
+		const canvas = box.querySelector('canvas');
+		if (canvas === null) {
+			throw new Error('no canvas');
+		}
+
+		// The two notables 40 pixels from the edges, as a tree of them alone.
+		await expect
+			.poll(() =>
+				arePaintedAt(canvas, [
+					[40, 100],
+					[240, 100],
+					[140, 100]
+				])
+			)
+			.toEqual([true, true, false]);
+	});
+
 	it('waits for a box before it draws, and frames the tree in the first it is given', async () => {
 		const box = boxOf(0, 0);
-		mountForTest(TreeCanvas, { target: box, props: { tree: treeOf(twoNotables) } });
+		mountForTest(TreeCanvas, { target: box, props: propsOf(treeOf(twoNotables)) });
 		flushSync();
 		const canvas = box.querySelector('canvas');
 		if (canvas === null) {
@@ -257,6 +305,63 @@ describe('the canvas of the passive tree', () => {
 
 		// In the corner of the frame, outside the shape: the magenta of the sheet of the frames.
 		await expect.poll(() => pixelAt(canvas, 90 + 20, 100 + 20)).toEqual([255, 0, 255, 255]);
+	});
+
+	it('draws the tree again at another level, a passive taken there lit', async () => {
+		const canvas = await shownCanvas(treeOf(twoNotables));
+		// The left notable, a shape of the style in the colour of the page (--tree-node).
+		await expect.poll(() => pixelAt(canvas, 40, 100)).toEqual([12, 17, 27, 255]);
+
+		shownTreeAtLevel.current = {
+			...noPassiveAt(),
+			passives: [{ drawnPlace: 0, state: 'taken', weaponSets: 'bothSets' }]
+		};
+
+		// In the colour of the passives taken (--tree-taken).
+		await expect.poll(() => pixelAt(canvas, 40, 100)).toEqual([227, 234, 245, 255]);
+		expect(pixelAt(canvas, 240, 100)).toEqual([12, 17, 27, 255]);
+	});
+
+	it('draws the portrait of the ascendancy once it has loaded, at 40 % at the centre of the tree', async () => {
+		const box = boxOf(280, 200);
+		mountForTest(TreeCanvas, {
+			target: box,
+			props: propsOf(treeOf(twoNotables), sheetOf('#ff8000').toDataURL())
+		});
+		flushSync();
+		const canvas = box.querySelector('canvas');
+		if (canvas === null) {
+			throw new Error('no canvas');
+		}
+
+		// The centre of the tree at the middle of the canvas, 60 pixels above it: inside the disc of
+		// 138 pixels, away from the notables.
+		await expect.poll(() => pixelAt(canvas, 140, 40)[3]).toBe(102);
+	});
+
+	it('draws the tree without the portrait when it cannot load, and says so', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const box = boxOf(280, 200);
+		mountForTest(TreeCanvas, {
+			target: box,
+			props: propsOf(treeOf(twoNotables), 'data:image/webp;base64,')
+		});
+		flushSync();
+		const canvas = box.querySelector('canvas');
+		if (canvas === null) {
+			throw new Error('no canvas');
+		}
+
+		await expect
+			.poll(() => logged.mock.calls.map(([said]) => said))
+			.toEqual(['tree: the portrait of the ascendancy could not load']);
+		expect(
+			arePaintedAt(canvas, [
+				[40, 100],
+				[240, 100],
+				[140, 40]
+			])
+		).toEqual([true, true, false]);
 	});
 
 	it('keeps the shapes of the style when its sheets cannot load, and says so', async () => {

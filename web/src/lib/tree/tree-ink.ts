@@ -19,12 +19,38 @@ function shapeAt(element: Element, token: string): PassiveShape {
 	return isPassiveShape(value) ? value : 'circle';
 }
 
+/**
+ * A number of the ink for a token that holds none, so that the tree still shows: a link taken a
+ * pixel wide as the others, a link taken later opaque. The numbers of the style are its tokens
+ * alone (`tokens.css`).
+ */
+const NEUTRAL_NUMBER = 1;
+
+/** The number a token of the style holds; the neutral number for one that holds none. */
+function numberAt(element: Element, token: string): number {
+	const value = Number.parseFloat(tokenAt(element, token));
+	return Number.isFinite(value) ? value : NEUTRAL_NUMBER;
+}
+
 /** What the style draws the tree with, where its canvas is. */
 export function treeInkAt(canvas: Element): TreeInk {
 	return {
-		link: tokenAt(canvas, '--tree-edge'),
-		passiveFill: tokenAt(canvas, '--tree-node'),
-		passiveLine: tokenAt(canvas, '--tree-node-line'),
+		links: {
+			dimmed: tokenAt(canvas, '--tree-edge'),
+			faded: tokenAt(canvas, '--tree-later'),
+			lit: tokenAt(canvas, '--tree-edge-taken'),
+			litWidthPixels: numberAt(canvas, '--tree-edge-width'),
+			firstSet: tokenAt(canvas, '--tree-set-1'),
+			secondSet: tokenAt(canvas, '--tree-set-2'),
+			fadedSetStrength: numberAt(canvas, '--tree-later-set-strength')
+		},
+		passives: {
+			fill: tokenAt(canvas, '--tree-node'),
+			line: tokenAt(canvas, '--tree-node-line'),
+			fadedLine: tokenAt(canvas, '--tree-later'),
+			lit: tokenAt(canvas, '--tree-taken')
+		},
+		newRing: tokenAt(canvas, '--accent'),
 		shapes: {
 			small: shapeAt(canvas, '--tree-shape-small'),
 			notable: shapeAt(canvas, '--tree-shape-notable'),

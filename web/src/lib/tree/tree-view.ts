@@ -1,8 +1,10 @@
 // The view of the passive tree in its canvas (specs.md, Passive tree, and Window layout, the
 // tree): which place of the tree is at the middle of the canvas and at which scale, the frame
-// that fits passives in it, a drag and a zoom around a point. Its rules apart from its drawing
-// (tree-drawing.ts) and from its canvas (TreeCanvas.svelte), from js/tree.js and
-// js/tree-motion.js of the mock-up.
+// that fits passives in it, those of a build, a drag and a zoom around a point. Its rules apart
+// from its drawing (tree-drawing.ts) and from its canvas (TreeCanvas.svelte), from js/tree.js
+// and js/tree-motion.js of the mock-up.
+
+import type { DrawnTree, TreeAtLevel } from '#lib/core.ts';
 
 /** A place of the tree, in its units: `x` to the right and `y` down from its centre. */
 export interface TreePlace {
@@ -118,6 +120,18 @@ export function viewFitting(places: readonly TreePlace[], size: CanvasSize): Tre
 		centre: { x: (left + right) / 2, y: (top + bottom) / 2 },
 		pixelsPerUnit: scaleInBounds(pixelsPerUnit)
 	};
+}
+
+/**
+ * The places of the passives the frame of a build fits at a level (specs.md, Passive tree): those
+ * it takes there or later, its ascendancy included; every passive drawn when it takes none.
+ */
+export function placesOfTheBuild(drawn: DrawnTree, atLevel: TreeAtLevel): TreePlace[] {
+	const places = atLevel.passives.flatMap(({ drawnPlace }) => {
+		const passive = drawn.passives[drawnPlace];
+		return passive === undefined ? [] : [passive];
+	});
+	return places.length === 0 ? drawn.passives : places;
 }
 
 /** The view once the tree is dragged by a move of the pointer: the tree follows the pointer. */

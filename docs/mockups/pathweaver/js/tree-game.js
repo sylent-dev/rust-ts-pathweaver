@@ -107,10 +107,15 @@ function drawGameTree(canvas, scene, states, sets, view, look) {
   const screen = ({ x, y }) => [(x - view.x) * view.scale + width / 2, (y - view.y) * view.scale + height / 2];
   const stateOf = index => (states[index] === 3 ? 2 : states[index]);
 
+  // The links taken later of one weapon set alone in its colour, faint (5c3, the owner, 2026-12-06);
+  // those of both sets in the colour of the later passives.
   const takenWidth = Number.parseFloat(colour("--tree-edge-width")) || 2;
+  const laterSetStrength = Number.parseFloat(colour("--tree-later-set-strength")) || 0.6;
   const linkLayers = [
     [0, 3, colour("--tree-edge"), 1, 1],
     [1, 3, colour("--tree-later"), 1, 1],
+    [1, 1, colour("--tree-set-1"), 1, laterSetStrength],
+    [1, 2, colour("--tree-set-2"), 1, laterSetStrength],
     [2, 3, colour("--tree-edge-taken"), takenWidth, 1],
     [2, 1, colour("--tree-set-1"), takenWidth, look[1]],
     [2, 2, colour("--tree-set-2"), takenWidth, look[2]],
@@ -118,7 +123,7 @@ function drawGameTree(canvas, scene, states, sets, view, look) {
   for (const [layer, set, stroke, lineWidth, alpha] of linkLayers) {
     context.beginPath();
     for (const link of scene.links) {
-      if (Math.min(stateOf(link.a), stateOf(link.b)) !== layer || (layer === 2 && (sets[link.a] & sets[link.b] || 3) !== set)) continue;
+      if (Math.min(stateOf(link.a), stateOf(link.b)) !== layer || (layer >= 1 && (sets[link.a] & sets[link.b] || 3) !== set)) continue;
       const { curve } = link;
       context.moveTo(...screen(passives[link.a]));
       if (curve) context.arc(...screen(curve), curve.radius * view.scale, curve.start, curve.end, curve.anticlockwise);
@@ -185,9 +190,15 @@ function drawGameTree(canvas, scene, states, sets, view, look) {
 // without one every passive drawn as taken, so that the links read; the passives their first view
 // frames, and the deepest scale that frame may take, in pixels per unit of the game.
 const idsIn = ids => passive => ids.includes(passive.id);
+// Whether the sample takes the passive at this index in this weapon set alone, at a level or another.
+const isOfSet = (index, set) => GAME.sample.taken.some(([place, , , takenIn]) => place === index && takenIn === set);
 const ofAscendancy = ascendancy => passive => passive.ascendancy === ascendancy;
 const GAME_CASES = {
   sample: { level: 72, frames: (_, index, taken) => taken.has(index) },
+  laterSetI: { level: 69, frames: (_, index) => isOfSet(index, 1), maxScale: 0.6 },
+  takenSetI: { level: 72, frames: (_, index) => isOfSet(index, 1), maxScale: 0.6 },
+  laterSetII: { level: 69, frames: (_, index) => isOfSet(index, 2), maxScale: 0.6 },
+  takenSetII: { level: 72, frames: (_, index) => isOfSet(index, 2), maxScale: 0.6 },
   curves: { frames: idsIn(["chaos2", "chaos37"]), maxScale: 0.3 },
   halfAttacks: { frames: idsIn(["area_attacks49", "area_attacks59"]), maxScale: 0.9 },
   halfChaos: { frames: idsIn(["chaos12", "chaos37"]), maxScale: 0.9 },
