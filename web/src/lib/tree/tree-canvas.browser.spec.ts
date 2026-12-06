@@ -1,8 +1,10 @@
 // The canvas of the passive tree in a real browser: framed whole in its box, dragged with the
-// pointer, zoomed with the wheel, drawn again when its box changes and once its art has loaded.
+// pointer, zoomed with the wheel, zoomed by − and + and framed again, gliding or at once, drawn
+// again when its box changes and once its art has loaded.
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { commands } from 'vitest/browser';
 import type { DrawnPassive } from '#lib/core.ts';
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
@@ -32,14 +34,34 @@ function boxOf(widthPixels: number, heightPixels: number): HTMLElement {
 
 /** The canvas of a tree in a box of 280 by 200 pixels, once it has drawn its tree. */
 async function shownCanvas(tree: TreeOfTheGame, box = boxOf(280, 200)): Promise<HTMLCanvasElement> {
-	mountForTest(TreeCanvas, { target: box, props: { tree } });
+	return (await shownTree(tree, box)).canvas;
+}
+
+/** The component of the canvas of a tree in a box, and its canvas once it has drawn its tree. */
+async function shownTree(tree: TreeOfTheGame, box = boxOf(280, 200)) {
+	const component = mountForTest(TreeCanvas, { target: box, props: { tree } });
 	flushSync();
 	const canvas = box.querySelector('canvas');
 	if (canvas === null) {
 		throw new Error('no canvas');
 	}
 	await expect.poll(() => canvas.width).toBe(Math.round(box.clientWidth * devicePixelRatio));
-	return canvas;
+	return { component, canvas };
+}
+
+/** Waits for two frames of the screen, the first to draw what was asked before it. */
+async function twoFrames(): Promise<void> {
+	await new Promise(requestAnimationFrame);
+	await new Promise(requestAnimationFrame);
+}
+
+/**
+ * Holds every glide asked from now on at its start, for ten seconds: the clock it starts on put
+ * that far ahead of the frames of the screen.
+ */
+function holdTheGlides(): void {
+	const now = performance.now.bind(performance);
+	vi.spyOn(performance, 'now').mockImplementation(() => now() + 10_000);
 }
 
 /**
@@ -254,5 +276,161 @@ describe('the canvas of the passive tree', () => {
 			.poll(() => logged.mock.calls.map(([said]) => said))
 			.toEqual(['tree: the sheets of the passives could not load']);
 		expect(isPaintedAt(canvas, 40, 100)).toBe(true);
+	});
+});
+
+describe('the zoom of the passive tree by its controls', () => {
+	// The two notables at 40 and 240 pixels, at the middle of the canvas, 140, ± 100.
+
+	it('zooms out by 1.4 around the middle at once when the system asks for less motion', async () => {
+		await commands.setMotion('reduce');
+		const { component, canvas } = await shownTree(treeOf(twoNotables));
+
+		component.zoomByAClick('out');
+
+		// 140 ± 100 / 1.4.
+		await expect
+			.poll(() =>
+				arePaintedAt(canvas, [
+					[69, 100],
+					[211, 100],
+					[40, 100]
+				])
+			)
+			.toEqual([true, true, false]);
+	});
+
+	it('zooms in by 1.4, its notables then out of the canvas', async () => {
+		await commands.setMotion('reduce');
+		const { component, canvas } = await shownTree(treeOf(twoNotables));
+
+		component.zoomByAClick('in');
+
+		// 140 ± 140: at the edges, half drawn.
+		await expect
+			.poll(() =>
+				arePaintedAt(canvas, [
+					[1, 100],
+					[278, 100],
+					[40, 100]
+				])
+			)
+			.toEqual([true, true, false]);
+	});
+
+	it('glides to the view of a click, not there at once', async () => {
+		holdTheGlides();
+		const { component, canvas } = await shownTree(treeOf(twoNotables));
+
+		component.zoomByAClick('out');
+		await twoFrames();
+
+		expect(
+			arePaintedAt(canvas, [
+				[40, 100],
+				[69, 100]
+			])
+		).toEqual([true, false]);
+	});
+
+	it('reaches the view of a click once it has glided', async () => {
+		const { component, canvas } = await shownTree(treeOf(twoNotables));
+
+		component.zoomByAClick('out');
+
+		await expect
+			.poll(() =>
+				arePaintedAt(canvas, [
+					[69, 100],
+					[211, 100],
+					[40, 100]
+				])
+			)
+			.toEqual([true, true, false]);
+	});
+
+	it('adds up the clicks of a glide, going on from where it was heading', async () => {
+		holdTheGlides();
+		const { component, canvas } = await shownTree(treeOf(twoNotables));
+		component.zoomByAClick('out');
+		await twoFrames();
+		vi.restoreAllMocks();
+
+		component.zoomByAClick('out');
+
+		// 140 ± 100 / 1.4², where a click from the view of the moment would stop at 1.4.
+		await expect
+			.poll(() =>
+				arePaintedAt(canvas, [
+					[89, 100],
+					[191, 100],
+					[69, 100]
+				])
+			)
+			.toEqual([true, true, false]);
+	});
+
+	it('stops a glide where it is when the tree is dragged', async () => {
+		holdTheGlides();
+		const { component, canvas } = await shownTree(treeOf(twoNotables));
+		component.zoomByAClick('out');
+		await twoFrames();
+		vi.restoreAllMocks();
+
+		canvas.dispatchEvent(new PointerEvent('pointerdown', atPlace(140, 100)));
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(150, 100)));
+		canvas.dispatchEvent(new PointerEvent('pointerup', atPlace(150, 100)));
+		await twoFrames();
+
+		// The notables 10 pixels to the right of where the glide held them, and staying there.
+		expect(
+			arePaintedAt(canvas, [
+				[50, 100],
+				[250, 100],
+				[79, 100]
+			])
+		).toEqual([true, true, false]);
+	});
+
+	it('stops a glide where it is when the wheel turns', async () => {
+		holdTheGlides();
+		const { component, canvas } = await shownTree(treeOf(twoNotables));
+		component.zoomByAClick('out');
+		await twoFrames();
+		vi.restoreAllMocks();
+
+		// A notch up over the left notable, the right one then 240 pixels from it, at the edge.
+		canvas.dispatchEvent(new WheelEvent('wheel', { ...atPlace(40, 100), deltaY: -100 }));
+		await twoFrames();
+
+		// The glide, held at its start, would have put it back at 240.
+		expect(
+			arePaintedAt(canvas, [
+				[40, 100],
+				[279, 100],
+				[240, 100]
+			])
+		).toEqual([true, true, false]);
+	});
+
+	it('frames the whole tree again, from where it was dragged and zoomed', async () => {
+		await commands.setMotion('reduce');
+		const { component, canvas } = await shownTree(treeOf(twoNotables));
+		canvas.dispatchEvent(new PointerEvent('pointerdown', atPlace(140, 100)));
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(170, 120)));
+		canvas.dispatchEvent(new PointerEvent('pointerup', atPlace(170, 120)));
+		component.zoomByAClick('out');
+
+		component.fit();
+
+		await expect
+			.poll(() =>
+				arePaintedAt(canvas, [
+					[40, 100],
+					[240, 100],
+					[70, 120]
+				])
+			)
+			.toEqual([true, true, false]);
 	});
 });

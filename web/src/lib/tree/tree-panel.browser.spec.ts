@@ -1,9 +1,9 @@
 // The panel of the passive tree on the page of a build, in a real browser: the tree of the game
-// drawn in the Overview, beside the right column, and alone on the Tree tab.
+// drawn in the Overview, beside the right column, and alone on the Tree tab, its controls over it.
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { commands, page } from 'vitest/browser';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
@@ -108,5 +108,32 @@ describe('the panel of the passive tree', () => {
 		const canvas = canvasIn(panel);
 		await expect.poll(() => [canvas.clientWidth, canvas.clientHeight]).toEqual([960, 668]);
 		await expect.poll(() => fittedBy(canvas)).toBe('its height');
+	});
+
+	it('zooms the tree by − and + and frames it whole again, by buttons a screen reader names', async () => {
+		await commands.setMotion('reduce');
+		const panel = await panelOfABuild();
+		const canvas = canvasIn(panel);
+		await expect.poll(() => fittedBy(canvas)).toBe('its width');
+
+		await page.getByRole('button', { name: 'Zoom out' }).click();
+		// Farther by 1.4: the tree narrower than its room.
+		await expect.poll(() => fittedBy(canvas)).toBe(undefined);
+		await page.getByRole('button', { name: 'Zoom in' }).click();
+		await expect.poll(() => fittedBy(canvas)).toBe('its width');
+		await page.getByRole('button', { name: 'Zoom in' }).click();
+		await expect.poll(() => fittedBy(canvas)).toBe(undefined);
+		await page.getByRole('button', { name: 'Fit the build' }).click();
+
+		await expect.poll(() => fittedBy(canvas)).toBe('its width');
+	});
+
+	it('leaves the pointer to the tree under the gradient of its bar, beside its buttons', async () => {
+		const panel = await panelOfABuild();
+		const canvas = canvasIn(panel);
+		const { left, bottom } = canvas.getBoundingClientRect();
+
+		// Near the bottom left corner, on the gradient, where the sets come with 5c.
+		expect(document.elementFromPoint(left + 20, bottom - 10)).toBe(canvas);
 	});
 });
