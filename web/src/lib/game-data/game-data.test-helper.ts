@@ -22,8 +22,8 @@ export function passiveOfEveryBuild(placed: PlacedPassive): DrawnPassive {
 }
 
 /**
- * Game data of 0.5.5 that know nothing, no gem, no item and a passive tree without a passive, but
- * what a test gives them.
+ * Game data of 0.5.5 that know nothing, no gem, no item, no text of a passive and a passive tree
+ * without a passive, but what a test gives them.
  */
 export function gameDataWith(known: Partial<GameData> = {}): GameData {
 	return {
@@ -41,6 +41,7 @@ export function gameDataWith(known: Partial<GameData> = {}): GameData {
 		},
 		gem: () => undefined,
 		ascendancy: () => undefined,
+		passiveText: () => undefined,
 		portrait: () => undefined,
 		gemIcon: () => undefined,
 		item: () => undefined,

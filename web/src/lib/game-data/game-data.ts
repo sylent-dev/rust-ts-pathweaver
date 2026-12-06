@@ -33,6 +33,8 @@ import {
 	PASSIVE_SHEETS_FOLDER,
 	type PassiveSheetName,
 	type PassiveSheets,
+	type PassiveText,
+	type PassiveTexts,
 	type Unique,
 	type Uniques,
 	portraitFile,
@@ -45,6 +47,9 @@ const ascendancyFiles = import.meta.glob<Ascendancies>('./*/*/ascendancies.json'
 });
 const baseFiles = import.meta.glob<DrawnItems>('./*/*/bases.json', { import: 'default' });
 const uniqueFiles = import.meta.glob<Uniques>('./*/*/uniques.json', { import: 'default' });
+const passiveTextFiles = import.meta.glob<PassiveTexts>('./*/*/passives.json', {
+	import: 'default'
+});
 // The addresses of the portraits only, a few bytes each: an image loads when the page shows it.
 const portraitFiles = import.meta.glob<string>('./*/portraits/*.webp', {
 	query: '?url',
@@ -112,6 +117,11 @@ export interface GameData {
 	gem(id: string): Gem | undefined;
 	/** The ascendancy of an id, such as `Witch3b`, or `undefined` if unknown. */
 	ascendancy(id: string): Ascendancy | undefined;
+	/**
+	 * The name and the stats of a passive by the id of its texts (`textsId` of a passive drawn),
+	 * such as `strength89`, or `undefined` if unknown.
+	 */
+	passiveText(textsId: string): PassiveText | undefined;
 	/** The address of the portrait of an ascendancy, or `undefined` if it has none. */
 	portrait(ascendancyId: string, side: PortraitSide): string | undefined;
 	/** The address of the icon of a gem, or `undefined` if it has none or is unknown. */
@@ -214,11 +224,12 @@ export async function loadGameData(
 	language: string = GAME_LANGUAGE
 ): Promise<GameData> {
 	try {
-		const [gems, ascendancies, bases, uniques, passiveTree] = await Promise.all([
+		const [gems, ascendancies, bases, uniques, passiveTexts, passiveTree] = await Promise.all([
 			load(gemFiles, version, `${language}/gems.json`).then(byExactKey),
 			load(ascendancyFiles, version, `${language}/ascendancies.json`).then(byExactKey),
 			load(baseFiles, version, `${language}/bases.json`).then(byExactKey),
 			load(uniqueFiles, version, `${language}/uniques.json`).then(byExactKey),
+			load(passiveTextFiles, version, `${language}/passives.json`).then(byExactKey),
 			loadTree(version)
 		]);
 		const item = (hinted: HintedItem): ItemOfTheGame | undefined => {
@@ -245,6 +256,7 @@ export async function loadGameData(
 			passiveTree,
 			gem: (id) => gems.get(id),
 			ascendancy: (id) => ascendancies.get(id),
+			passiveText: (textsId) => passiveTexts.get(textsId),
 			portrait: (ascendancyId, side) =>
 				ascendancies.has(ascendancyId)
 					? portraitFiles[`./${version}/portraits/${portraitFile(ascendancyId, side)}`]

@@ -5,6 +5,7 @@ import { KeptBuild, readBuildFile, readTree } from '#lib/core.ts';
 import ascendancies from './0.5.5/en/ascendancies.json';
 import bases from './0.5.5/en/bases.json';
 import gems from './0.5.5/en/gems.json';
+import passives from './0.5.5/en/passives.json';
 import uniques from './0.5.5/en/uniques.json';
 import passiveSheets from './0.5.5/passive-sheets/sheets.json';
 import { drawnItemOf, type GameData, loadGameData, unknownUnique } from './game-data.ts';
@@ -17,6 +18,7 @@ describe('loadGameData', () => {
 			gems['Metadata/Items/Gems/SkillGemSpark']
 		);
 		expect(data.ascendancy('Witch3b')).toEqual(ascendancies.Witch3b);
+		expect(data.passiveText('strength89')).toEqual(passives.strength89);
 	});
 
 	it('finds an id written exactly as in the game data only', async () => {
@@ -31,8 +33,12 @@ describe('loadGameData', () => {
 			data.gem('__proto__'),
 			data.ascendancy('toString'),
 			data.ascendancy('witch3b'),
-			data.ascendancy('Ranger2')
+			data.ascendancy('Ranger2'),
+			data.passiveText('Strength89'),
+			data.passiveText('hasOwnProperty')
 		]).toEqual([
+			undefined,
+			undefined,
 			undefined,
 			undefined,
 			undefined,
