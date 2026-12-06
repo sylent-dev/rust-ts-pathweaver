@@ -144,6 +144,14 @@ function passiveOf(node: PassiveNode, sources: PassiveSources): TreePassive {
 	if (optionalBooleanAt(entry.hideConnection, `${place}.hideConnection`)) {
 		passive.hidesItsLinks = true;
 	}
+	const isFree = optionalBooleanAt(entry.isFree, `${place}.isFree`);
+	const isOptionOfAChoice = optionalBooleanAt(
+		entry.isMultipleChoiceOption,
+		`${place}.isMultipleChoiceOption`
+	);
+	if (isFree || isOptionOfAChoice) {
+		passive.costsNoPoint = true;
+	}
 	return passive;
 }
 

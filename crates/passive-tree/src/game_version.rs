@@ -80,6 +80,7 @@ fn a_passive_of_the_version_is_found_by_its_id_with_its_neighbours() {
             ascendancy: None,
             unlocked_by: None,
             hides_its_links: false,
+            costs_no_point: false,
         })
     );
     assert_eq!(
@@ -306,5 +307,39 @@ fn the_tree_of_the_version_draws_the_passives_of_three_classes_and_of_the_abyssa
     assert_eq!(
         [PassiveKind::Notable, PassiveKind::Small].map(count_of),
         [4, 9]
+    );
+}
+
+#[test]
+fn eighteen_passives_of_the_version_cost_no_point() {
+    let tree = tree_of_the_version();
+
+    let free = tree
+        .passives()
+        .iter()
+        .filter(|passive| passive.costs_no_point);
+    let mut kinds_of_the_free: Vec<(&str, PassiveKind)> = free
+        .map(|passive| (passive.id.as_str(), passive.kind))
+        .collect();
+    kinds_of_the_free.sort_unstable_by_key(|(id, _)| *id);
+    // The three notables `isFree` in the export, then the fifteen options of a choice of an
+    // ascendancy, all of an ascendancy.
+    let (notables, options): (Vec<_>, Vec<_>) = kinds_of_the_free
+        .iter()
+        .partition(|(_, kind)| *kind == PassiveKind::Notable);
+    let notable_ids: Vec<&str> = notables.iter().map(|(id, _)| *id).collect();
+    assert_eq!(
+        notable_ids,
+        [
+            "AscendancyHuntress2Notable9",
+            "AscendancyWarrior3Notable6_0",
+            "AscendancyWitch2Notable3"
+        ]
+    );
+    assert_eq!(options.len(), 15);
+    assert!(
+        options
+            .iter()
+            .all(|(id, kind)| *kind == PassiveKind::Small && id.starts_with("Ascendancy"))
     );
 }

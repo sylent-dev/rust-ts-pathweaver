@@ -49,7 +49,8 @@ pub fn witch_tree() -> Value {
                 "kind": "notable",
                 "iconIndex": 8,
                 "unlockedBy": {"ascendancy": "Witch1", "passives": ["spells1"]},
-                "hidesItsLinks": true
+                "hidesItsLinks": true,
+                "costsNoPoint": true
             },
             "AscendancyWitch1Start": {
                 "x": 0,

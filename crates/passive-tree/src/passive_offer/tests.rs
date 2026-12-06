@@ -10,6 +10,7 @@ fn passive(ascendancy: Option<&str>, unlocked_by: Option<PassiveCondition>) -> T
         ascendancy: ascendancy.map(str::to_owned),
         unlocked_by,
         hides_its_links: false,
+        costs_no_point: false,
     }
 }
 

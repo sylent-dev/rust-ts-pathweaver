@@ -193,6 +193,13 @@ export interface TreePassive extends TreePosition {
 	 * {@link PassiveTree}, as the others.
 	 */
 	hidesItsLinks?: true;
+	/**
+	 * Set for a passive a build takes without spending a point: free (`isFree` of the tree
+	 * export, three notables at 0.5.5, « Smith's Masterwork » among them), or an option of a
+	 * choice of an ascendancy (`isMultipleChoiceOption`, fifteen at 0.5.5, « Far Shot »), whose
+	 * notable costs the point. The starts cost none either, by their kind.
+	 */
+	costsNoPoint?: true;
 }
 
 /** A way to turn around a point as the screen shows it, `y` down: clockwise from right to down. */
