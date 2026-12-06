@@ -4,9 +4,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DrawnLink, DrawnPassive, LinkArc, PassiveKind } from '#lib/core.ts';
 import type { PassiveSheets } from '#lib/game-data/format.ts';
-import { drawTree, type SheetImages, type TreeInk, type TreeScene } from './tree-drawing.ts';
+import {
+	drawTree,
+	type PassiveShapes,
+	type SheetImages,
+	type TreeInk,
+	type TreeScene
+} from './tree-drawing.ts';
 import { sheetOf } from './tree.test-helper.ts';
-import type { TreeView } from './tree-view.ts';
+import type { CanvasSize, TreeView } from './tree-view.ts';
 
 const size = { widthPixels: 200, heightPixels: 200 };
 /** The centre of the tree at the middle of the canvas, the art at the size of its sheets. */
@@ -59,10 +65,10 @@ function sceneOf(
 	return { tree: { drawn: { passives, links }, sheets }, art: loadedArt, ink };
 }
 
-/** A canvas of the size of the tests, a pixel of the page a pixel of the canvas. */
-function emptyCanvas(): CanvasRenderingContext2D {
+/** A canvas, of the size of the tests unless given another, a pixel of the page a pixel of the canvas. */
+function emptyCanvas(canvasSize: CanvasSize = size): CanvasRenderingContext2D {
 	const canvas = document.createElement('canvas');
-	[canvas.width, canvas.height] = [size.widthPixels, size.heightPixels];
+	[canvas.width, canvas.height] = [canvasSize.widthPixels, canvasSize.heightPixels];
 	const context = canvas.getContext('2d');
 	if (context === null) {
 		throw new Error('no 2D context in this browser');
@@ -243,6 +249,51 @@ describe('the passives of the tree, as the shapes of the style', () => {
 		]).toEqual(['the fill of a shape', 'the fill of a shape', 'nothing']);
 	});
 
+	it('draws each kind in the shape the style gives it, a start as a notable', () => {
+		// Each kind with a place on its axis past the radius of its circle and inside the reach of
+		// its diamond, from close: painted when its shape is the diamond, and only then.
+		const kinds: [kind: PassiveKind, pixelsFromItsCentre: number][] = [
+			['small', 15],
+			['attribute', 15],
+			['notable', 23],
+			['keystone', 33],
+			['jewelSocket', 22],
+			['classStart', 30],
+			['ascendancyStart', 30]
+		];
+		const shapeNames = ['small', 'notable', 'keystone', 'jewelSocket'] as const;
+		/** The shapes of the style that make a kind a diamond, each tried as the only diamond. */
+		const shapesThatMakeADiamondOf = (kind: PassiveKind, pixelsFromItsCentre: number) =>
+			shapeNames.filter((onlyDiamond) => {
+				const shapes: PassiveShapes = {
+					small: 'circle',
+					notable: 'circle',
+					keystone: 'circle',
+					jewelSocket: 'circle',
+					[onlyDiamond]: 'diamond'
+				};
+				const context = emptyCanvas();
+				const scene = { ...sceneOf([passive(kind, 0, 0)]), ink: { ...ink, shapes } };
+				drawTree(context, scene, fromClose, size);
+				return paintedAt(context, 100 + pixelsFromItsCentre, 100) !== 'nothing';
+			});
+
+		expect(
+			kinds.map(([kind, pixelsFromItsCentre]) => [
+				kind,
+				shapesThatMakeADiamondOf(kind, pixelsFromItsCentre)
+			])
+		).toEqual([
+			['small', ['small']],
+			['attribute', ['small']],
+			['notable', ['notable']],
+			['keystone', ['keystone']],
+			['jewelSocket', ['jewelSocket']],
+			['classStart', ['notable']],
+			['ascendancyStart', ['notable']]
+		]);
+	});
+
 	it('draws the start of a class as a notable of 52 units at every zoom, without art', () => {
 		const context = emptyCanvas();
 
@@ -356,6 +407,21 @@ describe('the passives of the tree, with the art of the game', () => {
 		});
 
 		expect(pieces.map(([, , , , , x, y]) => [x, y])).toEqual([[-59 - 25.5, 100 - 25.5]]);
+	});
+
+	it('counts the edges of a canvas wider than high each by its own side', () => {
+		const wide = { widthPixels: 200, heightPixels: 120 };
+		const context = emptyCanvas(wide);
+		// From close, around the middle at (100, 60): 61 pixels under the bottom edge, which is
+		// inside the reach of the right one, then 59 pixels right of the right edge, which is
+		// outside the reach of the bottom one.
+		const passives = [passive('small', 0, 242), passive('small', 318, 0)];
+
+		const pieces = drawnPieces(context, () => {
+			drawTree(context, sceneOf(passives, [], art), fromClose, wide);
+		});
+
+		expect(pieces.map(([, , , , , x, y]) => [x, y])).toEqual([[259 - 25.5, 60 - 25.5]]);
 	});
 
 	it('clears what the canvas held before it draws', () => {

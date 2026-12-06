@@ -43,30 +43,63 @@ function canvasIn(panel: HTMLElement): HTMLCanvasElement {
 	return canvas;
 }
 
-/** How many pixels of a canvas hold something. */
-function paintedPixelCount(canvas: HTMLCanvasElement): number {
-	const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
-	let count = 0;
-	for (let alphaAt = 3; alphaAt < (pixels?.length ?? 0); alphaAt += 4) {
-		if ((pixels?.[alphaAt] ?? 0) > 0) {
-			count += 1;
+/**
+ * How far from each edge of a canvas what it holds starts, in pixels: left, top, right, bottom;
+ * none for a canvas that holds nothing.
+ */
+function marginsOf(canvas: HTMLCanvasElement): number[] | undefined {
+	const { width, height } = canvas;
+	const pixels = canvas.getContext('2d')?.getImageData(0, 0, width, height).data;
+	let [left, top, right, bottom] = [width, height, -1, -1];
+	for (let y = 0; y < height; y += 1) {
+		for (let x = 0; x < width; x += 1) {
+			if ((pixels?.[(y * width + x) * 4 + 3] ?? 0) > 0) {
+				[left, top, right, bottom] = [
+					Math.min(left, x),
+					Math.min(top, y),
+					Math.max(right, x),
+					Math.max(bottom, y)
+				];
+			}
 		}
 	}
-	return count;
+	return right < 0
+		? undefined
+		: [left, top, width - 1 - right, height - 1 - bottom].map(
+				(margin) => margin / devicePixelRatio
+			);
+}
+
+/**
+ * Which side of its canvas the tree drawn is fitted by: its passives 40 pixels from two opposite
+ * edges, give or take their radius, and farther from the two others; none when it is cut, off
+ * its middle, or not drawn.
+ */
+function fittedBy(canvas: HTMLCanvasElement): 'its width' | 'its height' | undefined {
+	const [left = 0, top = 0, right = 0, bottom = 0] = marginsOf(canvas) ?? [];
+	const isFitted = (margin: number): boolean => margin >= 20 && margin <= 45;
+	if (isFitted(left) && isFitted(right) && top > 45 && bottom > 45) {
+		return 'its width';
+	}
+	if (isFitted(top) && isFitted(bottom) && left > 45 && right > 45) {
+		return 'its height';
+	}
+	return undefined;
 }
 
 describe('the panel of the passive tree', () => {
-	it('draws the tree of the game in the Overview, in the room the right column leaves', async () => {
+	it('frames the whole tree of the game in the Overview, in the room the right column leaves', async () => {
 		const panel = await panelOfABuild();
 
 		const canvas = canvasIn(panel);
 
 		// 960 pixels less the 330 of the column: the line between the two has no width in the style.
 		await expect.poll(() => [canvas.clientWidth, canvas.clientHeight]).toEqual([630, 668]);
-		await expect.poll(() => paintedPixelCount(canvas)).toBeGreaterThan(3_917);
+		// The tree of 0.5.5, 24,535 units wide and 25,003 high, whole in a room higher than wide.
+		await expect.poll(() => fittedBy(canvas)).toBe('its width');
 	});
 
-	it('draws the tree alone on the Tree tab, in the whole window', async () => {
+	it('frames the whole tree alone on the Tree tab, in the whole window', async () => {
 		const panel = await panelOfABuild();
 
 		shownTab.show('tree');
@@ -74,6 +107,6 @@ describe('the panel of the passive tree', () => {
 
 		const canvas = canvasIn(panel);
 		await expect.poll(() => [canvas.clientWidth, canvas.clientHeight]).toEqual([960, 668]);
-		await expect.poll(() => paintedPixelCount(canvas)).toBeGreaterThan(3_917);
+		await expect.poll(() => fittedBy(canvas)).toBe('its height');
 	});
 });

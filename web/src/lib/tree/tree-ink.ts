@@ -2,14 +2,12 @@
 // canvas is: the canvas reads the same tokens as the style sheets (specs.md, The style).
 
 import { tokenAt } from '#lib/style/tokens.ts';
-import type { PassiveShape, TreeInk } from './tree-drawing.ts';
-
-/** The shapes a token of the style may name. */
-const PASSIVE_SHAPES: readonly string[] = ['circle', 'diamond'] satisfies PassiveShape[];
+import { PASSIVE_SHAPES, type PassiveShape, type TreeInk } from './tree-drawing.ts';
 
 /** Whether a value of a token names a shape the tree draws. */
 function isPassiveShape(value: string): value is PassiveShape {
-	return PASSIVE_SHAPES.includes(value);
+	const shapeNames: readonly string[] = PASSIVE_SHAPES;
+	return shapeNames.includes(value);
 }
 
 /**

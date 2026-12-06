@@ -10,7 +10,10 @@ import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 import { type CanvasPlace, type CanvasSize, placeOnCanvas, type TreeView } from './tree-view.ts';
 
 /** The shapes the style draws a passive as, from afar (`--tree-shape-…` of the tokens). */
-export type PassiveShape = 'circle' | 'diamond';
+export const PASSIVE_SHAPES = ['circle', 'diamond'] as const;
+
+/** A shape the style draws a passive as. */
+export type PassiveShape = (typeof PASSIVE_SHAPES)[number];
 
 /** The shapes of the style, by what its tokens tell apart. */
 export interface PassiveShapes {
@@ -142,7 +145,7 @@ function addShape(
 }
 
 /** What places the tree on the canvas: its view and the size of the canvas. */
-interface Framing {
+interface ViewOnCanvas {
 	view: TreeView;
 	size: CanvasSize;
 }
@@ -154,7 +157,7 @@ interface Framing {
 function drawLinks(
 	context: CanvasRenderingContext2D,
 	{ passives, links }: DrawnTree,
-	{ view, size }: Framing,
+	{ view, size }: ViewOnCanvas,
 	colour: string
 ): void {
 	context.beginPath();
@@ -209,7 +212,7 @@ function drawFromSheet(
 function drawPassives(
 	context: CanvasRenderingContext2D,
 	{ tree, art, ink }: TreeScene,
-	{ view, size }: Framing
+	{ view, size }: ViewOnCanvas
 ): void {
 	const { sheets } = tree;
 	const pixelsPerSheetPixel = view.pixelsPerUnit / sheets.scale;

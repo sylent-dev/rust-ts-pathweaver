@@ -87,6 +87,20 @@ describe('the view of the passive tree', () => {
 		]);
 	});
 
+	it('fits places in a line as close as the zoom goes, in a canvas as narrow as its margin too', () => {
+		const asNarrowAsItsMargin = { widthPixels: 80, heightPixels: 400 };
+		const inAColumn = [
+			{ x: 7, y: 0 },
+			{ x: 7, y: 10 }
+		];
+
+		expect(
+			[[{ x: 7, y: 9 }], inAColumn].map(
+				(places) => viewFitting(places, asNarrowAsItsMargin).pixelsPerUnit
+			)
+		).toEqual([CLOSEST_PIXELS_PER_UNIT, CLOSEST_PIXELS_PER_UNIT]);
+	});
+
 	it('fits a single place at the middle of the canvas, and no place by the centre of the tree', () => {
 		expect([[{ x: 7, y: 9 }], []].map((places) => viewFitting(places, canvas).centre)).toEqual([
 			{ x: 7, y: 9 },
@@ -151,6 +165,23 @@ describe('the zoom of a turn of the wheel', () => {
 			1.2,
 			1 / 1.2
 		]);
+	});
+
+	it('reads the unit of a scroll before its amount, as Firefox asks to count in lines', () => {
+		const read: string[] = [];
+
+		zoomFactorOfWheel({
+			get deltaMode() {
+				read.push('deltaMode');
+				return SCROLLED_IN_LINES;
+			},
+			get deltaY() {
+				read.push('deltaY');
+				return -3;
+			}
+		});
+
+		expect(read).toEqual(['deltaMode', 'deltaY']);
 	});
 
 	it('counts a notch as three lines or one page where a browser scrolls by those', () => {

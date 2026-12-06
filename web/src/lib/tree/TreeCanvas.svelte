@@ -35,10 +35,10 @@
 	let view: TreeView | undefined;
 	/** None until the sheets have loaded. */
 	let art: SheetImages | undefined;
-	/** The frame of the screen a drawing waits for, none when nothing has changed. */
-	let frame: number | undefined;
+	/** The drawing asked for at the next frame of the screen, none when nothing has changed. */
+	let drawingRequest: number | undefined;
 	/** Where the pointer that drags the tree last was, none while nothing drags it. */
-	let draggedFrom: PointerPlace | undefined;
+	let lastDragPlace: PointerPlace | undefined;
 
 	/** Draws the tree as it is now. */
 	function draw(): void {
@@ -49,8 +49,8 @@
 
 	/** Asks for a drawing at the next frame of the screen, one whatever the number of calls. */
 	function drawAtNextFrame(): void {
-		frame ??= requestAnimationFrame(() => {
-			frame = undefined;
+		drawingRequest ??= requestAnimationFrame(() => {
+			drawingRequest = undefined;
 			draw();
 		});
 	}
@@ -78,12 +78,8 @@
 		if (element === null) {
 			return;
 		}
-		// The tree drawn, read here so that another one is framed and drawn in its turn.
-		const { sheetAddresses } = tree;
-		view = undefined;
-		art = undefined;
 		let isStillShown = true;
-		loadSheetImages(sheetAddresses).then(
+		loadSheetImages(tree.sheetAddresses).then(
 			(images) => {
 				if (isStillShown) {
 					art = images;
@@ -101,9 +97,9 @@
 			isStillShown = false;
 			observer.disconnect();
 			surface = undefined;
-			if (frame !== undefined) {
-				cancelAnimationFrame(frame);
-				frame = undefined;
+			if (drawingRequest !== undefined) {
+				cancelAnimationFrame(drawingRequest);
+				drawingRequest = undefined;
 			}
 		};
 	});
@@ -111,24 +107,24 @@
 	/** The drag of the tree, its handlers set once (pointer-drag.ts). */
 	const dragOfTree = dragged({
 		start(place) {
-			draggedFrom = { clientX: place.clientX, clientY: place.clientY };
+			lastDragPlace = { clientX: place.clientX, clientY: place.clientY };
 		},
 		move({ clientX, clientY }) {
-			if (draggedFrom === undefined || view === undefined) {
+			if (lastDragPlace === undefined || view === undefined) {
 				return;
 			}
 			view = draggedBy(view, {
-				xPixels: clientX - draggedFrom.clientX,
-				yPixels: clientY - draggedFrom.clientY
+				xPixels: clientX - lastDragPlace.clientX,
+				yPixels: clientY - lastDragPlace.clientY
 			});
-			draggedFrom = { clientX, clientY };
+			lastDragPlace = { clientX, clientY };
 			drawAtNextFrame();
 		},
 		drop() {
-			draggedFrom = undefined;
+			lastDragPlace = undefined;
 		},
 		abandon() {
-			draggedFrom = undefined;
+			lastDragPlace = undefined;
 		}
 	});
 

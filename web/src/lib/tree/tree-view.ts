@@ -1,7 +1,7 @@
 // The view of the passive tree in its canvas (specs.md, Passive tree, and Window layout, the
 // tree): which place of the tree is at the middle of the canvas and at which scale, the frame
 // that fits passives in it, a drag and a zoom around a point. Its rules apart from its drawing
-// (tree-drawing.ts) and from its canvas (PassiveTree.svelte), from js/tree.js and
+// (tree-drawing.ts) and from its canvas (TreeCanvas.svelte), from js/tree.js and
 // js/tree-motion.js of the mock-up.
 
 /** A place of the tree, in its units: `x` to the right and `y` down from its centre. */
@@ -12,6 +12,12 @@ export interface TreePlace {
 
 /** A place of the canvas, in pixels from its top left corner. */
 export interface CanvasPlace {
+	xPixels: number;
+	yPixels: number;
+}
+
+/** A move on the canvas, in pixels: to the right and down. */
+export interface CanvasMove {
 	xPixels: number;
 	yPixels: number;
 }
@@ -31,11 +37,15 @@ export interface TreeView {
 }
 
 /**
- * The bounds of the scale of a view, in pixels per unit of the tree (js/tree-motion.js of the
- * mock-up, 2i4): from afar, the whole tree of 0.5.5, 25,200 units wide, in 126 pixels; from
- * close, the art of the game at the size of its sheets (`scale` of `PassiveSheets`, 0.5).
+ * The farthest a view goes, in pixels per unit of the tree (js/tree-motion.js of the mock-up,
+ * 2i4): the whole tree of 0.5.5, 25,003 units high, in 125 pixels.
  */
 export const FARTHEST_PIXELS_PER_UNIT = 0.005;
+
+/**
+ * The closest a view goes, in pixels per unit of the tree (js/tree-motion.js of the mock-up,
+ * 2i4): the art of the game at the size of its sheets (`scale` of `PassiveSheets`, 0.5).
+ */
 export const CLOSEST_PIXELS_PER_UNIT = 0.5;
 
 /**
@@ -48,15 +58,25 @@ const FITTED_MARGIN_PIXELS = 80;
 const ZOOM_OF_A_WHEEL_NOTCH = 1.2;
 
 /**
- * What a wheel turned by one notch scrolls, in each unit a browser counts in (`deltaMode` of a
- * `WheelEvent`: pixels, lines, pages), so that a touchpad, which scrolls a few pixels at a time,
- * zooms by as much less.
+ * What a wheel turned by one notch is taken to scroll, in each unit a browser counts in
+ * (`deltaMode` of a `WheelEvent`: pixels, lines, pages), so that a touchpad, which scrolls a few
+ * pixels at a time, zooms by as much less. Not read in the source of a browser nor measured on a
+ * mouse: a mouse whose notch scrolls less zooms by less than 1.2 a notch, which the test of the
+ * wheel of docs/tests/passive-tree.md counts (26 notches from the farthest to the closest).
  */
 const SCROLL_OF_A_WHEEL_NOTCH = [100, 3, 1] as const;
 
 /** A scale kept inside the bounds of the zoom. */
 function scaleInBounds(pixelsPerUnit: number): number {
 	return Math.min(CLOSEST_PIXELS_PER_UNIT, Math.max(FARTHEST_PIXELS_PER_UNIT, pixelsPerUnit));
+}
+
+/**
+ * The scale that fits an extent of the tree, in its units, in a room of the canvas; no bound for
+ * places in a line or a single one, as wide or as high as nothing.
+ */
+function scaleFitting(extent: number, roomPixels: number): number {
+	return extent > 0 ? roomPixels / extent : Infinity;
 }
 
 /** Where a place of the tree is on the canvas, inside it or not. */
@@ -90,10 +110,9 @@ export function viewFitting(places: readonly TreePlace[], size: CanvasSize): Tre
 		top = Math.min(top, y);
 		bottom = Math.max(bottom, y);
 	}
-	// Places in a line, or a single one, are as wide or as high as nothing: as close as allowed.
 	const pixelsPerUnit = Math.min(
-		(size.widthPixels - FITTED_MARGIN_PIXELS) / (right - left),
-		(size.heightPixels - FITTED_MARGIN_PIXELS) / (bottom - top)
+		scaleFitting(right - left, size.widthPixels - FITTED_MARGIN_PIXELS),
+		scaleFitting(bottom - top, size.heightPixels - FITTED_MARGIN_PIXELS)
 	);
 	return {
 		centre: { x: (left + right) / 2, y: (top + bottom) / 2 },
@@ -102,7 +121,7 @@ export function viewFitting(places: readonly TreePlace[], size: CanvasSize): Tre
 }
 
 /** The view once the tree is dragged by a move of the pointer: the tree follows the pointer. */
-export function draggedBy(view: TreeView, move: CanvasPlace): TreeView {
+export function draggedBy(view: TreeView, move: CanvasMove): TreeView {
 	return {
 		centre: {
 			x: view.centre.x - move.xPixels / view.pixelsPerUnit,
@@ -141,6 +160,9 @@ export function zoomedView(view: TreeView, size: CanvasSize, zoom: ZoomAroundAPl
  * device says it scrolled.
  */
 export function zoomFactorOfWheel(wheel: Pick<WheelEvent, 'deltaY' | 'deltaMode'>): number {
+	// The unit before the amount: Firefox counts in lines only for a page that reads `deltaMode`
+	// first, and in pixels of its own otherwise (its `dom/events/WheelEvent.cpp`, read on
+	// 2026-12-06).
 	const scrollOfANotch = SCROLL_OF_A_WHEEL_NOTCH[wheel.deltaMode] ?? SCROLL_OF_A_WHEEL_NOTCH[0];
 	const notches = Math.min(1, Math.max(-1, -wheel.deltaY / scrollOfANotch));
 	return ZOOM_OF_A_WHEEL_NOTCH ** notches;
