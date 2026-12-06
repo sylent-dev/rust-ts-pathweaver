@@ -364,7 +364,7 @@ fn the_passives_not_drawn_of_the_corpus_are_those_the_drawing_leaves_out() {
 fn the_passives_of_an_ascendancy_raise_the_count_of_three_levels_of_the_corpus() {
     let tree = tree_of_the_version();
 
-    let mut levels_of_the_group = 0;
+    let mut levels_of_the_group_by_file = BTreeMap::new();
     let mut raised_levels_by_file = BTreeMap::new();
     let corpus = corpus();
     for (file_name, build) in &corpus {
@@ -372,6 +372,11 @@ fn the_passives_of_an_ascendancy_raise_the_count_of_three_levels_of_the_corpus()
         let without_the_tree = build.changing_levels(&WithoutTheTree);
         assert_eq!(
             along_the_tree.markers, without_the_tree.markers,
+            "{file_name}"
+        );
+        assert_eq!(
+            along_the_tree.change_counts.len(),
+            without_the_tree.change_counts.len(),
             "{file_name}"
         );
         let counts = along_the_tree.change_counts.iter();
@@ -389,9 +394,7 @@ fn the_passives_of_an_ascendancy_raise_the_count_of_three_levels_of_the_corpus()
         if !raised_levels.is_empty() {
             raised_levels_by_file.insert(file_name.as_str(), raised_levels);
         }
-        let changes = build.changes_by_level(&tree);
-        let changes = changes.iter().flat_map(|level| &level.changes);
-        let groups = changes.filter(|change| {
+        let takes_the_group = |change: &Change| {
             matches!(
                 change,
                 Change::PassivesTaken {
@@ -399,10 +402,29 @@ fn the_passives_of_an_ascendancy_raise_the_count_of_three_levels_of_the_corpus()
                     ..
                 }
             )
-        });
-        levels_of_the_group += groups.count();
+        };
+        let levels_of_the_group: Vec<u32> = build
+            .changes_by_level(&tree)
+            .iter()
+            .filter(|level| level.changes.iter().any(takes_the_group))
+            .map(|level| level.level)
+            .collect();
+        if !levels_of_the_group.is_empty() {
+            levels_of_the_group_by_file.insert(file_name.as_str(), levels_of_the_group);
+        }
     }
-    assert_eq!(levels_of_the_group, 12);
+    assert_eq!(
+        levels_of_the_group_by_file,
+        BTreeMap::from([
+            ("companion-fixture-deadeye.build", vec![41]),
+            ("maxroll-aer0-ice-shot-amazon.build", vec![65]),
+            (
+                "mobalytics-animeprincess-coc-comet-annotated.build",
+                (74..=82).collect()
+            ),
+            ("poe2-tools-fubgun-ice-shot-campaign.build", vec![60]),
+        ])
+    );
     assert_eq!(
         raised_levels_by_file,
         BTreeMap::from([
