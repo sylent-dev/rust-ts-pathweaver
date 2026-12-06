@@ -9,6 +9,9 @@
 // 2026-11-19). The ascendancy is drawn at the centre, in the empty disc inside the ring of the class
 // starts, over its portrait large and faded (2i2, the owner, 2026-11-19).
 
+// The weapon set shown, one for the whole page: the trees, the switches under them and the inventory
+// alike (5c4, the owner, 2026-12-06: the two switches side by side on the Overview, two sets would read
+// as a mistake).
 STATE.set = 1;
 
 // The radius of each kind of passive (TREE.kinds), in units of the game.
@@ -274,7 +277,10 @@ function mountTrees() {
   drawCentreTrees();
   for (const canvas of mainTrees()) {
     STATE.treeViews[canvas.dataset.view] ??= fittedView(canvas);
-    drawMainTree(canvas, performance.now());
+    const now = performance.now();
+    drawMainTree(canvas, now);
+    // A switch of the set draws the page again: its motion goes on in the new canvas.
+    if (moving(canvas, now)) askDrawing(canvas);
     canvas.onwheel = event => {
       event.preventDefault();
       zoomTree(canvas, event.deltaY < 0 ? 1.2 : 1 / 1.2, "wheel", event.offsetX, event.offsetY);
@@ -353,7 +359,4 @@ ACTIONS["tree-fit"] = element => {
   fitTree(canvasOf(element));
   return false;
 };
-ACTIONS["tree-set"] = element => {
-  switchSet(Number(element.dataset.set));
-  return false;
-};
+ACTIONS["tree-set"] = element => switchSet(Number(element.dataset.set));

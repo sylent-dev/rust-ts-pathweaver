@@ -5,7 +5,8 @@
 // same layout at their own size of a cell.
 
 import type { InventoryCell, ShownCell } from '#lib/core.ts';
-import { isSameCell, type WeaponSet } from './inventory-cells.ts';
+import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
+import { isSameCell } from './inventory-cells.ts';
 
 /**
  * The units the layout is written in, 24 to a cell of the game, so that the boxes fall where the

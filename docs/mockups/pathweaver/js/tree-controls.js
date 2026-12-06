@@ -37,5 +37,5 @@ const bottomBar = c => `<div class="tc-bb"><span class="tc-row">
     <span class="tc-end">${zoomButtons()}</span></span></div>`;
 
 function treeControls(level, { snapshot = false } = {}) {
-  return `<div class="tc">${treeLegend(level, snapshot)}${bottomBar(treeCounts(level))}</div>`;
+  return `<div class="tc${STATE.setMoved ? " is-moved" : ""}">${treeLegend(level, snapshot)}${bottomBar(treeCounts(level))}</div>`;
 }

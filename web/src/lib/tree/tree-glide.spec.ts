@@ -2,7 +2,8 @@
 // slowing to the end, and the clicks of − and + that add up during a glide.
 
 import { describe, expect, it } from 'vitest';
-import { type Glide, hasEnded, viewAlong, viewZoomedByAButton } from './tree-glide.ts';
+import { type Glide, viewAlong, viewZoomedByAButton } from './tree-glide.ts';
+import { hasEnded } from './tree-motion.ts';
 import { CLOSEST_PIXELS_PER_UNIT, type TreeView } from './tree-view.ts';
 
 const canvas = { widthPixels: 600, heightPixels: 400 };

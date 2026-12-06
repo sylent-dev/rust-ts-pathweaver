@@ -1,6 +1,7 @@
 // The canvas of the passive tree in a real browser: framed whole in its box, dragged with the
 // pointer, zoomed with the wheel, zoomed by − and + and framed again, gliding or at once, drawn
-// again when its box changes, once its art has loaded and at another level.
+// again when its box changes, once its art has loaded and at another level, the links of the
+// weapon set shown strong, gliding or at once to another.
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,7 @@ import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 import type { PlacedPassive } from '#lib/game-data/game-data.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { noPassiveAt } from '#lib/page/opened-build.test-helper.ts';
+import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
 import TreeCanvas from './TreeCanvas.svelte';
 import { shownTreeAtLevel } from './tree-at-level.test-helper.svelte.ts';
@@ -16,6 +18,7 @@ import { isPaintedAt, pixelAt, sheetOf, treeOf } from './tree.test-helper.ts';
 
 afterEach(() => {
 	unmountEveryComponent();
+	shownWeaponSet.show(1);
 	document.body.replaceChildren();
 });
 
@@ -41,7 +44,8 @@ async function shownCanvas(tree: TreeOfTheGame, box = boxOf(280, 200)): Promise<
 
 /**
  * The props of the canvas of a tree: every passive it draws, the passives at the level those of
- * `shownTreeAtLevel`, none taken when it mounts, the portrait at this address if any.
+ * `shownTreeAtLevel`, none taken when it mounts, the portrait at this address if any, the weapon
+ * set shown that of the page.
  */
 function propsOf(tree: TreeOfTheGame, portraitAddress?: string) {
 	shownTreeAtLevel.current = noPassiveAt();
@@ -51,8 +55,33 @@ function propsOf(tree: TreeOfTheGame, portraitAddress?: string) {
 		portraitAddress,
 		get atLevel() {
 			return shownTreeAtLevel.current;
+		},
+		get shownSet() {
+			return shownWeaponSet.current;
 		}
 	};
+}
+
+/**
+ * The tree of the two notables linked, both taken in set I alone: the middle of their link, at
+ * 140 by 100 pixels of its box, in the red of set I.
+ */
+async function canvasOfALinkOfSetI(): Promise<HTMLCanvasElement> {
+	const tree = treeOf(twoNotables);
+	const canvas = await shownCanvas({
+		...tree,
+		drawn: { ...tree.drawn, links: [{ from: 0, to: 1, arc: undefined }] }
+	});
+	shownTreeAtLevel.current = {
+		...noPassiveAt(),
+		passives: [
+			{ drawnPlace: 0, state: 'taken', weaponSets: 'firstSetAlone' },
+			{ drawnPlace: 1, state: 'taken', weaponSets: 'firstSetAlone' }
+		]
+	};
+	// The red of set I (--tree-set-1), the link no longer dimmed.
+	await expect.poll(() => pixelAt(canvas, 140, 100).slice(0, 3)).toEqual([239, 68, 68]);
+	return canvas;
 }
 
 /** The component of the canvas of a tree in a box, and its canvas once it has drawn its tree. */
@@ -74,12 +103,12 @@ async function twoFrames(): Promise<void> {
 }
 
 /**
- * Holds every glide asked from now on at its start, for ten seconds: the clock it starts on put
- * that far ahead of the frames of the screen.
+ * Holds every motion asked from now on at its start, for ten seconds unless given another time:
+ * the clock it starts on put that far ahead of the frames of the screen.
  */
-function holdTheGlides(): void {
+function holdTheMotions(milliseconds = 10_000): void {
 	const now = performance.now.bind(performance);
-	vi.spyOn(performance, 'now').mockImplementation(() => now() + 10_000);
+	vi.spyOn(performance, 'now').mockImplementation(() => now() + milliseconds);
 }
 
 /**
@@ -424,7 +453,7 @@ describe('the zoom of the passive tree by its controls', () => {
 	});
 
 	it('glides to the view of a click, not there at once', async () => {
-		holdTheGlides();
+		holdTheMotions();
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
 
 		component.zoomByAClick('out');
@@ -455,7 +484,7 @@ describe('the zoom of the passive tree by its controls', () => {
 	});
 
 	it('adds up the clicks of a glide, going on from where it was heading', async () => {
-		holdTheGlides();
+		holdTheMotions();
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
 		component.zoomByAClick('out');
 		await twoFrames();
@@ -476,7 +505,7 @@ describe('the zoom of the passive tree by its controls', () => {
 	});
 
 	it('stops a glide where it is when the tree is dragged', async () => {
-		holdTheGlides();
+		holdTheMotions();
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
 		component.zoomByAClick('out');
 		await twoFrames();
@@ -498,7 +527,7 @@ describe('the zoom of the passive tree by its controls', () => {
 	});
 
 	it('stops a glide where it is when the wheel turns', async () => {
-		holdTheGlides();
+		holdTheMotions();
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
 		component.zoomByAClick('out');
 		await twoFrames();
@@ -537,5 +566,37 @@ describe('the zoom of the passive tree by its controls', () => {
 				])
 			)
 			.toEqual([true, true, false]);
+	});
+});
+
+describe('the weapon sets on the canvas of the passive tree', () => {
+	it('draws a link of the set shown strong, and at 35 % at once once the other is shown, with less motion', async () => {
+		await commands.setMotion('reduce');
+		const canvas = await canvasOfALinkOfSetI();
+		const [, , , strong = 0] = pixelAt(canvas, 140, 100);
+
+		shownWeaponSet.show(2);
+		flushSync();
+
+		await expect.poll(() => (pixelAt(canvas, 140, 100)[3] ?? 0) / strong).toBeCloseTo(0.35, 1);
+		await twoFrames();
+		expect((pixelAt(canvas, 140, 100)[3] ?? 0) / strong).toBeCloseTo(0.35, 1);
+	});
+
+	it('glides the links to the strength of the set shown, never at once with motion', async () => {
+		const canvas = await canvasOfALinkOfSetI();
+		const [, , , strong = 0] = pixelAt(canvas, 140, 100);
+		holdTheMotions(1000);
+
+		shownWeaponSet.show(2);
+		flushSync();
+		vi.restoreAllMocks();
+		await twoFrames();
+
+		// Set I still strong, then drawn again at each frame until the switch ends.
+		expect(pixelAt(canvas, 140, 100)[3]).toBe(strong);
+		await expect
+			.poll(() => (pixelAt(canvas, 140, 100)[3] ?? 0) / strong, { timeout: 3000 })
+			.toBeCloseTo(0.35, 1);
 	});
 });

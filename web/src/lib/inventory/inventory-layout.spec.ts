@@ -8,7 +8,7 @@ import {
 	UNITS_PER_CELL,
 	weaponSetOf
 } from './inventory-layout.ts';
-import type { WeaponSet } from './inventory-cells.ts';
+import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import { cellHolding } from './shown-cells.test-helper.ts';
 
 /** A cell as `slot`, or `slot:column` past its first column. */

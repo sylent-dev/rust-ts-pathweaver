@@ -13,7 +13,7 @@ const INVENTORY_SAMPLE = ([
 ]).map(drawnSlot);
 function sampleHints(level) {
   const replaced = new Set(INVENTORY_SAMPLE.map(hint => hint.id));
-  return [...slotsAt(level, STATE.inventorySet).filter(hint => !replaced.has(hint.id)), ...INVENTORY_SAMPLE];
+  return [...slotsAt(level, STATE.set).filter(hint => !replaced.has(hint.id)), ...INVENTORY_SAMPLE];
 }
 
 addSection(() => ["The inventory: N2, square corners, the images of the items, the boxes darker with a line, the card of a slot", [

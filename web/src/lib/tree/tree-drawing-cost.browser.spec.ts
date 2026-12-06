@@ -38,6 +38,7 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/tokens.css';
 import { loadedImage, loadSheetImages } from './tree-images.ts';
 import { drawTree, takenAtLevelOf, type TreeScene } from './tree-drawing.ts';
+import { strengthsShowing } from './tree-set-switch.ts';
 import { treeInkAt } from './tree-ink.ts';
 import { CLOSEST_PIXELS_PER_UNIT, type TreeView, viewFitting } from './tree-view.ts';
 
@@ -80,7 +81,8 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 			sheets: passiveTree.sheets,
 			art: await loadSheetImages(passiveTree.sheetAddresses),
 			portrait: await loadedImage(portraitAddress),
-			ink: treeInkAt(canvas)
+			ink: treeInkAt(canvas),
+			setStrengths: strengthsShowing(1)
 		};
 		const whole = viewFitting(drawn.passives, size);
 		const views: Record<string, TreeView> = {

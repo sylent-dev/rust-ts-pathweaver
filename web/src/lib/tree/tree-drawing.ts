@@ -4,12 +4,14 @@
 // seen, as the shapes of the style from afar and until the sheets have loaded. At the level, the
 // passives the build has taken are lit, in colour, those it takes later faded and the others
 // dimmed, those it takes at this very level ringed; a link is drawn as the weaker of its two
-// passives, in the colour of its weapon set. Under it all, the portrait of the ascendancy of the
+// passives, in the colour of its weapon set, a link taken of one set alone at the strength of its
+// set (tree-set-switch.ts). Under it all, the portrait of the ascendancy of the
 // build at the centre, around its passives.
 
 import type { DrawnTree, PassiveAtLevel, PassiveKind, TakenIn, TreeAtLevel } from '#lib/core.ts';
 import type { PassiveSheetName, PassiveSheets, Rectangle } from '#lib/game-data/format.ts';
 import { frameNameOf, SMALL_FRAME } from './tree-art.ts';
+import type { SetStrengths } from './tree-set-switch.ts';
 import { type CanvasPlace, type CanvasSize, placeOnCanvas, type TreeView } from './tree-view.ts';
 
 /** The shapes the style draws a passive as, from afar (`--tree-shape-…` of the tokens). */
@@ -84,6 +86,8 @@ export interface TreeScene {
 	/** The portrait of the ascendancy of the build; none until it has loaded, or without one. */
 	portrait: CanvasImageSource | undefined;
 	ink: TreeInk;
+	/** The opacity of the links taken of each weapon set alone, after the set shown. */
+	setStrengths: SetStrengths;
 }
 
 /** How a passive or a link shows at the level, from the weakest to the strongest. */
@@ -94,18 +98,6 @@ type Look = (typeof LOOKS)[number];
 
 /** The weapon sets a link is drawn in the colour of. */
 type LinkSet = 'shared' | 'firstSet' | 'secondSet';
-
-/**
- * The opacity of the links of the weapon set the switch doesn't show (specs.md, Passive tree; S1,
- * the owner, 2026-11-20): until the switch comes (5c4), set I is shown.
- */
-const FAINT_SET_STRENGTH = 0.35;
-
-/** The opacity of the links taken of each weapon set alone, set I shown. */
-const SET_STRENGTHS: Readonly<Record<Exclude<LinkSet, 'shared'>, number>> = {
-	firstSet: 1,
-	secondSet: FAINT_SET_STRENGTH
-};
 
 /**
  * The art replaces the shapes once the frame of a small passive is this many pixels wide
@@ -281,7 +273,7 @@ const LINK_GROUPS = [
 type LinkGroup = (typeof LINK_GROUPS)[number];
 
 /** The stroke of each group of links. */
-function linkStrokes(ink: LinkInk): Record<LinkGroup, LinkStroke> {
+function linkStrokes(ink: LinkInk, setStrengths: SetStrengths): Record<LinkGroup, LinkStroke> {
 	const thin = (colour: string, strength = 1): LinkStroke => ({ colour, widthPixels: 1, strength });
 	const thick = (colour: string, strength = 1): LinkStroke => ({
 		colour,
@@ -294,8 +286,8 @@ function linkStrokes(ink: LinkInk): Record<LinkGroup, LinkStroke> {
 		'faded firstSet': thin(ink.firstSet, ink.fadedSetStrength),
 		'faded secondSet': thin(ink.secondSet, ink.fadedSetStrength),
 		'lit shared': thick(ink.lit),
-		'lit firstSet': thick(ink.firstSet, SET_STRENGTHS.firstSet),
-		'lit secondSet': thick(ink.secondSet, SET_STRENGTHS.secondSet)
+		'lit firstSet': thick(ink.firstSet, setStrengths.firstSet),
+		'lit secondSet': thick(ink.secondSet, setStrengths.secondSet)
 	};
 }
 
@@ -317,7 +309,7 @@ function groupOfLink(
  */
 function drawLinks(
 	context: CanvasRenderingContext2D,
-	{ drawn: { passives, links }, takenAtLevel, ink }: TreeScene,
+	{ drawn: { passives, links }, takenAtLevel, ink, setStrengths }: TreeScene,
 	{ view, size }: ViewOnCanvas
 ): void {
 	const paths: Record<LinkGroup, Path2D> = {
@@ -348,7 +340,7 @@ function drawLinks(
 			);
 		}
 	}
-	const strokes = linkStrokes(ink.links);
+	const strokes = linkStrokes(ink.links, setStrengths);
 	for (const group of LINK_GROUPS) {
 		const { colour, widthPixels, strength } = strokes[group];
 		context.strokeStyle = colour;

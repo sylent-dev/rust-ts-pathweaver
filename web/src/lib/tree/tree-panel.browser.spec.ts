@@ -5,13 +5,14 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
-import type { KeptTree } from '#lib/core.ts';
+import type { KeptTree, TreeAtLevel } from '#lib/core.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { keptInTests, noPassiveAt, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import { pixelAt } from './tree.test-helper.ts';
 import { placeOnCanvas, viewFitting } from './tree-view.ts';
 import '#lib/style/tokens.css';
@@ -116,6 +117,12 @@ function fittedBy(canvas: HTMLCanvasElement): 'its width' | 'its height' | undef
 		return 'its height';
 	}
 	return undefined;
+}
+
+/** The words of the legend over the tree, each beside its mark. */
+function wordsOfTheLegend(): string[] {
+	const legend = page.getByText('shared').element().parentElement;
+	return [...(legend?.children ?? [])].map((words) => words.textContent.trim());
 }
 
 describe('the panel of the passive tree', () => {
@@ -246,12 +253,86 @@ describe('the panel of the passive tree', () => {
 		expect(drawnFor).toEqual([]);
 	});
 
-	it('leaves the pointer to the tree under the gradient of its bar, beside its buttons', async () => {
+	it('leaves the pointer to the tree under the gradients of its legend and of its bar', async () => {
 		const panel = await panelOfABuild();
 		const canvas = canvasIn(panel);
-		const { left, bottom } = canvas.getBoundingClientRect();
+		const { left, right, top, bottom } = canvas.getBoundingClientRect();
+		const middle = (left + right) / 2;
 
-		// Near the bottom left corner, on the gradient, where the sets come with 5c.
-		expect(document.elementFromPoint(left + 20, bottom - 10)).toBe(canvas);
+		// On the words of the legend, and on the counts in the middle of the bar.
+		expect(document.elementFromPoint(middle, top + 14)).toBe(canvas);
+		expect(document.elementFromPoint(middle, bottom - 21)).toBe(canvas);
+		// On the gradient of the bar, above its buttons.
+		expect(document.elementFromPoint(left + 20, bottom - 50)).toBe(canvas);
+	});
+
+	it('writes the points the build has spent at the level in the middle of the bar under the tree', async () => {
+		await page.viewport(960, 800);
+		await pageGameData.load();
+		const pointsAt = (level: number): TreeAtLevel => ({
+			...noPassiveAt(),
+			pointsSpent:
+				level === 1
+					? { shared: 1, firstSet: 0, secondSet: 0, ascendancy: 0, ascendancyPoints: 8 }
+					: { shared: 79, firstSet: 29, secondSet: 23, ascendancy: 9, ascendancyPoints: 8 }
+		});
+		const build = {
+			...openedBuild('a build'),
+			kept: keptInTests({ treeAt: (_tree, level) => pointsAt(level) })
+		};
+		openBuilds.open(build);
+		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build } });
+		flushSync();
+
+		const counts = page.getByText(/· Ascendancy/);
+		// More points of the ascendancy than a character can spend, said as they are.
+		await expect.element(counts).toHaveTextContent('79 points · I 29 · II 23 · Ascendancy 9/8');
+		openBuilds.showLevel(1);
+		flushSync();
+		await expect.element(counts).toHaveTextContent('1 point · I 0 · II 0 · Ascendancy 0/8');
+		const { left, right } = canvasIn(document.body).getBoundingClientRect();
+		const box = counts.element().getBoundingClientRect();
+		expect((box.left + box.right) / 2).toBeCloseTo((left + right) / 2, 0);
+	});
+
+	it('shows the weapon set chosen under the tree on the whole page, as the inventory chooses it', async () => {
+		await panelOfABuild();
+		const setButtons = page.getByRole('group', { name: 'Weapon set' }).getByRole('button');
+		const pressed = (): (string | null)[] =>
+			setButtons.elements().map((button) => button.getAttribute('aria-pressed'));
+		expect(setButtons.elements().map((button) => button.textContent.trim())).toEqual([
+			'Set I',
+			'Set II'
+		]);
+		expect(pressed()).toEqual(['true', 'false']);
+
+		await page.getByRole('button', { name: 'Set II' }).click();
+
+		expect(shownWeaponSet.current).toBe(2);
+		expect(pressed()).toEqual(['false', 'true']);
+		shownWeaponSet.show(1);
+		flushSync();
+		expect(pressed()).toEqual(['true', 'false']);
+	});
+
+	it('names the colours of the links and the ring of what is new at the level in the legend', async () => {
+		await panelOfABuild();
+
+		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II', 'new at 100']);
+		openBuilds.showLevel(40);
+		flushSync();
+		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II', 'new at 40']);
+	});
+
+	it('leaves the ring of what is new out of the legend of a snapshot, new at no level', async () => {
+		await page.viewport(960, 800);
+		await pageGameData.load();
+		const build = openedBuild('a snapshot');
+		const snapshot = { ...build, levels: { ...build.levels, isSnapshot: true } };
+		openBuilds.open(snapshot);
+		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build: snapshot } });
+		flushSync();
+
+		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II']);
 	});
 });

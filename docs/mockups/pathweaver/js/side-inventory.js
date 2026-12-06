@@ -9,8 +9,6 @@
 // short list under it. Each box darker than the column with a line (B4 at 25 %, css/side-inventory.css).
 // A hinted slot, or a line of the list, shows the card of its item under the pointer (js/slot-hover.js).
 
-STATE.inventorySet = 1;
-
 // The slots as in the game, in cells of 24 units on a grid of 216 × 216 (the staff, 1 × 4 cells, in
 // a slot of 2 × 4): [id, x, y, width, height, cell]. Flask1 holds the two flasks (its cells 0 and 1:
 // Lavianga's Spirits, a mana flask, is in cell 1), Charm1 the three charms; Weapon and Offhand
@@ -64,15 +62,15 @@ function slotInner(item, id, small, said) {
 // The switch of the weapon set, in the right column, its drawer and the Inventory tab (2k2b, N2 of twelve
 // variants, the owner, 2026-11-21; the words without a box, two trapezoids from the top, hanging tags and
 // eight others set aside): a box in two halves, the set shown filled with its colour, which fades in once
-// when the set changes (STATE.setMoved).
+// when the set changes (STATE.setMoved). The set is that of the whole page (STATE.set, js/tree.js).
 const inventorySetSwitch = () => `<span class="app-inventory-sets${STATE.setMoved ? " is-moved" : ""}">${[1, 2].map(set =>
-  `<button type="button" class="is-set${set}" data-action="inventory-set" data-set="${set}" aria-pressed="${STATE.inventorySet === set}">Set ${set === 1 ? "I" : "II"}</button>`).join("")}</span>`;
+  `<button type="button" class="is-set${set}" data-action="inventory-set" data-set="${set}" aria-pressed="${STATE.set === set}">Set ${set === 1 ? "I" : "II"}</button>`).join("")}</span>`;
 
 // The drawing of the slots at a level, for a weapon set, a cell of the game drawn `cell` px wide; `extra`
 // adds to a slot a class, attributes and some HTML (the Inventory tab, js/inventory-tab.js: what comes later,
 // the slot chosen); `said`, the tooltip of the mark of a free text, where no card opens on hover; `choosable`, a
 // click on a slot chooses it (the Inventory tab).
-function inventoryDrawing(level, hints, { set = STATE.inventorySet, cell = INVENTORY_CELL, extra, said = false, choosable = false } = {}) {
+function inventoryDrawing(level, hints, { set = STATE.set, cell = INVENTORY_CELL, extra, said = false, choosable = false } = {}) {
   const scale = cell / 24;
   const px = value => `${Math.round(value * scale)}px`;
   const slots = INVENTORY_LAYOUT.map(([base, x, y, w, h, index]) => {
@@ -99,7 +97,7 @@ function inventoryOthers(level, hints, said = false, extra) {
 
 // The inventory at a level, from the hints of the build (or given ones, for a case of the mock-up); without its
 // title and switch (`head` false) in the drawer of the right column, whose bar shows them.
-const inventoryBox = (level, hints = slotsAt(level, STATE.inventorySet), { head = true } = {}) =>
+const inventoryBox = (level, hints = slotsAt(level, STATE.set), { head = true } = {}) =>
   `${head ? `<div class="app-inventory-head"><h2 class="app-side-title app-title">Inventory</h2>${inventorySetSwitch()}</div>` : ""}
     ${inventoryDrawing(level, hints)}${inventoryOthers(level, hints)}`;
 
@@ -110,10 +108,5 @@ function inventoryThumbs(level, hints) {
     `<span class="app-slot is-hinted${item.unknown ? " is-unknown" : ""}" ${hintAttributes(hint, item, level)}>${thumbInner(item)}</span>`).join("")}</div>`;
 }
 
-ACTIONS["inventory-set"] = element => {
-  // A change of set fades the colour of the switch in once.
-  STATE.setMoved = STATE.inventorySet !== Number(element.dataset.set);
-  STATE.inventorySet = Number(element.dataset.set);
-  return true;
-};
+ACTIONS["inventory-set"] = element => switchSet(Number(element.dataset.set));
 AFTER_RENDER.push(() => { STATE.setMoved = false; });

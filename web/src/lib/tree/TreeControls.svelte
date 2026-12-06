@@ -1,23 +1,42 @@
-<!-- The controls over the passive tree (specs.md, Window layout, the tree; js/tree-controls.js
-     of the mock-up, T14 · Ghost): the bottom bar, without a border, on a gradient of the dark shade
-     clear upward, with − + and the frame that fits the build again on its right, buttons without a
-     box. Only the controls catch the pointer: the tree under the gradient is dragged and zoomed
-     too. The sets, the counts and the legend come with the build (5c). -->
+<!-- The bar under the passive tree (specs.md, Window layout, the tree; js/tree-controls.js of the
+     mock-up, T14 · Ghost): without a border, on a gradient of the dark shade clear upward, Set I and
+     Set II on its left, the set shown in its colour, the same set as the inventory's
+     (weapon-set.svelte.ts), the points spent at the level in its middle, whatever the width of its
+     ends, and − + and the frame that fits the build again on its right, buttons without a box. Only its buttons catch the
+     pointer: the tree under the gradient is dragged and zoomed too. -->
 <script lang="ts">
+	import type { PointsSpent } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/icons/Icon.svelte';
+	import { shownWeaponSet, WEAPON_SETS } from '#lib/page/weapon-set.svelte.ts';
 
 	interface Props {
+		/** The points the build has spent at the level. */
+		pointsSpent: PointsSpent;
 		onzoomout: () => void;
 		onzoomin: () => void;
 		onfit: () => void;
 	}
 
-	let { onzoomout, onzoomin, onfit }: Props = $props();
+	let { pointsSpent, onzoomout, onzoomin, onfit }: Props = $props();
 </script>
 
 <div class="bottom-bar">
-	<span class="zoom">
+	<span class="buttons" role="group" aria-label={t('weapon-set')}>
+		{#each WEAPON_SETS as weaponSet (weaponSet)}
+			{@const isShown = shownWeaponSet.current === weaponSet}
+			<button
+				type="button"
+				class={['weapon-set', `weapon-set-${weaponSet}`, isShown && 'weapon-set-shown']}
+				aria-pressed={isShown}
+				onclick={() => shownWeaponSet.show(weaponSet)}
+			>
+				{t('weapon-set-name', { set: weaponSet })}
+			</button>
+		{/each}
+	</span>
+	<span class="points-spent">{t('tree-points-spent', { ...pointsSpent })}</span>
+	<span class="buttons zoom">
 		<button type="button" aria-label={t('tree-zoom-out')} onclick={onzoomout}>
 			<Icon name="minus" size={14} />
 		</button>
@@ -37,7 +56,9 @@
 		right: 0;
 		bottom: 0;
 		display: flex;
-		justify-content: flex-end;
+		align-items: center;
+		justify-content: space-between;
+		font-size: 13px;
 		padding: 28px 12px 8px;
 		background: linear-gradient(
 			to top,
@@ -48,7 +69,19 @@
 		pointer-events: none;
 	}
 
-	.zoom {
+	/* In the middle of the bar, whatever the width of its ends (the owner, 2026-11-19). */
+	.points-spent {
+		position: absolute;
+		left: 50%;
+		transform: translateX(-50%);
+		white-space: nowrap;
+		font-family: var(--font-number);
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		color: var(--weak);
+	}
+
+	.buttons {
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
@@ -61,14 +94,33 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 28px;
+		min-width: 28px;
 		height: 26px;
 		padding: 0;
 		border: none;
 		border-radius: 2px;
 		background: none;
 		color: var(--weak);
+		font: inherit;
 		cursor: pointer;
+	}
+
+	/* The set shown in its colour (--set, base.css), without a line under it nor a fill, also on
+	   hover (the owner, 2026-11-19); its colour moves with the switch, at once when the system asks
+	   for less motion. */
+	.weapon-set {
+		padding: 0 8px;
+		transition: color 120ms ease-out;
+	}
+
+	.weapon-set.weapon-set-shown {
+		color: var(--set);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.weapon-set {
+			transition: none;
+		}
 	}
 
 	button:hover {
