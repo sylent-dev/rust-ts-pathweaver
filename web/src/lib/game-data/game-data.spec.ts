@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { KeptBuild, readBuildFile, readTree } from '#lib/core.ts';
+import { KeptBuild, type MarkupPiece, readBuildFile, readTree } from '#lib/core.ts';
 import ascendancies from './0.5.5/en/ascendancies.json';
 import bases from './0.5.5/en/bases.json';
 import gems from './0.5.5/en/gems.json';
@@ -173,7 +173,7 @@ describe('loadGameData', () => {
 		expect(new Set(arcs.map((arc) => arc.turnsAnticlockwise))).toEqual(new Set([true, false]));
 	});
 
-	it('keeps the passive tree in the core, along which a kept build reads what it draws and its passives at a level', async () => {
+	it('keeps the passive tree in the core, along which a kept build reads what it draws, its passives at a level and the card of one', async () => {
 		const { kept, drawn } = (await loadGameData()).passiveTree;
 		const sample = readBuildFile(
 			readFileSync(new URL('../../../static/sample.build', import.meta.url))
@@ -183,6 +183,10 @@ describe('loadGameData', () => {
 		}
 		const drawnForTheSample = sample.drawnTree(kept);
 		const atLevel100 = sample.treeAt(kept, 100);
+		const placeOfCold = drawnForTheSample.passives.findIndex(
+			(passive) => passive.textsId === 'cold_penetration8'
+		);
+		const coldCards = [37, 38].map((level) => sample.passiveOnItsCard(kept, placeOfCold, level));
 		sample.free();
 		// The sample is a Deadeye: its nineteen passives at the centre of the tree, beside those of
 		// every build (crates/passive-tree/src/game_version.rs: 3,936 for `Ranger1` at 0.5.5).
@@ -211,6 +215,16 @@ describe('loadGameData', () => {
 			ascendancy: 8,
 			ascendancyPoints: 8
 		});
+		// The card of a passive, read on hover: taken at 38, with the note of the sample.
+		expect(coldCards.map((card) => card.kind)).toEqual(['takenLater', 'takenSince']);
+		expect(coldCards.map((card) => (card.kind === 'notTaken' ? undefined : card.level))).toEqual([
+			38, 38
+		]);
+		const coldNote = coldCards[1]?.kind === 'takenSince' ? coldCards[1].authorNotes : undefined;
+		const wordsOf = (piece: MarkupPiece) => (piece.kind === 'text' ? [piece.text] : []);
+		expect(coldNote?.notes.flatMap((note) => note.pieces.flatMap(wordsOf))).toEqual([
+			'The cold of Ice Shot goes through their resistances from here.'
+		]);
 		// Without a build, none of an ascendancy; the tree still gives it after a build has read it.
 		expect(drawn.passives.every((passive) => passive.offer === 'everyBuild')).toBe(true);
 		expect(kept.drawnWithoutABuild()).toEqual(drawn);

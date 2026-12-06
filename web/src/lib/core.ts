@@ -67,6 +67,7 @@ export {
 	type PassiveKind,
 	type PassiveAtLevel,
 	type PassiveOffer,
+	type ShownPassiveOnItsCard,
 	type PointsSpent,
 	type TakenIn,
 	type TakenState,
