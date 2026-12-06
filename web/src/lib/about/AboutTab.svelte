@@ -11,7 +11,7 @@
 </script>
 
 <script lang="ts">
-	import type { ShownBuild } from '#lib/core.ts';
+	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import AuthorText from '#lib/markup/AuthorText.svelte';
@@ -20,7 +20,7 @@
 	import Colophon from './Colophon.svelte';
 
 	interface Props {
-		build: ShownBuild;
+		build: ReadBuild;
 	}
 
 	let { build }: Props = $props();

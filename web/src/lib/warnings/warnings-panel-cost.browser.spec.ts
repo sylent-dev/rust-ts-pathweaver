@@ -48,8 +48,7 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the most warnings a file 
 		if (!(keptOrRefused instanceof KeptBuild)) {
 			throw new Error('refused');
 		}
-		const shownBuild = keptOrRefused.shown;
-		keptOrRefused.free();
+		const shownBuild = { ...keptOrRefused.shown, kept: keptOrRefused };
 
 		const countingStart = performance.now();
 		const { warningCount } = pageWarningsPanelContent(shownBuild);
@@ -64,6 +63,7 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the most warnings a file 
 		const drawnLineCount = document.querySelectorAll('.warnings .line').length;
 		const drawnInMilliseconds = performance.now() - drawingStart;
 		void unmount(mountedAboutTab);
+		keptOrRefused.free();
 
 		expect([warningCount, drawnLineCount]).toEqual([3999, 3999]);
 		await annotate(

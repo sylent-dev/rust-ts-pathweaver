@@ -17,6 +17,7 @@ use crate::inventory::{
 use crate::kept_tree::KeptTree;
 use crate::levels::LevelChangeCounts;
 use crate::passive_card::ShownPassiveOnItsCard;
+use crate::passives_not_drawn::{PassiveNotDrawnLine, PassivesNotDrawn};
 use crate::read::ShownBuild;
 use crate::skills::{ShownSkill, ShownSkills};
 use crate::tree_at_level::TreeAtLevel;
@@ -79,6 +80,16 @@ impl KeptBuild {
         let counts = changing_levels.change_counts.into_iter();
         LevelChangeCounts {
             counts: counts.map(Into::into).collect(),
+        }
+    }
+
+    /// The passives the build takes that the tree doesn't draw for it, in plain Rust for
+    /// `cargo test`.
+    #[must_use]
+    pub fn shown_passives_not_drawn(&self, tree: &KeptTree) -> PassivesNotDrawn {
+        let not_drawn = tree.tree().passives_not_drawn(&self.build);
+        PassivesNotDrawn {
+            passives: not_drawn.iter().map(PassiveNotDrawnLine::from).collect(),
         }
     }
 
@@ -195,6 +206,19 @@ impl KeptBuild {
             drawn_place,
             level,
         ))?)
+    }
+
+    /// The passives the build takes that the tree of the game doesn't draw for it, an entry
+    /// each, in the order of the file, with the levels of its entry and why: an id the tree
+    /// doesn't have, or a passive the game offers to another ascendancy than the build's. The
+    /// lines of « Passives » in its warnings.
+    ///
+    /// # Errors
+    ///
+    /// When the result can't be made a JavaScript object, which it never is.
+    #[wasm_bindgen(js_name = passivesNotDrawn)]
+    pub fn passives_not_drawn(&self, tree: &KeptTree) -> Result<Ts<PassivesNotDrawn>, JsError> {
+        Ok(Ts::from_rust(&self.shown_passives_not_drawn(tree))?)
     }
 
     /// How many changes each level of the build where something changes has, as the levels of

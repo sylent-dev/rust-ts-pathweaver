@@ -8,6 +8,7 @@ import type {
 	IgnoredEntryWarning,
 	InvalidIntervalWarning,
 	LevelChangeCount,
+	ReadBuild,
 	ShownBuild,
 	SupportOutsideItsSkillWarning,
 	WarnedEntry,
@@ -20,11 +21,12 @@ import { type GameDataState, loadedGameData, pageGameData } from '#lib/page/game
 import { unknownIdsOf } from './unknown-ids.ts';
 
 /**
- * The parts of the panel, in its order: Ascendancy, Gems, Uniques, Slots, Levels, Changes,
- * Ignored. The unknown passives (after Ascendancy) come with their game data (5).
+ * The parts of the panel, in its order: Ascendancy, Passives, Gems, Uniques, Slots, Levels,
+ * Changes, Ignored.
  */
 const PARTS_IN_PANEL_ORDER = [
 	'ascendancy',
+	'passives',
 	'gems',
 	'uniques',
 	'slots',
@@ -40,12 +42,13 @@ type UnknownIdPart = 'ascendancy' | 'gems' | 'uniques' | 'slots';
 export type WarningPart = (typeof PARTS_IN_PANEL_ORDER)[number];
 
 /**
- * What a build tells of its warnings: its ascendancy, gems and hints, looked up, and the core's.
+ * What a build tells of its warnings: its ascendancy, gems and hints, looked up, the core's, and
+ * the passives the tree doesn't draw for it, which the build kept in the core reads along it.
  */
 export type WarnedBuild = Pick<
 	ShownBuild,
 	'ascendancy' | 'gemEntries' | 'hintEntries' | 'warnings'
->;
+> & { readonly kept: Pick<ReadBuild['kept'], 'passivesNotDrawn'> };
 
 /** Words around a name, which the page isolates from their direction. */
 export interface WordsAroundName {
@@ -66,7 +69,7 @@ export interface WarningReason {
 
 /** The reasons of a warning, each two messages: `warnings-reason-…`, `warnings-consequence-…`. */
 export type WarningReasonKind =
-	'unreadable' | 'outside-its-skill' | 'crowded-level' | 'id-too-long';
+	'unreadable' | 'outside-its-skill' | 'crowded-level' | 'id-too-long' | 'other-ascendancy';
 
 /** A line named whole: an unknown id, an entry whose levels can't apply, a crowded level. */
 export interface NamedWarningLine {
@@ -145,7 +148,10 @@ export function warningsPanelContent(
 ): WarningsPanelContent {
 	const gameData = loadedGameData(gameDataState);
 	const { warnings } = build;
-	const linesWithAReason: Record<Exclude<WarningPart, UnknownIdPart>, WarningLine[]> = {
+	const linesWithAReason: Record<
+		Exclude<WarningPart, UnknownIdPart | 'passives'>,
+		WarningLine[]
+	> = {
 		levels: [
 			...warnings.invalidIntervals.map((invalidInterval) =>
 				invalidIntervalLine(invalidInterval, gameData)
@@ -158,13 +164,19 @@ export function warningsPanelContent(
 		ignored: warnings.ignoredEntries.map((ignoredEntry) => ignoredEntryLine(ignoredEntry, gameData))
 	};
 	const unknownIdLines = unknownIdLinesOf(build, gameData);
-	const linesByPart = { ...unknownIdLines, ...linesWithAReason };
+	// An id the tree doesn't have, as an unknown gem, or a passive of another ascendancy, with its reason.
+	const passiveLines = passiveNotDrawnLinesOf(build, gameData);
+	const linesByPart = { ...unknownIdLines, passives: passiveLines, ...linesWithAReason };
 	const partsWithWarnings = PARTS_IN_PANEL_ORDER.map((part) => ({
 		part,
 		lines: linesByPart[part]
 	})).filter(({ lines }) => lines.length > 0);
-	const hasUnknownIds = Object.values(unknownIdLines).some((lines) => lines.length > 0);
-	const someLineHasAReason = Object.values(linesWithAReason).some((lines) => lines.length > 0);
+	const hasUnknownIds =
+		Object.values(unknownIdLines).some((lines) => lines.length > 0) ||
+		passiveLines.some(({ reason }) => reason === undefined);
+	const someLineHasAReason =
+		Object.values(linesWithAReason).some((lines) => lines.length > 0) ||
+		passiveLines.some(({ reason }) => reason !== undefined);
 	const warningCount = partsWithWarnings.reduce((count, { lines }) => count + lines.length, 0);
 	return {
 		isPanelDrawn: warningCount > 0 || gameDataState.kind === 'failed',
@@ -242,6 +254,40 @@ function unknownIdLinesOf(
 	};
 }
 
+/**
+ * The lines of the passives the tree doesn't draw for a build, none while the game data aren't
+ * there: an id the tree doesn't have, as an unknown gem; a passive the game offers to another
+ * ascendancy, named as the game names it, with that ascendancy and its reason.
+ */
+function passiveNotDrawnLinesOf(
+	build: WarnedBuild,
+	gameData: GameData | undefined
+): NamedWarningLine[] {
+	if (gameData === undefined) {
+		return [];
+	}
+	const notInGameData = t('warnings-not-in-game-data', { version: gameData.version });
+	const { passives } = build.kept.passivesNotDrawn(gameData.passiveTree.kept);
+	return passives.map(({ id, ownLevels, reason }) => {
+		const levelsOrCountWords = levelRangeWords(ownLevels);
+		switch (reason.kind) {
+			case 'unknown':
+				return unknownIdLine(id, { whatCarriesIt: undefined, levelsOrCountWords }, notInGameData);
+			case 'ofAnotherAscendancy': {
+				const ascendancyName = gameData.ascendancy(reason.ascendancy)?.name ?? reason.ascendancy;
+				return {
+					kind: 'named',
+					name: gameData.passiveText(id)?.name ?? id,
+					wholeIdOfName: id,
+					whatCarriesIt: wordsAround(OF_ASCENDANCY, ascendancyName),
+					levelsOrCountWords,
+					...reasonAndMarkExplanationOf('other-ascendancy')
+				};
+			}
+		}
+	});
+}
+
 /** The levels of an entry at the right of its line, none when its interval is invalid. */
 function ownLevelsWords(ownLevels: FirstAndLastLevels | undefined): string | undefined {
 	return ownLevels === undefined ? undefined : levelRangeWords(ownLevels);
@@ -279,6 +325,12 @@ const ON_SKILL: MessageAroundName = { messageId: 'warnings-on-skill', nameVariab
 
 /** The skill a support is on, with the levels of the skill. */
 const ON_SKILL_AT: MessageAroundName = { messageId: 'warnings-on-skill-at', nameVariable: 'skill' };
+
+/** The ascendancy a passive is offered to. */
+const OF_ASCENDANCY: MessageAroundName = {
+	messageId: 'warnings-of-ascendancy',
+	nameVariable: 'ascendancy'
+};
 
 /** The slot a hint is for. */
 const ON_SLOT: MessageAroundName = { messageId: 'warnings-on-slot', nameVariable: 'slot' };

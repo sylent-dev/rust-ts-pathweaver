@@ -4,7 +4,7 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import AboutTab from '#lib/about/AboutTab.svelte';
-import type { GemEntry, ShownBuild } from '#lib/core.ts';
+import { type GemEntry, KeptBuild, type ReadBuild, readBuildFile } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import {
@@ -29,7 +29,7 @@ afterEach(() => {
  * `window` of the page, whose width the layout reads), the game data of the page loaded.
  */
 async function windowWithAboutTabOf(
-	build: ShownBuild,
+	build: ReadBuild,
 	windowWidthInPixels = 1280
 ): Promise<HTMLElement> {
 	await pageGameData.load();
@@ -125,6 +125,42 @@ describe('the warnings panel', () => {
 			'No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.',
 			'No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.'
 		]);
+	});
+
+	it('lists the passives the tree of the build does not draw, read along it: an unknown id, one of another ascendancy named as the game names it', async () => {
+		const deadeye = {
+			name: 'A Deadeye',
+			ascendancy: 'Ranger1',
+			passives: [
+				{ id: 'not_a_real_passive_123', level_interval: [41, 100] },
+				'AscendancyRanger3Notable2'
+			]
+		};
+		const kept = readBuildFile(new TextEncoder().encode(JSON.stringify(deadeye)));
+		if (!(kept instanceof KeptBuild)) {
+			throw new Error('refused');
+		}
+		const windowOfTheTab = await windowWithAboutTabOf({ ...kept.shown, kept });
+		const panel = windowOfTheTab.querySelector('.warnings-frame');
+		const lines = [...(panel?.querySelectorAll('.line') ?? [])];
+
+		expect([
+			[...(panel?.querySelectorAll('h4') ?? [])].map((part) => foldedText(part)),
+			lines.map((line) => [...line.children].map((piece) => foldedText(piece))),
+			lines.map((line) => line.querySelector('.warning-mark')?.getAttribute('title'))
+		]).toEqual([
+			['Passives · 2'],
+			[
+				['?', 'not_a_real_passive_123', '41–100', ''],
+				['?', 'Relentless Pursuit', 'of the Pathfinder', '1–100', 'other ascendancy']
+			],
+			[
+				'Not in the game data of 0.5.5',
+				"Not offered to the ascendancy of the build: the tree doesn't draw it, nor count it in the points spent. The window of « N changes » still lists it."
+			]
+		]);
+		unmountEveryComponent();
+		kept.free();
 	});
 
 	it('draws no column of reasons when every line is an unknown id', async () => {
