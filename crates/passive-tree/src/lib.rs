@@ -31,6 +31,7 @@ mod format;
 mod game_version;
 mod named_ids;
 mod neighbours;
+mod passive_card;
 mod passive_offer;
 mod passives_at_level;
 #[cfg(test)]
@@ -49,6 +50,7 @@ pub use format::{
     LinkCurve, PassiveCondition, PassiveKind, ReplaceableKind, ReplacementPassive, Replacements,
     TreeAscendancy, TreeClass, TreeLink, TreePassive, TreePosition, TurnWay,
 };
+pub use passive_card::{PassiveOnItsCard, TakenOnTheCard};
 pub use passive_offer::PassiveOffer;
 pub use passives_at_level::{
     ASCENDANCY_POINTS, PassiveAtLevel, PointsSpent, TakenIn, TakenState, TreeAtLevel,

@@ -5,10 +5,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use pathweaver_build_file::{Build, Entry, PassiveInSet, WeaponSet};
+use pathweaver_build_file::{Build, Entry, LevelRange, PassiveInSet, WeaponSet};
 
 use crate::fixtures::tree_of_the_version;
-use crate::{TakenIn, TakenState};
+use crate::{TakenIn, TakenOnTheCard, TakenState};
 
 /// The builds of the corpus, by the name of their file.
 fn corpus() -> BTreeMap<String, Build> {
@@ -213,5 +213,73 @@ fn the_passives_of_a_level_are_read_in_well_under_a_frame_of_the_screen() {
     println!(
         "{file_name}: {} passive entries, {per_level:?} a level",
         build.passive_takings().count()
+    );
+}
+
+/// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: at every level, the card of
+/// each passive a build takes at a level or another says what the tree draws of it, taken or
+/// taken later, or nothing; in two files, a card says a hold that starts before the first level
+/// of the first entry of the file that applies, which the mock-up said (`js/tree-hover.js`),
+/// entries that follow one another or overlap taken as one.
+#[test]
+#[ignore = "reads the corpus of inputs/builds"]
+fn the_card_of_each_passive_of_the_corpus_says_what_the_tree_draws_of_it_at_every_level() {
+    let tree = tree_of_the_version();
+
+    let corpus = corpus();
+    let mut files_with_a_hold_before_its_entry = BTreeSet::new();
+    for (file_name, build) in &corpus {
+        let drawn = tree.drawn_for(build);
+        let ids_taken = build.ids_of_passives_taken();
+        let places_taken = drawn
+            .passives
+            .iter()
+            .enumerate()
+            .filter(|(_, passive)| ids_taken.contains(passive.tree_passive.id.as_str()));
+        for (drawn_place, passive) in places_taken {
+            let id = passive.tree_passive.id.as_str();
+            for level in 1..=100 {
+                let state = tree
+                    .at_level(build, level)
+                    .passives
+                    .into_iter()
+                    .find(|passive| passive.drawn_place == drawn_place)
+                    .map(|passive| passive.state);
+                let taken = tree
+                    .on_its_card(build, drawn_place, level)
+                    .map(|card| card.taken);
+                match (state, taken) {
+                    (
+                        Some(TakenState::Taken | TakenState::NewlyTaken),
+                        Some(TakenOnTheCard::Since(since)),
+                    ) => {
+                        // The first entry of the file that applies, as the mock-up finds it.
+                        let first_level_of_the_entry = build
+                            .passive_takings()
+                            .filter(|taking| taking.passive.id == id)
+                            .map(|taking| taking.levels)
+                            .find(|levels| levels.contains(level))
+                            .map(LevelRange::first);
+                        if first_level_of_the_entry.is_some_and(|first| since < first) {
+                            files_with_a_hold_before_its_entry.insert(file_name.as_str());
+                        }
+                    }
+                    (Some(TakenState::TakenLater), Some(TakenOnTheCard::Later(_)))
+                    | (None, None) => {}
+                    (state, taken) => {
+                        panic!(
+                            "{file_name}, {id} at {level}: {state:?} drawn, {taken:?} on the card"
+                        )
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(
+        files_with_a_hold_before_its_entry,
+        BTreeSet::from([
+            "mobalytics-animeprincess-coc-comet-annotated.build",
+            "poe2-tools-fubgun-ice-shot-campaign.build",
+        ])
     );
 }

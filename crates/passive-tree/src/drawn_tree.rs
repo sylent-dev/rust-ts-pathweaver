@@ -189,6 +189,17 @@ impl PassiveTree {
         self.drawn_places(ascendancy_of_build, &build.ids_of_passives_taken())
     }
 
+    /// The id a build file names the passive by that the tree draws at `drawn_place` among
+    /// those it draws for the build, none for a place no passive drawn has.
+    pub(crate) fn id_drawn_at(&self, build: &Build, drawn_place: usize) -> Option<&str> {
+        let drawn_place_of_each_passive = self.drawn_places_for(build).of_each_passive;
+        let place_in_tree = drawn_place_of_each_passive
+            .iter()
+            .position(|place| *place == Some(drawn_place))?;
+        let passive = self.passives.get(place_in_tree)?;
+        Some(&passive.id)
+    }
+
     /// What the tree draws, from the places of its passives drawn.
     fn drawn<'tree>(&'tree self, places: DrawnPlaces<'tree>) -> DrawnTree<'tree> {
         let DrawnPlaces {

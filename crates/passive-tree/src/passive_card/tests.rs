@@ -1,0 +1,115 @@
+use pathweaver_build_file::Build;
+use serde_json::{Value, json};
+
+use crate::{PassiveTree, TakenOnTheCard};
+
+/// A tree of the Druid: its start and three small passives in a row.
+fn druid_tree() -> PassiveTree {
+    let small = json!({"x": 0, "y": 0, "kind": "small"});
+    let tree = json!({
+        "passives": {
+            "start": {"x": 0, "y": 0, "kind": "classStart"},
+            "bears1": small,
+            "bears2": small,
+            "bears3": small
+        },
+        "links": [
+            {"from": "start", "to": "bears1"},
+            {"from": "bears1", "to": "bears2"},
+            {"from": "bears2", "to": "bears3"}
+        ],
+        "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}}}}
+    });
+    PassiveTree::read(&tree.to_string()).unwrap()
+}
+
+/// A build of the Oracle that takes these passives.
+fn oracle_taking(passives: &Value) -> Build {
+    let build = json!({"name": "An Oracle", "ascendancy": "Druid1", "passives": passives});
+    Build::read(&build.to_string()).unwrap()
+}
+
+/// What the card of the passive of this id says of the build at a level: when it is taken, and
+/// the notes of its author; none for a passive not taken.
+fn card_of(
+    tree: &PassiveTree,
+    build: &Build,
+    id: &str,
+    level: u32,
+) -> Option<(TakenOnTheCard, Vec<String>)> {
+    let drawn = tree.drawn_for(build);
+    let drawn_place = drawn
+        .passives
+        .iter()
+        .position(|passive| passive.tree_passive.id == id)
+        .unwrap();
+    let card = tree.on_its_card(build, drawn_place, level)?;
+    Some((card.taken, card.notes.iter().map(str::to_owned).collect()))
+}
+
+/// What a card says: when the passive is taken, and these notes.
+fn says(taken: TakenOnTheCard, notes: &[&str]) -> (TakenOnTheCard, Vec<String>) {
+    (taken, notes.iter().map(|&note| note.to_owned()).collect())
+}
+
+use TakenOnTheCard::{Later, Since};
+
+#[test]
+fn a_passive_taken_is_held_since_the_first_level_of_its_entries_without_a_break_with_their_notes() {
+    let tree = druid_tree();
+    let build = oracle_taking(&json!([
+        {"id": "bears1", "level_interval": [10, 30], "additional_text": "early"},
+        {"id": "bears1", "level_interval": [31, 60], "weapon_set": 1, "additional_text": "on the bow"},
+        {"id": "bears1", "level_interval": [50, 60], "weapon_set": 2},
+        {"id": "bears1", "level_interval": [70, 80], "additional_text": "again"}
+    ]));
+
+    assert_eq!(
+        card_of(&tree, &build, "bears1", 20),
+        Some(says(Since(10), &["early"]))
+    );
+    assert_eq!(
+        card_of(&tree, &build, "bears1", 55),
+        Some(says(Since(10), &["on the bow"]))
+    );
+    // One level apart, a hold of its own.
+    assert_eq!(
+        card_of(&tree, &build, "bears1", 75),
+        Some(says(Since(70), &["again"]))
+    );
+}
+
+#[test]
+fn a_passive_taken_later_is_taken_at_its_next_level_with_the_notes_of_the_entries_that_start_there()
+{
+    let tree = druid_tree();
+    let build = oracle_taking(&json!([
+        {"id": "bears2", "level_interval": [30, 40], "weapon_set": 1, "additional_text": "first"},
+        {"id": "bears2", "level_interval": [30, 50], "weapon_set": 2, "additional_text": "second"},
+        {"id": "bears2", "level_interval": [45, 60], "additional_text": "not yet"},
+        {"id": "bears2", "level_interval": [70, 80], "additional_text": "last"}
+    ]));
+
+    assert_eq!(
+        card_of(&tree, &build, "bears2", 10),
+        Some(says(Later(30), &["first", "second"]))
+    );
+    assert_eq!(
+        card_of(&tree, &build, "bears2", 65),
+        Some(says(Later(70), &["last"]))
+    );
+}
+
+#[test]
+fn a_passive_taken_neither_at_the_level_nor_after_it_says_nothing_nor_does_a_place_not_drawn() {
+    let tree = druid_tree();
+    let build = oracle_taking(&json!([
+        {"id": "bears1", "level_interval": [1, 100]},
+        {"id": "bears3", "level_interval": [10, 20], "additional_text": "given back"}
+    ]));
+
+    assert_eq!(card_of(&tree, &build, "bears3", 21), None);
+    assert_eq!(card_of(&tree, &build, "bears2", 21), None);
+    let places_drawn = tree.drawn_for(&build).passives.len();
+    assert_eq!(tree.on_its_card(&build, places_drawn, 21), None);
+}

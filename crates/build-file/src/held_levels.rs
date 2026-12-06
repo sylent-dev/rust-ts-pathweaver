@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use crate::held::Setting;
-use crate::{HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange};
+use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange};
 
 /// Since when a thing (a gem, a hint) is held at a level, as its card says it (`specs.md`,
 /// Skills: « New at level 59 », « From level 23 », « From the start »).
@@ -87,9 +87,32 @@ impl<'a, T: Ord> Holds<T> {
     /// The hold of a thing that holds `level`, among its holds; the levels of its entry when
     /// none does, which never happens for an entry that applies there.
     pub(crate) fn at(&self, level: u32, thing: &T, entry: LevelRange) -> LevelRange {
+        self.holding(level, thing).unwrap_or(entry)
+    }
+
+    /// The hold of a thing that holds `level`, none when the thing isn't held there.
+    fn holding(&self, level: u32, thing: &T) -> Option<LevelRange> {
         let holds = self.0.get(thing).map(Vec::as_slice).unwrap_or_default();
-        let hold = holds.iter().find(|hold| hold.contains(level));
-        hold.copied().unwrap_or(entry)
+        holds.iter().find(|hold| hold.contains(level)).copied()
+    }
+}
+
+impl Build {
+    /// The levels the build takes a passive at around a level, whatever its weapon set, as its
+    /// card says them (`specs.md`, Passive tree: « Taken at level N »): its entries that follow
+    /// one another or overlap are one hold, as those of a gem. None when it doesn't take the
+    /// passive at the level.
+    #[must_use]
+    pub fn passive_hold_at(&self, id: &str, level: u32) -> Option<LevelRange> {
+        let settings = self
+            .passive_settings()
+            .filter(|setting| setting.what.id == id);
+        let holds = Holds::of(settings.map(|setting| Setting {
+            what: setting.what.id,
+            levels: setting.levels,
+            note: setting.note,
+        }));
+        holds.holding(level, &id)
     }
 }
 

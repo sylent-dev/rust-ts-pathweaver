@@ -109,3 +109,37 @@ fn a_hold_that_comes_at_the_level_says_so_whatever_its_first_level() {
     assert_eq!(Arrival::of(true), Arrival::ComesAtLevel);
     assert_eq!(Arrival::of(false), Arrival::HeldBefore);
 }
+
+/// A build that takes these passives, written as in a file.
+fn build_taking(passives: &serde_json::Value) -> Build {
+    crate::fixtures::build(serde_json::json!({ "passives": passives }))
+}
+
+#[test]
+fn a_passive_is_held_through_its_entries_that_follow_one_another_or_overlap_whatever_their_weapon_set()
+ {
+    let build = build_taking(&serde_json::json!([
+        {"id": "bears1", "level_interval": [10, 30], "weapon_set": 1},
+        {"id": "bears1", "level_interval": [31, 50], "weapon_set": 2},
+        {"id": "bears1", "level_interval": [45, 60]},
+        {"id": "bears1", "level_interval": [70, 80]},
+        {"id": "bears2", "level_interval": [61, 69]}
+    ]));
+
+    assert_eq!(build.passive_hold_at("bears1", 40), Some(levels(10, 60)));
+    assert_eq!(build.passive_hold_at("bears1", 75), Some(levels(70, 80)));
+}
+
+#[test]
+fn a_passive_is_held_nowhere_it_is_not_taken_at_the_level() {
+    let build = build_taking(&serde_json::json!([
+        {"id": "bears1", "level_interval": [10, 30]},
+        {"id": "bears2", "level_interval": [31, 50]}
+    ]));
+
+    assert_eq!(
+        [9, 31, 40].map(|level| build.passive_hold_at("bears1", level)),
+        [None, None, None]
+    );
+    assert_eq!(build.passive_hold_at("bears3", 20), None);
+}
