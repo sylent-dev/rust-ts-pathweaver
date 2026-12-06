@@ -5,6 +5,7 @@ import {
 	besideColumn,
 	besideGem,
 	besideNoteMark,
+	besidePassive,
 	type Box
 } from './card-placement.ts';
 
@@ -119,5 +120,41 @@ describe('the card of the mark of a note of the window of « N changes »', () =
 		const narrow = { width: 700, height: 800 };
 		expect(besideChangesWindow(changesWindow, box(300, 200, 12, 12), CARD, narrow).left).toBe(8);
 		expect(besideChangesWindow(changesWindow, box(300, 20, 12, 12), CARD, WINDOW).top).toBe(8);
+	});
+});
+
+describe('the card of a passive of the tree', () => {
+	// The tree of the Overview, left of the right column; a notable 20 pixels of radius.
+	const tree = box(0, 100, 900, 600);
+	const notableAt = (x: number, y: number) => box(x - 20, y - 20, 40, 40);
+
+	it('lies 12 pixels right of a passive of the left half of the tree, centred on it', () => {
+		expect(besidePassive(notableAt(300, 400), tree, CARD, WINDOW)).toEqual({
+			left: 320 + 12,
+			top: 400 - 75
+		});
+	});
+
+	it('lies 12 pixels left of a passive of the right half, the half decided at the middle', () => {
+		expect(besidePassive(notableAt(600, 400), tree, CARD, WINDOW).left).toBe(580 - 12 - 320);
+		expect(besidePassive(notableAt(449, 400), tree, CARD, WINDOW).left).toBe(469 + 12);
+		expect(besidePassive(notableAt(450, 400), tree, CARD, WINDOW).left).toBe(430 - 12 - 320);
+	});
+
+	it('stays 8 pixels inside the top and the bottom of the tree', () => {
+		expect(besidePassive(notableAt(300, 120), tree, CARD, WINDOW).top).toBe(108);
+		expect(besidePassive(notableAt(300, 690), tree, CARD, WINDOW).top).toBe(700 - 150 - 8);
+	});
+
+	it('stays inside the window, past the edge of a tree that goes out of it', () => {
+		const wide = box(-200, -50, 1700, 900);
+		expect(besidePassive(notableAt(1260, 0), wide, CARD, WINDOW)).toEqual({
+			left: 1240 - 12 - 320,
+			top: 8
+		});
+		expect(besidePassive(notableAt(-100, 790), wide, CARD, WINDOW)).toEqual({
+			left: 8,
+			top: 800 - 150 - 8
+		});
 	});
 });

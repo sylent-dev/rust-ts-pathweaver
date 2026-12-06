@@ -8,6 +8,7 @@ import { passiveCardWords, type PassiveOfCard } from './passive-on-hover.ts';
 
 /** A small passive of every build, taken since 16 in both sets, without a note. */
 const takenSince16: PassiveOfCard = {
+	drawnPlace: 0,
 	passive: { kind: 'small', offer: 'everyBuild', textsId: 'cold_penetration8' },
 	onItsCard: { kind: 'takenSince', level: 16, authorNotes: { notes: [], more: 0 } },
 	weaponSets: 'bothSets'

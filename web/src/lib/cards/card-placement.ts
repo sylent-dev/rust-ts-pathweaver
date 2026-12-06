@@ -30,6 +30,10 @@ const GEM_GAP_PIXELS = 12;
 const NOTE_MARK_GAP_PIXELS = 8;
 /** How far right (or left) of the window of « N changes » the card of a note of its lines lies. */
 const CHANGES_WINDOW_GAP_PIXELS = 8;
+/** How far right (or left) of the shape of a passive its card lies (js/tree-hover.js). */
+const PASSIVE_GAP_PIXELS = 12;
+/** The room the card of a passive keeps from the top and the bottom of the tree (js/tree-hover.js). */
+const TREE_MARGIN_PIXELS = 8;
 
 /** The value between its bounds, the lower one first when they cross (a window too small). */
 function within(value: number, lowest: number, highest: number): number {
@@ -120,5 +124,28 @@ export function besideChangesWindow(
 	return {
 		left: beside(changesWindow, CHANGES_WINDOW_GAP_PIXELS, card, window).left,
 		top: centredOn(mark, card, window)
+	};
+}
+
+/**
+ * The card of a passive of the tree (`specs.md`, Passive tree): beside its shape, on the side of
+ * the tree with more room, right of a passive of the left half and left of one of the right half,
+ * so that the pointer goes from one passive to the next without crossing it; centred on it, but
+ * kept 8 pixels inside the tree, and inside the window all the same.
+ */
+export function besidePassive(passive: Box, tree: Box, card: Size, window: Size): CardPosition {
+	const isInTheLeftHalf = passive.left + passive.right < tree.left + tree.right;
+	const left = isInTheLeftHalf
+		? passive.right + PASSIVE_GAP_PIXELS
+		: passive.left - PASSIVE_GAP_PIXELS - card.width;
+	const middle = (passive.top + passive.bottom) / 2;
+	const top = within(
+		middle - card.height / 2,
+		tree.top + TREE_MARGIN_PIXELS,
+		tree.bottom - card.height - TREE_MARGIN_PIXELS
+	);
+	return {
+		left: within(left, WINDOW_MARGIN_PIXELS, window.width - card.width - WINDOW_MARGIN_PIXELS),
+		top: within(top, WINDOW_MARGIN_PIXELS, window.height - card.height - WINDOW_MARGIN_PIXELS)
 	};
 }

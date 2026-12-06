@@ -2,6 +2,7 @@
 // passive shows its card; passiveAt of js/tree-hover.js of the mock-up), apart from the canvas
 // that follows the pointer and from the card.
 
+import type { Box } from '#lib/cards/card-placement.ts';
 import type { DrawnTree } from '#lib/core.ts';
 import { shapeRadiusPixels } from './tree-drawing.ts';
 import { type CanvasPlace, type CanvasSize, placeOnCanvas, type TreeView } from './tree-view.ts';
@@ -51,4 +52,33 @@ export function passiveUnder(
 	}
 	const { drawnPlace, centre, radiusPixels } = nearest;
 	return { drawnPlace, centre, radiusPixels };
+}
+
+/** A passive under the pointer, as the page places its card: in the pixels of the window. */
+export interface PassiveHovered {
+	/** Its place among the passives of `DrawnTree`. */
+	readonly drawnPlace: number;
+	/** The box of its shape. */
+	readonly passiveBox: Box;
+	/** The box of the canvas of the tree, which its card stays inside. */
+	readonly treeBox: Box;
+}
+
+/** A passive under the pointer on a canvas whose box in the window is `canvasBox`. */
+export function hoveredOnThePage(passive: PassiveUnderPointer, canvasBox: Box): PassiveHovered {
+	const { drawnPlace, centre, radiusPixels } = passive;
+	const { left, top, right, bottom } = canvasBox;
+	const x = left + centre.xPixels;
+	const y = top + centre.yPixels;
+	return {
+		drawnPlace,
+		passiveBox: {
+			left: x - radiusPixels,
+			top: y - radiusPixels,
+			right: x + radiusPixels,
+			bottom: y + radiusPixels
+		},
+		// Its four edges alone, rather than the `DOMRect` the page measured.
+		treeBox: { left, top, right, bottom }
+	};
 }

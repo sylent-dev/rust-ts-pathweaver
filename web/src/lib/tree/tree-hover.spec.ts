@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawnTree } from '#lib/core.ts';
 import { passiveOfEveryBuild, type PlacedPassive } from '#lib/game-data/game-data.test-helper.ts';
-import { passiveUnder } from './tree-hover.ts';
+import { hoveredOnThePage, passiveUnder } from './tree-hover.ts';
 import type { TreeView } from './tree-view.ts';
 
 const canvas = { widthPixels: 600, heightPixels: 400 };
@@ -66,6 +66,22 @@ describe('the passive under the pointer', () => {
 			drawnPlace: 1,
 			centre: { xPixels: 350, yPixels: 200 },
 			radiusPixels: 20
+		});
+	});
+});
+
+describe('a passive under the pointer on the page', () => {
+	it('is the box of its shape in the window, beside the box of the canvas', () => {
+		const canvasBox = { left: 40, top: 100, right: 640, bottom: 500, width: 600 };
+		expect(
+			hoveredOnThePage(
+				{ drawnPlace: 3, centre: { xPixels: 350, yPixels: 200 }, radiusPixels: 20 },
+				canvasBox
+			)
+		).toEqual({
+			drawnPlace: 3,
+			passiveBox: { left: 370, top: 280, right: 410, bottom: 320 },
+			treeBox: { left: 40, top: 100, right: 640, bottom: 500 }
 		});
 	});
 });

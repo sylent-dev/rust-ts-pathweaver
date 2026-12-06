@@ -8,8 +8,13 @@ import type { PassiveText } from '#lib/game-data/format.ts';
 import { gameWords } from '#lib/game-data/game-words.ts';
 import { t } from '#lib/i18n.ts';
 
-/** The card of a passive: the passive drawn, what the core says of it, its weapon sets. */
+/**
+ * The card of a passive: the passive drawn and its place among those drawn, what the core says of
+ * it, its weapon sets.
+ */
 export interface PassiveOnHover extends ContentOfCard {
+	/** Its place among the passives of `DrawnTree`, which the pointer stays on or leaves. */
+	readonly drawnPlace: number;
 	readonly passive: Pick<DrawnPassive, 'kind' | 'offer' | 'textsId'>;
 	/** When the build takes it against the level, and the notes of the author on it. */
 	readonly onItsCard: ShownPassiveOnItsCard;

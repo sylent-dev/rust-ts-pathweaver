@@ -51,6 +51,7 @@ function partsOf(card: HTMLElement) {
 describe('the card of a passive', () => {
 	it('says a notable of the game data, its state at the level and its set, the note of its author', () => {
 		const card = cardOf({
+			drawnPlace: 0,
 			passive: { kind: 'notable', offer: 'everyBuild', textsId: 'ranger_huntress_notable2' },
 			onItsCard: {
 				kind: 'takenSince',
@@ -73,6 +74,7 @@ describe('the card of a passive', () => {
 
 	it('says a start of an ascendancy without stats, not taken, without a note', () => {
 		const card = cardOf({
+			drawnPlace: 0,
 			passive: {
 				kind: 'ascendancyStart',
 				offer: 'itsAscendancy',
@@ -94,6 +96,7 @@ describe('the card of a passive', () => {
 
 	it('keeps the line break of a stat of two lines', () => {
 		const card = cardOf({
+			drawnPlace: 0,
 			passive: { kind: 'notable', offer: 'itsAscendancy', textsId: 'AscendancyHuntress1Notable2' },
 			onItsCard: { kind: 'takenLater', level: 30, authorNotes: { notes: [], more: 0 } },
 			weaponSets: 'bothSets'
