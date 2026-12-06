@@ -247,7 +247,8 @@ fn without_the_tree_the_passives_of_an_ascendancy_count_with_their_weapon_set() 
 }
 
 #[test]
-fn a_passive_of_an_ascendancy_taken_in_both_weapon_sets_is_one_passive_of_its_group_with_both_notes() {
+fn a_passive_of_an_ascendancy_taken_in_both_weapon_sets_is_one_passive_of_its_group_with_both_notes()
+ {
     let build = build(json!({
         "passives": [
             "strength89",
@@ -279,7 +280,10 @@ fn a_passive_of_an_ascendancy_held_in_one_set_and_taken_in_the_other_later_chang
     let ascendancy = AscendancyIds(&["Deadeye1", "Deadeye2"]);
 
     assert_eq!(
-        [build.changes_at(20, &ascendancy), build.changes_at(30, &ascendancy)],
+        [
+            build.changes_at(20, &ascendancy),
+            build.changes_at(30, &ascendancy)
+        ],
         [[], []]
     );
 }
@@ -298,11 +302,17 @@ fn a_passive_of_an_ascendancy_left_in_one_set_while_held_in_the_other_is_not_giv
     let ascendancy = AscendancyIds(&["Deadeye3", "Deadeye4"]);
 
     assert_eq!(
-        [build.changes_at(50, &ascendancy), build.changes_at(60, &ascendancy)],
+        [
+            build.changes_at(50, &ascendancy),
+            build.changes_at(60, &ascendancy)
+        ],
         [
             vec![],
             // Left in both sets at once: one passive given back, as it was one passive taken.
-            vec![Change::PassivesGivenBack(vec![passive("Deadeye4", WeaponSet::First)])]
+            vec![Change::PassivesGivenBack(vec![passive(
+                "Deadeye4",
+                WeaponSet::First
+            )])]
         ]
     );
     // A marker where the passive goes from both sets, none where it stays in one.

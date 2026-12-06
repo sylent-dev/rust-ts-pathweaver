@@ -1,8 +1,10 @@
 //! What the tests of several modules share: a small tree written as in `tree.json`, the tree of
-//! the version of the game, and a walk along the links.
+//! the version of the game, a walk along the links, and the passives not drawn checked against
+//! the drawing.
 
 use std::collections::BTreeSet;
 
+use pathweaver_build_file::Build;
 use serde_json::{Value, json};
 
 use crate::{PassiveTree, TreeError};
@@ -90,6 +92,24 @@ pub fn witch_tree() -> Value {
             }
         }
     })
+}
+
+/// Checks that the tree lists, among the passives it doesn't draw for a build, each passive the
+/// build takes that the drawing leaves out, and none it draws: one rule for both, `label` naming
+/// the build in a failure.
+pub fn assert_listed_when_not_drawn(tree: &PassiveTree, build: &Build, label: &str) {
+    let not_drawn = tree.passives_not_drawn(build);
+    let drawn = tree.drawn_for(build);
+    let ids_drawn: BTreeSet<&str> = drawn
+        .passives
+        .iter()
+        .map(|passive| passive.tree_passive.id.as_str())
+        .collect();
+    for taking in build.passive_takings() {
+        let id = taking.passive.id;
+        let is_listed = not_drawn.iter().any(|passive| passive.id == id);
+        assert_eq!(is_listed, !ids_drawn.contains(id), "{label}: {id}");
+    }
 }
 
 /// What reading [`witch_tree`] gives once the value at `pointer` (a JSON pointer, such as

@@ -1,7 +1,7 @@
 use pathweaver_build_file::Build;
 use serde_json::{Value, json};
 
-use crate::fixtures::witch_tree;
+use crate::fixtures::{assert_listed_when_not_drawn, witch_tree};
 use crate::{NotDrawnReason, PassiveTree};
 
 /// A build of this ascendancy, if any, that takes these passives.
@@ -99,4 +99,29 @@ fn an_entry_that_applies_at_no_level_is_not_listed() {
     );
 
     assert_eq!(not_drawn_for(&tree, &build), []);
+}
+
+#[test]
+fn every_passive_taken_is_drawn_or_listed_never_both_whatever_its_offer_and_the_ascendancy() {
+    let tree = PassiveTree::read(&witch_tree().to_string()).unwrap();
+    // Of every build, offered to one ascendancy alone, of an ascendancy, an id the tree doesn't
+    // have, and an id too long, which the build ignores: under Ignored, never under Passives.
+    let passives = json!([
+        "witch_start",
+        "spells1",
+        "spells2",
+        "AscendancyWitch1Start",
+        "not_a_real_passive_123",
+        "a".repeat(201)
+    ]);
+
+    for ascendancy in [Some("Witch1"), Some("Witch1b"), None, Some("Witch9")] {
+        let build = build_taking(ascendancy, &passives);
+        assert_listed_when_not_drawn(&tree, &build, &format!("{ascendancy:?}"));
+        let not_drawn = tree.passives_not_drawn(&build);
+        assert!(
+            not_drawn.iter().all(|passive| passive.id.len() <= 200),
+            "{ascendancy:?}"
+        );
+    }
 }

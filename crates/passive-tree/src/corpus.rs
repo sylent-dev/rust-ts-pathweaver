@@ -9,7 +9,7 @@ use pathweaver_build_file::{
     Build, Change, Entry, LevelRange, PassiveGroup, PassiveInSet, WeaponSet, WithoutTheTree,
 };
 
-use crate::fixtures::tree_of_the_version;
+use crate::fixtures::{assert_listed_when_not_drawn, tree_of_the_version};
 use crate::{NotDrawnReason, TakenIn, TakenOnTheCard, TakenState};
 
 /// The builds of the corpus, by the name of their file.
@@ -325,24 +325,8 @@ fn the_passives_not_drawn_of_the_corpus_are_those_the_drawing_leaves_out() {
     let mut not_drawn_by_file = BTreeMap::new();
     let corpus = corpus();
     for (file_name, build) in &corpus {
+        assert_listed_when_not_drawn(&tree, build, file_name);
         let not_drawn = tree.passives_not_drawn(build);
-        let drawn = tree.drawn_for(build);
-        let ids_drawn: BTreeSet<&str> = drawn
-            .passives
-            .iter()
-            .map(|passive| passive.tree_passive.id.as_str())
-            .collect();
-        for taking in build.passive_takings() {
-            let is_listed = not_drawn
-                .iter()
-                .any(|passive| passive.id == taking.passive.id);
-            assert_eq!(
-                is_listed,
-                !ids_drawn.contains(taking.passive.id),
-                "{file_name}: {}",
-                taking.passive.id
-            );
-        }
         if !not_drawn.is_empty() {
             let reasons_and_levels: Vec<_> = not_drawn
                 .iter()
