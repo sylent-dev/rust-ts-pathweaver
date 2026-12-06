@@ -1,19 +1,16 @@
 // What the tests that write game data of their own share: game data that know nothing, to which
 // a test gives what it reads, a passive tree kept that draws nothing, and a passive drawn.
 
-import type { DrawnPassive, KeptTree } from '#lib/core.ts';
+import { readTree, type DrawnPassive, type KeptTree } from '#lib/core.ts';
 import type { GameData } from './game-data.ts';
 
 /**
- * A tree kept in the core as a test stands in for it: it draws nothing, and is only handed to
- * the builds kept beside it.
+ * A tree kept in the core, read by it, that has no passive: it draws nothing, for a build or
+ * without one. A real one, since the core checks the class of the tree a build is given (the
+ * core is loaded before each file of the tests: vite.config.ts).
  */
 export function keptTreeInTests(): KeptTree {
-	return {
-		drawnWithoutABuild: { passives: [], links: [] },
-		free: () => {},
-		[Symbol.dispose]: () => {}
-	};
+	return readTree('{"passives":{},"links":[],"classes":{}}');
 }
 
 /** What a test writes of a passive drawn: where it is, its kind and its icon. */
