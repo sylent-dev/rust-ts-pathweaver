@@ -43,8 +43,7 @@ fn the_tree_draws_for_each_build_of_the_corpus_the_passives_it_writes_but_those_
     for (file_name, build) in &corpus {
         let passives_written = build.passives.get().into_iter().flatten();
         let ids_written: BTreeSet<&str> = passives_written.map(Entry::id).collect();
-        let ascendancy_id = build.ascendancy.get().map(String::as_str);
-        let drawn = tree.drawn_for_a_build(ascendancy_id, &ids_written);
+        let drawn = tree.drawn_for(build);
         let ids_drawn: BTreeSet<&str> = drawn
             .passives
             .iter()

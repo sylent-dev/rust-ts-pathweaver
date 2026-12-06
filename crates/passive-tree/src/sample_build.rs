@@ -65,7 +65,7 @@ fn the_tree_draws_every_passive_of_the_sample_for_it() {
 
     let passives_written = sample.passives.get().unwrap().iter();
     let ids_written: BTreeSet<&str> = passives_written.map(Entry::id).collect();
-    let drawn = tree.drawn_for_a_build(sample.ascendancy.get().map(String::as_str), &ids_written);
+    let drawn = tree.drawn_for(&sample);
     let ids_drawn: BTreeSet<&str> = drawn
         .passives
         .iter()

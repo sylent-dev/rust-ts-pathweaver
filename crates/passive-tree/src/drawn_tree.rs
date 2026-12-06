@@ -68,6 +68,16 @@ impl<'tree> DrawnPassive<'tree> {
     }
 }
 
+/// Where the passives the tree draws for a build are among them.
+pub(crate) struct DrawnPlaces<'tree> {
+    /// The ascendancy of the build, when the tree has it: its passives, and those it or its
+    /// class has in place of others.
+    ascendancy_of_build: Option<BuildAscendancy<'tree>>,
+    /// For each passive of the tree, in their order, its place among the passives drawn; none
+    /// for a passive that isn't drawn.
+    pub of_each_passive: Vec<Option<usize>>,
+}
+
 /// A link drawn between two passives drawn, in the direction of its file.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DrawnLink {
@@ -143,43 +153,48 @@ impl PassiveTree {
     /// them, but those of a passive whose links the game hides.
     #[must_use]
     pub fn drawn_without_a_build(&self) -> DrawnTree<'_> {
-        self.drawn(None, &BTreeSet::new())
+        self.drawn(self.drawn_places(None, &BTreeSet::new()))
     }
 
     /// What the tree draws for a build, from the ascendancy its file names, such as `Witch3b`,
-    /// and the passives it takes at a level or another: the passives the
-    /// game offers to its ascendancy, those of every build alone for an ascendancy the tree
-    /// doesn't have, a passive without a link only when the build takes it, each as its class
-    /// or its ascendancy has it; and the links
-    /// between two of them, but those of a passive whose links the game hides and those
-    /// between an ascendancy and the rest of the tree. A passive the build takes and the game
-    /// doesn't offer to its ascendancy isn't drawn.
+    /// and the passives it takes at a level or another: the passives the game offers to its
+    /// ascendancy, those of every build alone for an ascendancy the tree doesn't have, a
+    /// passive without a link only when the build takes it, each as its class or its
+    /// ascendancy has it; and the links between two of them, but those of a passive whose
+    /// links the game hides and those between an ascendancy and the rest of the tree. A
+    /// passive the build takes and the game doesn't offer to its ascendancy isn't drawn.
     #[must_use]
     pub fn drawn_for(&self, build: &Build) -> DrawnTree<'_> {
-        self.drawn_for_a_build(build_ascendancy_id(build), &build.ids_of_passives_taken())
+        self.drawn(self.drawn_places_for(build))
     }
 
     /// What the tree draws for a build of the ascendancy of this id, if any, that takes the
-    /// passives of these ids at a level or another ([`PassiveTree::drawn_for`]).
-    #[must_use]
-    pub fn drawn_for_a_build(
+    /// passives of these ids at a level or another, for the tests that write no build file.
+    #[cfg(test)]
+    pub(crate) fn drawn_for_a_build(
         &self,
         ascendancy_id: Option<&str>,
         ids_of_passives_taken: &BTreeSet<&str>,
     ) -> DrawnTree<'_> {
         let ascendancy_of_build = ascendancy_id.and_then(|id| self.build_ascendancy(id));
-        self.drawn(ascendancy_of_build, ids_of_passives_taken)
+        self.drawn(self.drawn_places(ascendancy_of_build, ids_of_passives_taken))
     }
 
-    /// What the tree draws for a build of an ascendancy, or without one, that takes these
-    /// passives.
-    fn drawn<'tree>(
-        &'tree self,
-        ascendancy_of_build: Option<BuildAscendancy<'tree>>,
-        ids_of_passives_taken: &BTreeSet<&str>,
-    ) -> DrawnTree<'tree> {
-        let drawn_place_of_each_passive =
-            self.drawn_place_of_each_passive(ascendancy_of_build, ids_of_passives_taken);
+    /// The places of the passives the tree draws for a build, from its file: the one reading
+    /// of its ascendancy and of its passives that what the tree draws for it and its passives
+    /// at a level share, so that their places agree.
+    pub(crate) fn drawn_places_for(&self, build: &Build) -> DrawnPlaces<'_> {
+        let ascendancy_id = build.ascendancy.get().map(String::as_str);
+        let ascendancy_of_build = ascendancy_id.and_then(|id| self.build_ascendancy(id));
+        self.drawn_places(ascendancy_of_build, &build.ids_of_passives_taken())
+    }
+
+    /// What the tree draws, from the places of its passives drawn.
+    fn drawn<'tree>(&'tree self, places: DrawnPlaces<'tree>) -> DrawnTree<'tree> {
+        let DrawnPlaces {
+            ascendancy_of_build,
+            of_each_passive: drawn_place_of_each_passive,
+        } = places;
         let drawn_passives = self.passives.iter().zip(&drawn_place_of_each_passive);
         let passives = drawn_passives
             .filter(|(_, drawn_place)| drawn_place.is_some())
@@ -198,17 +213,16 @@ impl PassiveTree {
         }
     }
 
-    /// For each passive of the tree, in their order, its place among the passives drawn for a
-    /// build of an ascendancy, or without one, that takes these passives; none for a passive
-    /// that isn't drawn.
-    pub(crate) fn drawn_place_of_each_passive(
-        &self,
-        ascendancy_of_build: Option<BuildAscendancy<'_>>,
+    /// The places of the passives drawn for a build of an ascendancy, or without one, that
+    /// takes these passives.
+    fn drawn_places<'tree>(
+        &'tree self,
+        ascendancy_of_build: Option<BuildAscendancy<'tree>>,
         ids_of_passives_taken: &BTreeSet<&str>,
-    ) -> Vec<Option<usize>> {
+    ) -> DrawnPlaces<'tree> {
         let mut drawn_count = 0_usize;
         let passives = self.passives.iter().zip(&self.neighbour_places);
-        passives
+        let of_each_passive = passives
             .map(|(passive, neighbour_places)| {
                 let floats_without_being_taken = neighbour_places.is_empty()
                     && !ids_of_passives_taken.contains(passive.id.as_str());
@@ -218,7 +232,11 @@ impl PassiveTree {
                 drawn_count = drawn_count.saturating_add(usize::from(is_drawn));
                 drawn_place
             })
-            .collect()
+            .collect();
+        DrawnPlaces {
+            ascendancy_of_build,
+            of_each_passive,
+        }
     }
 
     /// A link as the tree draws it, when its two passives are drawn, neither hides its links,
@@ -250,11 +268,6 @@ impl PassiveTree {
                 .map(|curve| LinkArc::of(curve, from_passive.position, to_passive.position)),
         })
     }
-}
-
-/// The id of the ascendancy a build file names, if any.
-pub(crate) fn build_ascendancy_id(build: &Build) -> Option<&str> {
-    build.ascendancy.get().map(String::as_str)
 }
 
 #[cfg(test)]

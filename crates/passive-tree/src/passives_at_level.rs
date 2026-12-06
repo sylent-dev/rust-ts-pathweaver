@@ -8,7 +8,6 @@ use std::collections::BTreeMap;
 use pathweaver_build_file::{Build, WeaponSet};
 
 use crate::PassiveTree;
-use crate::drawn_tree::build_ascendancy_id;
 use crate::format::{PassiveKind, TreePassive};
 use crate::neighbours::place_of;
 use crate::passive_offer::PassiveOffer;
@@ -227,11 +226,7 @@ impl PassiveTree {
     /// point.
     #[must_use]
     pub fn at_level(&self, build: &Build, level: u32) -> TreeAtLevel {
-        let ascendancy_of_build =
-            build_ascendancy_id(build).and_then(|id| self.build_ascendancy(id));
-        let ids_of_passives_taken = build.ids_of_passives_taken();
-        let drawn_place_of_each_passive =
-            self.drawn_place_of_each_passive(ascendancy_of_build, &ids_of_passives_taken);
+        let drawn_place_of_each_passive = self.drawn_places_for(build).of_each_passive;
         let covered = build.covered_levels();
         // None at the lowest level the build covers, and at a level it doesn't cover.
         let level_before =
