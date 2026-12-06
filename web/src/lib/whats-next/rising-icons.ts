@@ -9,9 +9,6 @@ import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 /** How many icons rise at once, each at its own moment. */
 export const RISING_ICON_COUNT = 14;
 
-/** How long an icon takes to rise across the box, in milliseconds, without end. */
-export const RISE_MILLISECONDS = 5000;
-
 /** The three sizes of the icons, in pixels, one after the other. */
 const SIZES_PIXELS = [18, 24, 30] as const;
 

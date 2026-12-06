@@ -111,6 +111,16 @@ describe("What's next", () => {
 		).toEqual([['sorceress1'], ['huntress1', 'sorceress3', 'warrior2', 'sorceress1']]);
 	});
 
+	it('raises icons of passives behind its cards, from the tree of the game data', async () => {
+		await link.click();
+
+		await expect.poll(() => box.element().querySelectorAll('.rising > span').length).toBe(14);
+		// Before the cards, which are drawn over it.
+		expect(box.element().querySelector('.rising')?.nextElementSibling?.className).toMatch(
+			/\bcards\b/
+		);
+	});
+
 	it('closes with ×, the keyboard back on its link', async () => {
 		await link.click();
 

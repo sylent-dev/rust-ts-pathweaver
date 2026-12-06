@@ -1,15 +1,18 @@
 <!-- The box of What's next (specs.md, Window layout: the band of the site; 2k6 of the mock-up): in
      the middle of the window, over a veil, one panel in the shade of the bands, × at its corner, its
      two cards side by side, a thin grey line between them, coming in in 600 ms, the left one
-     fading in from 40 pixels above, the right one from 40 pixels below, over a veil that fades in;
-     when the system asks for less motion, a plain fade. A modal dialog of the browser, drawn
-     while it is open: the keyboard stays in it, the page under it can't be reached. ×, Esc and a
-     click on the veil close it, which `onclose` does, as when the browser closes it itself. -->
+     fading in from 40 pixels above, the right one from 40 pixels below, over a veil that fades in,
+     icons of notable passives rising behind them once the tree has loaded (RisingIcons.svelte);
+     when the system asks for less motion, a plain fade, without the icons. A modal dialog of the
+     browser, drawn while it is open: the keyboard stays in it, the page under it can't be
+     reached. ×, Esc and a click on the veil close it, which `onclose` does, as when the browser
+     closes it itself. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { t } from '#lib/i18n.ts';
-	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
+	import RisingIcons from './RisingIcons.svelte';
 	import UpdateCard from './UpdateCard.svelte';
 	import { UPDATES } from './updates.ts';
 
@@ -21,8 +24,11 @@
 
 	let dialog: HTMLDialogElement;
 
+	const tree = $derived(loadedGameData(pageGameData.state)?.passiveTree);
+
 	// Over the page from the moment it is drawn, the keyboard on its first button; the portraits
-	// of the cards come with the game data, and the cards read without them when they fail.
+	// of the cards and the tree of the icons come with the game data, and the cards read without
+	// them when they fail.
 	onMount(() => {
 		dialog.showModal();
 		pageGameData.startLoad();
@@ -59,6 +65,7 @@
 	<button type="button" class="close" aria-label={t('next-close')} onclick={onclose}>
 		<Icon name="close" size={12} />
 	</button>
+	{#if tree !== undefined}<RisingIcons {tree} />{/if}
 	<div class="cards">
 		{#each UPDATES as update, index (update.version)}
 			{#if index > 0}<span class="seam"></span>{/if}

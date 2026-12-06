@@ -1,6 +1,6 @@
 // The images of the sheets of the passives (game-data/format.ts) the tree draws from
-// (tree-drawing.ts), loaded once for the page: the tree of the Overview and that of the Tree tab
-// draw from the same.
+// (tree-drawing.ts), loaded once for the page: the tree of the Overview, that of the Tree tab and
+// the icons that rise behind What's next (RisingIcons.svelte) draw from the same.
 
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 import type { SheetImages } from './tree-drawing.ts';
@@ -12,7 +12,7 @@ const imagesByAddress = new Map<string, Promise<HTMLImageElement>>();
  * The image at an address, ready to be drawn. A failure isn't kept: the next call loads it
  * again, so that a network come back gives it.
  */
-function imageAt(address: string): Promise<HTMLImageElement> {
+export function sheetImage(address: string): Promise<HTMLImageElement> {
 	const known = imagesByAddress.get(address);
 	if (known !== undefined) {
 		return known;
@@ -35,8 +35,8 @@ export async function loadSheetImages(
 	addresses: Pick<TreeOfTheGame['sheetAddresses'], keyof SheetImages>
 ): Promise<SheetImages> {
 	const [greyedIcons, frames] = await Promise.all([
-		imageAt(addresses.greyedIcons),
-		imageAt(addresses.frames)
+		sheetImage(addresses.greyedIcons),
+		sheetImage(addresses.frames)
 	]);
 	return { greyedIcons, frames };
 }
