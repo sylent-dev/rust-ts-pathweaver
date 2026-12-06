@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DrawnLink, DrawnPassive, LinkArc, PassiveKind } from '#lib/core.ts';
 import type { PassiveSheets } from '#lib/game-data/format.ts';
 import { drawTree, type SheetImages, type TreeInk, type TreeScene } from './tree-drawing.ts';
+import { sheetOf } from './tree.test-helper.ts';
 import type { TreeView } from './tree-view.ts';
 
 const size = { widthPixels: 200, heightPixels: 200 };
@@ -35,21 +36,8 @@ const sheets: PassiveSheets = {
 	}
 };
 
-/** A sheet of one colour. */
-function sheetOf(colour: string): HTMLCanvasElement {
-	const sheet = document.createElement('canvas');
-	[sheet.width, sheet.height] = [256, 256];
-	const context = sheet.getContext('2d');
-	if (context !== null) {
-		context.fillStyle = colour;
-		context.fillRect(0, 0, sheet.width, sheet.height);
-	}
-	return sheet;
-}
-
-/** The sheets as images: the icons in colour cyan, greyed yellow, the frames magenta. */
+/** The sheets as images: the greyed icons yellow, the frames magenta. */
 const art: SheetImages = {
-	icons: sheetOf('#00ffff'),
 	greyedIcons: sheetOf('#ffff00'),
 	frames: sheetOf('#ff00ff')
 };

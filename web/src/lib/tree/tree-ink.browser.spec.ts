@@ -1,6 +1,6 @@
 // The ink of the passive tree read from the tokens of the style, in a real browser.
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import '#lib/style/tokens.css';
 import { treeInkAt } from './tree-ink.ts';
 
@@ -36,16 +36,10 @@ describe('the ink of the passive tree', () => {
 		expect([ink.link, ink.shapes.jewelSocket]).toEqual(['#123456', 'circle']);
 	});
 
-	it('draws a circle for a shape the tree does not draw, and says so', () => {
-		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+	it('draws a circle for a shape the tree does not draw', () => {
 		const block = document.createElement('div');
 		block.style.setProperty('--tree-shape-keystone', 'star');
 
-		const ink = treeInkAt(canvasIn(block));
-
-		expect(ink.shapes.keystone).toBe('circle');
-		expect(warn.mock.calls).toEqual([
-			['tree: --tree-shape-keystone names no shape the tree draws, a circle is drawn', 'star']
-		]);
+		expect(treeInkAt(canvasIn(block)).shapes.keystone).toBe('circle');
 	});
 });

@@ -30,8 +30,13 @@ export interface TreeInk {
 	shapes: PassiveShapes;
 }
 
-/** The images of the sheets of the passives, loaded. */
-export type SheetImages = Readonly<Record<PassiveSheetName, CanvasImageSource>>;
+/**
+ * The images of the sheets the tree draws from, loaded: the greyed icons and the frames, the
+ * icons in colour waiting for the passives a build takes (5c).
+ */
+export type SheetImages = Readonly<
+	Record<Extract<PassiveSheetName, 'greyedIcons' | 'frames'>, CanvasImageSource>
+>;
 
 /** What a drawing of the tree reads. */
 export interface TreeScene {

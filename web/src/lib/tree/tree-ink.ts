@@ -13,16 +13,12 @@ function isPassiveShape(value: string): value is PassiveShape {
 }
 
 /**
- * The shape a token of the style names. One it doesn't know is said in the console and drawn as
- * a circle, so that the tree still shows.
+ * The shape a token of the style names; a circle for a token that names none the tree draws, so
+ * that the tree still shows (the shapes of the tokens are pinned by tree-ink.browser.spec.ts).
  */
 function shapeAt(element: Element, token: string): PassiveShape {
 	const value = tokenAt(element, token);
-	if (isPassiveShape(value)) {
-		return value;
-	}
-	console.warn(`tree: ${token} names no shape the tree draws, a circle is drawn`, value);
-	return 'circle';
+	return isPassiveShape(value) ? value : 'circle';
 }
 
 /** What the style draws the tree with, where its canvas is. */

@@ -177,6 +177,11 @@ tab-tree = Tree
 tab-inventory = Inventory
 tab-about = About
 
+## The passive tree.
+
+# What a screen reader says in place of the drawing of the tree.
+tree-label = Passive tree
+
 ## Why a file is refused, written after its name, which the page shows in the colour of the text
 ## and the reason in the red; without a period at its end (the owner, 2026-11-23).
 

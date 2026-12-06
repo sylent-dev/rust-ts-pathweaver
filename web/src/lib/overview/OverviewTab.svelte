@@ -1,7 +1,8 @@
 <!-- The Overview tab (specs.md, Window layout; js/overview.js of the mock-up): the tree, and beside
-     it the right column of 330 pixels. The place of the tree stays empty until it is drawn (5). -->
+     it the right column of 330 pixels, a line between the two. -->
 <script lang="ts">
 	import type { ReadBuild } from '#lib/core.ts';
+	import TreePanel from '#lib/tree/TreePanel.svelte';
 	import SideColumn from './SideColumn.svelte';
 
 	interface Props {
@@ -14,7 +15,7 @@
 </script>
 
 <div class="overview">
-	<div class="tree"></div>
+	<TreePanel />
 	<SideColumn {build} {level} />
 </div>
 
@@ -22,12 +23,6 @@
 	.overview {
 		display: flex;
 		height: var(--build-tab-height);
-	}
-
-	.tree {
-		flex: 1;
-		min-width: 0;
-		background: var(--tree-surface);
-		border-right: var(--border-width) solid var(--divider);
+		--tree-panel-edge: var(--border-width) solid var(--divider);
 	}
 </style>
