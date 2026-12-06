@@ -83,8 +83,8 @@ pub struct PassiveAtLevel {
     /// Its place among the passives the tree draws for the build ([`PassiveTree::drawn_for`]).
     pub drawn_place: usize,
     pub state: TakenState,
-    /// The weapon sets it is taken in: at the level, or for a passive taken later, at the
-    /// levels after it.
+    /// The weapon sets it is taken in: at the level, or for a passive taken later, at the next
+    /// level it is taken at, as the player will take it next.
     pub weapon_sets: TakenIn,
 }
 
@@ -151,12 +151,41 @@ impl SetsHeld {
     }
 }
 
+/// The next level a build takes a passive at after a level, and the weapon sets it takes it in
+/// there.
+#[derive(Debug, Clone, Copy)]
+struct NextTaking {
+    level: u32,
+    sets: SetsHeld,
+}
+
 /// The weapon sets a build holds a passive in around a level.
 #[derive(Debug, Clone, Copy, Default)]
 struct HoldsAround {
     at_the_level: SetsHeld,
     at_the_level_before: SetsHeld,
-    after_the_level: SetsHeld,
+    /// None for a passive the build doesn't take again after the level.
+    next_taking: Option<NextTaking>,
+}
+
+impl HoldsAround {
+    /// These holds and an entry that starts to take the passive in `weapon_set` at `level`,
+    /// after the level: the next taking is that of the lowest such level, its sets those of
+    /// every entry that starts there.
+    fn with_a_taking_after(mut self, level: u32, weapon_set: WeaponSet) -> Self {
+        self.next_taking = match self.next_taking {
+            Some(next) if next.level < level => Some(next),
+            Some(next) if next.level == level => Some(NextTaking {
+                level,
+                sets: next.sets.with(weapon_set),
+            }),
+            Some(_) | None => Some(NextTaking {
+                level,
+                sets: SetsHeld::default().with(weapon_set),
+            }),
+        };
+        self
+    }
 }
 
 impl HoldsAround {
@@ -164,7 +193,7 @@ impl HoldsAround {
     /// the build covers the level before, which its new passives are compared with.
     fn at_level(self, drawn_place: usize, before_is_covered: bool) -> Option<PassiveAtLevel> {
         let (state, sets) = if self.at_the_level.is_empty() {
-            (TakenState::TakenLater, self.after_the_level)
+            (TakenState::TakenLater, self.next_taking?.sets)
         } else if before_is_covered && self.at_the_level.has_one_not_in(self.at_the_level_before) {
             (TakenState::NewlyTaken, self.at_the_level)
         } else {
@@ -217,7 +246,7 @@ impl PassiveTree {
                 holds.at_the_level_before = holds.at_the_level_before.with(weapon_set);
             }
             if taking.levels.first() > level {
-                holds.after_the_level = holds.after_the_level.with(weapon_set);
+                *holds = holds.with_a_taking_after(taking.levels.first(), weapon_set);
             }
         }
         let covered = build.covered_levels();

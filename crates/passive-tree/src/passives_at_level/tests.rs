@@ -172,7 +172,8 @@ fn a_passive_is_of_the_weapon_sets_it_is_taken_in_at_the_level_or_after_it() {
     ]));
 
     // Taken in both sets alike, `bears3` is drawn as a shared passive; `bears4`, taken in set
-    // I then in set II, is of the set it is taken in at the level, or of the next.
+    // I then in set II, is of the set it is taken in at the level, or at the next level it is
+    // taken at.
     assert_eq!(
         passives_at(&tree, &build, 10),
         [
@@ -318,5 +319,31 @@ fn a_passive_the_tree_does_not_draw_for_the_build_costs_no_point() {
             shared: 1,
             ..PointsSpent::default()
         }
+    );
+}
+
+#[test]
+fn a_passive_taken_later_is_of_the_weapon_sets_of_its_next_taking_alone() {
+    let tree = druid_tree();
+    let build = oracle_taking(&json!([
+        {"id": "bears1", "weapon_set": 2, "level_interval": [50, 100]},
+        {"id": "bears1", "weapon_set": 1, "level_interval": [30, 40]},
+        {"id": "bears2", "weapon_set": 1, "level_interval": [30, 100]},
+        {"id": "bears2", "weapon_set": 2, "level_interval": [30, 100]}
+    ]));
+
+    // `bears1`, taken in set I at 30 and in set II at 50, whatever the order of its entries:
+    // of set I until 30, then of set II once set I is given back at 41. `bears2`, taken in both
+    // sets at 30, of both.
+    assert_eq!(
+        passives_at(&tree, &build, 10),
+        [
+            at("bears1", TakenLater, FirstSetAlone),
+            at("bears2", TakenLater, BothSets)
+        ]
+    );
+    assert_eq!(
+        passives_at(&tree, &build, 45)[0],
+        at("bears1", TakenLater, SecondSetAlone)
     );
 }

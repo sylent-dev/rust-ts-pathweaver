@@ -25,8 +25,8 @@ pub struct PassiveAtLevel {
     /// Its place among the passives the tree draws for the build (`drawnTree`).
     pub drawn_place: usize,
     pub state: TakenState,
-    /// The weapon sets it is taken in: at the level, or for a passive taken later, at the
-    /// levels after it.
+    /// The weapon sets it is taken in: at the level, or for a passive taken later, at the next
+    /// level it is taken at.
     pub weapon_sets: TakenIn,
 }
 
