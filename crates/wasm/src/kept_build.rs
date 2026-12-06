@@ -17,7 +17,7 @@ use crate::inventory::{
 use crate::kept_tree::KeptTree;
 use crate::levels::LevelChangeCounts;
 use crate::passive_card::ShownPassiveOnItsCard;
-use crate::passives_not_drawn::{PassiveNotDrawnLine, PassivesNotDrawn};
+use crate::passives_not_drawn::{PassivesNotDrawn, ShownPassiveNotDrawn};
 use crate::read::ShownBuild;
 use crate::skills::{ShownSkill, ShownSkills};
 use crate::tree_at_level::TreeAtLevel;
@@ -89,7 +89,7 @@ impl KeptBuild {
     pub fn shown_passives_not_drawn(&self, tree: &KeptTree) -> PassivesNotDrawn {
         let not_drawn = tree.tree().passives_not_drawn(&self.build);
         PassivesNotDrawn {
-            passives: not_drawn.iter().map(PassiveNotDrawnLine::from).collect(),
+            passives: not_drawn.iter().map(ShownPassiveNotDrawn::from).collect(),
         }
     }
 
@@ -97,19 +97,19 @@ impl KeptBuild {
     /// `cargo test`.
     #[must_use]
     pub fn shown_changes(&self, level: u32) -> ShownChanges {
-        self.changes_shown(level, &WithoutTheTree)
+        self.shown_changes_with(level, &WithoutTheTree)
     }
 
     /// What changes at a level of the build, the passives of an ascendancy told by the tree, in
     /// plain Rust for `cargo test`.
     #[must_use]
     pub fn shown_changes_along_the_tree(&self, tree: &KeptTree, level: u32) -> ShownChanges {
-        self.changes_shown(level, tree.tree())
+        self.shown_changes_with(level, tree.tree())
     }
 
     /// What changes at a level of the build, the passives of an ascendancy told by
     /// `ascendancy_passives`.
-    fn changes_shown(
+    fn shown_changes_with(
         &self,
         level: u32,
         ascendancy_passives: &dyn AscendancyPassives,

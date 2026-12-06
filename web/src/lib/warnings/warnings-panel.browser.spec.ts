@@ -145,10 +145,13 @@ describe('the warnings panel', () => {
 		const lines = [...(panel?.querySelectorAll('.line') ?? [])];
 
 		expect([
+			foldedText(panel?.querySelector('.intro')),
 			[...(panel?.querySelectorAll('h4') ?? [])].map((part) => foldedText(part)),
 			lines.map((line) => [...line.children].map((piece) => foldedText(piece))),
 			lines.map((line) => line.querySelector('.warning-mark')?.getAttribute('title'))
 		]).toEqual([
+			// The unknown id read from the reason the core gives, the other line with its own.
+			"The ids without a reason aren't in the game data of 0.5.5: a file made for another version of the game is the usual cause. The rest of the build shows as usual.",
 			['Passives · 2'],
 			[
 				['?', 'not_a_real_passive_123', '41–100', ''],

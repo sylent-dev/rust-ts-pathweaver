@@ -38,7 +38,7 @@ impl TreePassive {
     /// Whether the passive is one of the own passives of an ascendancy, which the tree draws at
     /// its centre.
     #[must_use]
-    pub fn is_of_an_ascendancy(&self) -> bool {
+    pub(crate) fn is_of_an_ascendancy(&self) -> bool {
         match self.offer() {
             PassiveOffer::ItsAscendancy(_) => true,
             PassiveOffer::EveryBuild | PassiveOffer::OneAscendancyAlone(_) => false,

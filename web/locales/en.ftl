@@ -433,8 +433,8 @@ changes-passives = { $count ->
     [one] { $count } passive
    *[other] { $count } passives
 }
-# After the passives taken in one weapon set, or the own passives of the ascendancy of the build
-# whatever their set; nothing after those of both sets.
+# After the passives taken in one weapon set, or the own passives of an ascendancy whatever their
+# set; nothing after those of both sets.
 changes-of-set-i = of set I
 changes-of-set-ii = of set II
 changes-of-the-ascendancy = of the ascendancy
@@ -542,8 +542,9 @@ warnings-part-levels = Levels · { $count }
 warnings-part-changes = Changes · { $count }
 warnings-part-ignored = Ignored · { $count }
 # After the name of a line, in the weak grey: what carries it. $skill (String), $slot (String):
-# an id of the file or the name of a gem; $first (Number), $last (Number): levels, the last included;
-# $ascendancy (String): the name of the ascendancy a passive is offered to, as the game names it.
+# an id of the file or the name of a gem; $first (Number), $last (Number): levels, the last
+# included; $ascendancy (String): the name of the ascendancy a passive is offered to, as the game
+# names it.
 warnings-of-ascendancy = of the { $ascendancy }
 warnings-on-skill = on { $skill }
 warnings-on-skill-at = on { $skill } at { $first }–{ $last }

@@ -82,6 +82,8 @@ pub enum PassiveGroup {
 /// the tree, which the crate of the tree fills, the tests with passives written by hand, and
 /// [`WithoutTheTree`] while the page has no tree.
 pub trait AscendancyPassives {
+    /// Whether the passive of this id is one of the own passives of an ascendancy, of any
+    /// ascendancy.
     fn is_of_an_ascendancy(&self, passive_id: &str) -> bool;
 }
 

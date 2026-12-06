@@ -39,10 +39,11 @@ export function noPassiveAt(): TreeAtLevel {
 
 /**
  * A build kept in a core of the tests, giving these changes (along the tree, by default those of
- * the file) and counts of changes along the tree (by default, none), skills, inventory, upcoming hints and passives at each level, the tree it draws (by
- * default, what the tree draws without a build) and the card of a passive (by default, not taken) and the passives its tree doesn't draw (by default, none),
- * which throws as wasm-bindgen does once it is let go: a second `free`, or a level asked for after
- * the first.
+ * the file) and counts of changes along the tree (by default, none), skills, inventory, upcoming
+ * hints and passives at each level, the tree it draws (by default, what the tree draws without a
+ * build), the card of a passive (by default, not taken) and the passives its tree doesn't draw
+ * (by default, none), which throws as wasm-bindgen does once it is let go: a second `free`, or a
+ * level asked for after the first.
  */
 export function keptInTests({
 	changesAt = () => ({ changes: [], more: 0 }),

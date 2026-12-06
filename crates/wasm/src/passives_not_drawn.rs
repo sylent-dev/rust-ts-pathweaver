@@ -12,14 +12,14 @@ use crate::levels::FirstAndLastLevels;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct PassivesNotDrawn {
-    pub passives: Vec<PassiveNotDrawnLine>,
+    pub passives: Vec<ShownPassiveNotDrawn>,
 }
 
 /// A passive a build takes that the tree doesn't draw, [`PassiveNotDrawn`] as the interface
 /// reads it: the interface names it, and its ascendancy, from the game data.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub struct PassiveNotDrawnLine {
+pub struct ShownPassiveNotDrawn {
     /// As the file names it.
     pub id: String,
     /// The levels its entry takes it at.
@@ -41,7 +41,7 @@ pub enum WhyNotDrawn {
     OfAnotherAscendancy { ascendancy: String },
 }
 
-impl From<&PassiveNotDrawn<'_, '_>> for PassiveNotDrawnLine {
+impl From<&PassiveNotDrawn<'_, '_>> for ShownPassiveNotDrawn {
     fn from(passive: &PassiveNotDrawn<'_, '_>) -> Self {
         Self {
             id: passive.id.to_owned(),
