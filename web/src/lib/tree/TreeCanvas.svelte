@@ -61,32 +61,35 @@
 		}
 	}
 
-	/**
-	 * Asks for a drawing at the next frame of the screen, one whatever the number of calls, the
-	 * view where its glide is at that frame, and the next frame asked for until the glide ends.
-	 */
+	/** Asks for a drawing at the next frame of the screen, one whatever the number of calls. */
 	function drawAtNextFrame(): void {
 		drawingRequest ??= requestAnimationFrame((nowMilliseconds) => {
 			drawingRequest = undefined;
-			if (glide !== undefined) {
-				view = viewAlong(glide, nowMilliseconds);
-				if (hasEnded(glide, nowMilliseconds)) {
-					glide = undefined;
-				} else {
-					drawAtNextFrame();
-				}
-			}
+			moveAlongTheGlide(nowMilliseconds);
 			draw();
 		});
 	}
 
-	/** Glides the view to another, at once when the system asks for less motion. */
-	function glideTo(to: TreeView, durationMilliseconds: number): void {
-		if (view === undefined) {
+	/**
+	 * Sets the view where its glide is at a frame of the screen, and asks for the next frame until
+	 * the glide ends.
+	 */
+	function moveAlongTheGlide(nowMilliseconds: number): void {
+		if (glide === undefined) {
 			return;
 		}
+		view = viewAlong(glide, nowMilliseconds);
+		if (hasEnded(glide, nowMilliseconds)) {
+			glide = undefined;
+		} else {
+			drawAtNextFrame();
+		}
+	}
+
+	/** Glides from a view to another, at once when the system asks for less motion. */
+	function glideBetween(from: TreeView, to: TreeView, durationMilliseconds: number): void {
 		glide = {
-			from: view,
+			from,
 			to,
 			startMilliseconds: performance.now(),
 			durationMilliseconds: asksForLessMotion.current ? 0 : durationMilliseconds
@@ -105,13 +108,17 @@
 			return;
 		}
 		const factor = way === 'in' ? ZOOM_OF_A_BUTTON : 1 / ZOOM_OF_A_BUTTON;
-		glideTo(viewZoomedByAButton(view, surface.size, glide, factor), ZOOM_GLIDE_MILLISECONDS);
+		glideBetween(
+			view,
+			viewZoomedByAButton(view, surface.size, glide, factor),
+			ZOOM_GLIDE_MILLISECONDS
+		);
 	}
 
 	/** Frames the whole tree again: the passives of the build come with it (5c). */
 	export function fit(): void {
-		if (surface !== undefined) {
-			glideTo(viewOfTheWholeTree(surface.size), FRAME_GLIDE_MILLISECONDS);
+		if (surface !== undefined && view !== undefined) {
+			glideBetween(view, viewOfTheWholeTree(surface.size), FRAME_GLIDE_MILLISECONDS);
 		}
 	}
 

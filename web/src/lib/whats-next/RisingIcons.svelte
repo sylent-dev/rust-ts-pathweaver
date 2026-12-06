@@ -9,7 +9,12 @@
 	import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { sheetImage } from '#lib/tree/sheet-images.ts';
-	import { backgroundOfIcon, type ImageSize, risingIcons } from './rising-icons.ts';
+	import {
+		backgroundOfIcon,
+		type ImageSize,
+		RISE_MILLISECONDS,
+		risingIcons
+	} from './rising-icons.ts';
 
 	interface Props {
 		/** The passive tree of the game data. */
@@ -54,6 +59,7 @@
 				style:left="{rising.leftPercent}%"
 				style:width="{rising.sizePixels}px"
 				style:height="{rising.sizePixels}px"
+				style:animation-duration="{RISE_MILLISECONDS}ms"
 				style:animation-delay="{rising.delayMilliseconds}ms"
 				style:background-image={`url("${sheet.address}")`}
 				style:background-position={background.position}
@@ -71,14 +77,14 @@
 		pointer-events: none;
 	}
 
-	/* Each from under the panel, across it in 5 seconds, fading in and out. */
+	/* Each from under the panel, across it in its time (rising-icons.ts), fading in and out. */
 	.icon {
 		position: absolute;
 		bottom: -30px;
 		border-radius: 50%;
 		background-repeat: no-repeat;
 		opacity: 0;
-		animation: rise 5s linear infinite;
+		animation: rise linear infinite;
 	}
 
 	@keyframes rise {

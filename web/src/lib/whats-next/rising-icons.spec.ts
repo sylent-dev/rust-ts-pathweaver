@@ -64,6 +64,12 @@ describe("the icons that rise behind the cards of What's next", () => {
 		]);
 	});
 
+	it('leave out a notable whose icon the sheet does not hold', () => {
+		const icons = risingIcons(treeOf([passive('notable', 20), passive('notable', 6)]));
+
+		expect(new Set(icons.map(({ icon }) => icon))).toEqual(new Set([iconAt(6)]));
+	});
+
 	it('are none for a tree without a notable that has an icon', () => {
 		expect(risingIcons(treeOf([passive('small', 1), passive('notable')]))).toEqual([]);
 	});

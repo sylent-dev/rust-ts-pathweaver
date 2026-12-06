@@ -12,9 +12,13 @@ export const RISING_ICON_COUNT = 14;
 /** The three sizes of the icons, in pixels, one after the other. */
 const SIZES_PIXELS = [18, 24, 30] as const;
 
+/** How long an icon takes to rise across the box, in milliseconds, before it rises again. */
+export const RISE_MILLISECONDS = 5000;
+
 /**
- * How much later each icon rises than the one before, in milliseconds: a little more than the
- * rise shared by all, so that they never rise together.
+ * How much later each icon rises than the one before, in milliseconds: the fourteen together a
+ * little longer than a rise (5,180 milliseconds), so that each is at its own height in it and
+ * no two rise together.
  */
 const DELAY_BETWEEN_ICONS_MILLISECONDS = 370;
 
@@ -46,13 +50,11 @@ function iconsOfTheNotables(tree: Pick<TreeOfTheGame, 'drawn' | 'sheets'>): Rect
 	const seen = new Set<number>();
 	const icons: Rectangle[] = [];
 	for (const { kind, iconIndex } of tree.drawn.passives) {
-		const icon = iconIndex === undefined ? undefined : tree.sheets.icons[iconIndex];
-		if (
-			kind === 'notable' &&
-			icon !== undefined &&
-			iconIndex !== undefined &&
-			!seen.has(iconIndex)
-		) {
+		if (kind !== 'notable' || iconIndex === undefined || seen.has(iconIndex)) {
+			continue;
+		}
+		const icon = tree.sheets.icons[iconIndex];
+		if (icon !== undefined) {
 			seen.add(iconIndex);
 			icons.push(icon);
 		}
