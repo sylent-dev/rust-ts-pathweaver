@@ -2,6 +2,7 @@ use serde_json::json;
 
 use super::*;
 use crate::fixtures::{kept, kept_json, plain_note, style_json};
+use crate::kept_tree::KeptTree;
 use crate::markup::note_markup;
 
 #[test]
@@ -265,6 +266,53 @@ fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids(
                 notes: vec![],
                 more: 0,
             },
+        }]
+    );
+}
+
+#[test]
+fn along_the_tree_the_passives_of_an_ascendancy_cross_as_a_group_of_their_own() {
+    let tree = KeptTree::read(
+        &json!({
+            "passives": {
+                "start": {"x": 0, "y": 0, "kind": "classStart"},
+                "bears1": {"x": 0, "y": 1, "kind": "small"},
+                "AscendancyDruid1Small1": {
+                    "x": 0, "y": 4, "kind": "small", "ascendancy": "Druid1"
+                }
+            },
+            "links": [{"from": "start", "to": "bears1"}],
+            "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}}}}
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let build = kept_json(&json!({
+        "name": "An Oracle",
+        "ascendancy": "Druid1",
+        "passives": [
+            "start",
+            {"id": "bears1", "level_interval": [10, 100]},
+            {"id": "AscendancyDruid1Small1", "level_interval": [10, 100]}
+        ]
+    }));
+
+    assert_eq!(
+        serde_json::to_value(build.shown_changes_along_the_tree(&tree, 10)).unwrap(),
+        json!({
+            "changes": [
+                {"kind": "passivesTaken", "group": "shared", "passiveCount": 1},
+                {"kind": "passivesTaken", "group": "ascendancy", "passiveCount": 1}
+            ],
+            "more": 0
+        })
+    );
+    // From the file alone, while the page has no tree.
+    assert_eq!(
+        build.shown_changes(10).changes,
+        [LevelChange::PassivesTaken {
+            group: PassivesGroup::Shared,
+            passive_count: 2,
         }]
     );
 }

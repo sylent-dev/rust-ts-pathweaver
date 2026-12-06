@@ -87,7 +87,8 @@ export {
 
 /**
  * A build the core has read: what the page shows of it, and the build kept in the core, asked for
- * a level (`changesAt`, `skillsAt`, `inventoryAt`, `upcomingHintsAfter`, `treeAt`), for what its
+ * a level (`changesAt`, `changesAlongTheTree`, `skillsAt`, `inventoryAt`, `upcomingHintsAfter`,
+ * `treeAt`), for what its
  * tree draws (`drawnTree`), for the card of a passive on hover (`passiveOnItsCard`) and let go
  * once it closes (`free`).
  */
@@ -95,6 +96,7 @@ export type ReadBuild = ShownBuild & {
 	readonly kept: Pick<
 		KeptBuild,
 		| 'changesAt'
+		| 'changesAlongTheTree'
 		| 'skillsAt'
 		| 'inventoryAt'
 		| 'upcomingHintsAfter'

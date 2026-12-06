@@ -14,6 +14,7 @@
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { changeLines, type GemOfLine, gemNameIn } from '#lib/level/change-lines.ts';
+	import { changesAtLevel } from '#lib/level/changes-at-level.ts';
 	import { lineNoteMarkHover } from '#lib/level/line-notes-card.ts';
 	import ChangeName from '#lib/level/ChangeName.svelte';
 	import ChangeSign from '#lib/level/ChangeSign.svelte';
@@ -44,8 +45,8 @@
 
 	const gemName = $derived(gemNameIn(pageGameData.state));
 	// Apart from the lines, so that the game data, once there, name the gems without asking the
-	// core again.
-	const shownChanges = $derived(build.kept.changesAt(level));
+	// core again but once, for the passives of the ascendancy their tree tells apart.
+	const shownChanges = $derived(changesAtLevel(build.kept, level, pageGameData.state));
 	const lines = $derived(changeLines(shownChanges.changes.slice(0, LINES_SHOWN), gemName));
 	const changeCount = $derived(shownChanges.changes.length + shownChanges.more);
 

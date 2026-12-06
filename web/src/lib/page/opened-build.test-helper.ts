@@ -16,6 +16,7 @@ import type {
 /** What a build kept in a core of the tests gives at each level, nothing for what isn't given. */
 export interface KeptInTests {
 	changesAt?: (level: number) => ShownChanges;
+	changesAlongTheTree?: (tree: KeptTree, level: number) => ShownChanges;
 	skillsAt?: (level: number) => ShownSkills;
 	inventoryAt?: (level: number, charms: CharmsOfTheGame) => ShownInventory;
 	upcomingHintsAfter?: (level: number, charms: CharmsOfTheGame) => ShownUpcomingHints;
@@ -33,13 +34,15 @@ export function noPassiveAt(): TreeAtLevel {
 }
 
 /**
- * A build kept in a core of the tests, giving these changes, skills, inventory, upcoming hints and
- * passives at each level, the tree it draws (by default, what the tree draws without a build) and
- * the card of a passive (by default, not taken), which throws as wasm-bindgen does once it is let go: a second `free`, or a level asked
- * for after the first.
+ * A build kept in a core of the tests, giving these changes (along the tree, by default those of
+ * the file), skills, inventory, upcoming hints and passives at each level, the tree it draws (by
+ * default, what the tree draws without a build) and the card of a passive (by default, not taken),
+ * which throws as wasm-bindgen does once it is let go: a second `free`, or a level asked for after
+ * the first.
  */
 export function keptInTests({
 	changesAt = () => ({ changes: [], more: 0 }),
+	changesAlongTheTree = (_tree, level) => changesAt(level),
 	skillsAt = () => ({ skills: [] }),
 	inventoryAt = () => ({ cells: [] }),
 	upcomingHintsAfter = () => ({ hints: [] }),
@@ -57,6 +60,10 @@ export function keptInTests({
 		changesAt: (level) => {
 			alive();
 			return changesAt(level);
+		},
+		changesAlongTheTree: (tree, level) => {
+			alive();
+			return changesAlongTheTree(tree, level);
 		},
 		skillsAt: (level) => {
 			alive();

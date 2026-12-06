@@ -5,7 +5,7 @@
 //! for one thing: one call a hover, its notes never sent for every passive at each level. Its
 //! passives are read along the tree of the game, kept beside it (`kept_tree.rs`).
 
-use pathweaver_build_file::{Build, CharmNames, WithoutTheTree};
+use pathweaver_build_file::{AscendancyPassives, Build, CharmNames, WithoutTheTree};
 use tsify::Ts;
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
@@ -70,11 +70,29 @@ impl KeptBuild {
             .into()
     }
 
-    /// What changes at a level of the build, in plain Rust for `cargo test`.
+    /// What changes at a level of the build, read from its file alone, in plain Rust for
+    /// `cargo test`.
     #[must_use]
     pub fn shown_changes(&self, level: u32) -> ShownChanges {
+        self.changes_shown(level, &WithoutTheTree)
+    }
+
+    /// What changes at a level of the build, the passives of an ascendancy told by the tree, in
+    /// plain Rust for `cargo test`.
+    #[must_use]
+    pub fn shown_changes_along_the_tree(&self, tree: &KeptTree, level: u32) -> ShownChanges {
+        self.changes_shown(level, tree.tree())
+    }
+
+    /// What changes at a level of the build, the passives of an ascendancy told by
+    /// `ascendancy_passives`.
+    fn changes_shown(
+        &self,
+        level: u32,
+        ascendancy_passives: &dyn AscendancyPassives,
+    ) -> ShownChanges {
         let pathweaver_build_file::ShownChanges { changes, more } =
-            self.build.shown_changes_at(level, &WithoutTheTree);
+            self.build.shown_changes_at(level, ascendancy_passives);
         ShownChanges {
             changes: changes.iter().map(LevelChange::from).collect(),
             more,
@@ -169,7 +187,8 @@ impl KeptBuild {
 
     /// What changes at a level of the build, the lines of its window of « N changes », in the
     /// order of the categories, the first of them and how many others; none at a level where
-    /// nothing does, or that the build doesn't cover.
+    /// nothing does, or that the build doesn't cover. Read from the file alone, for the page
+    /// that has no tree yet: the passives of an ascendancy count with their weapon set.
     ///
     /// # Errors
     ///
@@ -177,6 +196,23 @@ impl KeptBuild {
     #[wasm_bindgen(js_name = changesAt)]
     pub fn changes_at(&self, level: u32) -> Result<Ts<ShownChanges>, JsError> {
         Ok(Ts::from_rust(&self.shown_changes(level))?)
+    }
+
+    /// What changes at a level of the build, as `changesAt` gives it, but the passives of an
+    /// ascendancy taken there, which the tree of the game tells, in a group of their own.
+    ///
+    /// # Errors
+    ///
+    /// When the result can't be made a JavaScript object, which it never is.
+    #[wasm_bindgen(js_name = changesAlongTheTree)]
+    pub fn changes_along_the_tree(
+        &self,
+        tree: &KeptTree,
+        level: u32,
+    ) -> Result<Ts<ShownChanges>, JsError> {
+        Ok(Ts::from_rust(
+            &self.shown_changes_along_the_tree(tree, level),
+        )?)
     }
 
     /// The entries of the skills that apply at a level, in the order of the file, each with

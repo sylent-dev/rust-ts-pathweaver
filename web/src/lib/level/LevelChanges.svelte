@@ -22,6 +22,7 @@
 	import type { NoteCardPlacing, NoteOnHover } from '#lib/notes/note-on-hover.ts';
 	import { popup } from '#lib/page/popup.svelte.ts';
 	import { changeLines, gemNameIn, type LeadsTo } from './change-lines.ts';
+	import { changesAtLevel } from './changes-at-level.ts';
 	import { lineNoteMarkHover } from './line-notes-card.ts';
 	import ChangeName from './ChangeName.svelte';
 	import ChangeSign from './ChangeSign.svelte';
@@ -38,8 +39,8 @@
 
 	const gemName = $derived(gemNameIn(pageGameData.state));
 	// Apart from the lines, so that the game data, once there, name the gems without asking the
-	// core again.
-	const shownChanges = $derived(build.kept.changesAt(level));
+	// core again but once, for the passives of the ascendancy their tree tells apart.
+	const shownChanges = $derived(changesAtLevel(build.kept, level, pageGameData.state));
 	const lines = $derived(changeLines(shownChanges.changes, gemName));
 
 	let changesWindow = $state<HTMLElement>();
