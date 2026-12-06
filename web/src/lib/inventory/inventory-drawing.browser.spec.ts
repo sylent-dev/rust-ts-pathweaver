@@ -10,7 +10,7 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { CARD_NEVER_OPENED, cellHolding } from './shown-cells.test-helper.ts';
-import type { WeaponSet } from './inventory-cells.ts';
+import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import { slotsOfTheSet } from './inventory-layout.ts';
 import InventoryDrawing from './InventoryDrawing.svelte';
 

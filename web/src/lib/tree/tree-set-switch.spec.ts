@@ -10,7 +10,7 @@ import {
 	strengthsShowing
 } from './tree-set-switch.ts';
 
-/** A switch of 180 milliseconds from a moment of 1,000, from set I shown to set II. */
+/** A switch of 180 milliseconds from a moment of 1,000, from set I shown unless given another start. */
 const switchTo = (to: SetStrengths, from: SetStrengths = strengthsShowing(1)): SetSwitch => ({
 	from,
 	to,

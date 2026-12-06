@@ -3,15 +3,15 @@
      the slots; the set shown filled with its colour at 20 % and its words in that colour, the
      other in the weak grey, lighter on hover. Its colour fades in once, in 0.25 second, when the
      set changes, at once when the system asks for less motion. The same in the drawer of the
-     Overview and the Inventory tab, which share the set shown.
+     Overview and the Inventory tab, which share the set shown with the tree and its switch
+     (weapon-set.svelte.ts).
 
      Its custom property, which its place sets:
      - --sets-inset: how far it stands from the right edge of its place, 0 (6px in the column, as
        far from its edge as the « I » of « Inventory » from the other). -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
-	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
-	import { WEAPON_SETS } from './inventory-cells.ts';
+	import { shownWeaponSet, WEAPON_SETS } from '#lib/page/weapon-set.svelte.ts';
 
 	/** Whether the set has changed since it was drawn: its colour fades in from then on. */
 	let hasChanged = $state(false);

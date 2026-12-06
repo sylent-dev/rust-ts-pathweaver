@@ -103,12 +103,12 @@ async function twoFrames(): Promise<void> {
 }
 
 /**
- * Holds every glide asked from now on at its start, for ten seconds: the clock it starts on put
- * that far ahead of the frames of the screen.
+ * Holds every motion asked from now on at its start, for ten seconds unless given another time:
+ * the clock it starts on put that far ahead of the frames of the screen.
  */
-function holdTheGlides(): void {
+function holdTheMotions(milliseconds = 10_000): void {
 	const now = performance.now.bind(performance);
-	vi.spyOn(performance, 'now').mockImplementation(() => now() + 10_000);
+	vi.spyOn(performance, 'now').mockImplementation(() => now() + milliseconds);
 }
 
 /**
@@ -453,7 +453,7 @@ describe('the zoom of the passive tree by its controls', () => {
 	});
 
 	it('glides to the view of a click, not there at once', async () => {
-		holdTheGlides();
+		holdTheMotions();
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
 
 		component.zoomByAClick('out');
@@ -484,7 +484,7 @@ describe('the zoom of the passive tree by its controls', () => {
 	});
 
 	it('adds up the clicks of a glide, going on from where it was heading', async () => {
-		holdTheGlides();
+		holdTheMotions();
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
 		component.zoomByAClick('out');
 		await twoFrames();
@@ -505,7 +505,7 @@ describe('the zoom of the passive tree by its controls', () => {
 	});
 
 	it('stops a glide where it is when the tree is dragged', async () => {
-		holdTheGlides();
+		holdTheMotions();
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
 		component.zoomByAClick('out');
 		await twoFrames();
@@ -527,7 +527,7 @@ describe('the zoom of the passive tree by its controls', () => {
 	});
 
 	it('stops a glide where it is when the wheel turns', async () => {
-		holdTheGlides();
+		holdTheMotions();
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
 		component.zoomByAClick('out');
 		await twoFrames();
@@ -586,9 +586,7 @@ describe('the weapon sets on the canvas of the passive tree', () => {
 	it('glides the links to the strength of the set shown, never at once with motion', async () => {
 		const canvas = await canvasOfALinkOfSetI();
 		const [, , , strong = 0] = pixelAt(canvas, 140, 100);
-		// The switch held at its start for 400 ms: its clock put that far ahead of the frames.
-		const now = performance.now.bind(performance);
-		vi.spyOn(performance, 'now').mockImplementation(() => now() + 400);
+		holdTheMotions(1000);
 
 		shownWeaponSet.show(2);
 		flushSync();
@@ -597,6 +595,8 @@ describe('the weapon sets on the canvas of the passive tree', () => {
 
 		// Set I still strong, then drawn again at each frame until the switch ends.
 		expect(pixelAt(canvas, 140, 100)[3]).toBe(strong);
-		await expect.poll(() => (pixelAt(canvas, 140, 100)[3] ?? 0) / strong).toBeCloseTo(0.35, 1);
+		await expect
+			.poll(() => (pixelAt(canvas, 140, 100)[3] ?? 0) / strong, { timeout: 3000 })
+			.toBeCloseTo(0.35, 1);
 	});
 });

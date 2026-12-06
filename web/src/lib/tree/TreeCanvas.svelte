@@ -15,21 +15,21 @@
 	import type { DrawnTree, TreeAtLevel } from '#lib/core.ts';
 	import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 	import { t } from '#lib/i18n.ts';
-	import type { WeaponSet } from '#lib/inventory/inventory-cells.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
+	import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import { loadedImage, loadSheetImages } from './tree-images.ts';
 	import { drawTree, type SheetImages, takenAtLevelOf, type TreeInk } from './tree-drawing.ts';
 	import {
 		FRAME_GLIDE_MILLISECONDS,
 		type Glide,
-		hasEnded,
 		viewAlong,
 		viewZoomedByAButton,
 		ZOOM_GLIDE_MILLISECONDS,
 		ZOOM_OF_A_BUTTON
 	} from './tree-glide.ts';
 	import { treeInkAt } from './tree-ink.ts';
+	import { hasEnded } from './tree-motion.ts';
 	import {
 		SET_SWITCH_MILLISECONDS,
 		type SetStrengths,
@@ -260,6 +260,8 @@
 	// Another weapon set shown: the two sets swap their strength from where they are, at once when
 	// the system asks for less motion; a tree not drawn yet is first drawn with it shown.
 	$effect(() => {
+		// Read before the guard: an effect follows only what it read at its last run, and a tree
+		// not drawn yet must still follow the set.
 		const to = strengthsShowing(shownSet);
 		if (setStrengths === undefined) {
 			return;

@@ -4,8 +4,8 @@
 // 180 ms, slowing to the end. Its rules apart from its canvas (TreeCanvas.svelte), which asks for
 // the strengths at each frame of the screen.
 
-import type { WeaponSet } from '#lib/inventory/inventory-cells.ts';
-import { easedProgress, hasEnded, type Motion } from './tree-glide.ts';
+import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
+import { easedProgress, hasEnded, type Motion } from './tree-motion.ts';
 
 /** How long the two sets take to swap their strength, in milliseconds. */
 export const SET_SWITCH_MILLISECONDS = 180;

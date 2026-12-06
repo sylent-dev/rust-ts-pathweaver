@@ -8,8 +8,7 @@
 	import type { PointsSpent } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/icons/Icon.svelte';
-	import { WEAPON_SETS } from '#lib/inventory/inventory-cells.ts';
-	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
+	import { shownWeaponSet, WEAPON_SETS } from '#lib/page/weapon-set.svelte.ts';
 
 	interface Props {
 		/** The points the build has spent at the level. */
@@ -97,7 +96,7 @@
 		justify-content: center;
 		min-width: 28px;
 		height: 26px;
-		padding: 0 8px;
+		padding: 0;
 		border: none;
 		border-radius: 2px;
 		background: none;
@@ -106,22 +105,16 @@
 		cursor: pointer;
 	}
 
-	.zoom button {
-		padding: 0;
-	}
-
-	/* The set shown in its colour, without a line under it (the owner, 2026-11-19); its colour
-	   moves with the switch, at once when the system asks for less motion. */
+	/* The set shown in its colour (--set, base.css), without a line under it nor a fill, also on
+	   hover (the owner, 2026-11-19); its colour moves with the switch, at once when the system asks
+	   for less motion. */
 	.weapon-set {
+		padding: 0 8px;
 		transition: color 120ms ease-out;
 	}
 
-	.weapon-set-1.weapon-set-shown {
-		color: var(--tree-set-1);
-	}
-
-	.weapon-set-2.weapon-set-shown {
-		color: var(--tree-set-2);
+	.weapon-set.weapon-set-shown {
+		color: var(--set);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
