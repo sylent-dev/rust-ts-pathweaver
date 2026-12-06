@@ -3,7 +3,7 @@
 //! tells. Run it with `cargo test -p pathweaver-build-file corpus -- --ignored`.
 
 use crate::fixtures::corpus;
-use crate::{Build, Entry, EntryWarnings, LevelChangeCount};
+use crate::{Build, Entry, EntryWarnings, LevelChangeCount, WithoutTheTree};
 
 /// Every id the entries of a build write, those Pathweaver ignores included: of its passives,
 /// its skills and their supports, the slots and the uniques of its hints.
@@ -41,7 +41,7 @@ fn no_build_of_the_corpus_has_a_warning_the_file_alone_tells() {
     let mut largest_entry_count_of_a_build = 0;
     for (file_name, build) in corpus() {
         assert_eq!(build.entry_warnings(), no_warnings, "{file_name}");
-        let changing_levels = build.changing_levels();
+        let changing_levels = build.changing_levels(&WithoutTheTree);
         let crowded_levels: Vec<LevelChangeCount> = changing_levels.crowded_levels().collect();
         assert_eq!(crowded_levels, [], "{file_name}");
         let id_lengths = ids_written_by_the_entries_of(&build)

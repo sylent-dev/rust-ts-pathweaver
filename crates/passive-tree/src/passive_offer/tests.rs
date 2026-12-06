@@ -1,4 +1,7 @@
-use crate::{PassiveCondition, PassiveKind, PassiveOffer, TreePassive, TreePosition};
+use pathweaver_build_file::AscendancyPassives;
+
+use crate::fixtures::witch_tree;
+use crate::{PassiveCondition, PassiveKind, PassiveOffer, PassiveTree, TreePassive, TreePosition};
 
 /// A small passive of this ascendancy, if any, behind this condition, if any.
 fn passive(ascendancy: Option<&str>, unlocked_by: Option<PassiveCondition>) -> TreePassive {
@@ -52,4 +55,20 @@ fn a_passive_of_every_class_behind_an_ascendancy_is_offered_to_that_ascendancy_a
         passive(None, Some(behind_a_passive(Some("Druid1")))).offer(),
         PassiveOffer::OneAscendancyAlone("Druid1")
     );
+}
+
+#[test]
+fn the_tree_tells_the_own_passives_of_an_ascendancy_from_the_others() {
+    let tree = PassiveTree::read(&witch_tree().to_string()).unwrap();
+    let ascendancy_passives: &dyn AscendancyPassives = &tree;
+
+    let ids = ["AscendancyWitch1Start", "spells1", "spells2", "unknown"];
+    let told: Vec<bool> = ids
+        .iter()
+        .map(|id| ascendancy_passives.is_of_an_ascendancy(id))
+        .collect();
+
+    // A passive of every class, one offered to one ascendancy alone among them, and an id the
+    // tree doesn't have are of none.
+    assert_eq!(told, [true, false, false, false]);
 }

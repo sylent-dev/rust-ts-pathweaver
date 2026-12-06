@@ -5,7 +5,7 @@
 import type {
 	HintedItem,
 	LevelChange,
-	PassivesWeaponSet,
+	PassivesGroup,
 	MarkupText,
 	ShownAuthorNotes,
 	SlotHint
@@ -114,7 +114,7 @@ function changeLine(change: LevelChange, gemName: GemName): ChangeLine {
 		case 'passivesTaken':
 			return {
 				...passivesLine('added', change.passiveCount),
-				...nameEndOf(change.weaponSet),
+				...nameEndOf(change.group),
 				detail: undefined
 			};
 		case 'passivesGivenBack':
@@ -186,15 +186,17 @@ function passivesLine(sign: ChangeSign, count: number): Omit<ChangeLine, 'detail
 	};
 }
 
-/** After passives taken, their weapon set: nothing for those of both sets. */
-function nameEndOf(weaponSet: PassivesWeaponSet): Pick<ChangeLine, 'nameEnd'> {
-	switch (weaponSet) {
+/** After passives taken, their group: nothing for those of both weapon sets. */
+function nameEndOf(group: PassivesGroup): Pick<ChangeLine, 'nameEnd'> {
+	switch (group) {
 		case 'shared':
 			return {};
 		case 'first':
 			return { nameEnd: t('changes-of-set-i') };
 		case 'second':
 			return { nameEnd: t('changes-of-set-ii') };
+		case 'ascendancy':
+			return { nameEnd: t('changes-of-the-ascendancy') };
 	}
 }
 

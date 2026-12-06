@@ -433,9 +433,11 @@ changes-passives = { $count ->
     [one] { $count } passive
    *[other] { $count } passives
 }
-# After the passives taken in one weapon set; nothing after those of both.
+# After the passives taken in one weapon set, or the own passives of the ascendancy of the build
+# whatever their set; nothing after those of both sets.
 changes-of-set-i = of set I
 changes-of-set-ii = of set II
+changes-of-the-ascendancy = of the ascendancy
 # Small and grey after the name of a unique item.
 changes-unique = unique
 # The name of a hint that names no item.

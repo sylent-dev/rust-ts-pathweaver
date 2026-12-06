@@ -72,7 +72,7 @@ export {
 	type TakenIn,
 	type TakenState,
 	type TreeAtLevel,
-	type PassivesWeaponSet,
+	type PassivesGroup,
 	type MarkupColourName,
 	type MarkupPiece,
 	type MarkupStyle,

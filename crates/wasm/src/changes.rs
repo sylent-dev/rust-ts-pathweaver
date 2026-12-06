@@ -1,7 +1,7 @@
 //! What changes at a level of a build as the interface reads it, the lines of its window of
 //! « N changes » (`specs.md`, The level).
 
-use pathweaver_build_file::{Change, WeaponSet};
+use pathweaver_build_file::{Change, PassiveGroup, WeaponSet};
 use serde::Serialize;
 use tsify::Tsify;
 
@@ -49,9 +49,9 @@ pub enum LevelChange {
     },
     /// A support leaves a skill that stays.
     SupportRemoved { id: String, skill: String },
-    /// Passives taken in a weapon set.
+    /// Passives taken in a group: a weapon set, or the ascendancy.
     PassivesTaken {
-        weapon_set: PassivesWeaponSet,
+        group: PassivesGroup,
         passive_count: usize,
     },
     /// Passives given back, of every weapon set: a respec.
@@ -77,16 +77,18 @@ pub enum LevelChange {
     HintTextChanged { hint: SlotHint },
 }
 
-/// The weapon set passives are taken in, [`WeaponSet`] as the interface reads it.
+/// The group of passives taken, [`PassiveGroup`] as the interface reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub enum PassivesWeaponSet {
-    /// In both sets.
+pub enum PassivesGroup {
+    /// In both weapon sets.
     Shared,
     /// Set I.
     First,
     /// Set II.
     Second,
+    /// The own passives of an ascendancy, whatever their weapon set.
+    Ascendancy,
 }
 
 impl From<&Change<'_>> for LevelChange {
@@ -109,11 +111,8 @@ impl From<&Change<'_>> for LevelChange {
                 id: support.id.to_owned(),
                 skill: support.skill.to_owned(),
             },
-            Change::PassivesTaken {
-                weapon_set,
-                passives,
-            } => Self::PassivesTaken {
-                weapon_set: (*weapon_set).into(),
+            Change::PassivesTaken { group, passives } => Self::PassivesTaken {
+                group: (*group).into(),
                 passive_count: passives.len(),
             },
             Change::PassivesGivenBack(passives) => Self::PassivesGivenBack {
@@ -145,12 +144,13 @@ impl From<&Change<'_>> for LevelChange {
     }
 }
 
-impl From<WeaponSet> for PassivesWeaponSet {
-    fn from(weapon_set: WeaponSet) -> Self {
-        match weapon_set {
-            WeaponSet::Shared => Self::Shared,
-            WeaponSet::First => Self::First,
-            WeaponSet::Second => Self::Second,
+impl From<PassiveGroup> for PassivesGroup {
+    fn from(group: PassiveGroup) -> Self {
+        match group {
+            PassiveGroup::WeaponSet(WeaponSet::Shared) => Self::Shared,
+            PassiveGroup::WeaponSet(WeaponSet::First) => Self::First,
+            PassiveGroup::WeaponSet(WeaponSet::Second) => Self::Second,
+            PassiveGroup::Ascendancy => Self::Ascendancy,
         }
     }
 }

@@ -5,7 +5,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use pathweaver_build_file::{Build, Entry, LevelRange, PassiveInSet, WeaponSet};
+use pathweaver_build_file::{
+    Build, Change, Entry, LevelRange, PassiveGroup, PassiveInSet, WeaponSet, WithoutTheTree,
+};
 
 use crate::fixtures::tree_of_the_version;
 use crate::{TakenIn, TakenOnTheCard, TakenState};
@@ -308,5 +310,64 @@ fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() 
     println!(
         "{file_name}: {} passive entries, {drawn_count} passives drawn, {per_card:?} a card",
         build.passive_takings().count()
+    );
+}
+
+/// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: the passives of an
+/// ascendancy, a group of their own in the changes of a level, are taken at 12 levels of 4
+/// files (nine of them one a level, at 74 to 82 of a file of Mobalytics), and raise the count of
+/// changes of 3 of them, where they come beside passives of a weapon set; the markers are the
+/// same along the tree as from the file alone.
+#[test]
+#[ignore = "reads the corpus of inputs/builds"]
+fn the_passives_of_an_ascendancy_raise_the_count_of_three_levels_of_the_corpus() {
+    let tree = tree_of_the_version();
+
+    let mut levels_of_the_group = 0;
+    let mut raised_levels_by_file = BTreeMap::new();
+    let corpus = corpus();
+    for (file_name, build) in &corpus {
+        let along_the_tree = build.changing_levels(&tree);
+        let without_the_tree = build.changing_levels(&WithoutTheTree);
+        assert_eq!(
+            along_the_tree.markers, without_the_tree.markers,
+            "{file_name}"
+        );
+        let counts = along_the_tree.change_counts.iter();
+        let counts = counts.zip(&without_the_tree.change_counts);
+        let raised_levels: Vec<u32> = counts
+            .filter(|(along, without)| {
+                assert_eq!(along.level, without.level, "{file_name}");
+                along.change_count != without.change_count
+            })
+            .map(|(along, without)| {
+                assert_eq!(along.change_count, without.change_count + 1, "{file_name}");
+                along.level
+            })
+            .collect();
+        if !raised_levels.is_empty() {
+            raised_levels_by_file.insert(file_name.as_str(), raised_levels);
+        }
+        let changes = build.changes_by_level(&tree);
+        let changes = changes.iter().flat_map(|level| &level.changes);
+        let groups = changes.filter(|change| {
+            matches!(
+                change,
+                Change::PassivesTaken {
+                    group: PassiveGroup::Ascendancy,
+                    ..
+                }
+            )
+        });
+        levels_of_the_group += groups.count();
+    }
+    assert_eq!(levels_of_the_group, 12);
+    assert_eq!(
+        raised_levels_by_file,
+        BTreeMap::from([
+            ("companion-fixture-deadeye.build", vec![41]),
+            ("maxroll-aer0-ice-shot-amazon.build", vec![65]),
+            ("poe2-tools-fubgun-ice-shot-campaign.build", vec![60]),
+        ])
     );
 }

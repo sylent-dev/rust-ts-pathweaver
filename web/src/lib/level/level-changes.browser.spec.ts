@@ -40,7 +40,7 @@ const CHANGES: Record<number, LevelChange[]> = {
 			supportCount: 2,
 			authorNotes: { notes: [plainText('Main skill'), plainText('Swap at 40')], more: 0 }
 		},
-		{ kind: 'passivesTaken', weaponSet: 'first', passiveCount: 12 },
+		{ kind: 'passivesTaken', group: 'first', passiveCount: 12 },
 		{
 			kind: 'hintReplaced',
 			hint: { slot: 'BodyArmour1', item: { kind: 'named', name: 'Sacramental Robe' } },

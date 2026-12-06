@@ -25,7 +25,7 @@ fn the_changes_of_a_level_cross_with_their_ids_and_their_counts() {
     assert_eq!(
         at(40),
         [LevelChange::PassivesTaken {
-            weapon_set: PassivesWeaponSet::Shared,
+            group: PassivesGroup::Shared,
             passive_count: 1,
         }]
     );
@@ -98,8 +98,8 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
             { "kind": "skillRemoved", "id": "A" },
             { "kind": "supportAdded", "id": "T", "skill": "C", "authorNotes": none },
             { "kind": "supportRemoved", "id": "U", "skill": "C" },
-            { "kind": "passivesTaken", "weaponSet": "first", "passiveCount": 1 },
-            { "kind": "passivesTaken", "weaponSet": "second", "passiveCount": 1 },
+            { "kind": "passivesTaken", "group": "first", "passiveCount": 1 },
+            { "kind": "passivesTaken", "group": "second", "passiveCount": 1 },
             { "kind": "passivesGivenBack", "passiveCount": 1 },
             { "kind": "hintAdded", "hint": { "slot": "Belt1", "item": { "kind": "unique", "name": "Headhunter" } } },
             { "kind": "hintReplaced", "hint": { "slot": "Gloves1", "item": named("New gloves") }, "before": named("Old gloves") },

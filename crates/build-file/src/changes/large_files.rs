@@ -24,7 +24,9 @@
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 
-use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES, MAX_ENTRIES, MAX_ID_BYTES};
+use crate::{
+    Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES, MAX_ENTRIES, MAX_ID_BYTES, WithoutTheTree,
+};
 
 /// The file of a case and the number of its entries.
 struct MeasuredFile {
@@ -380,7 +382,7 @@ fn the_levels_of_a_file_of_the_most_entries_are_read_in_less_than_a_second() {
         let memory_before = memory_held_in_kilobytes();
         // What the bridge reads of the levels of a file it opens.
         let start = Instant::now();
-        let levels = build.changing_levels();
+        let levels = build.changing_levels(&WithoutTheTree);
         let elapsed = start.elapsed();
         let memory_added = memory_in_kilobytes("VmHWM")
             .zip(memory_before)
@@ -447,7 +449,9 @@ fn the_totals_of_a_file_of_the_most_entries_are_counted_in_a_few_milliseconds() 
 #[ignore = "a measure, to run in release"]
 fn the_changes_of_one_level_of_a_file_of_the_most_entries_are_read_in_less_than_a_fifth_of_a_second()
  {
-    measure_the_slowest_level("changes", |build, level| build.changes_at(level).len());
+    measure_the_slowest_level("changes", |build, level| {
+        build.changes_at(level, &WithoutTheTree).len()
+    });
 }
 
 /// The time the rows of the skills of one level take (`skill_rows.rs`), the changes of the level

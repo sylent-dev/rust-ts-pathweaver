@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use crate::held::text_without_spaces_around;
 use crate::held_levels::{Arrival, Holds};
 use crate::levels::SupportLevels;
-use crate::{Build, Change, HeldLevels, SupportOnSkill};
+use crate::{Build, Change, HeldLevels, SupportOnSkill, WithoutTheTree};
 
 /// An entry of a skill that applies at a level, with those of its supports that apply there
 /// too.
@@ -101,7 +101,8 @@ impl Build {
     /// nothing comes before to compare with.
     #[must_use]
     pub fn skill_rows_at(&self, level: u32) -> Vec<SkillRow<'_>> {
-        let added = GemsAdded::of(&self.changes_at(level));
+        // The gems alone: the groups of the passives, which the tree tells, change nothing here.
+        let added = GemsAdded::of(&self.changes_at(level, &WithoutTheTree));
         let holds = HoldsOfGems::of(self);
         let skills = self.skills_read().filter_map(|skill| {
             let levels = skill.levels().filter(|levels| levels.contains(level))?;

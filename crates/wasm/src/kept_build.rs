@@ -5,7 +5,7 @@
 //! for one thing: one call a hover, its notes never sent for every passive at each level. Its
 //! passives are read along the tree of the game, kept beside it (`kept_tree.rs`).
 
-use pathweaver_build_file::{Build, CharmNames};
+use pathweaver_build_file::{Build, CharmNames, WithoutTheTree};
 use tsify::Ts;
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
@@ -74,7 +74,7 @@ impl KeptBuild {
     #[must_use]
     pub fn shown_changes(&self, level: u32) -> ShownChanges {
         let pathweaver_build_file::ShownChanges { changes, more } =
-            self.build.shown_changes_at(level);
+            self.build.shown_changes_at(level, &WithoutTheTree);
         ShownChanges {
             changes: changes.iter().map(LevelChange::from).collect(),
             more,

@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use super::*;
-use crate::{Change, HIGHEST_LEVEL, LOWEST_LEVEL};
+use crate::{Change, HIGHEST_LEVEL, LOWEST_LEVEL, WithoutTheTree};
 
 /// A hint that comes at a level: the level and the hint on its slot.
 pub type HintArrival<'a> = (u32, HintOnSlot<'a>);
@@ -12,7 +12,7 @@ pub type HintArrival<'a> = (u32, HintOnSlot<'a>);
 /// The hints that come at each level of a build, as its changes say (`HintAdded`,
 /// `HintReplaced`): the reference the cells and « Upcoming » are checked against.
 pub fn arrivals_by_the_changes(build: &Build) -> BTreeSet<HintArrival<'_>> {
-    let levels = build.changes_by_level().into_iter();
+    let levels = build.changes_by_level(&WithoutTheTree).into_iter();
     let arrivals = levels.flat_map(|level| {
         let hints = level.changes.into_iter().filter_map(|change| match change {
             Change::HintAdded(hint) | Change::HintReplaced { hint, .. } => Some(hint.what),

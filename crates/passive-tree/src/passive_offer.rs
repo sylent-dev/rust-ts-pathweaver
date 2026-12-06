@@ -1,6 +1,11 @@
 //! The builds the game offers a passive to (`specs.md`, Passive tree): every build, those of
-//! its ascendancy, or those of one ascendancy alone among the passives of every class.
+//! its ascendancy, or those of one ascendancy alone among the passives of every class; and the
+//! own passives of an ascendancy, which the changes of a level group apart (`specs.md`, The
+//! level).
 
+use pathweaver_build_file::AscendancyPassives;
+
+use crate::PassiveTree;
 use crate::format::TreePassive;
 
 /// The builds the game offers a passive to.
@@ -28,6 +33,24 @@ impl TreePassive {
             (None, Some(ascendancy)) => PassiveOffer::OneAscendancyAlone(ascendancy),
             (None, None) => PassiveOffer::EveryBuild,
         }
+    }
+
+    /// Whether the passive is one of the own passives of an ascendancy, which the tree draws at
+    /// its centre.
+    #[must_use]
+    pub fn is_of_an_ascendancy(&self) -> bool {
+        match self.offer() {
+            PassiveOffer::ItsAscendancy(_) => true,
+            PassiveOffer::EveryBuild | PassiveOffer::OneAscendancyAlone(_) => false,
+        }
+    }
+}
+
+impl AscendancyPassives for PassiveTree {
+    /// A passive the tree doesn't have is of no ascendancy: it counts with its weapon set.
+    fn is_of_an_ascendancy(&self, passive_id: &str) -> bool {
+        self.passive(passive_id)
+            .is_some_and(TreePassive::is_of_an_ascendancy)
     }
 }
 

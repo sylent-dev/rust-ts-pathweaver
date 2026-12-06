@@ -4,7 +4,7 @@ use crate::fixtures::{build, levels, support};
 use crate::{
     ChangingLevels, EntryName, EntryWarnings, IgnoredEntry, IgnoredEntryKind, InvalidInterval,
     LevelChangeCount, LevelInterval, MAX_ID_BYTES, MOST_CHANGES_WITHOUT_WARNING,
-    SupportOutsideItsSkill,
+    SupportOutsideItsSkill, WithoutTheTree,
 };
 
 #[test]
@@ -141,7 +141,10 @@ fn the_supports_that_come_or_go_at_a_level_count_towards_its_crowding() {
     supports.push(json!({ "id": "v", "level_interval": [3, 100] }));
     let build = build(json!({ "skills": [{ "id": "s", "support_skills": supports }] }));
 
-    let crowded_levels: Vec<LevelChangeCount> = build.changing_levels().crowded_levels().collect();
+    let crowded_levels: Vec<LevelChangeCount> = build
+        .changing_levels(&WithoutTheTree)
+        .crowded_levels()
+        .collect();
     let level_3_of_1001_changes = LevelChangeCount {
         level: 3,
         change_count: 1001,

@@ -14,7 +14,6 @@ use crate::format::{
     LinkCurve, PassiveKind, ReplacementPassive, TreeLink, TreePassive, TreePosition, TurnWay,
 };
 use crate::neighbours::place_of;
-use crate::passive_offer::PassiveOffer;
 
 /// The passives and the links the tree draws.
 #[derive(Debug, Clone, PartialEq)]
@@ -138,15 +137,6 @@ fn short_way(start_angle: f64, end_angle: f64) -> TurnWay {
     }
 }
 
-/// Whether a passive is one of the own passives of an ascendancy, which the tree draws at its
-/// centre.
-fn is_of_an_ascendancy(passive: &TreePassive) -> bool {
-    match passive.offer() {
-        PassiveOffer::ItsAscendancy(_) => true,
-        PassiveOffer::EveryBuild | PassiveOffer::OneAscendancyAlone(_) => false,
-    }
-}
-
 impl PassiveTree {
     /// What the tree draws when it reads no build: the passives the game offers to every
     /// build, but those without a link, which float on the tree; and the links between two of
@@ -267,7 +257,7 @@ impl PassiveTree {
         let (to, to_passive) = drawn_end(&link.to)?;
         let is_hidden_by_the_game = from_passive.hides_its_links || to_passive.hides_its_links;
         let leaves_an_ascendancy =
-            is_of_an_ascendancy(from_passive) != is_of_an_ascendancy(to_passive);
+            from_passive.is_of_an_ascendancy() != to_passive.is_of_an_ascendancy();
         if is_hidden_by_the_game || leaves_an_ascendancy {
             return None;
         }
