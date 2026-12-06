@@ -291,24 +291,43 @@ impl<'a> BuildAtLevel<'a> {
 
     /// The passives taken, one change for each group that takes some (shared, set I, set II,
     /// the ascendancy), then those given back, of every group, in one change. A passive of an
-    /// ascendancy taken in two weapon sets is one passive of its group, once.
+    /// ascendancy is one thing whatever its weapon sets, known by its id: taken when the build
+    /// starts to hold it in a set or another, once, with the notes of all its entries; given
+    /// back when it holds it in none.
     fn passive_changes_since(
         &self,
         before: &Self,
         ascendancy_passives: &dyn AscendancyPassives,
     ) -> Vec<Change<'a>> {
+        let ascendancy_ids_held = |held: &Self| -> BTreeSet<&'a str> {
+            let ids = held.passives.iter().map(|passive| passive.what.id);
+            ids.filter(|id| ascendancy_passives.is_of_an_ascendancy(id))
+                .collect()
+        };
+        let (ascendancy_ids_before, ascendancy_ids_now) =
+            (ascendancy_ids_held(before), ascendancy_ids_held(self));
         let (mut shared, mut first, mut second) = (Vec::new(), Vec::new(), Vec::new());
         let mut ascendancy: Vec<Held<'a, &'a str>> = Vec::new();
+        let mut place_in_ascendancy: BTreeMap<&'a str, usize> = BTreeMap::new();
         for passive in things_absent_from(&self.passives, &before.passives) {
             let id = passive.what.id;
             let taken_in_group = match PassiveGroup::of(passive.what, ascendancy_passives) {
                 PassiveGroup::WeaponSet(WeaponSet::Shared) => &mut shared,
                 PassiveGroup::WeaponSet(WeaponSet::First) => &mut first,
                 PassiveGroup::WeaponSet(WeaponSet::Second) => &mut second,
-                PassiveGroup::Ascendancy if ascendancy.iter().any(|taken| taken.what == id) => {
-                    continue;
+                PassiveGroup::Ascendancy if ascendancy_ids_before.contains(id) => continue,
+                PassiveGroup::Ascendancy => {
+                    let taken_already = place_in_ascendancy
+                        .get(id)
+                        .and_then(|place| ascendancy.get_mut(*place));
+                    if let Some(taken) = taken_already {
+                        let notes = taken.notes.iter().chain(passive.notes.iter()).collect();
+                        taken.notes = notes;
+                        continue;
+                    }
+                    place_in_ascendancy.insert(id, ascendancy.len());
+                    &mut ascendancy
                 }
-                PassiveGroup::Ascendancy => &mut ascendancy,
             };
             taken_in_group.push(passive.named(id));
         }
@@ -324,9 +343,16 @@ impl<'a> BuildAtLevel<'a> {
         let mut changes: Vec<Change<'a>> = taken
             .map(|(group, passives)| Change::PassivesTaken { group, passives })
             .collect();
+        let mut ascendancy_ids_given_back = BTreeSet::new();
         let given_back: Vec<PassiveInSet<'a>> =
             things_absent_from(&before.passives, &self.passives)
                 .map(|passive| passive.what)
+                .filter(|passive| {
+                    let id = passive.id;
+                    !ascendancy_passives.is_of_an_ascendancy(id)
+                        || (!ascendancy_ids_now.contains(id)
+                            && ascendancy_ids_given_back.insert(id))
+                })
                 .collect();
         if !given_back.is_empty() {
             changes.push(Change::PassivesGivenBack(given_back));

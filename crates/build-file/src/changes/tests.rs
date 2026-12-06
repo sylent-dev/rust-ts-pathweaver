@@ -247,7 +247,7 @@ fn without_the_tree_the_passives_of_an_ascendancy_count_with_their_weapon_set() 
 }
 
 #[test]
-fn a_passive_of_an_ascendancy_taken_in_both_weapon_sets_is_one_passive_of_its_group() {
+fn a_passive_of_an_ascendancy_taken_in_both_weapon_sets_is_one_passive_of_its_group_with_both_notes() {
     let build = build(json!({
         "passives": [
             "strength89",
@@ -260,9 +260,53 @@ fn a_passive_of_an_ascendancy_taken_in_both_weapon_sets_is_one_passive_of_its_gr
         build.changes_at(10, &AscendancyIds(&["Deadeye1"])),
         [Change::PassivesTaken {
             group: PassiveGroup::Ascendancy,
-            passives: vec![noted("Deadeye1", &["Set I"])],
+            passives: vec![noted("Deadeye1", &["Set I", "Set II"])],
         }]
     );
+}
+
+#[test]
+fn a_passive_of_an_ascendancy_held_in_one_set_and_taken_in_the_other_later_changes_nothing() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "Deadeye1", "level_interval": [10, 100], "weapon_set": 1 },
+            { "id": "Deadeye1", "level_interval": [20, 100], "weapon_set": 2 },
+            { "id": "Deadeye2", "level_interval": [10, 100] },
+            { "id": "Deadeye2", "level_interval": [30, 100], "weapon_set": 1 }
+        ]
+    }));
+    let ascendancy = AscendancyIds(&["Deadeye1", "Deadeye2"]);
+
+    assert_eq!(
+        [build.changes_at(20, &ascendancy), build.changes_at(30, &ascendancy)],
+        [[], []]
+    );
+}
+
+#[test]
+fn a_passive_of_an_ascendancy_left_in_one_set_while_held_in_the_other_is_not_given_back() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "Deadeye3", "level_interval": [10, 49], "weapon_set": 1 },
+            { "id": "Deadeye3", "level_interval": [10, 100], "weapon_set": 2 },
+            { "id": "Deadeye4", "level_interval": [10, 59], "weapon_set": 1 },
+            { "id": "Deadeye4", "level_interval": [10, 59], "weapon_set": 2 }
+        ]
+    }));
+    let ascendancy = AscendancyIds(&["Deadeye3", "Deadeye4"]);
+
+    assert_eq!(
+        [build.changes_at(50, &ascendancy), build.changes_at(60, &ascendancy)],
+        [
+            vec![],
+            // Left in both sets at once: one passive given back, as it was one passive taken.
+            vec![Change::PassivesGivenBack(vec![passive("Deadeye4", WeaponSet::First)])]
+        ]
+    );
+    // A marker where the passive goes from both sets, none where it stays in one.
+    assert_eq!(build.changing_levels(&ascendancy).markers, [60]);
 }
 
 #[test]
