@@ -176,6 +176,7 @@ describe('loadGameData', () => {
 			throw new Error(`not a build: ${JSON.stringify(sample)}`);
 		}
 		const drawnForTheSample = sample.drawnTree(kept);
+		const atLevel100 = sample.treeAt(kept, 100);
 		sample.free();
 		// The sample is a Deadeye: its nineteen passives at the centre of the tree, beside those of
 		// every build (crates/passive-tree/src/game_version.rs: 3,936 for `Ranger1` at 0.5.5).
@@ -189,6 +190,18 @@ describe('loadGameData', () => {
 			drawn.passives.length + passivesOfItsAscendancy.length
 		);
 		expect(passivesOfItsAscendancy).toHaveLength(19);
+		// Every passive of the sample is taken at 100, by its place among those drawn, and every point
+		// of its Deadeye spent (crates/passive-tree/src/sample_build.rs).
+		expect(atLevel100.passives.every((passive) => passive.state !== 'takenLater')).toBe(true);
+		const lastPlace = atLevel100.passives.at(-1)?.drawnPlace ?? -1;
+		expect(drawnForTheSample.passives[lastPlace]).toBeDefined();
+		expect(atLevel100.pointsSpent).toEqual({
+			shared: 87,
+			firstSet: 2,
+			secondSet: 2,
+			ascendancy: 8,
+			ascendancyPoints: 8
+		});
 		// Without a build, none of an ascendancy; the tree still gives it after a build has read it.
 		expect(drawn.passives.every((passive) => passive.offer === 'everyBuild')).toBe(true);
 		expect(kept.drawnWithoutABuild).toEqual(drawn);

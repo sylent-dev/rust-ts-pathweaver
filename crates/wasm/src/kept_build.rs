@@ -16,6 +16,7 @@ use crate::inventory::{
 use crate::kept_tree::KeptTree;
 use crate::read::ShownBuild;
 use crate::skills::{ShownSkill, ShownSkills};
+use crate::tree_at_level::TreeAtLevel;
 
 /// A build open in the page, kept in the module of the core: a handle in JavaScript, whose
 /// `free()` lets the build go once its tab closes (wasm-bindgen frees it too, later, when the
@@ -44,6 +45,13 @@ impl KeptBuild {
     #[must_use]
     pub fn drawn_tree(&self, tree: &KeptTree) -> DrawnTree {
         tree.tree().drawn_for(&self.build).into()
+    }
+
+    /// The passives of the build on the tree at a level, and the points spent, in plain Rust
+    /// for `cargo test`.
+    #[must_use]
+    pub fn tree_at_level(&self, tree: &KeptTree, level: u32) -> TreeAtLevel {
+        tree.tree().at_level(&self.build, level).into()
     }
 
     /// What changes at a level of the build, in plain Rust for `cargo test`.
@@ -107,6 +115,18 @@ impl KeptBuild {
     #[wasm_bindgen(js_name = drawnTree)]
     pub fn tree_drawn(&self, tree: &KeptTree) -> Result<Ts<DrawnTree>, JsError> {
         Ok(Ts::from_rust(&self.drawn_tree(tree))?)
+    }
+
+    /// The passives of the build on the tree of the game at a level, each by its place among
+    /// those `drawnTree` gives, with its state and its weapon sets, and the points it has spent
+    /// there.
+    ///
+    /// # Errors
+    ///
+    /// When the result can't be made a JavaScript object, which it never is.
+    #[wasm_bindgen(js_name = treeAt)]
+    pub fn tree_at(&self, tree: &KeptTree, level: u32) -> Result<Ts<TreeAtLevel>, JsError> {
+        Ok(Ts::from_rust(&self.tree_at_level(tree, level))?)
     }
 
     /// What changes at a level of the build, the lines of its window of « N changes », in the
