@@ -347,3 +347,23 @@ fn a_passive_taken_later_is_of_the_weapon_sets_of_its_next_taking_alone() {
         at("bears1", TakenLater, SecondSetAlone)
     );
 }
+
+#[test]
+fn a_passive_that_gives_a_weapon_set_back_and_keeps_another_is_not_new() {
+    let tree = druid_tree();
+    let build = oracle_taking(&json!([
+        {"id": "bears1", "level_interval": [1, 100]},
+        {"id": "bears1", "weapon_set": 1, "level_interval": [1, 9]},
+        {"id": "bears2", "weapon_set": 1, "level_interval": [1, 100]},
+        {"id": "bears2", "weapon_set": 2, "level_interval": [1, 9]}
+    ]));
+
+    // Set I given back at 10, `bears1` stays shared, and `bears2` keeps set I: nothing starts.
+    assert_eq!(
+        passives_at(&tree, &build, 10),
+        [
+            at("bears1", Taken, BothSets),
+            at("bears2", Taken, FirstSetAlone)
+        ]
+    );
+}
