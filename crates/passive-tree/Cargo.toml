@@ -11,12 +11,10 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+# The passives a build takes and their levels, which the tree reads along it.
+pathweaver-build-file.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-
-[dev-dependencies]
-# The sample build of the website, whose passives the tests walk along the tree.
-pathweaver-build-file.workspace = true
 
 [lints]
 workspace = true

@@ -5,10 +5,10 @@
 
 use std::collections::BTreeSet;
 
-use pathweaver_build_file::{Build, Entry, WeaponSet};
+use pathweaver_build_file::{Build, Entry, PassiveInSet, WeaponSet};
 
 use crate::fixtures::{ids_reached_from, tree_of_the_version};
-use crate::{PassiveTree, TreeClass};
+use crate::{PassiveTree, TakenState, TreeClass};
 
 /// The sample build, read.
 fn sample_build() -> Build {
@@ -158,4 +158,64 @@ fn the_sample_holds_no_more_passives_than_the_levels_of_a_character_give_points(
     // taken at 88, the respec of 60 giving back as many as it takes.
     let every_point_spent_up_to_88: Vec<usize> = (0..=87).chain([87; 12]).collect();
     assert_eq!(passives_paid_at_each_level, every_point_spent_up_to_88);
+}
+
+#[test]
+fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_they_start() {
+    let (tree, sample) = (tree_of_the_version(), sample_build());
+    let drawn = tree.drawn_for(&sample);
+    let ids_held = |level: u32| -> BTreeSet<PassiveInSet<'_>> {
+        let passives = sample.at_level(level).passives.into_iter();
+        passives.map(|held| held.what).collect()
+    };
+
+    // The reference of the core (`Build::at_level`), at every level, compared by id.
+    for level in 1..=100 {
+        let at_level = tree.passives_at_level(&sample, level);
+        let id_of = |drawn_place: usize| drawn.passives[drawn_place].tree_passive.id.as_str();
+        let ids_with = |states: &[TakenState]| -> BTreeSet<&str> {
+            let passives = at_level.iter();
+            let with_states = passives.filter(|passive| states.contains(&passive.state));
+            with_states
+                .map(|passive| id_of(passive.drawn_place))
+                .collect()
+        };
+        let held = ids_held(level);
+        let held_ids: BTreeSet<&str> = held.iter().map(|passive| passive.id).collect();
+        assert_eq!(
+            ids_with(&[TakenState::Taken, TakenState::NewlyTaken]),
+            held_ids,
+            "at level {level}"
+        );
+        let started_here: BTreeSet<&str> = if level == 1 {
+            BTreeSet::new()
+        } else {
+            held.difference(&ids_held(level - 1))
+                .map(|passive| passive.id)
+                .collect()
+        };
+        assert_eq!(
+            ids_with(&[TakenState::NewlyTaken]),
+            started_here,
+            "at level {level}"
+        );
+        let held_after: BTreeSet<&str> = (level + 1..=100)
+            .flat_map(ids_held)
+            .map(|passive| passive.id)
+            .filter(|id| !held_ids.contains(id))
+            .collect();
+        assert_eq!(
+            ids_with(&[TakenState::TakenLater]),
+            held_after,
+            "at level {level}"
+        );
+    }
+    // One passive a level from 2, the respec of 60 taking thirteen.
+    let newly_taken_at = |level: u32| {
+        let passives = tree.passives_at_level(&sample, level).into_iter();
+        passives
+            .filter(|passive| passive.state == TakenState::NewlyTaken)
+            .count()
+    };
+    assert_eq!([2, 59, 60, 88, 89].map(newly_taken_at), [1, 1, 13, 1, 0]);
 }

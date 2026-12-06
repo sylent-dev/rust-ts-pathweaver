@@ -131,6 +131,13 @@ pub enum WeaponSet {
     Second,
 }
 
+/// A passive an entry of a build takes in its weapon set, with the levels it takes it at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PassiveTaking<'a> {
+    pub passive: PassiveInSet<'a>,
+    pub levels: LevelRange,
+}
+
 /// A passive in its weapon set: the same passive taken in set I and in set II is two things.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct PassiveInSet<'a> {
@@ -225,15 +232,23 @@ impl Build {
         })
     }
 
-    /// The ids of the passives the build takes at one level at least, in whichever weapon set:
-    /// an entry that applies at no level (an invalid interval, an entry ignored) takes none.
+    /// The passives the build takes, an entry each, in the order of the file, with the levels
+    /// it takes them at: an entry that applies at no level (an invalid interval, an entry
+    /// ignored) takes none.
+    pub fn passive_takings(&self) -> impl Iterator<Item = PassiveTaking<'_>> {
+        let settings = self.passive_settings();
+        settings.filter_map(|setting| {
+            let levels = setting.levels?;
+            let passive = setting.what;
+            Some(PassiveTaking { passive, levels })
+        })
+    }
+
+    /// The ids of the passives the build takes at one level at least, in whichever weapon set.
     #[must_use]
     pub fn ids_of_passives_taken(&self) -> BTreeSet<&str> {
-        let settings = self.passive_settings();
-        settings
-            .filter(|setting| setting.levels.is_some())
-            .map(|setting| setting.what.id)
-            .collect()
+        let takings = self.passive_takings();
+        takings.map(|taking| taking.passive.id).collect()
     }
 
     /// What each hint of the inventory sets, in the order of the file, its note its whole text.

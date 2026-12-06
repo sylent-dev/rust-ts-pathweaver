@@ -43,12 +43,7 @@ impl KeptBuild {
     /// What the tree draws for the build, in plain Rust for `cargo test`.
     #[must_use]
     pub fn drawn_tree(&self, tree: &KeptTree) -> DrawnTree {
-        let ascendancy_id = self.build.ascendancy.get().map(String::as_str);
-        let ids_of_passives_taken = self.build.ids_of_passives_taken();
-        let drawn = tree
-            .tree()
-            .drawn_for_a_build(ascendancy_id, &ids_of_passives_taken);
-        drawn.into()
+        tree.tree().drawn_for(&self.build).into()
     }
 
     /// What changes at a level of the build, in plain Rust for `cargo test`.

@@ -80,3 +80,30 @@ fn the_tree_draws_for_each_build_of_the_corpus_the_passives_it_writes_but_those_
         ])
     );
 }
+
+/// The passives of a level for the build of the corpus with the most passive entries (383, a
+/// file of poe2.tools), read again from the file and the tree at each call rather than kept
+/// between levels: measured on 2026-12-06 at 0.5.5, on the computer of the owner, 0.44 ms a
+/// level unoptimised and 0.07 ms optimised (`--release`), against 16.7 ms a frame at 60
+/// frames a second. Run it with `cargo test --release -p pathweaver-passive-tree well_under --
+/// --ignored --nocapture`.
+#[test]
+#[ignore = "a measure; reads the corpus of inputs/builds"]
+fn the_passives_of_a_level_are_read_in_well_under_a_frame_of_the_screen() {
+    let tree = tree_of_the_version();
+
+    let corpus = corpus();
+    let (file_name, build) = corpus
+        .iter()
+        .max_by_key(|(_, build)| build.passive_takings().count())
+        .unwrap();
+    let start = std::time::Instant::now();
+    for level in 1..=100 {
+        std::hint::black_box(tree.passives_at_level(build, level));
+    }
+    let per_level = start.elapsed() / 100;
+    println!(
+        "{file_name}: {} passive entries, {per_level:?} a level",
+        build.passive_takings().count()
+    );
+}

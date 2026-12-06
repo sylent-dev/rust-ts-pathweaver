@@ -32,6 +32,7 @@ mod game_version;
 mod named_ids;
 mod neighbours;
 mod passive_offer;
+mod passives_at_level;
 #[cfg(test)]
 mod sample_build;
 #[cfg(test)]
@@ -49,6 +50,7 @@ pub use format::{
     TreeAscendancy, TreeClass, TreeLink, TreePassive, TreePosition, TurnWay,
 };
 pub use passive_offer::PassiveOffer;
+pub use passives_at_level::{PassiveAtLevel, TakenIn, TakenState};
 pub use tree_error::{TreeError, TreePart};
 
 /// The passive tree of a version of the game. Every id it names is one it has: a link joins two
