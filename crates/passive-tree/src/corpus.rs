@@ -10,7 +10,7 @@ use pathweaver_build_file::{
 };
 
 use crate::fixtures::tree_of_the_version;
-use crate::{TakenIn, TakenOnTheCard, TakenState};
+use crate::{NotDrawnReason, TakenIn, TakenOnTheCard, TakenState};
 
 /// The builds of the corpus, by the name of their file.
 fn corpus() -> BTreeMap<String, Build> {
@@ -310,6 +310,63 @@ fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() 
     println!(
         "{file_name}: {} passive entries, {drawn_count} passives drawn, {per_card:?} a card",
         build.passive_takings().count()
+    );
+}
+
+/// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: the passives the tree doesn't
+/// draw for a build, listed in its warnings, are those the drawing leaves out, an entry each: the
+/// made-up id of a fixture, from 41 to 100, and the ten passives of the Pathfinder a Deadeye of
+/// Mobalytics writes without levels.
+#[test]
+#[ignore = "reads the corpus of inputs/builds"]
+fn the_passives_not_drawn_of_the_corpus_are_those_the_drawing_leaves_out() {
+    let tree = tree_of_the_version();
+
+    let mut not_drawn_by_file = BTreeMap::new();
+    let corpus = corpus();
+    for (file_name, build) in &corpus {
+        let not_drawn = tree.passives_not_drawn(build);
+        let drawn = tree.drawn_for(build);
+        let ids_drawn: BTreeSet<&str> = drawn
+            .passives
+            .iter()
+            .map(|passive| passive.tree_passive.id.as_str())
+            .collect();
+        for taking in build.passive_takings() {
+            let is_listed = not_drawn
+                .iter()
+                .any(|passive| passive.id == taking.passive.id);
+            assert_eq!(
+                is_listed,
+                !ids_drawn.contains(taking.passive.id),
+                "{file_name}: {}",
+                taking.passive.id
+            );
+        }
+        if !not_drawn.is_empty() {
+            let reasons_and_levels: Vec<_> = not_drawn
+                .iter()
+                .map(|passive| {
+                    let levels = (passive.levels.first(), passive.levels.last());
+                    (passive.reason, levels)
+                })
+                .collect();
+            not_drawn_by_file.insert(file_name.as_str(), reasons_and_levels);
+        }
+    }
+    let of_the_pathfinder = (NotDrawnReason::OfAnotherAscendancy("Ranger3"), (1, 100));
+    assert_eq!(
+        not_drawn_by_file,
+        BTreeMap::from([
+            (
+                "companion-fixture-deadeye.build",
+                vec![(NotDrawnReason::Unknown, (41, 100))]
+            ),
+            (
+                "mobalytics-fubgun-ice-shot-deadeye-live-gear.build",
+                vec![of_the_pathfinder; 10]
+            ),
+        ])
     );
 }
 
