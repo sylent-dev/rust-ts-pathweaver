@@ -1,12 +1,13 @@
 <!-- The panel of the tab shown, under the row of the tabs (specs.md, Window layout): the Overview
-     with its right column (4j), the Skills tab (4j3), the Inventory tab (6g), the About tab (4g);
-     the Tree tab empty until its view is built, with the tree of the Overview (5). -->
+     with its right column (4j), the Skills tab (4j3), the Tree tab (5b3), the Inventory tab (6g),
+     the About tab (4g). -->
 <script lang="ts">
 	import AboutTab from '#lib/about/AboutTab.svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import InventoryTab from '#lib/inventory/InventoryTab.svelte';
 	import OverviewTab from '#lib/overview/OverviewTab.svelte';
 	import SkillsTab from '#lib/skills/SkillsTab.svelte';
+	import TreeTab from '#lib/tree/TreeTab.svelte';
 	import { shownTab, tabName } from '#lib/page/build-tab.svelte.ts';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 
@@ -31,6 +32,8 @@
 		{/key}
 	{:else if shownTab.current === 'skills'}
 		<SkillsTab {build} {level} />
+	{:else if shownTab.current === 'tree'}
+		<TreeTab />
 	{:else if shownTab.current === 'inventory'}
 		<!-- Drawn again for each build shown, as the Overview: the flash of a slot just chosen in one
 		     build settles as the tab is left, never playing on the slot chosen in another. -->

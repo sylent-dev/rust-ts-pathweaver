@@ -1,0 +1,78 @@
+// The time a drawing of the passive tree takes (docs/technical-choices.md, Passive tree: the
+// simple drawing, without a cached image, unless the application measures worse than the
+// mock-up): the tree of the game drawn again and again in a canvas of the size of the Overview
+// at 960 pixels, the whole tree in view, the costliest drawing, then from as close as the zoom
+// goes. The time is that of the script, as the counter of the mock-up counts it (js/tree.js,
+// countFrame): the browser paints after it. Run it in Chromium:
+//
+//     VITE_MEASURE=1 npx vitest --run --project browser tree-drawing-cost --reporter=verbose
+//
+// Measured on 2026-12-06 (5b3, its review), headless Chromium on the owner's machine, which
+// draws a canvas without the graphics card, the mean of 30 drawings, in nine runs:
+//
+//     the whole tree, at 0.0224 pixel a unit: 13.8 to 15.1 ms in six runs, 31.2 to 33.7 ms in
+//         the three others, each the first after a pause
+//     from as close as the zoom goes, at 0.5000 pixel a unit: 0.4 to 0.9 ms
+//
+// The same day, in the same browser, the page of the mock-up drew the whole tree of its section
+// « The passive tree of the game » (js/tree-game.js) in 15.7 ms of script, at the scale the
+// application fits the tree at: on the owner's screen, the mock-up had measured 2 ms a drawing
+// and about 100 frames per second with the whole tree in view (2i3 and 2i4, 2026-11-20).
+
+import { describe, expect, it } from 'vitest';
+import { pageGameData } from '#lib/page/game-data.svelte.ts';
+import '#lib/style/tokens.css';
+import { loadSheetImages } from './sheet-images.ts';
+import { drawTree, type TreeScene } from './tree-drawing.ts';
+import { treeInkAt } from './tree-ink.ts';
+import { CLOSEST_PIXELS_PER_UNIT, type TreeView, viewFitting } from './tree-view.ts';
+
+/** The room of the tree in the Overview of a window of 960 pixels. */
+const size = { widthPixels: 630, heightPixels: 668 };
+
+/** How many drawings a time is the mean of. */
+const DRAWING_COUNT = 30;
+
+describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree of the game', () => {
+	it('takes a time measured', { timeout: 60_000 }, async ({ annotate }) => {
+		const { passiveTree } = await pageGameData.load();
+		const canvas = document.createElement('canvas');
+		[canvas.width, canvas.height] = [size.widthPixels, size.heightPixels];
+		document.body.append(canvas);
+		const context = canvas.getContext('2d');
+		if (context === null) {
+			throw new Error('no 2D context in this browser');
+		}
+		const scene: TreeScene = {
+			tree: passiveTree,
+			art: await loadSheetImages(passiveTree.sheetAddresses),
+			ink: treeInkAt(canvas)
+		};
+		const whole = viewFitting(passiveTree.drawn.passives, size);
+		const views: Record<string, TreeView> = {
+			'the whole tree': whole,
+			'from as close as the zoom goes': { ...whole, pixelsPerUnit: CLOSEST_PIXELS_PER_UNIT }
+		};
+
+		const lines: string[] = [];
+		for (const [name, view] of Object.entries(views)) {
+			// A first drawing apart, which decodes the sheets.
+			drawTree(context, scene, view, size);
+			let spentMs = 0;
+			for (let drawing = 0; drawing < DRAWING_COUNT; drawing += 1) {
+				// One drawing per frame of the screen, as the canvas of the page draws.
+				await new Promise(requestAnimationFrame);
+				const start = performance.now();
+				drawTree(context, scene, view, size);
+				spentMs += performance.now() - start;
+			}
+			const meanMs = spentMs / DRAWING_COUNT;
+			lines.push(
+				`${name}, at ${view.pixelsPerUnit.toFixed(4)} pixel a unit: ${meanMs.toFixed(1)} ms`
+			);
+		}
+		await annotate(lines.join('\n'));
+		console.log(lines.join('\n'));
+		expect(lines).toHaveLength(Object.keys(views).length);
+	});
+});

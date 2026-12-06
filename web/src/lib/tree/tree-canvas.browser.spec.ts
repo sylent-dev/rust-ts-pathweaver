@@ -1,0 +1,258 @@
+// The canvas of the passive tree in a real browser: framed whole in its box, dragged with the
+// pointer, zoomed with the wheel, drawn again when its box changes and once its art has loaded.
+
+import { flushSync } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { DrawnPassive } from '#lib/core.ts';
+import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import '#lib/style/tokens.css';
+import TreeCanvas from './TreeCanvas.svelte';
+import { isPaintedAt, pixelAt, treeOf } from './tree.test-helper.ts';
+
+afterEach(() => {
+	unmountEveryComponent();
+	document.body.replaceChildren();
+});
+
+/**
+ * Where the box of the canvas is in the page, away from its corner as the tree is under the
+ * bands: a place of the window is not that place of the canvas.
+ */
+const BOX_LEFT = 30;
+const BOX_TOP = 50;
+
+/** The box the canvas fills. */
+function boxOf(widthPixels: number, heightPixels: number): HTMLElement {
+	const box = document.createElement('div');
+	box.style.cssText = `position: absolute; left: ${BOX_LEFT}px; top: ${BOX_TOP}px; width: ${widthPixels}px; height: ${heightPixels}px;`;
+	document.body.append(box);
+	return box;
+}
+
+/** The canvas of a tree in a box of 280 by 200 pixels, once it has drawn its tree. */
+async function shownCanvas(tree: TreeOfTheGame, box = boxOf(280, 200)): Promise<HTMLCanvasElement> {
+	mountForTest(TreeCanvas, { target: box, props: { tree } });
+	flushSync();
+	const canvas = box.querySelector('canvas');
+	if (canvas === null) {
+		throw new Error('no canvas');
+	}
+	await expect.poll(() => canvas.width).toBe(Math.round(box.clientWidth * devicePixelRatio));
+	return canvas;
+}
+
+/**
+ * Two notables 2,000 units apart, which a box of 280 pixels fits at a tenth of a pixel a unit:
+ * 40 pixels from its left and right edges, at its mid-height, 4 pixels of radius.
+ */
+const twoNotables: DrawnPassive[] = [
+	{ x: -1000, y: 0, kind: 'notable', iconIndex: undefined },
+	{ x: 1000, y: 0, kind: 'notable', iconIndex: undefined }
+];
+
+/** Whether the canvas holds something at each of these places of its box. */
+function arePaintedAt(canvas: HTMLCanvasElement, places: [x: number, y: number][]): boolean[] {
+	return places.map(([x, y]) => isPaintedAt(canvas, x, y));
+}
+
+/** An event of the mouse at a place of the canvas, counted from its top left corner. */
+function atPlace(x: number, y: number): PointerEventInit {
+	return {
+		bubbles: true,
+		cancelable: true,
+		pointerId: 1,
+		pointerType: 'mouse',
+		button: 0,
+		clientX: BOX_LEFT + x,
+		clientY: BOX_TOP + y
+	};
+}
+
+describe('the canvas of the passive tree', () => {
+	it('frames the whole tree in its box when it first shows', async () => {
+		const canvas = await shownCanvas(treeOf(twoNotables));
+
+		expect(
+			arePaintedAt(canvas, [
+				[40, 100],
+				[240, 100],
+				[140, 100],
+				[20, 100]
+			])
+		).toEqual([true, true, false, false]);
+	});
+
+	it('takes the pixels of the screen, two a pixel of the page on a screen of that density', async () => {
+		vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(2);
+
+		const canvas = await shownCanvas(treeOf(twoNotables));
+
+		expect([canvas.width, canvas.height]).toEqual([560, 400]);
+		expect(
+			arePaintedAt(canvas, [
+				[40, 100],
+				[240, 100],
+				[140, 100]
+			])
+		).toEqual([true, true, false]);
+	});
+
+	it('waits for a box before it draws, and frames the tree in the first it is given', async () => {
+		const box = boxOf(0, 0);
+		mountForTest(TreeCanvas, { target: box, props: { tree: treeOf(twoNotables) } });
+		flushSync();
+		const canvas = box.querySelector('canvas');
+		if (canvas === null) {
+			throw new Error('no canvas');
+		}
+		await new Promise(requestAnimationFrame);
+		// The size of a canvas nothing has sized.
+		expect([canvas.width, canvas.height]).toEqual([300, 150]);
+
+		box.style.width = '280px';
+		box.style.height = '200px';
+
+		await expect.poll(() => canvas.width).toBe(280);
+		expect(
+			arePaintedAt(canvas, [
+				[40, 100],
+				[240, 100]
+			])
+		).toEqual([true, true]);
+	});
+
+	it('says what it draws to a screen reader', async () => {
+		const canvas = await shownCanvas(treeOf(twoNotables));
+
+		expect(canvas.textContent.trim()).toBe('Passive tree');
+	});
+
+	it('is dragged with the pointer, the tree following it', async () => {
+		const canvas = await shownCanvas(treeOf(twoNotables));
+
+		canvas.dispatchEvent(new PointerEvent('pointerdown', atPlace(140, 100)));
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(150, 110)));
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(170, 120)));
+		canvas.dispatchEvent(new PointerEvent('pointerup', atPlace(170, 120)));
+
+		await expect
+			.poll(() =>
+				arePaintedAt(canvas, [
+					[70, 120],
+					[270, 120],
+					[40, 100]
+				])
+			)
+			.toEqual([true, true, false]);
+	});
+
+	it('draws once per frame of the screen, however many moves of the pointer it holds', async () => {
+		const canvas = await shownCanvas(treeOf(twoNotables));
+		const context = canvas.getContext('2d');
+		if (context === null) {
+			throw new Error('no 2D context in this browser');
+		}
+		// Each drawing starts by clearing the canvas.
+		const clearRect = vi.spyOn(context, 'clearRect');
+
+		canvas.dispatchEvent(new PointerEvent('pointerdown', atPlace(140, 100)));
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(150, 110)));
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(160, 115)));
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(170, 120)));
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+
+		expect(clearRect).toHaveBeenCalledTimes(1);
+		expect(isPaintedAt(canvas, 70, 120)).toBe(true);
+	});
+
+	it('stays where it is under a pointer that moves without dragging it', async () => {
+		const canvas = await shownCanvas(treeOf(twoNotables));
+		canvas.dispatchEvent(new PointerEvent('pointerdown', atPlace(140, 100)));
+		canvas.dispatchEvent(new PointerEvent('pointerup', atPlace(140, 100)));
+
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(170, 120)));
+		// A wheel turned by nothing, which draws the tree again as it is.
+		canvas.dispatchEvent(new WheelEvent('wheel', { ...atPlace(0, 0), deltaY: 0 }));
+		await new Promise(requestAnimationFrame);
+
+		expect(
+			arePaintedAt(canvas, [
+				[40, 100],
+				[70, 120]
+			])
+		).toEqual([true, false]);
+	});
+
+	it('is zoomed with the wheel around the pointer, the page not scrolling', async () => {
+		const canvas = await shownCanvas(treeOf(twoNotables));
+		// A notch up over the left notable: 1.2 times closer, the right one 240 pixels from it.
+		const wheel = new WheelEvent('wheel', { ...atPlace(40, 100), deltaY: -100 });
+
+		canvas.dispatchEvent(wheel);
+
+		expect(wheel.defaultPrevented).toBe(true);
+		await expect
+			.poll(() =>
+				arePaintedAt(canvas, [
+					[40, 100],
+					[240, 100],
+					[279, 100]
+				])
+			)
+			.toEqual([true, false, true]);
+	});
+
+	it('draws the tree again in its new size when its box changes, its middle still there', async () => {
+		const box = boxOf(280, 200);
+		const canvas = await shownCanvas(treeOf(twoNotables), box);
+
+		box.style.width = '480px';
+
+		await expect.poll(() => canvas.width).toBe(Math.round(480 * devicePixelRatio));
+		expect(
+			arePaintedAt(canvas, [
+				[140, 100],
+				[340, 100],
+				[40, 100]
+			])
+		).toEqual([true, true, false]);
+	});
+
+	it('draws the art of the game once its sheets have loaded', async () => {
+		// Two small passives 200 units apart, as close as the zoom goes: 50 pixels either side of
+		// the middle, their frame of 51 pixels wider than their shape of 13 pixels of radius.
+		const tree = treeOf(
+			[
+				{ x: -100, y: 0, kind: 'small', iconIndex: undefined },
+				{ x: 100, y: 0, kind: 'small', iconIndex: undefined }
+			],
+			{ scale: 0.5, icons: [], frames: { PSSkillFrame: { x: 0, y: 0, width: 51, height: 51 } } }
+		);
+
+		const canvas = await shownCanvas(tree);
+
+		// In the corner of the frame, outside the shape: the magenta of the sheet of the frames.
+		await expect.poll(() => pixelAt(canvas, 90 + 20, 100 + 20)).toEqual([255, 0, 255, 255]);
+	});
+
+	it('keeps the shapes of the style when its sheets cannot load, and says so', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const tree = {
+			...treeOf(twoNotables),
+			sheetAddresses: {
+				icons: 'data:image/webp;base64,',
+				greyedIcons: 'data:image/webp;base64,',
+				frames: 'data:image/webp;base64,'
+			}
+		};
+
+		const canvas = await shownCanvas(tree);
+
+		await expect
+			.poll(() => logged.mock.calls.map(([said]) => said))
+			.toEqual(['tree: the sheets of the passives could not load']);
+		expect(isPaintedAt(canvas, 40, 100)).toBe(true);
+	});
+});
