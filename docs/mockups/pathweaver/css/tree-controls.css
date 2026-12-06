@@ -10,9 +10,15 @@
 /* The set shown in its colour, without a line under it (the owner, 2026-11-19). */
 .tc button.is-set1[aria-pressed="true"] { color: var(--tree-set-1); }
 .tc button.is-set2[aria-pressed="true"] { color: var(--tree-set-2); }
-/* Its colour moves with the switch of the set (2i4), at once when the system asks for less motion. */
-.tc button.tc-set { transition: color 120ms ease-out; }
-@media (prefers-reduced-motion: reduce) { .tc button.tc-set { transition: none; } }
+/* Its colour moves with the switch of the set (2i4), at once when the system asks for less motion: the
+   page is drawn again (js/tree-motion.js), each button fading from the colour it had. */
+.tc.is-moved button.is-set1[aria-pressed="true"], .tc.is-moved button.is-set2[aria-pressed="true"] { animation: tc-set-in 120ms ease-out; }
+.tc.is-moved button.is-set1[aria-pressed="false"] { animation: tc-set1-out 120ms ease-out; }
+.tc.is-moved button.is-set2[aria-pressed="false"] { animation: tc-set2-out 120ms ease-out; }
+@keyframes tc-set-in { from { color: var(--weak); } }
+@keyframes tc-set1-out { from { color: var(--tree-set-1); } }
+@keyframes tc-set2-out { from { color: var(--tree-set-2); } }
+@media (prefers-reduced-motion: reduce) { .tc.is-moved button.tc-set { animation: none; } }
 .tc-group { display: inline-flex; align-items: center; gap: 4px; }
 .tc-end { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
 

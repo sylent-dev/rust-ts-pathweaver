@@ -19,7 +19,7 @@ const sideLink = (tab, words, className = "app-side-link") =>
 
 // The right column at a level: of the build shown, or of a case (`record` its changes, `source` its
 // skills, `hints` its inventory). The drawing comes before the bar, so that it unrolls above it.
-function sideColumn(level, { record = BUILDS.changes.shown.levels[level], source, hints = slotsAt(level, STATE.inventorySet) } = {}) {
+function sideColumn(level, { record = BUILDS.changes.shown.levels[level], source, hints = slotsAt(level, STATE.set) } = {}) {
   return `<aside class="app-side graph-paper ov">
     <div class="ov-new">${newAtBox(level, record)}</div>
     <div class="ov-skills">${skillList(level, source)}</div>

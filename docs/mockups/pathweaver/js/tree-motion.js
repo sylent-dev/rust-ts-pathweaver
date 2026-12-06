@@ -21,15 +21,15 @@ let setMotion = null;   // { start } while the set switches
 const setMoving = now => setMotion !== null && now - setMotion.start < SET_SWITCH_TIME;
 const setLookAt = now => (setMoving(now) ? strengths(STATE.set, easeOut(progressOf(setMotion.start, SET_SWITCH_TIME, now))) : restingLook(STATE.set));
 
-// Shows a set on every tree of the page, its buttons changed in place so that their colour moves too
-// (css/tree-controls.css).
+// Shows a set on the whole page, the trees and the inventory alike: true when the page must be drawn
+// again, the colour of every switch fading in once (STATE.setMoved; css/tree-controls.css,
+// css/side-inventory.css) and the trees going on with their motion (mountTrees, js/tree.js).
 function switchSet(set) {
-  if (set === STATE.set) return;
+  if (set === STATE.set) return false;
   STATE.set = set;
-  for (const button of document.querySelectorAll(".tc-set")) button.setAttribute("aria-pressed", String(Number(button.dataset.set) === set));
+  STATE.setMoved = true;
   setMotion = lessMotion() ? null : { start: performance.now() };
-  drawCentreTrees();
-  for (const canvas of mainTrees()) askDrawing(canvas);
+  return true;
 }
 
 // The zoom: − + and the wheel around a point that stays under the pointer, the frame that fits the build.
