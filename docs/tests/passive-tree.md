@@ -1,56 +1,64 @@
-# The passive tree: the tests (5b3, 5b4)
+# The passive tree: the tests (5b3, 5b4, 5c3)
 
-The Overview and the Tree tab draw the passive tree of the game in a canvas: the whole tree, with the icons and the frames of the game, dragged with the pointer, zoomed with the wheel, and zoomed by − and + and framed again by the buttons at the bottom right of the tree, which glide. Until step 5c, the tree reads no build: every passive is greyed, as one the build hasn't taken, and the tree opens framed whole, as the frame button frames it again. These tests check what only a real browser shows: the drag, the wheel, the glide of the buttons, the sharpness of the canvas and its speed. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+The Overview and the Tree tab draw the passive tree of the build in a canvas, with the icons and the frames of the game, dragged with the pointer, zoomed with the wheel, and zoomed by − and + and framed again by the buttons at the bottom right of the tree, which glide. At the level shown, the passives the build has taken are lit in colour, those it takes later faded and the others dimmed, the links in the colours of their weapon sets; what the build takes at this very level is ringed; its ascendancy sits at the centre over its portrait; and the tree opens framed on the passives of the build, as the frame button frames it again. These tests check what only a real browser shows: the tree of the build at its levels, the drag, the wheel, the glide of the buttons, the sharpness of the canvas and its speed. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
 2. Run every test in Firefox, then again in a Chromium (Chrome, Edge, Brave), in a window at least 960 pixels wide.
 3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
-4. The sample build, opened by **Open a sample build** on the first visit.
+4. The sample build, opened by **Open a sample build** on the first visit: a Deadeye, which takes a passive at each level from 2 to 88, gives ten back at its respec at 60, and takes two passives of set I at 70 and two of set II at 72. The file `inputs/builds/ggg-titan-warrior-sample.build`.
 
 ## The tests
 
-1. **The whole tree**: open the sample build and look at the Overview, left of the right column.
-   ✅ The whole tree of the game, in the middle of its room with a margin around it: a wide ring of passives and links around an empty disc, dark and greyed on the graph paper, none of its passives lit. Nothing of it is cut by an edge, and the right column and its drawer are as before.
+1. **The tree of the build**: open the sample build and look at the Overview, left of the right column, at level 100, where it opens.
+   ✅ The tree is framed on the passives of the sample, in the middle of its room with a margin around it, its ascendancy included: none of them is cut by an edge. The passives it has taken are icons in colour, in the frames of a passive taken, and the links between them white and thicker; the other passives and links stay dark and greyed. At the centre, in the empty disc inside the ring of the starts of the classes, the Deadeye: its passives over its portrait in a disc, faint (40 %), not linked to the rest of the tree. The links between the two passives of set I are red, those between the two of set II green and fainter. Nothing is ringed, nothing being new at 100. The right column and its drawer are as before.
 
-2. **The drag**: press the tree anywhere and drag it; without releasing, move the pointer over the right column, then above the tree over the level band, and back; release. Then move the pointer over the tree without pressing.
+2. **The levels**: click ◀, left of the level, until the level reads 72, then 70, then 60; then drag the slider of the level to 69, then to 59.
+   ✅ At 72, three passives are ringed in the blue of the accent, the two of set II among them; at 70, three, the two of set I among them; at 60, thirteen, two of them in the Deadeye at the centre. At 69, the four passives of the sets are greyed, their links red and green but faint and thin, as are the links of every passive taken later; those of the passives taken later in both sets are a faint grey blue. At 59, the passives taken at 60 are greyed with their faint links, and ten passives lit there are dimmed at 60 and after: those the respec gives back. Each level draws the tree again at once, without moving it.
+
+3. **The drag**: press the tree anywhere and drag it; without releasing, move the pointer over the right column, then above the tree over the level band, and back; release. Then move the pointer over the tree without pressing.
    ✅ The pointer is an open hand over the tree, a closed hand while it is pressed. The tree follows the pointer, the passive pressed staying under it, also while the pointer is outside the tree; the level doesn't change and no text of the page is selected. Released, the tree stays where it was left; moved without pressing, the pointer moves nothing.
 
-3. **The wheel**: make the window short enough for the page to scroll (a scrollbar at its right). Put the pointer on a passive near the edge of the tree and turn the wheel down as far as it goes; then up, notch by notch, counting the notches, as far as it goes. On a laptop, do it again with two fingers on the touchpad.
+4. **The wheel**: make the window short enough for the page to scroll (a scrollbar at its right). Put the pointer on a passive near the edge of the tree and turn the wheel down as far as it goes; then up, notch by notch, counting the notches, as far as it goes. On a laptop, do it again with two fingers on the touchpad.
    ✅ Each notch moves the tree at once, without a glide, and the passive under the pointer stays under it; the page never scrolls while the pointer is over the tree. Turned down, the tree shrinks around the pointer until it is about 125 pixels wide, its passives become dots, and it stops there. From there to the closest, the wheel takes 26 notches, the 27th changing nothing: the zoom stops once a small passive is a round frame about 50 pixels wide. Note the count if it differs, with the browser and the mouse. On a touchpad the tree comes closer and goes away smoothly, slower than with a wheel, never by a jump.
 
-4. **The art and the links**: zoom in on a part of the ring until the icons read, and drag along it; then go to the inner edge of the ring, around the empty disc.
-   ✅ Each passive is an icon of the game, greyed, in its frame: small round frames, larger ones for the notables, the largest for the keystones, and the frames of the jewel sockets without an icon. The links join the middles of their passives, some straight, some curved along the arc of a circle, as in the game; no link crosses the empty disc. Around the disc, the six starts of the classes are empty circles with a thin line, without art. Nothing flickers while the tree is dragged.
+5. **The art and the links**: zoom in on a part of the ring until the icons read, and drag along it; then go to the inner edge of the ring, around the empty disc.
+   ✅ Each passive is an icon of the game in its frame, in colour when taken, greyed otherwise: small round frames, larger ones for the notables, the largest for the keystones, and the frames of the jewel sockets without an icon; the passives of the Deadeye at the centre have frames of their own. The links join the middles of their passives, some straight, some curved along the arc of a circle, as in the game; no link crosses the empty disc. Around the disc, the six starts of the classes are empty circles with a thin line, without art. Nothing flickers while the tree is dragged.
 
-5. **The Tree tab and the window**: click the **Tree** tab; drag and zoom the tree there; then make the window wider and narrower, and zoom the page of the browser in and out (Ctrl and +, Ctrl and −, then Ctrl and 0).
-   ✅ On the Tree tab the tree is alone in the whole width of the window, framed whole, and is dragged and zoomed as in the Overview. While the window changes, the tree is never stretched nor blurred, and what was at the middle of its room stays there; with the page zoomed, the icons and the links stay sharp.
+6. **The Tree tab and the window**: click the **Tree** tab; drag and zoom the tree there; then make the window wider and narrower, and zoom the page of the browser in and out (Ctrl and +, Ctrl and −, then Ctrl and 0).
+   ✅ On the Tree tab the tree is alone in the whole width of the window, framed on the passives of the sample, and is dragged and zoomed as in the Overview. While the window changes, the tree is never stretched nor blurred, and what was at the middle of its room stays there; with the page zoomed, the icons and the links stay sharp.
 
-6. **The speed**: in the Chromium, open its tools (F12), press Ctrl+Shift+P, type « fps » and choose **Show frames per second (FPS) meter**. On the Tree tab, with the whole tree in view, drag the tree in circles for a few seconds; then zoom in until the icons read and drag again. In Firefox, the same by eye.
-   ✅ The tree follows the pointer without lagging behind it, the whole tree in view too. Note the frames per second the meter shows in both cases, and the size of the window: with the whole tree in view, it is the costliest drawing (3,917 passives and 4,552 links).
+7. **The speed**: in the Chromium, open its tools (F12), press Ctrl+Shift+P, type « fps » and choose **Show frames per second (FPS) meter**. On the Tree tab, zoomed out with − until the whole tree is in view, drag the tree in circles for a few seconds; then zoom in until the icons read and drag again. In Firefox, the same by eye.
+   ✅ The tree follows the pointer without lagging behind it, the whole tree in view too. Note the frames per second the meter shows in both cases, and the size of the window: with the whole tree in view, it is the costliest drawing (3,936 passives for the Deadeye of the sample).
 
-7. **− and +, and the frame**: on the Overview, move the pointer over the three buttons at the bottom right of the tree; click + three times quickly, then − once, and wait; then drag the tree aside, its middle near an edge of its room, and click the frame, the third button. Last, press the tree on the dark gradient at the bottom, left of the buttons, and drag it.
-   ✅ The buttons − + and the frame, small and grey on a gradient that darkens to the bottom of the tree, without a box; under the pointer, a button turns white on a faint tile. Each click glides the tree in about a fifth of a second around the middle of its room, slowing to the end, the middle staying still; the three clicks of + add up without a jerk, the tree ending a little less than three times closer, and − then takes it back one step. The frame glides the tree back, whole and in the middle of its room, in about a third of a second, the zoom and the centre moving together. The tree pressed on the gradient follows the pointer as anywhere else.
+8. **− and +, and the frame**: on the Overview, move the pointer over the three buttons at the bottom right of the tree; click + three times quickly, then − once, and wait; then drag the tree aside, its middle near an edge of its room, and click the frame, the third button. Last, press the tree on the dark gradient at the bottom, left of the buttons, and drag it.
+   ✅ The buttons − + and the frame, small and grey on a gradient that darkens to the bottom of the tree, without a box; under the pointer, a button turns white on a faint tile. Each click glides the tree in about a fifth of a second around the middle of its room, slowing to the end, the middle staying still; the three clicks of + add up without a jerk, the tree ending a little less than three times closer, and − then takes it back one step. The frame glides the tree back to the passives of the sample, in the middle of its room, in about a third of a second, the zoom and the centre moving together. The tree pressed on the gradient follows the pointer as anywhere else.
 
-8. **A glide stopped**: zoom in with + five times and drag the tree aside, then click the frame and at once press the tree and drag it before the glide ends. Do it again with the wheel: zoom in with + five times and drag the tree aside, click the frame and at once turn the wheel.
+9. **A glide stopped**: zoom in with + five times and drag the tree aside, then click the frame and at once press the tree and drag it before the glide ends. Do it again with the wheel: zoom in with + five times and drag the tree aside, click the frame and at once turn the wheel.
    ✅ The drag stops the glide where it is: the tree follows the pointer from there and never goes on toward the frame once released. The wheel stops it the same way and zooms at once from where it was, around the pointer.
 
-9. **Less motion**: ask the browser for less motion. In Firefox, open `about:config`, create `ui.prefersReducedMotion` as a Number set to `1`; in the Chromium, open its tools (F12), press Ctrl+Shift+P, type « reduced » and choose **Emulate CSS prefers-reduced-motion: reduce**, the tools left open. Click +, −, then the frame. Then give the motion back: delete the line of `about:config` in Firefox; in the Chromium, press Ctrl+Shift+P in its tools again and choose **Do not emulate CSS prefers-reduced-motion**.
+10. **Less motion**: ask the browser for less motion. In Firefox, open `about:config`, create `ui.prefersReducedMotion` as a Number set to `1`; in the Chromium, open its tools (F12), press Ctrl+Shift+P, type « reduced » and choose **Emulate CSS prefers-reduced-motion: reduce**, the tools left open. Click +, −, then the frame. Then give the motion back: delete the line of `about:config` in Firefox; in the Chromium, press Ctrl+Shift+P in its tools again and choose **Do not emulate CSS prefers-reduced-motion**.
    ✅ With less motion, each click moves the tree at once to where its glide would end, without any glide; once the motion is given back, the buttons glide again.
 
-10. **Your own scenarios**: whatever else you want to try: another build of `inputs/builds/`, the level moved while the tree is zoomed, the tree dragged far out of its room and brought back, another tab opened and the Overview shown again, a second screen, many quick clicks of − and + up to the bounds of the zoom, the buttons reached with Tab and pressed with Enter.
+11. **Another build on the Tree tab**: on the Tree tab, zoom in with + three times; drop `ggg-titan-warrior-sample.build` on the page; then click the tab of the sample in the band of the open builds.
+   ✅ The Titan opens on the Tree tab framed on its own passives, with the portrait of the Titan at the centre, not at the zoom left on the sample. Back to the sample, its tree is framed on its passives again, at the level it was left at.
+
+12. **Your own scenarios**: whatever else you want to try: another build of `inputs/builds/`, the level moved while the tree is zoomed, the tree dragged far out of its room and brought back, another tab opened and the Overview shown again, a second screen, many quick clicks of − and + up to the bounds of the zoom, the buttons reached with Tab and pressed with Enter.
 
 ## Results
 
 | Test | Result | Remark |
 |---|---|---|
-| 1. The whole tree | | |
-| 2. The drag | | |
-| 3. The wheel | | |
-| 4. The art and the links | | |
-| 5. The Tree tab and the window | | |
-| 6. The speed | | |
-| 7. − and +, and the frame | | |
-| 8. A glide stopped | | |
-| 9. Less motion | | |
-| 10. Your own scenarios | | |
+| 1. The tree of the build | | |
+| 2. The levels | | |
+| 3. The drag | | |
+| 4. The wheel | | |
+| 5. The art and the links | | |
+| 6. The Tree tab and the window | | |
+| 7. The speed | | |
+| 8. − and +, and the frame | | |
+| 9. A glide stopped | | |
+| 10. Less motion | | |
+| 11. Another build on the Tree tab | | |
+| 12. Your own scenarios | | |

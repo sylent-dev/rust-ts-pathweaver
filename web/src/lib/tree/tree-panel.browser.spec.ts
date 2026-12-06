@@ -37,6 +37,34 @@ async function panelOfABuild(): Promise<HTMLElement> {
 	return target;
 }
 
+/**
+ * The panel of the tabs of the build shown, which follows the build shown, in a page of 960
+ * pixels, a build open and the game data loaded.
+ */
+async function panelOfTheBuildShown(): Promise<HTMLElement> {
+	await page.viewport(960, 800);
+	await pageGameData.load();
+	openBuilds.open(openedBuild('a build'));
+	const target = document.createElement('div');
+	target.style.cssText = 'position: absolute; left: 0; top: 0; width: 960px;';
+	document.body.append(target);
+	mountForTest(BuildTabPanel, {
+		target,
+		props: {
+			id: 'panel',
+			get build() {
+				const shown = openBuilds.current;
+				if (shown === undefined) {
+					throw new Error('no build shown');
+				}
+				return shown;
+			}
+		}
+	});
+	flushSync();
+	return target;
+}
+
 /** The canvas of the tree in the panel. */
 function canvasIn(panel: HTMLElement): HTMLCanvasElement {
 	const canvas = panel.querySelector('canvas');
@@ -178,6 +206,21 @@ describe('the panel of the passive tree', () => {
 		await expect
 			.poll(() => pixelAt(canvas, Math.round(centre.xPixels), Math.round(centre.yPixels))[3])
 			.toBe(102);
+	});
+
+	it('frames another build shown on the Tree tab whole again, as it frames the first', async () => {
+		await commands.setMotion('reduce');
+		const panel = await panelOfTheBuildShown();
+		shownTab.show('tree');
+		flushSync();
+		await expect.poll(() => fittedBy(canvasIn(panel))).toBe('its height');
+		await page.getByRole('button', { name: 'Zoom in' }).click();
+		await expect.poll(() => fittedBy(canvasIn(panel))).toBe(undefined);
+
+		openBuilds.open(openedBuild('another build'));
+		flushSync();
+
+		await expect.poll(() => fittedBy(canvasIn(panel))).toBe('its height');
 	});
 
 	it('leaves the pointer to the tree under the gradient of its bar, beside its buttons', async () => {

@@ -138,6 +138,36 @@ describe('the canvas of the passive tree', () => {
 		).toEqual([true, true, false]);
 	});
 
+	it('frames the passives the build takes at the level or later, not the others', async () => {
+		const box = boxOf(280, 200);
+		const farAway: PlacedPassive = { x: 9000, y: 0, kind: 'notable', iconIndex: undefined };
+		const props = propsOf(treeOf([...twoNotables, farAway]));
+		shownTreeAtLevel.current = {
+			...noPassiveAt(),
+			passives: [
+				{ drawnPlace: 0, state: 'taken', weaponSets: 'bothSets' },
+				{ drawnPlace: 1, state: 'takenLater', weaponSets: 'bothSets' }
+			]
+		};
+		mountForTest(TreeCanvas, { target: box, props });
+		flushSync();
+		const canvas = box.querySelector('canvas');
+		if (canvas === null) {
+			throw new Error('no canvas');
+		}
+
+		// The two notables 40 pixels from the edges, as a tree of them alone.
+		await expect
+			.poll(() =>
+				arePaintedAt(canvas, [
+					[40, 100],
+					[240, 100],
+					[140, 100]
+				])
+			)
+			.toEqual([true, true, false]);
+	});
+
 	it('waits for a box before it draws, and frames the tree in the first it is given', async () => {
 		const box = boxOf(0, 0);
 		mountForTest(TreeCanvas, { target: box, props: propsOf(treeOf(twoNotables)) });

@@ -1,10 +1,10 @@
 <!-- The canvas of the passive tree (specs.md, Passive tree, and Window layout, the tree;
      js/tree-game.js and js/tree-motion.js of the mock-up): the tree of a build at a level drawn in
      the whole box of its parent over the portrait of its ascendancy once it has loaded, drawn
-     again when the level changes, framed whole when it first shows, dragged with the pointer and
-     zoomed with the wheel around it, at once; zoomed by − and + and framed again by its controls,
-     gliding, at once when the system asks for less motion; a drag or the wheel stops a glide where
-     it is.
+     again when the level changes, framed on the passives of the build when it first shows (whole
+     for a build that takes none), dragged with the pointer and zoomed with the wheel around it, at
+     once; zoomed by − and + and framed again by its controls, gliding, at once when the system
+     asks for less motion; a drag or the wheel stops a glide where it is.
      Its view (tree-view.ts), its glide (tree-glide.ts) and its drawing (tree-drawing.ts) hold its
      rules; it sizes its canvas to the pixels of the screen, loads the sheets of the art and the
      portrait, and draws at most once per frame of the screen. -->
@@ -30,6 +30,7 @@
 		type CanvasSize,
 		draggedBy,
 		type TreeView,
+		placesOfTheBuild,
 		viewFitting,
 		zoomedView,
 		zoomFactorOfWheel
@@ -115,9 +116,9 @@
 		drawAtNextFrame();
 	}
 
-	/** The view that fits the whole tree in the canvas. */
-	function viewOfTheWholeTree(size: CanvasSize): TreeView {
-		return viewFitting(drawn.passives, size);
+	/** The view that fits the passives of the build in the canvas. */
+	function viewOfTheBuild(size: CanvasSize): TreeView {
+		return viewFitting(placesOfTheBuild(drawn, atLevel), size);
 	}
 
 	/** Zooms by a click of − (`out`) or + (`in`), around the middle of the canvas. */
@@ -133,16 +134,16 @@
 		);
 	}
 
-	/** Frames the whole tree again: the passives of the build come with it (5c). */
+	/** Frames the passives of the build again. */
 	export function fit(): void {
 		if (surface !== undefined && view !== undefined) {
-			glideBetween(view, viewOfTheWholeTree(surface.size), FRAME_GLIDE_MILLISECONDS);
+			glideBetween(view, viewOfTheBuild(surface.size), FRAME_GLIDE_MILLISECONDS);
 		}
 	}
 
 	/**
 	 * Sizes the canvas to its box in the pixels of the screen, and draws it at once: a canvas
-	 * given a size is emptied. The first box frames the whole tree.
+	 * given a size is emptied. The first box frames the passives of the build.
 	 */
 	function resize(element: HTMLCanvasElement): void {
 		const size = { widthPixels: element.clientWidth, heightPixels: element.clientHeight };
@@ -154,7 +155,7 @@
 		element.height = Math.round(size.heightPixels * devicePixelRatio);
 		context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
 		surface = { context, size, ink: treeInkAt(element) };
-		view ??= viewOfTheWholeTree(size);
+		view ??= viewOfTheBuild(size);
 		draw();
 	}
 
