@@ -170,17 +170,17 @@ struct SetsAroundTheLevel {
 }
 
 impl SetsAroundTheLevel {
-    /// A passive not yet read, around a level that has a level before it to compare with, or
-    /// not.
-    fn none(has_a_level_before: bool) -> Self {
+    /// A passive not yet read, around a level with or without a level before it to compare
+    /// with.
+    fn nothing_read(level_before: Option<u32>) -> Self {
         Self {
             at_the_level: SetsHeld::default(),
-            at_the_level_before: has_a_level_before.then(SetsHeld::default),
+            at_the_level_before: level_before.map(|_| SetsHeld::default()),
             next_taking: None,
         }
     }
 
-    /// These holds and an entry that starts to take the passive in `weapon_set` at `level`,
+    /// These sets and an entry that starts to take the passive in `weapon_set` at `level`,
     /// after the level: the next taking is that of the lowest such level, its sets those of
     /// every entry that starts there.
     fn with_a_taking_after(mut self, level: u32, weapon_set: WeaponSet) -> Self {
@@ -245,10 +245,9 @@ impl PassiveTree {
             let Some(drawn_place) = drawn_place else {
                 continue;
             };
-            let (_, sets) = sets_by_place.entry(place_in_tree).or_insert((
-                drawn_place,
-                SetsAroundTheLevel::none(level_before.is_some()),
-            ));
+            let (_, sets) = sets_by_place
+                .entry(place_in_tree)
+                .or_insert((drawn_place, SetsAroundTheLevel::nothing_read(level_before)));
             let weapon_set = taking.passive.weapon_set;
             if taking.levels.contains(level) {
                 sets.at_the_level = sets.at_the_level.with(weapon_set);

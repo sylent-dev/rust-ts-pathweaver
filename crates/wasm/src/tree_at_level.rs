@@ -62,6 +62,8 @@ pub struct PointsSpent {
     pub shared: u32,
     pub first_set: u32,
     pub second_set: u32,
+    /// Out of `ascendancyPoints`, and more for a file that takes more, which the count says as
+    /// it is.
     pub ascendancy: u32,
     /// The points of ascendancy a character can spend, which `ascendancy` is out of.
     pub ascendancy_points: u32,

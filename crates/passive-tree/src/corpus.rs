@@ -117,8 +117,8 @@ fn held_and_drawn_at<'build>(
 /// Checked on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16, against the reference of
 /// the core at every level: the passives a build holds there that the tree draws, in their
 /// weapon sets; new those held in a set they weren't at the level before, but at the lowest
-/// level covered; taken later those it holds after the level alone; and no more points spent
-/// than passives held.
+/// level covered; taken later those it holds after the level alone, in the sets of the next
+/// level it holds them at; and no more points spent than passives held.
 #[test]
 #[ignore = "reads the corpus of inputs/builds"]
 fn the_passives_of_each_build_of_the_corpus_at_each_level_are_those_it_holds_there() {
@@ -166,13 +166,17 @@ fn the_passives_of_each_build_of_the_corpus_at_each_level_are_those_it_holds_the
                 started_here,
                 "{context}"
             );
-            let held_after: BTreeSet<&str> = (level + 1..=100)
-                .flat_map(|later| held_at(later).into_keys())
-                .filter(|id| !held.contains_key(id))
-                .collect();
-            let taken_later = with_states(&[TakenState::TakenLater]);
+            // Each in the weapon sets of the first level after it that it is held at.
+            let mut held_after = BTreeMap::new();
+            for later in level + 1..=100 {
+                for (id, sets) in held_at(later) {
+                    if !held.contains_key(id) {
+                        held_after.entry(id).or_insert(sets);
+                    }
+                }
+            }
             assert_eq!(
-                taken_later.keys().copied().collect::<BTreeSet<_>>(),
+                with_states(&[TakenState::TakenLater]),
                 held_after,
                 "{context}"
             );

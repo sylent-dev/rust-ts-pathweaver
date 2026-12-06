@@ -196,6 +196,7 @@ describe('loadGameData', () => {
 		const textsIdsAt100 = atLevel100.passives.map(
 			(passive) => drawnForTheSample.passives[passive.drawnPlace]?.textsId
 		);
+		expect(textsIdsAt100).not.toContain(undefined);
 		expect(textsIdsAt100).toContain('AscendancyRanger1Start');
 		expect(atLevel100.pointsSpent).toEqual({
 			shared: 87,
