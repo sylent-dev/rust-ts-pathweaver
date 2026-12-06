@@ -13,9 +13,10 @@ import type { AssetPath } from '$app/types';
 import {
 	type CharmsOfTheGame,
 	type DrawnTree,
-	drawnTree,
 	type HintedItem,
-	loadCore
+	type KeptTree,
+	loadCore,
+	readTree
 } from '#lib/core.ts';
 import {
 	type Ascendancies,
@@ -79,8 +80,13 @@ export function drawnItemOf(item: ItemOfTheGame): DrawnItem {
 /** The passive tree of a version of the game, as the page draws it. */
 export interface TreeOfTheGame {
 	/**
+	 * The tree kept in the core, read once from `tree.json` and never let go: a build kept beside
+	 * it is given it to read its passives along (see crates/wasm/src/kept_tree.rs).
+	 */
+	readonly kept: KeptTree;
+	/**
 	 * What the tree draws when it reads no build, its passives and its links, as the core gives
-	 * them from `tree.json` (see crates/wasm/src/drawn_tree.rs).
+	 * them (see crates/wasm/src/drawn_tree.rs).
 	 */
 	readonly drawn: DrawnTree;
 	/** Where the icons and the frames of the passives are in their sheets. */
@@ -180,9 +186,9 @@ function passiveSheetAddresses(version: string): Record<PassiveSheetName, string
 }
 
 /**
- * Loads the passive tree of a version: the core, which reads the text of `tree.json` and gives
- * what the tree draws, and the index of the sheets. A `tree.json` the core can't read throws,
- * with the words of the core.
+ * Loads the passive tree of a version: the core, which reads the text of `tree.json`, keeps its
+ * tree and gives what it draws, and the index of the sheets. A `tree.json` the core can't read
+ * throws, with the words of the core.
  */
 async function loadTree(version: string): Promise<TreeOfTheGame> {
 	const [treeJson, sheets] = await Promise.all([
@@ -190,7 +196,13 @@ async function loadTree(version: string): Promise<TreeOfTheGame> {
 		load(passiveSheetIndexFiles, version, `${PASSIVE_SHEETS_FOLDER}/${PASSIVE_SHEET_FILES.index}`),
 		loadCore()
 	]);
-	return { drawn: drawnTree(treeJson), sheets, sheetAddresses: passiveSheetAddresses(version) };
+	const kept = readTree(treeJson);
+	return {
+		kept,
+		drawn: kept.drawnWithoutABuild,
+		sheets,
+		sheetAddresses: passiveSheetAddresses(version)
+	};
 }
 
 /**

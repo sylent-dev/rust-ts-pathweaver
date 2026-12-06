@@ -23,11 +23,11 @@ fn behind_a_passive(ascendancy: Option<&str>) -> PassiveCondition {
 
 #[test]
 fn a_passive_without_an_ascendancy_is_offered_to_every_build() {
-    assert_eq!(passive(None, None).offer(), PassiveOffer::ToEveryBuild);
+    assert_eq!(passive(None, None).offer(), PassiveOffer::EveryBuild);
     // Behind other passives alone, which any build can take first.
     assert_eq!(
         passive(None, Some(behind_a_passive(None))).offer(),
-        PassiveOffer::ToEveryBuild
+        PassiveOffer::EveryBuild
     );
 }
 
@@ -35,13 +35,13 @@ fn a_passive_without_an_ascendancy_is_offered_to_every_build() {
 fn a_passive_of_an_ascendancy_is_offered_to_its_ascendancy() {
     assert_eq!(
         passive(Some("Druid1"), None).offer(),
-        PassiveOffer::ToItsAscendancy("Druid1")
+        PassiveOffer::ItsAscendancy("Druid1")
     );
     // Its own ascendancy first, were its condition to name another: it is drawn with the
     // passives of its ascendancy (none at 0.5.5).
     assert_eq!(
         passive(Some("Druid1"), Some(behind_a_passive(Some("Druid2")))).offer(),
-        PassiveOffer::ToItsAscendancy("Druid1")
+        PassiveOffer::ItsAscendancy("Druid1")
     );
 }
 
@@ -49,6 +49,6 @@ fn a_passive_of_an_ascendancy_is_offered_to_its_ascendancy() {
 fn a_passive_of_every_class_behind_an_ascendancy_is_offered_to_that_ascendancy_alone() {
     assert_eq!(
         passive(None, Some(behind_a_passive(Some("Druid1")))).offer(),
-        PassiveOffer::ToOneAscendancyAlone("Druid1")
+        PassiveOffer::OneAscendancyAlone("Druid1")
     );
 }

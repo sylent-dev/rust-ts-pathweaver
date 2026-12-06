@@ -173,6 +173,26 @@ fn a_passive_is_held_once_in_each_weapon_set_it_is_taken_in() {
 }
 
 #[test]
+fn a_build_takes_the_passives_of_its_entries_that_apply_at_a_level() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "melee17", "level_interval": [10, 20], "weapon_set": 1 },
+            { "id": "melee17", "level_interval": [30, 40], "weapon_set": 2 },
+            { "id": "armour2", "level_interval": [50, 10] },
+            { "id": "a".repeat(201) }
+        ]
+    }));
+
+    // Each id once, whatever its weapon sets and its levels; neither the passive of an
+    // invalid interval, nor the one ignored for its id.
+    assert_eq!(
+        build.ids_of_passives_taken(),
+        BTreeSet::from(["melee17", "strength89"])
+    );
+}
+
+#[test]
 fn a_hint_names_its_unique_or_the_first_line_of_its_text() {
     let build = build(json!({
         "inventory_slots": [

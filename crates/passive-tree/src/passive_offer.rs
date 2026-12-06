@@ -6,13 +6,13 @@ use crate::format::TreePassive;
 /// The builds the game offers a passive to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PassiveOffer<'tree> {
-    ToEveryBuild,
-    /// To the builds of the ascendancy of this id, as one of its own passives: the tree draws
-    /// them at its centre.
-    ToItsAscendancy(&'tree str),
-    /// To the builds of the ascendancy of this id alone, among the passives of every class:
+    EveryBuild,
+    /// The builds of the ascendancy of this id, the passive one of its own: the tree draws
+    /// those at its centre.
+    ItsAscendancy(&'tree str),
+    /// The builds of the ascendancy of this id alone, the passive among those of every class:
     /// the passives of the Oracle.
-    ToOneAscendancyAlone(&'tree str),
+    OneAscendancyAlone(&'tree str),
 }
 
 impl TreePassive {
@@ -24,9 +24,9 @@ impl TreePassive {
         let ascendancy_of_its_condition =
             condition.and_then(|condition| condition.ascendancy.as_ref());
         match (&self.ascendancy, ascendancy_of_its_condition) {
-            (Some(ascendancy), _) => PassiveOffer::ToItsAscendancy(ascendancy),
-            (None, Some(ascendancy)) => PassiveOffer::ToOneAscendancyAlone(ascendancy),
-            (None, None) => PassiveOffer::ToEveryBuild,
+            (Some(ascendancy), _) => PassiveOffer::ItsAscendancy(ascendancy),
+            (None, Some(ascendancy)) => PassiveOffer::OneAscendancyAlone(ascendancy),
+            (None, None) => PassiveOffer::EveryBuild,
         }
     }
 }

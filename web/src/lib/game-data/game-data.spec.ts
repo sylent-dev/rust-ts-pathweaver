@@ -1,7 +1,7 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { drawnTree } from '#lib/core.ts';
+import { KeptBuild, readBuildFile, readTree } from '#lib/core.ts';
 import ascendancies from './0.5.5/en/ascendancies.json';
 import bases from './0.5.5/en/bases.json';
 import gems from './0.5.5/en/gems.json';
@@ -167,6 +167,33 @@ describe('loadGameData', () => {
 		expect(new Set(arcs.map((arc) => arc.turnsAnticlockwise))).toEqual(new Set([true, false]));
 	});
 
+	it('keeps the passive tree in the core, which a build kept beside it reads what the tree draws for it along', async () => {
+		const { kept, drawn } = (await loadGameData()).passiveTree;
+		const sample = readBuildFile(
+			readFileSync(new URL('../../../static/sample.build', import.meta.url))
+		);
+		if (!(sample instanceof KeptBuild)) {
+			throw new Error(`not a build: ${JSON.stringify(sample)}`);
+		}
+		const drawnForTheSample = sample.drawnTree(kept);
+		sample.free();
+		// The sample is a Deadeye: its nineteen passives at the centre of the tree, beside those of
+		// every build (crates/passive-tree/src/game_version.rs: 3,936 for `Ranger1` at 0.5.5).
+		const passivesOfItsAscendancy = drawnForTheSample.passives.filter(
+			(passive) => passive.offer === 'itsAscendancy'
+		);
+		expect(passivesOfItsAscendancy.map((passive) => passive.textsId)).toContain(
+			'AscendancyRanger1Start'
+		);
+		expect(drawnForTheSample.passives.length).toBe(
+			drawn.passives.length + passivesOfItsAscendancy.length
+		);
+		expect(passivesOfItsAscendancy).toHaveLength(19);
+		// Without a build, none of an ascendancy; the tree still gives it after a build has read it.
+		expect(drawn.passives.every((passive) => passive.offer === 'everyBuild')).toBe(true);
+		expect(kept.drawnWithoutABuild).toEqual(drawn);
+	});
+
 	it('gives the index of the sheets of the passives, and the address of the image of each sheet', async () => {
 		const { sheets, sheetAddresses } = (await loadGameData()).passiveTree;
 		expect(sheets).toEqual(passiveSheets);
@@ -186,12 +213,12 @@ describe('loadGameData', () => {
 	});
 });
 
-describe('drawnTree', () => {
+describe('readTree', () => {
 	it('throws for a text the core can’t read as a passive tree, with the words of the core', () => {
-		expect(() => drawnTree('{"passives":{},"links":[]}')).toThrow(
+		expect(() => readTree('{"passives":{},"links":[]}')).toThrow(
 			'not a passive tree: missing field `classes` at line 1 column 26'
 		);
-		expect(drawnTree('{"passives":{},"links":[],"classes":{}}')).toEqual({
+		expect(readTree('{"passives":{},"links":[],"classes":{}}').drawnWithoutABuild).toEqual({
 			passives: [],
 			links: []
 		});

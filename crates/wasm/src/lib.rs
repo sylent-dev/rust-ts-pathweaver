@@ -29,6 +29,7 @@ mod hint_entries;
 mod hints;
 mod inventory;
 mod kept_build;
+mod kept_tree;
 mod levels;
 mod markup;
 mod read;

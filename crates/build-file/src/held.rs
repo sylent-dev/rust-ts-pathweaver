@@ -225,6 +225,17 @@ impl Build {
         })
     }
 
+    /// The ids of the passives the build takes at one level at least, in whichever weapon set:
+    /// an entry that applies at no level (an invalid interval, an entry ignored) takes none.
+    #[must_use]
+    pub fn ids_of_passives_taken(&self) -> BTreeSet<&str> {
+        let settings = self.passive_settings();
+        settings
+            .filter(|setting| setting.levels.is_some())
+            .map(|setting| setting.what.id)
+            .collect()
+    }
+
     /// What each hint of the inventory sets, in the order of the file, its note its whole text.
     pub(crate) fn hint_settings(&self) -> impl Iterator<Item = Setting<'_, HintOnSlot<'_>>> {
         self.hints_read().map(|hint| Setting {

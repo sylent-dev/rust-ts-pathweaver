@@ -1,16 +1,19 @@
 //! A build kept in the module of the core while it is open in the page (`docs/code-quality.md`,
 //! The core and the bridge): its file read once, then asked for a whole view of one level at a
 //! time, such as the lines of the window of « N changes »; never one passive or one gem at a
-//! time, nor every level at once.
+//! time, nor every level at once. Its passives are read along the tree of the game, kept beside
+//! it (`kept_tree.rs`).
 
 use pathweaver_build_file::{Build, CharmNames};
 use tsify::Ts;
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
 use crate::changes::{LevelChange, ShownChanges};
+use crate::drawn_tree::DrawnTree;
 use crate::inventory::{
     CharmsOfTheGame, ShownCell, ShownInventory, ShownUpcomingHint, ShownUpcomingHints,
 };
+use crate::kept_tree::KeptTree;
 use crate::read::ShownBuild;
 use crate::skills::{ShownSkill, ShownSkills};
 
@@ -35,6 +38,17 @@ impl KeptBuild {
     #[must_use]
     pub fn shown_build(&self) -> &ShownBuild {
         &self.shown
+    }
+
+    /// What the tree draws for the build, in plain Rust for `cargo test`.
+    #[must_use]
+    pub fn drawn_tree(&self, tree: &KeptTree) -> DrawnTree {
+        let ascendancy_id = self.build.ascendancy.get().map(String::as_str);
+        let ids_of_passives_taken = self.build.ids_of_passives_taken();
+        let drawn = tree
+            .tree()
+            .drawn_for_a_build(ascendancy_id, &ids_of_passives_taken);
+        drawn.into()
     }
 
     /// What changes at a level of the build, in plain Rust for `cargo test`.
@@ -86,6 +100,18 @@ impl KeptBuild {
     #[wasm_bindgen(getter)]
     pub fn shown(&self) -> Result<Ts<ShownBuild>, JsError> {
         Ok(Ts::from_rust(&self.shown)?)
+    }
+
+    /// What the tree of the game draws for the build, whatever the level: the passives the game
+    /// offers to its ascendancy, each as its class or its ascendancy has it, a passive without
+    /// a link only when the build takes it, and the links between them.
+    ///
+    /// # Errors
+    ///
+    /// When the result can't be made a JavaScript object, which it never is.
+    #[wasm_bindgen(js_name = drawnTree)]
+    pub fn tree_drawn(&self, tree: &KeptTree) -> Result<Ts<DrawnTree>, JsError> {
+        Ok(Ts::from_rust(&self.drawn_tree(tree))?)
     }
 
     /// What changes at a level of the build, the lines of its window of « N changes », in the

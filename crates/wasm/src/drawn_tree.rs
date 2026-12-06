@@ -1,25 +1,25 @@
-//! The passive tree as the interface draws it (`specs.md`, Passive tree): the `tree.json` of a
-//! version of the game read by the core, and what the tree draws of it, given whole in one
-//! crossing rather than a passive or a link at a time.
+//! The passive tree as the interface draws it (`specs.md`, Passive tree): what the tree draws,
+//! without a build or for one, given whole in one crossing rather than a passive or a link at
+//! a time.
 
-use pathweaver_passive_tree::{PassiveTree, TreeError, TurnWay};
+use pathweaver_passive_tree::TurnWay;
 use serde::Serialize;
-use tsify::{Ts, Tsify};
-use wasm_bindgen::prelude::{JsError, wasm_bindgen};
+use tsify::Tsify;
 
 /// The passives and the links the tree draws, [`pathweaver_passive_tree::DrawnTree`] as the
 /// interface reads it.
 #[derive(Debug, Clone, PartialEq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct DrawnTree {
-    /// Sorted by id.
+    /// Sorted by the id a build file names them by.
     pub passives: Vec<DrawnPassive>,
     /// In the order of their file.
     pub links: Vec<DrawnLink>,
 }
 
 /// A passive the tree draws, at its position in the units of the tree, `x` to the right and
-/// `y` down from its centre.
+/// `y` down from its centre, as the build it is drawn for has it: a passive the class or the
+/// ascendancy of the build has another in place of crosses as that other.
 #[derive(Debug, Clone, PartialEq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct DrawnPassive {
@@ -29,6 +29,23 @@ pub struct DrawnPassive {
     /// The index of its icon in the sheets of the icons of the version; none for the kinds the
     /// tree draws by their frame alone, a jewel socket and the starts.
     pub icon_index: Option<u32>,
+    /// The id its name and its stats are found by in the texts of the passives.
+    pub texts_id: String,
+    pub offer: PassiveOffer,
+}
+
+/// The builds the game offers a passive to, which its frames show,
+/// [`pathweaver_passive_tree::PassiveOffer`] as the interface reads it: without the id of the
+/// ascendancy, the tree drawing those of the build alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum PassiveOffer {
+    EveryBuild,
+    /// The builds of its ascendancy, the passive one of its own, at the centre of the tree.
+    ItsAscendancy,
+    /// The builds of one ascendancy alone, the passive among those of every class: the
+    /// passives of the Oracle.
+    OneAscendancyAlone,
 }
 
 /// What a passive of the tree is, which its frame shows,
@@ -92,6 +109,17 @@ impl From<pathweaver_passive_tree::PassiveKind> for PassiveKind {
     }
 }
 
+impl From<pathweaver_passive_tree::PassiveOffer<'_>> for PassiveOffer {
+    fn from(offer: pathweaver_passive_tree::PassiveOffer<'_>) -> Self {
+        use pathweaver_passive_tree::PassiveOffer as Offer;
+        match offer {
+            Offer::EveryBuild => Self::EveryBuild,
+            Offer::ItsAscendancy(_) => Self::ItsAscendancy,
+            Offer::OneAscendancyAlone(_) => Self::OneAscendancyAlone,
+        }
+    }
+}
+
 impl From<pathweaver_passive_tree::DrawnPassive<'_>> for DrawnPassive {
     fn from(passive: pathweaver_passive_tree::DrawnPassive<'_>) -> Self {
         let position = passive.tree_passive.position;
@@ -100,6 +128,8 @@ impl From<pathweaver_passive_tree::DrawnPassive<'_>> for DrawnPassive {
             y: position.y,
             kind: passive.kind().into(),
             icon_index: passive.icon_index(),
+            texts_id: passive.texts_id().to_owned(),
+            offer: passive.tree_passive.offer().into(),
         }
     }
 }
@@ -146,31 +176,6 @@ impl From<pathweaver_passive_tree::DrawnTree<'_>> for DrawnTree {
             links: links.into_iter().map(DrawnLink::from).collect(),
         }
     }
-}
-
-/// What the tree of the text of a `tree.json` draws when it reads no build, in plain Rust for
-/// `cargo test`.
-///
-/// # Errors
-///
-/// Why the text isn't the passive tree of a version of the game.
-pub fn drawn_tree(tree_json: &str) -> Result<DrawnTree, TreeError> {
-    let tree = PassiveTree::read(tree_json)?;
-    Ok(tree.drawn_without_a_build().into())
-}
-
-/// What the tree of the text of a `tree.json` draws when it reads no build: every passive and
-/// every link of it, for the canvas of the page.
-///
-/// # Errors
-///
-/// When the text isn't the passive tree of a version of the game, with the words of the core
-/// ([`TreeError`]). An exception, where a build file refused is a value: `tree.json` is a file
-/// of Pathweaver, and one the core can't read is a bug of its converter or of its deployment,
-/// which the page logs.
-#[wasm_bindgen(js_name = drawnTree)]
-pub fn drawn_tree_of_file(tree_json: &str) -> Result<Ts<DrawnTree>, JsError> {
-    Ok(Ts::from_rust(&drawn_tree(tree_json)?)?)
 }
 
 #[cfg(test)]

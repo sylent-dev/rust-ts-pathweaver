@@ -31,9 +31,9 @@ impl<'tree> BuildAscendancy<'tree> {
     /// Whether the game offers a passive to the builds of the ascendancy.
     fn is_offered(&self, passive: &TreePassive) -> bool {
         match passive.offer() {
-            PassiveOffer::ToEveryBuild => true,
-            PassiveOffer::ToItsAscendancy(ascendancy) => ascendancy == self.id_of_its_passives(),
-            PassiveOffer::ToOneAscendancyAlone(ascendancy) => ascendancy == self.id,
+            PassiveOffer::EveryBuild => true,
+            PassiveOffer::ItsAscendancy(ascendancy) => ascendancy == self.id_of_its_passives(),
+            PassiveOffer::OneAscendancyAlone(ascendancy) => ascendancy == self.id,
         }
     }
 }
@@ -46,7 +46,7 @@ pub(crate) fn is_offered_to(
 ) -> bool {
     match ascendancy_of_build {
         Some(ascendancy) => ascendancy.is_offered(passive),
-        None => passive.offer() == PassiveOffer::ToEveryBuild,
+        None => passive.offer() == PassiveOffer::EveryBuild,
     }
 }
 

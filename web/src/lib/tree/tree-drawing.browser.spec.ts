@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DrawnLink, DrawnPassive, LinkArc, PassiveKind } from '#lib/core.ts';
 import type { PassiveSheets } from '#lib/game-data/format.ts';
+import { passiveOfEveryBuild } from '#lib/game-data/game-data.test-helper.ts';
 import {
 	drawTree,
 	type PassiveShapes,
@@ -49,7 +50,7 @@ const art: SheetImages = {
 };
 
 function passive(kind: PassiveKind, x: number, y: number, iconIndex?: number): DrawnPassive {
-	return { x, y, kind, iconIndex };
+	return passiveOfEveryBuild({ x, y, kind, iconIndex });
 }
 
 function link(from: number, to: number, arc?: LinkArc): DrawnLink {

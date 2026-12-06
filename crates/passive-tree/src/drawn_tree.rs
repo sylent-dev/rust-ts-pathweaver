@@ -130,8 +130,8 @@ fn short_way(start_angle: f64, end_angle: f64) -> TurnWay {
 /// centre.
 fn is_of_an_ascendancy(passive: &TreePassive) -> bool {
     match passive.offer() {
-        PassiveOffer::ToItsAscendancy(_) => true,
-        PassiveOffer::ToEveryBuild | PassiveOffer::ToOneAscendancyAlone(_) => false,
+        PassiveOffer::ItsAscendancy(_) => true,
+        PassiveOffer::EveryBuild | PassiveOffer::OneAscendancyAlone(_) => false,
     }
 }
 

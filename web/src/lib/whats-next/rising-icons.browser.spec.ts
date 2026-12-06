@@ -4,7 +4,6 @@
 import { flushSync, tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
-import type { DrawnPassive } from '#lib/core.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 import { sheetImage } from '#lib/tree/sheet-images.ts';
@@ -21,7 +20,7 @@ const twoNotables: TreeOfTheGame = treeOf(
 	[
 		{ x: 0, y: 0, kind: 'notable', iconIndex: 1 },
 		{ x: 100, y: 0, kind: 'notable', iconIndex: 0 }
-	] satisfies DrawnPassive[],
+	],
 	{
 		scale: 0.5,
 		icons: [
