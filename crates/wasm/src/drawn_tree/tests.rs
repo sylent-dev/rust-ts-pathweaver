@@ -51,7 +51,7 @@ fn what_a_tree_draws_crosses_whole_its_links_by_the_places_of_their_passives() {
     );
 
     assert_eq!(
-        serde_json::to_value(tree.drawn_tree_without_a_build()).unwrap(),
+        serde_json::to_value(tree.shown_tree_without_a_build()).unwrap(),
         json!({
             "passives": [
                 passive_json("above", (0.5, -10.0), "jewelSocket", None),
@@ -159,7 +159,7 @@ fn what_a_tree_draws_for_a_build_crosses_each_passive_as_the_build_has_it() {
     // another in place of as that other, and of the two without a link the one the build
     // takes at a level; no link to the start of the ascendancy.
     assert_eq!(
-        serde_json::to_value(build.drawn_tree(&tree)).unwrap(),
+        serde_json::to_value(build.shown_tree(&tree)).unwrap(),
         json!({
             "passives": [
                 {
@@ -182,7 +182,7 @@ fn what_a_tree_draws_for_a_build_crosses_each_passive_as_the_build_has_it() {
     );
     // Without a build, the passives of every build as the tree has them.
     assert_eq!(
-        serde_json::to_value(tree.drawn_tree_without_a_build()).unwrap()["passives"],
+        serde_json::to_value(tree.shown_tree_without_a_build()).unwrap()["passives"],
         json!([
             passive_json("below", (0.0, 10.0), "small", Some(7)),
             passive_json("start", (0.0, 0.0), "classStart", None)

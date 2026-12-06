@@ -35,7 +35,7 @@ impl KeptTree {
 
     /// What the tree draws when it reads no build, in plain Rust for `cargo test`.
     #[must_use]
-    pub fn drawn_tree_without_a_build(&self) -> DrawnTree {
+    pub fn shown_tree_without_a_build(&self) -> DrawnTree {
         self.tree.drawn_without_a_build().into()
     }
 }
@@ -43,14 +43,15 @@ impl KeptTree {
 #[wasm_bindgen]
 impl KeptTree {
     /// What the tree draws when it reads no build: every passive the game offers to every
-    /// build and every link between them, for the canvas of the page.
+    /// build and every link between them, for the canvas of the page; made again at each call,
+    /// to call once.
     ///
     /// # Errors
     ///
     /// When the result can't be made a JavaScript object, which it never is.
-    #[wasm_bindgen(getter, js_name = drawnWithoutABuild)]
+    #[wasm_bindgen(js_name = drawnWithoutABuild)]
     pub fn drawn_without_a_build(&self) -> Result<Ts<DrawnTree>, JsError> {
-        Ok(Ts::from_rust(&self.drawn_tree_without_a_build())?)
+        Ok(Ts::from_rust(&self.shown_tree_without_a_build())?)
     }
 }
 

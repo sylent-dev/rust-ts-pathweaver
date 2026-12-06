@@ -41,7 +41,7 @@ fn the_tree_of_a_build_at_a_level_crosses_whole_its_passives_by_their_places_amo
 
     // Drawn: the passive of the Oracle, then `bears1` to `bears3`, then the start.
     assert_eq!(
-        serde_json::to_value(build.tree_at_level(&tree, 10)).unwrap(),
+        serde_json::to_value(build.shown_tree_at(&tree, 10)).unwrap(),
         json!({
             "passives": [
                 {"drawnPlace": 0, "state": "taken", "weaponSets": "bothSets"},

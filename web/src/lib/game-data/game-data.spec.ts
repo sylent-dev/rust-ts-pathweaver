@@ -167,7 +167,7 @@ describe('loadGameData', () => {
 		expect(new Set(arcs.map((arc) => arc.turnsAnticlockwise))).toEqual(new Set([true, false]));
 	});
 
-	it('keeps the passive tree in the core, which a build kept beside it reads what the tree draws for it along', async () => {
+	it('keeps the passive tree in the core, along which a kept build reads what it draws and its passives at a level', async () => {
 		const { kept, drawn } = (await loadGameData()).passiveTree;
 		const sample = readBuildFile(
 			readFileSync(new URL('../../../static/sample.build', import.meta.url))
@@ -190,11 +190,13 @@ describe('loadGameData', () => {
 			drawn.passives.length + passivesOfItsAscendancy.length
 		);
 		expect(passivesOfItsAscendancy).toHaveLength(19);
-		// Every passive of the sample is taken at 100, by its place among those drawn, and every point
-		// of its Deadeye spent (crates/passive-tree/src/sample_build.rs).
+		// Every passive of the sample is taken at 100, each by its place among those drawn, its start
+		// among them; and every point of its Deadeye spent (crates/passive-tree/src/sample_build.rs).
 		expect(atLevel100.passives.every((passive) => passive.state !== 'takenLater')).toBe(true);
-		const lastPlace = atLevel100.passives.at(-1)?.drawnPlace ?? -1;
-		expect(drawnForTheSample.passives[lastPlace]).toBeDefined();
+		const textsIdsAt100 = atLevel100.passives.map(
+			(passive) => drawnForTheSample.passives[passive.drawnPlace]?.textsId
+		);
+		expect(textsIdsAt100).toContain('AscendancyRanger1Start');
 		expect(atLevel100.pointsSpent).toEqual({
 			shared: 87,
 			firstSet: 2,
@@ -204,7 +206,7 @@ describe('loadGameData', () => {
 		});
 		// Without a build, none of an ascendancy; the tree still gives it after a build has read it.
 		expect(drawn.passives.every((passive) => passive.offer === 'everyBuild')).toBe(true);
-		expect(kept.drawnWithoutABuild).toEqual(drawn);
+		expect(kept.drawnWithoutABuild()).toEqual(drawn);
 	});
 
 	it('gives the index of the sheets of the passives, and the address of the image of each sheet', async () => {
@@ -231,7 +233,7 @@ describe('readTree', () => {
 		expect(() => readTree('{"passives":{},"links":[]}')).toThrow(
 			'not a passive tree: missing field `classes` at line 1 column 26'
 		);
-		expect(readTree('{"passives":{},"links":[],"classes":{}}').drawnWithoutABuild).toEqual({
+		expect(readTree('{"passives":{},"links":[],"classes":{}}').drawnWithoutABuild()).toEqual({
 			passives: [],
 			links: []
 		});

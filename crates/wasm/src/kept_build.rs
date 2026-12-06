@@ -43,14 +43,14 @@ impl KeptBuild {
 
     /// What the tree draws for the build, in plain Rust for `cargo test`.
     #[must_use]
-    pub fn drawn_tree(&self, tree: &KeptTree) -> DrawnTree {
+    pub fn shown_tree(&self, tree: &KeptTree) -> DrawnTree {
         tree.tree().drawn_for(&self.build).into()
     }
 
     /// The passives of the build on the tree at a level, and the points spent, in plain Rust
     /// for `cargo test`.
     #[must_use]
-    pub fn tree_at_level(&self, tree: &KeptTree, level: u32) -> TreeAtLevel {
+    pub fn shown_tree_at(&self, tree: &KeptTree, level: u32) -> TreeAtLevel {
         tree.tree().at_level(&self.build, level).into()
     }
 
@@ -113,8 +113,8 @@ impl KeptBuild {
     ///
     /// When the result can't be made a JavaScript object, which it never is.
     #[wasm_bindgen(js_name = drawnTree)]
-    pub fn tree_drawn(&self, tree: &KeptTree) -> Result<Ts<DrawnTree>, JsError> {
-        Ok(Ts::from_rust(&self.drawn_tree(tree))?)
+    pub fn drawn_tree(&self, tree: &KeptTree) -> Result<Ts<DrawnTree>, JsError> {
+        Ok(Ts::from_rust(&self.shown_tree(tree))?)
     }
 
     /// The passives of the build on the tree of the game at a level, each by its place among
@@ -126,7 +126,7 @@ impl KeptBuild {
     /// When the result can't be made a JavaScript object, which it never is.
     #[wasm_bindgen(js_name = treeAt)]
     pub fn tree_at(&self, tree: &KeptTree, level: u32) -> Result<Ts<TreeAtLevel>, JsError> {
-        Ok(Ts::from_rust(&self.tree_at_level(tree, level))?)
+        Ok(Ts::from_rust(&self.shown_tree_at(tree, level))?)
     }
 
     /// What changes at a level of the build, the lines of its window of « N changes », in the

@@ -199,7 +199,7 @@ async function loadTree(version: string): Promise<TreeOfTheGame> {
 	const kept = readTree(treeJson);
 	return {
 		kept,
-		drawn: kept.drawnWithoutABuild,
+		drawn: kept.drawnWithoutABuild(),
 		sheets,
 		sheetAddresses: passiveSheetAddresses(version)
 	};
