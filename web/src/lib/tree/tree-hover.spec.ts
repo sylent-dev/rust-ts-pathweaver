@@ -1,0 +1,71 @@
+// The passive under the pointer on the canvas of the tree: the nearest within its reach, none
+// away from every passive.
+
+import { describe, expect, it } from 'vitest';
+import type { DrawnTree } from '#lib/core.ts';
+import { passiveOfEveryBuild, type PlacedPassive } from '#lib/game-data/game-data.test-helper.ts';
+import { passiveUnder } from './tree-hover.ts';
+import type { TreeView } from './tree-view.ts';
+
+const canvas = { widthPixels: 600, heightPixels: 400 };
+
+/** A tree drawn of these passives, without a link. */
+function drawnOf(passives: PlacedPassive[]): DrawnTree {
+	return { passives: passives.map(passiveOfEveryBuild), links: [] };
+}
+
+/** The place among those drawn of the passive under a place of the canvas, none away from all. */
+function placeUnder(drawn: DrawnTree, view: TreeView, xPixels: number, yPixels: number) {
+	return passiveUnder(drawn, view, canvas, { xPixels, yPixels })?.drawnPlace;
+}
+
+describe('the passive under the pointer', () => {
+	// Close, a small passive is 26 units of radius, 13 pixels; a notable 40, 20 pixels.
+	const close: TreeView = { centre: { x: 0, y: 0 }, pixelsPerUnit: 0.5 };
+	const drawn = drawnOf([
+		{ x: 0, y: 0, kind: 'small', iconIndex: 0 },
+		{ x: 100, y: 0, kind: 'notable', iconIndex: 1 }
+	]);
+
+	it('is the passive within the radius of its shape, none past it', () => {
+		// The small passive at the middle of the canvas (300, 200), the notable 50 pixels right.
+		expect([
+			placeUnder(drawn, close, 300, 200),
+			placeUnder(drawn, close, 312, 200),
+			placeUnder(drawn, close, 300, 214),
+			placeUnder(drawn, close, 369, 200),
+			placeUnder(drawn, close, 371, 200)
+		]).toEqual([0, 0, undefined, 1, undefined]);
+	});
+
+	it('is the nearest of two passives whose reaches overlap', () => {
+		// The notable 25 pixels right of the small passive: their reaches meet from 305 to 313.
+		const nearby = drawnOf([
+			{ x: 0, y: 0, kind: 'small', iconIndex: 0 },
+			{ x: 50, y: 0, kind: 'notable', iconIndex: 1 }
+		]);
+		expect([
+			placeUnder(nearby, close, 306, 200),
+			placeUnder(nearby, close, 312, 200),
+			placeUnder(nearby, close, 313, 200)
+		]).toEqual([0, 0, 1]);
+	});
+
+	it('reaches a passive drawn as a dot from 8 pixels around it', () => {
+		// From afar, a small passive is 2.6 pixels of radius.
+		const far: TreeView = { centre: { x: 0, y: 0 }, pixelsPerUnit: 0.1 };
+		const alone = drawnOf([{ x: 0, y: 0, kind: 'small', iconIndex: 0 }]);
+		expect([placeUnder(alone, far, 308, 200), placeUnder(alone, far, 300, 209)]).toEqual([
+			0,
+			undefined
+		]);
+	});
+
+	it('gives where the passive is drawn, which its card lies beside', () => {
+		expect(passiveUnder(drawn, close, canvas, { xPixels: 352, yPixels: 205 })).toEqual({
+			drawnPlace: 1,
+			centre: { xPixels: 350, yPixels: 200 },
+			radiusPixels: 20
+		});
+	});
+});

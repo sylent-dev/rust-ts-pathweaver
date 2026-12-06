@@ -383,7 +383,7 @@ function isFarPastTheEdges({ xPixels, yPixels }: CanvasPlace, size: CanvasSize):
 }
 
 /** The radius of the shape of a passive of this kind, in pixels, never smaller than a dot. */
-function shapeRadiusPixels(kind: PassiveKind, view: TreeView): number {
+export function shapeRadiusPixels(kind: PassiveKind, view: TreeView): number {
 	return Math.max(SMALLEST_SHAPE_RADIUS_PIXELS, SHAPE_RADIUS[kind] * view.pixelsPerUnit);
 }
 
