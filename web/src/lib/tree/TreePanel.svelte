@@ -2,14 +2,22 @@
      mock-up, treePanel): the tree in the shade of the level band, on the graph paper of the
      blocks, in the whole room its parent gives it, beside the right column of the Overview and
      alone on the Tree tab, its controls over it: the tree of the build shown, at its level, over
-     the portrait of its ascendancy, its legend at the top. Empty while the game data load, and when they couldn't.
+     the portrait of its ascendancy, its legend at the top; on hover, the card of a passive beside
+     it, the same card from one passive to the next, closed once the tree moves under the pointer
+     or the level or the build changes. Empty while the game data load, and when they couldn't.
      Its parent may draw its right edge (--tree-panel-edge, none by default): the line between the
      tree and the column of the Overview. -->
 <script lang="ts">
+	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
+	import { besidePassive } from '#lib/cards/card-placement.ts';
+	import PinnedCard from '#lib/cards/PinnedCard.svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import type { PortraitSide } from '#lib/game-data/format.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
+	import PassiveCard from './PassiveCard.svelte';
+	import type { PlacedPassiveCard } from './passive-on-hover.ts';
+	import type { PassiveOnThePage } from './tree-hover.ts';
 	import TreeCanvas from './TreeCanvas.svelte';
 	import TreeControls from './TreeControls.svelte';
 	import TreeLegend from './TreeLegend.svelte';
@@ -46,6 +54,44 @@
 
 	/** The canvas the controls zoom, none while it isn't shown. */
 	let treeCanvas = $state<TreeCanvas>();
+
+	const passiveCard = new CardOnHover<PlacedPassiveCard>();
+	// What carried it may now be another passive, in another state: the level moved, or the build.
+	passiveCard.closeWhenChanged(() => atLevel);
+
+	/**
+	 * Opens the card of the passive under the pointer, asking the core for it once the pointer
+	 * reaches another passive, never at each move over the same; off every passive, the pointer
+	 * has its moment to reach the card.
+	 */
+	function showPassiveCard(hovered: PassiveOnThePage | undefined): void {
+		if (
+			hovered === undefined ||
+			tree === undefined ||
+			drawn === undefined ||
+			atLevel === undefined
+		) {
+			passiveCard.closeSoon();
+			return;
+		}
+		const { drawnPlace, passiveBox, treeBox } = hovered;
+		if (passiveCard.isOpen && passiveCard.content?.drawnPlace === drawnPlace) {
+			passiveCard.stay();
+			return;
+		}
+		const passive = drawn.passives[drawnPlace];
+		if (passive === undefined) {
+			passiveCard.closeSoon();
+			return;
+		}
+		passiveCard.open({
+			drawnPlace,
+			passive,
+			onItsCard: kept.passiveOnItsCard(tree.kept, drawnPlace, level),
+			weaponSets: atLevel.passives.find((taken) => taken.drawnPlace === drawnPlace)?.weaponSets,
+			position: (card, window) => besidePassive(passiveBox, treeBox, card, window)
+		});
+	}
 </script>
 
 <div class="tree-panel graph-paper">
@@ -56,6 +102,8 @@
 			{atLevel}
 			{portraitAddress}
 			shownSet={shownWeaponSet.current}
+			onpassivehover={showPassiveCard}
+			ontreemoved={() => passiveCard.close()}
 			bind:this={treeCanvas}
 		/>
 		<TreeLegend {level} isSnapshot={build.levels.isSnapshot} />
@@ -67,6 +115,12 @@
 		/>
 	{/if}
 </div>
+
+<PinnedCard card={passiveCard}>
+	{#snippet children(passiveOnHover)}
+		<PassiveCard card={passiveOnHover} />
+	{/snippet}
+</PinnedCard>
 
 <style>
 	/* The box its canvas fills. */

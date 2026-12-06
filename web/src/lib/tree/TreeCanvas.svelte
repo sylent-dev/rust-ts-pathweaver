@@ -5,7 +5,9 @@
      their strength when another is shown; framed on the passives of the build when it first shows
      (whole for a build that takes none), dragged with the pointer and zoomed with the wheel around
      it, at once; zoomed by − and + and framed again by its controls, gliding; every motion at once
-     when the system asks for less motion; a drag or the wheel stops a glide where it is.
+     when the system asks for less motion; a drag or the wheel stops a glide where it is. It
+     tells its parent the passive under the pointer, the cursor a hand over one, and when the
+     tree moves under the pointer, which the card of a passive doesn't follow.
      Its view (tree-view.ts), its glide (tree-glide.ts), the switch of its sets
      (tree-set-switch.ts) and its drawing (tree-drawing.ts) hold its rules; it sizes its canvas to
      the pixels of the screen, loads the sheets of the art and the portrait, and draws at most once
@@ -19,7 +21,13 @@
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
 	import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import { loadedImage, loadSheetImages } from './tree-images.ts';
-	import { drawTree, type SheetImages, takenAtLevelOf, type TreeInk } from './tree-drawing.ts';
+	import {
+		artAtView,
+		drawTree,
+		type SheetImages,
+		takenAtLevelOf,
+		type TreeInk
+	} from './tree-drawing.ts';
 	import {
 		FRAME_GLIDE_MILLISECONDS,
 		type Glide,
@@ -29,6 +37,7 @@
 		ZOOM_OF_A_BUTTON
 	} from './tree-glide.ts';
 	import { treeInkAt } from './tree-ink.ts';
+	import { passiveOnThePage, type PassiveOnThePage, passiveUnder } from './tree-hover.ts';
 	import { hasEnded } from './tree-motion.ts';
 	import {
 		SET_SWITCH_MILLISECONDS,
@@ -58,9 +67,17 @@
 		portraitAddress: string | undefined;
 		/** The weapon set whose links are drawn strong. */
 		shownSet: WeaponSet;
+		/**
+		 * Told the passive under the pointer as it moves over the canvas, none once it is off
+		 * every passive or off the canvas.
+		 */
+		onpassivehover: (passive: PassiveOnThePage | undefined) => void;
+		/** Told when a drag or the wheel moves the tree under the pointer. */
+		ontreemoved: () => void;
 	}
 
-	let { tree, drawn, atLevel, portraitAddress, shownSet }: Props = $props();
+	let { tree, drawn, atLevel, portraitAddress, shownSet, onpassivehover, ontreemoved }: Props =
+		$props();
 
 	const takenAtLevel = $derived(takenAtLevelOf(drawn, atLevel));
 
@@ -84,6 +101,8 @@
 	let drawingRequest: number | undefined;
 	/** Where the pointer that drags the tree last was, none while nothing drags it. */
 	let lastDragPlace: PointerPlace | undefined;
+	/** Whether the pointer is on a passive, which the cursor shows. */
+	let isOnAPassive = $state(false);
 
 	/** Draws the tree as it is now. */
 	function draw(): void {
@@ -296,6 +315,7 @@
 				yPixels: clientY - lastDragPlace.clientY
 			});
 			lastDragPlace = { clientX, clientY };
+			ontreemoved();
 			drawAtNextFrame();
 		},
 		drop() {
@@ -320,12 +340,46 @@
 			factor: zoomFactorOfWheel(event),
 			around: { xPixels: event.offsetX, yPixels: event.offsetY }
 		});
+		ontreemoved();
 		drawAtNextFrame();
+	}
+
+	/** Tells the passive under the pointer, none while a button is held: the tree is dragged. */
+	function hoverWithPointer(event: PointerEvent): void {
+		if (event.buttons !== 0 || canvas === null || surface === undefined || view === undefined) {
+			return;
+		}
+		const passivesDrawn = {
+			drawn,
+			takenAtLevel,
+			art: artAtView(tree.sheets, art !== undefined, view)
+		};
+		const passive = passiveUnder(passivesDrawn, view, surface.size, {
+			xPixels: event.offsetX,
+			yPixels: event.offsetY
+		});
+		isOnAPassive = passive !== undefined;
+		onpassivehover(
+			passive === undefined ? undefined : passiveOnThePage(passive, canvas.getBoundingClientRect())
+		);
+	}
+
+	/** Tells that the pointer is off every passive once it leaves the canvas. */
+	function leaveWithPointer(): void {
+		isOnAPassive = false;
+		onpassivehover(undefined);
 	}
 </script>
 
 <!-- Its words are what a screen reader says of it, in place of its drawing. -->
-<canvas class="canvas" bind:this={canvas} onwheel={zoomWithWheel} {@attach dragOfTree}>
+<canvas
+	class={['canvas', isOnAPassive && 'is-on-a-passive']}
+	bind:this={canvas}
+	onwheel={zoomWithWheel}
+	onpointermove={hoverWithPointer}
+	onpointerleave={leaveWithPointer}
+	{@attach dragOfTree}
+>
 	{t('tree-label')}
 </canvas>
 
@@ -338,6 +392,11 @@
 		height: 100%;
 		cursor: grab;
 		touch-action: none;
+	}
+
+	/* A hand over a passive, which shows a card. */
+	.canvas.is-on-a-passive {
+		cursor: pointer;
 	}
 
 	.canvas:active {

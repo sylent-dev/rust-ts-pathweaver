@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page } from 'vitest/browser';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
 import type { KeptTree, TreeAtLevel } from '#lib/core.ts';
+import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -251,6 +252,100 @@ describe('the panel of the passive tree', () => {
 		flushSync();
 
 		expect(drawnFor).toEqual([]);
+	});
+
+	it('shows the card of a passive on hover beside it, asking the core once a passive, closed by the wheel or another level', async () => {
+		await page.viewport(960, 800);
+		const gameData = await pageGameData.load();
+		const asked: [drawnPlace: number, level: number][] = [];
+		const build = {
+			...openedBuild('a build'),
+			kept: keptInTests({
+				passiveOnItsCard: (_tree, drawnPlace, level) => {
+					asked.push([drawnPlace, level]);
+					return {
+						kind: 'takenSince',
+						level: 16,
+						authorNotes: { notes: [plainText('Take it early.')], more: 0 }
+					};
+				}
+			})
+		};
+		openBuilds.open(build);
+		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build } });
+		flushSync();
+		const canvas = canvasIn(document.body);
+		// Sized to its box, once it has drawn the tree.
+		await expect.poll(() => canvas.width).toBeGreaterThan(300);
+		const { passives } = gameData.passiveTree.drawn;
+		const honedInstincts = passives.findIndex(
+			(passive) => passive.textsId === 'ranger_huntress_notable2'
+		);
+		const size = { widthPixels: canvas.clientWidth, heightPixels: canvas.clientHeight };
+		const view = viewFitting(passives, size);
+		const passive = passives[honedInstincts] ?? { x: 0, y: 0 };
+		const { xPixels, yPixels } = placeOnCanvas(view, size, passive);
+		const box = canvas.getBoundingClientRect();
+		const hoverAt = (x: number, y = yPixels) =>
+			canvas.dispatchEvent(
+				new PointerEvent('pointermove', {
+					bubbles: true,
+					pointerType: 'mouse',
+					clientX: box.left + x,
+					clientY: box.top + y
+				})
+			);
+		const pinnedCard = () => document.querySelector<HTMLElement>('.pinned-card');
+
+		hoverAt(xPixels);
+		hoverAt(xPixels + 0.5);
+		flushSync();
+
+		expect(asked).toEqual([[honedInstincts, 100]]);
+		expect(pinnedCard()?.classList).toContain('is-open');
+		expect(pinnedCard()?.querySelector('.title-words')?.textContent.trim()).toBe('Honed Instincts');
+		expect(pinnedCard()?.querySelector('.state')?.textContent.trim()).toBe('Taken at level 16');
+		// In the right half of the tree, the card lies left of the passive.
+		expect(xPixels).toBeGreaterThan(size.widthPixels / 2);
+		expect(pinnedCard()?.getBoundingClientRect().right).toBeLessThan(box.left + xPixels);
+
+		// Straight to another passive: the card stays open, on it.
+		const coldPenetration = passives.findIndex((drawn) => drawn.textsId === 'cold_penetration8');
+		const other = placeOnCanvas(view, size, passives[coldPenetration] ?? { x: 0, y: 0 });
+		hoverAt(other.xPixels, other.yPixels);
+		flushSync();
+		expect(pinnedCard()?.classList).toContain('is-open');
+		expect(pinnedCard()?.querySelector('.title-words')?.textContent.trim()).toBe(
+			'Cold Penetration'
+		);
+		hoverAt(xPixels);
+		flushSync();
+
+		canvas.dispatchEvent(
+			new WheelEvent('wheel', {
+				bubbles: true,
+				cancelable: true,
+				clientX: box.left + xPixels,
+				deltaY: 0
+			})
+		);
+		flushSync();
+		expect(pinnedCard()?.classList).not.toContain('is-open');
+
+		hoverAt(xPixels);
+		flushSync();
+		expect(pinnedCard()?.classList).toContain('is-open');
+		openBuilds.showLevel(40);
+		flushSync();
+		expect(pinnedCard()?.classList).not.toContain('is-open');
+		hoverAt(xPixels);
+		expect(asked).toEqual([
+			[honedInstincts, 100],
+			[coldPenetration, 100],
+			[honedInstincts, 100],
+			[honedInstincts, 100],
+			[honedInstincts, 40]
+		]);
 	});
 
 	it('leaves the pointer to the tree under the gradients of its legend and of its bar', async () => {

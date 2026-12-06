@@ -1,8 +1,9 @@
 //! A build kept in the module of the core while it is open in the page (`docs/code-quality.md`,
 //! The core and the bridge): its file read once, then asked for a whole view of one level at a
 //! time, such as the lines of the window of « N changes »; never one passive or one gem at a
-//! time, nor every level at once. Its passives are read along the tree of the game, kept beside
-//! it (`kept_tree.rs`).
+//! time to draw them, nor every level at once. The card of a passive on hover is the one call
+//! for one thing: one call a hover, its notes never sent for every passive at each level. Its
+//! passives are read along the tree of the game, kept beside it (`kept_tree.rs`).
 
 use pathweaver_build_file::{Build, CharmNames};
 use tsify::Ts;
@@ -14,6 +15,7 @@ use crate::inventory::{
     CharmsOfTheGame, ShownCell, ShownInventory, ShownUpcomingHint, ShownUpcomingHints,
 };
 use crate::kept_tree::KeptTree;
+use crate::passive_card::ShownPassiveOnItsCard;
 use crate::read::ShownBuild;
 use crate::skills::{ShownSkill, ShownSkills};
 use crate::tree_at_level::TreeAtLevel;
@@ -52,6 +54,20 @@ impl KeptBuild {
     #[must_use]
     pub fn shown_tree_at(&self, tree: &KeptTree, level: u32) -> TreeAtLevel {
         tree.tree().at_level(&self.build, level).into()
+    }
+
+    /// What the card of a passive drawn says of the build at a level, in plain Rust for
+    /// `cargo test`.
+    #[must_use]
+    pub fn shown_passive_on_its_card(
+        &self,
+        tree: &KeptTree,
+        drawn_place: usize,
+        level: u32,
+    ) -> ShownPassiveOnItsCard {
+        tree.tree()
+            .passive_on_its_card(&self.build, drawn_place, level)
+            .into()
     }
 
     /// What changes at a level of the build, in plain Rust for `cargo test`.
@@ -127,6 +143,28 @@ impl KeptBuild {
     #[wasm_bindgen(js_name = treeAt)]
     pub fn tree_at(&self, tree: &KeptTree, level: u32) -> Result<Ts<TreeAtLevel>, JsError> {
         Ok(Ts::from_rust(&self.shown_tree_at(tree, level))?)
+    }
+
+    /// What the card of the passive drawn at `drawnPlace` among those `drawnTree` gives says
+    /// of the build at a level, whatever its weapon set: taken since a level, taken later at
+    /// one, or not taken, with the notes of the author on the entries that take it there; asked
+    /// on hover, for one passive. Not taken for a place no passive drawn has.
+    ///
+    /// # Errors
+    ///
+    /// When the result can't be made a JavaScript object, which it never is.
+    #[wasm_bindgen(js_name = passiveOnItsCard)]
+    pub fn passive_on_its_card(
+        &self,
+        tree: &KeptTree,
+        drawn_place: usize,
+        level: u32,
+    ) -> Result<Ts<ShownPassiveOnItsCard>, JsError> {
+        Ok(Ts::from_rust(&self.shown_passive_on_its_card(
+            tree,
+            drawn_place,
+            level,
+        ))?)
     }
 
     /// What changes at a level of the build, the lines of its window of « N changes », in the

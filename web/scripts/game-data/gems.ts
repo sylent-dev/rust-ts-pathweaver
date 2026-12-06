@@ -5,7 +5,7 @@
 
 import type { Attribute, Gem, GemAttributes, GemKind, Gems } from '#lib/game-data/format.ts';
 import type { ArtFiles } from './game-art.ts';
-import { gameWords } from './game-words.ts';
+import { gameWords } from '#lib/game-data/game-words.ts';
 import { gemIconPath, gemIcons } from './gem-icons.ts';
 import {
 	arrayAt,

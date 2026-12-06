@@ -14,6 +14,7 @@ import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
 import TreeCanvas from './TreeCanvas.svelte';
 import { shownTreeAtLevel } from './tree-at-level.test-helper.svelte.ts';
+import type { PassiveOnThePage } from './tree-hover.ts';
 import { isPaintedAt, pixelAt, sheetOf, treeOf } from './tree.test-helper.ts';
 
 afterEach(() => {
@@ -42,6 +43,12 @@ async function shownCanvas(tree: TreeOfTheGame, box = boxOf(280, 200)): Promise<
 	return (await shownTree(tree, box)).canvas;
 }
 
+/** What the canvas last told of the pointer: the passives under it, and the moves of the tree. */
+const told: { passivesHovered: (PassiveOnThePage | undefined)[]; treeMoves: number } = {
+	passivesHovered: [],
+	treeMoves: 0
+};
+
 /**
  * The props of the canvas of a tree: every passive it draws, the passives at the level those of
  * `shownTreeAtLevel`, none taken when it mounts, the portrait at this address if any, the weapon
@@ -49,7 +56,11 @@ async function shownCanvas(tree: TreeOfTheGame, box = boxOf(280, 200)): Promise<
  */
 function propsOf(tree: TreeOfTheGame, portraitAddress?: string) {
 	shownTreeAtLevel.current = noPassiveAt();
+	told.passivesHovered = [];
+	told.treeMoves = 0;
 	return {
+		onpassivehover: (passive: PassiveOnThePage | undefined) => told.passivesHovered.push(passive),
+		ontreemoved: () => (told.treeMoves += 1),
 		tree,
 		drawn: tree.drawn,
 		portraitAddress,
@@ -282,6 +293,49 @@ describe('the canvas of the passive tree', () => {
 				[70, 120]
 			])
 		).toEqual([true, false]);
+	});
+
+	it('tells the passive under the pointer in the window, a hand over it, none off it', async () => {
+		const canvas = await shownCanvas(treeOf(twoNotables));
+
+		// Within 8 pixels of the right notable, drawn 4 pixels of radius; then away from both.
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(245, 100)));
+		flushSync();
+		const handOverIt = getComputedStyle(canvas).cursor;
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(140, 100)));
+		flushSync();
+		const handAway = getComputedStyle(canvas).cursor;
+		canvas.dispatchEvent(new PointerEvent('pointermove', atPlace(40, 100)));
+		canvas.dispatchEvent(new PointerEvent('pointerleave', atPlace(0, 100)));
+		flushSync();
+
+		expect(told.passivesHovered).toEqual([
+			{
+				drawnPlace: 1,
+				passiveBox: {
+					left: BOX_LEFT + 236,
+					top: BOX_TOP + 96,
+					right: BOX_LEFT + 244,
+					bottom: BOX_TOP + 104
+				},
+				treeBox: { left: BOX_LEFT, top: BOX_TOP, right: BOX_LEFT + 280, bottom: BOX_TOP + 200 }
+			},
+			undefined,
+			expect.objectContaining({ drawnPlace: 0 }),
+			undefined
+		]);
+		expect([handOverIt, handAway]).toEqual(['pointer', 'grab']);
+	});
+
+	it('tells no passive while the tree is dragged, and that the tree moves under the pointer', async () => {
+		const canvas = await shownCanvas(treeOf(twoNotables));
+
+		canvas.dispatchEvent(new PointerEvent('pointerdown', atPlace(40, 100)));
+		canvas.dispatchEvent(new PointerEvent('pointermove', { ...atPlace(50, 100), buttons: 1 }));
+		canvas.dispatchEvent(new PointerEvent('pointerup', atPlace(50, 100)));
+		canvas.dispatchEvent(new WheelEvent('wheel', { ...atPlace(50, 100), deltaY: -100 }));
+
+		expect([told.passivesHovered, told.treeMoves]).toEqual([[], 2]);
 	});
 
 	it('is zoomed with the wheel around the pointer, the page not scrolling', async () => {

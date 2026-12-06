@@ -131,11 +131,14 @@ pub enum WeaponSet {
     Second,
 }
 
-/// A passive an entry of a build takes in its weapon set, with the levels it takes it at.
+/// A passive an entry of a build takes in its weapon set, with the levels it takes it at and
+/// the note of its author.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PassiveTaking<'a> {
     pub passive: PassiveInSet<'a>,
     pub levels: LevelRange,
+    /// Without the spaces around it; none for an entry without a note.
+    pub note: Option<&'a str>,
 }
 
 /// A passive in its weapon set: the same passive taken in set I and in set II is two things.
@@ -233,14 +236,17 @@ impl Build {
     }
 
     /// The passives the build takes, an entry each, in the order of the file, with the levels
-    /// it takes them at: an entry that applies at no level (an invalid interval, an entry
-    /// ignored) takes none.
+    /// it takes them at and the note of its author: an entry that applies at no level (an
+    /// invalid interval, an entry ignored) takes none.
     pub fn passive_takings(&self) -> impl Iterator<Item = PassiveTaking<'_>> {
         let settings = self.passive_settings();
         settings.filter_map(|setting| {
-            let levels = setting.levels?;
-            let passive = setting.what;
-            Some(PassiveTaking { passive, levels })
+            let Setting { what, levels, note } = setting;
+            Some(PassiveTaking {
+                passive: what,
+                levels: levels?,
+                note,
+            })
         })
     }
 

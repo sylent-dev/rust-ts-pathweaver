@@ -67,6 +67,7 @@ export {
 	type PassiveKind,
 	type PassiveAtLevel,
 	type PassiveOffer,
+	type ShownPassiveOnItsCard,
 	type PointsSpent,
 	type TakenIn,
 	type TakenState,
@@ -87,7 +88,8 @@ export {
 /**
  * A build the core has read: what the page shows of it, and the build kept in the core, asked for
  * a level (`changesAt`, `skillsAt`, `inventoryAt`, `upcomingHintsAfter`, `treeAt`), for what its
- * tree draws (`drawnTree`) and let go once it closes (`free`).
+ * tree draws (`drawnTree`), for the card of a passive on hover (`passiveOnItsCard`) and let go
+ * once it closes (`free`).
  */
 export type ReadBuild = ShownBuild & {
 	readonly kept: Pick<
@@ -98,6 +100,7 @@ export type ReadBuild = ShownBuild & {
 		| 'upcomingHintsAfter'
 		| 'drawnTree'
 		| 'treeAt'
+		| 'passiveOnItsCard'
 		| 'free'
 	>;
 };

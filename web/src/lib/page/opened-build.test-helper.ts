@@ -7,6 +7,7 @@ import type {
 	ReadBuild,
 	ShownChanges,
 	ShownInventory,
+	ShownPassiveOnItsCard,
 	ShownSkills,
 	ShownUpcomingHints,
 	TreeAtLevel
@@ -20,6 +21,7 @@ export interface KeptInTests {
 	upcomingHintsAfter?: (level: number, charms: CharmsOfTheGame) => ShownUpcomingHints;
 	drawnTree?: (tree: KeptTree) => DrawnTree;
 	treeAt?: (tree: KeptTree, level: number) => TreeAtLevel;
+	passiveOnItsCard?: (tree: KeptTree, drawnPlace: number, level: number) => ShownPassiveOnItsCard;
 }
 
 /** A build that takes no passive at any level, with the eight points of ascendancy of the game. */
@@ -32,8 +34,8 @@ export function noPassiveAt(): TreeAtLevel {
 
 /**
  * A build kept in a core of the tests, giving these changes, skills, inventory, upcoming hints and
- * passives at each level, and the tree it draws (by default, what the tree draws without a
- * build), which throws as wasm-bindgen does once it is let go: a second `free`, or a level asked
+ * passives at each level, the tree it draws (by default, what the tree draws without a build) and
+ * the card of a passive (by default, not taken), which throws as wasm-bindgen does once it is let go: a second `free`, or a level asked
  * for after the first.
  */
 export function keptInTests({
@@ -42,7 +44,8 @@ export function keptInTests({
 	inventoryAt = () => ({ cells: [] }),
 	upcomingHintsAfter = () => ({ hints: [] }),
 	drawnTree = (tree) => tree.drawnWithoutABuild(),
-	treeAt = noPassiveAt
+	treeAt = noPassiveAt,
+	passiveOnItsCard = () => ({ kind: 'notTaken' })
 }: KeptInTests = {}): ReadBuild['kept'] {
 	let isFreed = false;
 	const alive = (): void => {
@@ -74,6 +77,10 @@ export function keptInTests({
 		treeAt: (tree, level) => {
 			alive();
 			return treeAt(tree, level);
+		},
+		passiveOnItsCard: (tree, drawnPlace, level) => {
+			alive();
+			return passiveOnItsCard(tree, drawnPlace, level);
 		},
 		free: () => {
 			alive();

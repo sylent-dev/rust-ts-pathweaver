@@ -193,6 +193,35 @@ fn a_build_takes_the_passives_of_its_entries_that_apply_at_a_level() {
 }
 
 #[test]
+fn a_passive_is_taken_by_each_entry_that_applies_at_a_level_with_its_note() {
+    let build = build(json!({
+        "passives": [
+            { "id": "melee17", "level_interval": [10, 20], "additional_text": "  early  " },
+            { "id": "melee17", "level_interval": [30, 40], "weapon_set": 2, "additional_text": "  " },
+            { "id": "armour2", "level_interval": [50, 10], "additional_text": "never" }
+        ]
+    }));
+
+    // Its note without the spaces around it, none when only spaces are left; no entry of an
+    // invalid interval.
+    assert_eq!(
+        build.passive_takings().collect::<Vec<_>>(),
+        [
+            PassiveTaking {
+                passive: passive("melee17", WeaponSet::Shared),
+                levels: crate::fixtures::levels(10, 20),
+                note: Some("early")
+            },
+            PassiveTaking {
+                passive: passive("melee17", WeaponSet::Second),
+                levels: crate::fixtures::levels(30, 40),
+                note: None
+            },
+        ]
+    );
+}
+
+#[test]
 fn a_hint_names_its_unique_or_the_first_line_of_its_text() {
     let build = build(json!({
         "inventory_slots": [
