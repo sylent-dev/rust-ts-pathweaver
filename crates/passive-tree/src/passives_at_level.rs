@@ -38,7 +38,7 @@ pub struct PointsSpent {
     /// On the passives of set II alone.
     pub second_set: u32,
     /// On the passives of the ascendancy, whatever their weapon set, out of
-    /// [`ASCENDANCY_POINTS`].
+    /// [`ASCENDANCY_POINTS`]: more for a file that takes more, which the count says as it is.
     pub ascendancy: u32,
 }
 
@@ -91,7 +91,8 @@ pub struct PassiveAtLevel {
 /// When a build takes a passive, against a level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TakenState {
-    /// Taken at the level, and at the level before it in the same weapon sets: lit.
+    /// Taken at the level, and not newly: in no weapon set it wasn't taken in at the level
+    /// before, or at the lowest level the build covers, which nothing is compared with: lit.
     Taken,
     /// Taken at the level, in a weapon set it wasn't taken in at the level before: lit and
     /// ringed. Never at the lowest level the build covers, which nothing comes before, nor in a
@@ -160,15 +161,26 @@ struct NextTaking {
 }
 
 /// The weapon sets a build holds a passive in around a level.
-#[derive(Debug, Clone, Copy, Default)]
-struct HoldsAround {
+#[derive(Debug, Clone, Copy)]
+struct SetsAroundTheLevel {
     at_the_level: SetsHeld,
-    at_the_level_before: SetsHeld,
+    /// None at the lowest level the build covers, which nothing comes before to compare with.
+    at_the_level_before: Option<SetsHeld>,
     /// None for a passive the build doesn't take again after the level.
     next_taking: Option<NextTaking>,
 }
 
-impl HoldsAround {
+impl SetsAroundTheLevel {
+    /// A passive not yet read, around a level that has a level before it to compare with, or
+    /// not.
+    fn none(has_a_level_before: bool) -> Self {
+        Self {
+            at_the_level: SetsHeld::default(),
+            at_the_level_before: has_a_level_before.then(SetsHeld::default),
+            next_taking: None,
+        }
+    }
+
     /// These holds and an entry that starts to take the passive in `weapon_set` at `level`,
     /// after the level: the next taking is that of the lowest such level, its sets those of
     /// every entry that starts there.
@@ -186,15 +198,15 @@ impl HoldsAround {
         };
         self
     }
-}
 
-impl HoldsAround {
-    /// The passive at the level, if the build takes it then or later; `before_is_covered` when
-    /// the build covers the level before, which its new passives are compared with.
-    fn at_level(self, drawn_place: usize, before_is_covered: bool) -> Option<PassiveAtLevel> {
+    /// The passive at the level, if the build takes it then or later.
+    fn at_level(self, drawn_place: usize) -> Option<PassiveAtLevel> {
+        let is_new = self
+            .at_the_level_before
+            .is_some_and(|before| self.at_the_level.has_one_not_in(before));
         let (state, sets) = if self.at_the_level.is_empty() {
             (TakenState::TakenLater, self.next_taking?.sets)
-        } else if before_is_covered && self.at_the_level.has_one_not_in(self.at_the_level_before) {
+        } else if is_new {
             (TakenState::NewlyTaken, self.at_the_level)
         } else {
             (TakenState::Taken, self.at_the_level)
@@ -220,10 +232,13 @@ impl PassiveTree {
         let ids_of_passives_taken = build.ids_of_passives_taken();
         let drawn_place_of_each_passive =
             self.drawn_place_of_each_passive(ascendancy_of_build, &ids_of_passives_taken);
-        let level_before = level.saturating_sub(1);
+        let covered = build.covered_levels();
+        // None at the lowest level the build covers, and at a level it doesn't cover.
+        let level_before =
+            (level > covered.first() && covered.contains(level)).then(|| level.saturating_sub(1));
         // By the place of the passive in the tree, with its place among the passives drawn: in
         // the same order.
-        let mut holds_by_place = BTreeMap::<usize, (usize, HoldsAround)>::new();
+        let mut sets_by_place = BTreeMap::<usize, (usize, SetsAroundTheLevel)>::new();
         for taking in build.passive_takings() {
             let Some(place_in_tree) = place_of(&self.passives, taking.passive.id) else {
                 continue;
@@ -235,29 +250,33 @@ impl PassiveTree {
             let Some(drawn_place) = drawn_place else {
                 continue;
             };
-            let (_, holds) = holds_by_place
-                .entry(place_in_tree)
-                .or_insert((drawn_place, HoldsAround::default()));
+            let (_, sets) = sets_by_place.entry(place_in_tree).or_insert((
+                drawn_place,
+                SetsAroundTheLevel::none(level_before.is_some()),
+            ));
             let weapon_set = taking.passive.weapon_set;
             if taking.levels.contains(level) {
-                holds.at_the_level = holds.at_the_level.with(weapon_set);
+                sets.at_the_level = sets.at_the_level.with(weapon_set);
             }
-            if taking.levels.contains(level_before) {
-                holds.at_the_level_before = holds.at_the_level_before.with(weapon_set);
+            let is_taken_before = level_before.is_some_and(|before| taking.levels.contains(before));
+            if let Some(before) = sets
+                .at_the_level_before
+                .as_mut()
+                .filter(|_| is_taken_before)
+            {
+                *before = before.with(weapon_set);
             }
             if taking.levels.first() > level {
-                *holds = holds.with_a_taking_after(taking.levels.first(), weapon_set);
+                *sets = sets.with_a_taking_after(taking.levels.first(), weapon_set);
             }
         }
-        let covered = build.covered_levels();
-        let before_is_covered = level > covered.first() && covered.contains(level);
-        let mut passives = Vec::with_capacity(holds_by_place.len());
+        let mut passives = Vec::with_capacity(sets_by_place.len());
         let mut points_spent = PointsSpent::default();
-        for (place_in_tree, (drawn_place, holds)) in holds_by_place {
+        for (place_in_tree, (drawn_place, sets)) in sets_by_place {
             if let Some(passive) = self.passives.get(place_in_tree) {
-                points_spent = points_spent.with_the_points_of(passive, holds.at_the_level);
+                points_spent = points_spent.with_the_points_of(passive, sets.at_the_level);
             }
-            passives.extend(holds.at_level(drawn_place, before_is_covered));
+            passives.extend(sets.at_level(drawn_place));
         }
         TreeAtLevel {
             passives,

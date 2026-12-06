@@ -8,6 +8,11 @@ use crate::{PassiveAtLevel, PassiveTree, PointsSpent, TakenIn, TakenState};
 /// point, its Shaman (`Druid2`) with a passive, a passive the game offers to the Oracle alone,
 /// and a passive without a link.
 fn druid_tree() -> PassiveTree {
+    PassiveTree::read(&druid_tree_file().to_string()).unwrap()
+}
+
+/// The file of [`druid_tree`], as `tree.json` writes it.
+fn druid_tree_file() -> Value {
     let small = |ascendancy: Option<&str>| {
         let mut passive = json!({"x": 0, "y": 0, "kind": "small"});
         if let Some(ascendancy) = ascendancy {
@@ -15,7 +20,7 @@ fn druid_tree() -> PassiveTree {
         }
         passive
     };
-    let file = json!({
+    json!({
         "passives": {
             "start": {"x": 0, "y": 0, "kind": "classStart"},
             "bears1": small(None),
@@ -52,8 +57,7 @@ fn druid_tree() -> PassiveTree {
             {"from": "start", "to": "AscendancyDruid2Small1"}
         ],
         "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}, "Druid2": {}}}}
-    });
-    PassiveTree::read(&file.to_string()).unwrap()
+    })
 }
 
 /// A build of the Oracle that takes these passives.
@@ -307,6 +311,23 @@ fn a_passive_of_the_ascendancy_costs_a_point_of_the_ascendancy_but_its_start_and
             ..PointsSpent::default()
         }
     );
+}
+
+#[test]
+fn the_points_of_the_ascendancy_are_counted_past_those_a_character_has() {
+    // Nine passives of the ascendancy, one more than a character has: nine points, as written.
+    let mut file = druid_tree_file();
+    let ids: Vec<String> = (1..=9)
+        .map(|n| format!("AscendancyDruid1Extra{n}"))
+        .collect();
+    for id in &ids {
+        file["passives"][id] = json!({"x": 0, "y": 0, "kind": "small", "ascendancy": "Druid1"});
+        let link = json!({"from": "AscendancyDruid1Start", "to": id});
+        file["links"].as_array_mut().unwrap().push(link);
+    }
+    let tree = PassiveTree::read(&file.to_string()).unwrap();
+    let build = oracle_taking(&json!(ids));
+    assert_eq!(tree.at_level(&build, 50).points_spent.ascendancy, 9);
 }
 
 #[test]
