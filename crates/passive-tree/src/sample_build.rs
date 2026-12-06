@@ -60,6 +60,26 @@ fn each_passive_of_the_sample_is_one_its_ascendancy_can_take() {
 }
 
 #[test]
+fn the_tree_draws_every_passive_of_the_sample_for_it() {
+    let (tree, sample) = (tree_of_the_version(), sample_build());
+
+    let passives_written = sample.passives.get().unwrap().iter();
+    let ids_written: BTreeSet<&str> = passives_written.map(Entry::id).collect();
+    let drawn = tree.drawn_for_a_build(sample.ascendancy.get().map(String::as_str), &ids_written);
+    let ids_drawn: BTreeSet<&str> = drawn
+        .passives
+        .iter()
+        .map(|passive| passive.id.as_str())
+        .collect();
+    assert_eq!(
+        ids_written.difference(&ids_drawn).collect::<Vec<_>>(),
+        Vec::<&&str>::new()
+    );
+    // The passives and the links of the Deadeye, none of the sample being without a link.
+    assert_eq!((drawn.passives.len(), drawn.links.len()), (3_936, 4_570));
+}
+
+#[test]
 fn the_passives_of_the_sample_are_linked_to_the_start_of_its_class_at_every_level() {
     let (tree, sample) = (tree_of_the_version(), sample_build());
     let start = class_of(&tree, &sample).start.as_str();

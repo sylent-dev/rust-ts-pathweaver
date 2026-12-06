@@ -20,6 +20,9 @@
     )
 )]
 
+mod build_ascendancy;
+#[cfg(test)]
+mod corpus;
 mod drawn_tree;
 #[cfg(test)]
 mod fixtures;
@@ -28,6 +31,7 @@ mod format;
 mod game_version;
 mod named_ids;
 mod neighbours;
+mod passive_offer;
 #[cfg(test)]
 mod sample_build;
 #[cfg(test)]
@@ -44,6 +48,7 @@ pub use format::{
     LinkCurve, PassiveCondition, PassiveKind, ReplaceableKind, ReplacementPassive, Replacements,
     TreeAscendancy, TreeClass, TreeLink, TreePassive, TreePosition, TurnWay,
 };
+pub use passive_offer::PassiveOffer;
 pub use tree_error::{TreeError, TreePart};
 
 /// The passive tree of a version of the game. Every id it names is one it has: a link joins two

@@ -197,3 +197,54 @@ fn the_tree_of_the_version_draws_the_passives_of_every_build_in_one_piece() {
     }
     assert_eq!(reached.len(), drawn.passives.len());
 }
+
+#[test]
+fn the_tree_of_the_version_draws_for_each_ascendancy_its_passives_and_their_links() {
+    let tree = tree_of_the_version();
+
+    let ascendancy_ids = tree
+        .classes()
+        .values()
+        .flat_map(|class| class.ascendancies.keys());
+    let mut drawn_counts: Vec<(&str, usize, usize)> = ascendancy_ids
+        .map(|id| {
+            let drawn = tree.drawn_for_a_build(Some(id), &BTreeSet::new());
+            (id.as_str(), drawn.passives.len(), drawn.links.len())
+        })
+        .collect();
+    drawn_counts.sort_unstable();
+    // Beside the 3,917 passives and the 4,552 links of every build: the passives of the
+    // ascendancy (429 for the 22 that have their own, those of the Lich for the Abyssal Lich,
+    // `Witch3b`) and the links between them, but those the game hides around « Smith's
+    // Masterwork » of the Smith of Kitava (`Warrior3`); for the Oracle (`Druid1`), the 176
+    // passives the game offers to it alone too. No link from the start of a class to that of
+    // an ascendancy, nor from the Pathfinder (`Ranger3`) to the passives of other classes.
+    assert_eq!(
+        drawn_counts,
+        [
+            ("Druid1", 4_110, 4_765),
+            ("Druid2", 3_934, 4_568),
+            ("Huntress1", 3_936, 4_570),
+            ("Huntress2", 3_935, 4_569),
+            ("Huntress3", 3_934, 4_570),
+            ("Mercenary1", 3_938, 4_572),
+            ("Mercenary2", 3_934, 4_568),
+            ("Mercenary3", 3_937, 4_571),
+            ("Monk1", 3_934, 4_568),
+            ("Monk2", 3_937, 4_572),
+            ("Monk3", 3_941, 4_575),
+            ("Ranger1", 3_936, 4_570),
+            ("Ranger3", 3_941, 4_575),
+            ("Sorceress1", 3_938, 4_572),
+            ("Sorceress2", 3_934, 4_568),
+            ("Sorceress3", 3_940, 4_574),
+            ("Warrior1", 3_934, 4_568),
+            ("Warrior2", 3_934, 4_568),
+            ("Warrior3", 3_941, 4_563),
+            ("Witch1", 3_940, 4_574),
+            ("Witch2", 3_935, 4_569),
+            ("Witch3", 3_936, 4_570),
+            ("Witch3b", 3_936, 4_570),
+        ]
+    );
+}
