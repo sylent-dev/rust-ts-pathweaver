@@ -283,3 +283,30 @@ fn the_card_of_each_passive_of_the_corpus_says_what_the_tree_draws_of_it_at_ever
         ])
     );
 }
+
+/// Measured on 2026-12-06 at 0.5.5: the card of a passive, read on hover, for the build of the
+/// corpus with the most passive entries (383, 3,936 passives drawn), 0.25 ms a card unoptimised
+/// and 0.016 ms optimised (`--release`), against 16.7 ms a frame at 60 frames a second: no
+/// cache. Run it with `cargo test --release -p
+/// pathweaver-passive-tree read_on_hover -- --ignored --nocapture`.
+#[test]
+#[ignore = "a measure; reads the corpus of inputs/builds"]
+fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() {
+    let tree = tree_of_the_version();
+
+    let corpus = corpus();
+    let (file_name, build) = corpus
+        .iter()
+        .max_by_key(|(_, build)| build.passive_takings().count())
+        .unwrap();
+    let drawn_count = tree.drawn_for(build).passives.len();
+    let start = std::time::Instant::now();
+    for drawn_place in 0..drawn_count {
+        std::hint::black_box(tree.on_its_card(build, drawn_place, 50));
+    }
+    let per_card = start.elapsed() / u32::try_from(drawn_count).unwrap();
+    println!(
+        "{file_name}: {} passive entries, {drawn_count} passives drawn, {per_card:?} a card",
+        build.passive_takings().count()
+    );
+}
