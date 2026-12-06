@@ -2,7 +2,7 @@
      mock-up, treePanel): the tree in the shade of the level band, on the graph paper of the
      blocks, in the whole room its parent gives it, beside the right column of the Overview and
      alone on the Tree tab, its controls over it: the tree of the build shown, at its level, over
-     the portrait of its ascendancy. Empty while the game data load, and when they couldn't.
+     the portrait of its ascendancy, its legend at the top. Empty while the game data load, and when they couldn't.
      Its parent may draw its right edge (--tree-panel-edge, none by default): the line between the
      tree and the column of the Overview. -->
 <script lang="ts">
@@ -11,9 +11,10 @@
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import TreeCanvas from './TreeCanvas.svelte';
 	import TreeControls from './TreeControls.svelte';
+	import TreeLegend from './TreeLegend.svelte';
 
 	interface Props {
-		build: Pick<ReadBuild, 'kept' | 'ascendancy'>;
+		build: Pick<ReadBuild, 'kept' | 'ascendancy' | 'levels'>;
 		/** The level shown. */
 		level: number;
 	}
@@ -49,7 +50,9 @@
 <div class="tree-panel graph-paper">
 	{#if tree !== undefined && drawn !== undefined && atLevel !== undefined}
 		<TreeCanvas {tree} {drawn} {atLevel} {portraitAddress} bind:this={treeCanvas} />
+		<TreeLegend {level} isSnapshot={build.levels.isSnapshot} />
 		<TreeControls
+			pointsSpent={atLevel.pointsSpent}
 			onzoomout={() => treeCanvas?.zoomByAClick('out')}
 			onzoomin={() => treeCanvas?.zoomByAClick('in')}
 			onfit={() => treeCanvas?.fit()}

@@ -1,22 +1,26 @@
-<!-- The controls over the passive tree (specs.md, Window layout, the tree; js/tree-controls.js
-     of the mock-up, T14 · Ghost): the bottom bar, without a border, on a gradient of the dark shade
-     clear upward, with − + and the frame that fits the build again on its right, buttons without a
-     box. Only the controls catch the pointer: the tree under the gradient is dragged and zoomed
-     too. The sets, the counts and the legend come with the build (5c). -->
+<!-- The bar under the passive tree (specs.md, Window layout, the tree; js/tree-controls.js of the
+     mock-up, T14 · Ghost): without a border, on a gradient of the dark shade clear upward, the
+     points spent at the level in its middle, whatever the width of its ends, and − + and the frame
+     that fits the build again on its right, buttons without a box. Only its buttons catch the
+     pointer: the tree under the gradient is dragged and zoomed too. -->
 <script lang="ts">
+	import type { PointsSpent } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 
 	interface Props {
+		/** The points the build has spent at the level. */
+		pointsSpent: PointsSpent;
 		onzoomout: () => void;
 		onzoomin: () => void;
 		onfit: () => void;
 	}
 
-	let { onzoomout, onzoomin, onfit }: Props = $props();
+	let { pointsSpent, onzoomout, onzoomin, onfit }: Props = $props();
 </script>
 
 <div class="bottom-bar">
+	<span class="points-spent">{t('tree-points-spent', { ...pointsSpent })}</span>
 	<span class="zoom">
 		<button type="button" aria-label={t('tree-zoom-out')} onclick={onzoomout}>
 			<Icon name="minus" size={14} />
@@ -37,6 +41,7 @@
 		right: 0;
 		bottom: 0;
 		display: flex;
+		align-items: center;
 		justify-content: flex-end;
 		padding: 28px 12px 8px;
 		background: linear-gradient(
@@ -46,6 +51,18 @@
 			transparent 100%
 		);
 		pointer-events: none;
+	}
+
+	/* In the middle of the bar, whatever the width of its ends (the owner, 2026-11-19). */
+	.points-spent {
+		position: absolute;
+		left: 50%;
+		transform: translateX(-50%);
+		white-space: nowrap;
+		font-family: var(--font-number);
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		color: var(--weak);
 	}
 
 	.zoom {
