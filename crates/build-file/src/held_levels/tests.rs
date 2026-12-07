@@ -1,6 +1,6 @@
 use super::*;
 use crate::WithoutTheTree;
-use crate::changes::fixtures::AscendancyIds;
+use crate::fixtures::AscendancyIds;
 use crate::fixtures::levels;
 
 /// The entry of a thing over its levels, none for one that applies at no level.

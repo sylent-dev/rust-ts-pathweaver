@@ -470,7 +470,7 @@ fn only_on_their_slot<'a>(
 #[cfg(test)]
 mod corpus;
 #[cfg(test)]
-pub(crate) mod fixtures;
+mod fixtures;
 #[cfg(test)]
 mod large_files;
 #[cfg(test)]

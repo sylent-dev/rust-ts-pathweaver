@@ -2,10 +2,8 @@ use serde_json::{Map, Value, json};
 
 use super::*;
 use crate::Build;
-use crate::changes::fixtures::{
-    AscendancyIds, changes_of_each_level_alone, changes_of_the_whole_build,
-};
-use crate::fixtures::{build, held, hint, noted, passive, support};
+use crate::changes::fixtures::{changes_of_each_level_alone, changes_of_the_whole_build};
+use crate::fixtures::{AscendancyIds, build, held, hint, noted, passive, support};
 
 #[test]
 fn a_skill_that_comes_brings_its_supports_and_they_dont_count_apart() {

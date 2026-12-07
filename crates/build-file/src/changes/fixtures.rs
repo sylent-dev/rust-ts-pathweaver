@@ -30,12 +30,3 @@ pub fn changes_of_each_level_alone<'a>(
     });
     every_level.collect()
 }
-
-/// The passives of an ascendancy, by their ids written by hand, where the page asks the tree.
-pub struct AscendancyIds(pub &'static [&'static str]);
-
-impl AscendancyPassives for AscendancyIds {
-    fn is_of_an_ascendancy(&self, passive_id: &str) -> bool {
-        self.0.contains(&passive_id)
-    }
-}
