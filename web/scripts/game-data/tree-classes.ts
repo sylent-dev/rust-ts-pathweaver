@@ -147,7 +147,7 @@ function replacementAt(
 		);
 	}
 	overrideKeyById.set(id, overrideKey);
-	return { id, entry, place };
+	return { key: overrideKey, id, entry, place };
 }
 
 /**

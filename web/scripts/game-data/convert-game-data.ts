@@ -44,6 +44,7 @@ import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
 import { type UniqueBlock, uniqueBlocks, uniqueFileNames } from './unique-blocks.ts';
 import { withTooltips } from './unique-tooltips.ts';
 import { tableJson } from './table-json.ts';
+import { readTreeExport } from './tree-export.ts';
 import {
 	checkRepoeVersion,
 	Downloads,
@@ -274,9 +275,13 @@ async function main(): Promise<void> {
 	const { ascendancies, portraits } = convertAscendancies(treeExport);
 	const passiveSheets = await convertSheetIndexes(downloads);
 	const pobTurnWays = readPobTurnWays(await downloads.json(pobFile(POB_TREE_FILE)));
-	const passiveTree = convertPassiveTree(treeExport, passiveSheets.iconIndexByKey, pobTurnWays);
+	const checkedExport = readTreeExport(treeExport);
+	const passiveTree = convertPassiveTree(checkedExport, passiveSheets.iconIndexByKey, pobTurnWays);
 	const drawnTree = withAscendanciesAtTheCentre(passiveTree.tree);
-	const passiveTexts = convertPassiveTexts(treeExport);
+	const passiveTexts = convertPassiveTexts(
+		checkedExport.exportNodes.passiveNodes,
+		checkedExport.classes
+	);
 	const cuts = await portraitCuts(downloads, portraits);
 	const { gems, copiedGemIcons } = await convertGemsAndIcons(downloads);
 	const items = await convertItemsAndTooltips(downloads);

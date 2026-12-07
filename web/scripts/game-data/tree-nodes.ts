@@ -12,8 +12,12 @@ import {
 	stringAt
 } from './json-shape.ts';
 
-/** A node of the export a build can name: its id, its entry and the place of that entry. */
+/**
+ * A node of the export a build can name, or an entry of `skillOverrides` written as one: its key in
+ * its table, its id, its entry and the place of that entry.
+ */
 export interface PassiveNode {
+	key: string;
 	id: string;
 	entry: JsonObject;
 	place: string;
@@ -71,7 +75,7 @@ export function readPassiveNodes(nodes: JsonObject): {
 			);
 		} else {
 			nodeKeyById.set(id, nodeKey);
-			passiveNodes.set(nodeKey, { id, entry, place });
+			passiveNodes.set(nodeKey, { key: nodeKey, id, entry, place });
 		}
 	}
 	return { passiveNodes, nodesLeftOut };

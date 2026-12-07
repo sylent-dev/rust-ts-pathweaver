@@ -1,20 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { type JsonObject, objectAt, ShapeError } from './json-shape.ts';
 import { readClasses } from './tree-classes.ts';
+import {
+	exportNode,
+	type PartsOfTheRanger,
+	treeExportOfTheRanger
+} from './tree-export.test-helper.ts';
 import { readPassiveNodes } from './tree-nodes.ts';
-
-/** A node of `data.json` a build can name. */
-function node(id: string, fields: Record<string, unknown> = {}) {
-	return { id, name: id, x: 0, y: 0, ...fields };
-}
 
 /** An entry of `skillOverrides`, a passive in place of another. */
 const ATTACK_DAMAGE = { id: 'attack_damage1', name: 'Attack Damage', stats: [] };
 
 /** The node of {@link treeOfTheRanger} the tests replace, and {@link ATTACK_DAMAGE} in its place. */
 const ATTACK_DAMAGE_FOR_PROJECTILES = {
-	replaced: { id: 'projectiles15', entry: node('projectiles15'), place: 'tree.nodes.2' },
-	replacement: { id: 'attack_damage1', entry: ATTACK_DAMAGE, place: 'tree.skillOverrides.71' }
+	replaced: {
+		key: '2',
+		id: 'projectiles15',
+		entry: exportNode('projectiles15'),
+		place: 'tree.nodes.2'
+	},
+	replacement: {
+		key: '71',
+		id: 'attack_damage1',
+		entry: ATTACK_DAMAGE,
+		place: 'tree.skillOverrides.71'
+	}
 };
 
 /** The classes of a `data.json` read with its nodes, as the converter of the tree reads them. */
@@ -24,45 +34,23 @@ function readClassesOf(tree: JsonObject) {
 }
 
 /**
- * A `data.json` of two classes on one start, the second with the Deadeye and the Pathfinder, a
- * passive each, around a slot without a name; `skillOverrides` holds {@link ATTACK_DAMAGE} at 71
- * when a pair of the tree given names it.
+ * A `data.json` of the Ranger with the Pathfinder after the Deadeye and the slot without a name, a
+ * passive of each, a mastery and two passives of every build; `skillOverrides` holds
+ * {@link ATTACK_DAMAGE} at 71 when a pair of the tree given names it.
  */
-function treeOfTheRanger(
-	parts: {
-		classFields?: Record<string, unknown>;
-		deadeyeFields?: Record<string, unknown>;
-		/** The ascendancies after the three of the Ranger. */
-		moreAscendancies?: unknown[];
-		moreNodes?: Record<string, unknown>;
-		skillOverrides?: Record<string, unknown>;
-	} = {}
-): JsonObject {
-	return {
-		classes: [
-			{ name: 'Duelist', ascendancies: [] },
-			{
-				name: 'Ranger',
-				ascendancies: [
-					{ id: 'Ranger1', name: 'Deadeye', ...parts.deadeyeFields },
-					{ id: 'Ranger2', name: null },
-					{ id: 'Ranger3', name: 'Pathfinder' },
-					...(parts.moreAscendancies ?? [])
-				],
-				...parts.classFields
-			}
-		],
-		nodes: {
-			1: node('ranger596', { classStartIndex: [0, 1] }),
-			2: node('projectiles15'),
-			3: node('mastery_bow1', { isMastery: true }),
-			4: node('AscendancyRanger1Small1', { ascendancyId: 'Ranger1' }),
-			5: node('AscendancyRanger3Small1', { ascendancyId: 'Ranger3' }),
-			6: node('projectiles16'),
+function treeOfTheRanger(parts: PartsOfTheRanger = {}): JsonObject {
+	return treeExportOfTheRanger({
+		...parts,
+		moreAscendancies: [{ id: 'Ranger3', name: 'Pathfinder' }, ...(parts.moreAscendancies ?? [])],
+		moreNodes: {
+			2: exportNode('projectiles15'),
+			3: exportNode('mastery_bow1', { isMastery: true }),
+			4: exportNode('AscendancyRanger1Small1', { ascendancyId: 'Ranger1' }),
+			5: exportNode('AscendancyRanger3Small1', { ascendancyId: 'Ranger3' }),
+			6: exportNode('projectiles16'),
 			...parts.moreNodes
-		},
-		skillOverrides: parts.skillOverrides ?? {}
-	};
+		}
+	});
 }
 
 describe('readClasses', () => {
@@ -133,11 +121,13 @@ describe('readClasses', () => {
 				ATTACK_DAMAGE_FOR_PROJECTILES,
 				{
 					replaced: {
+						key: '5',
 						id: 'AscendancyRanger3Small1',
-						entry: node('AscendancyRanger3Small1', { ascendancyId: 'Ranger3' }),
+						entry: exportNode('AscendancyRanger3Small1', { ascendancyId: 'Ranger3' }),
 						place: 'tree.nodes.5'
 					},
 					replacement: {
+						key: '72',
 						id: 'AscendancyAltRanger1Small1',
 						entry: alternateSmall,
 						place: 'tree.skillOverrides.72'
@@ -160,17 +150,17 @@ describe('readClasses', () => {
 	it.each([
 		[
 			"a start of a class the export doesn't list",
-			{ ...treeOfTheRanger(), nodes: { 1: node('ranger596', { classStartIndex: [2] }) } },
+			{ ...treeOfTheRanger(), nodes: { 1: exportNode('ranger596', { classStartIndex: [2] }) } },
 			new ShapeError('tree.nodes.1.classStartIndex[0]', 'the index of a class')
 		],
 		[
 			'a class of a build without a start',
-			{ ...treeOfTheRanger(), nodes: { 1: node('ranger596', { classStartIndex: [0] }) } },
+			{ ...treeOfTheRanger(), nodes: { 1: exportNode('ranger596', { classStartIndex: [0] }) } },
 			new ShapeError('the class Ranger', 'a node that starts it')
 		],
 		[
 			'a class two nodes start',
-			treeOfTheRanger({ moreNodes: { 7: node('ranger597', { classStartIndex: [1] }) } }),
+			treeOfTheRanger({ moreNodes: { 7: exportNode('ranger597', { classStartIndex: [1] }) } }),
 			new ShapeError(
 				'tree.nodes.7.classStartIndex[0]',
 				'a class no other node starts, as ranger596'
