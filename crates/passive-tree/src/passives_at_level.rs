@@ -10,7 +10,6 @@ use pathweaver_build_file::{Build, WeaponSet};
 use crate::PassiveTree;
 use crate::format::{PassiveKind, TreePassive};
 use crate::neighbours::place_of;
-use crate::passive_offer::PassiveOffer;
 
 /// The points of ascendancy a character can spend: two at each of the four trials of the
 /// ascendancy (the mock-up, `ASCENDANCY_POINTS` of `js/levels.js`).
@@ -56,19 +55,16 @@ impl PointsSpent {
             return self;
         }
         let add_one = |points: &mut u32| *points = points.saturating_add(1);
-        match passive.offer() {
-            PassiveOffer::ItsAscendancy(_) => add_one(&mut self.ascendancy),
-            PassiveOffer::EveryBuild | PassiveOffer::OneAscendancyAlone(_) => {
-                if sets.shared {
-                    add_one(&mut self.shared);
-                } else {
-                    if sets.first {
-                        add_one(&mut self.first_set);
-                    }
-                    if sets.second {
-                        add_one(&mut self.second_set);
-                    }
-                }
+        if passive.is_of_an_ascendancy() {
+            add_one(&mut self.ascendancy);
+        } else if sets.shared {
+            add_one(&mut self.shared);
+        } else {
+            if sets.first {
+                add_one(&mut self.first_set);
+            }
+            if sets.second {
+                add_one(&mut self.second_set);
             }
         }
         self
