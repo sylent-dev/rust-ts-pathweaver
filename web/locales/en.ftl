@@ -26,7 +26,7 @@ foot-legal = Legal
 foot-project = Project
 foot-other-tools = Other tools
 foot-discord = Join us on Discord
-foot-license = License MIT or Apache 2.0
+foot-license = License AGPL 3.0
 foot-source-code = Source code
 # The name of the other tool of the author: a brand name, never translated.
 foot-exile-market = Exile Market
