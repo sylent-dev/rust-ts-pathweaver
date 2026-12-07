@@ -181,9 +181,7 @@ impl PassiveTree {
     /// of its ascendancy and of its passives that what the tree draws for it and its passives
     /// at a level share, so that their places agree.
     pub(crate) fn drawn_places_for(&self, build: &Build) -> DrawnPlaces<'_> {
-        let ascendancy_id = build.ascendancy.get().map(String::as_str);
-        let ascendancy_of_build = ascendancy_id.and_then(|id| self.build_ascendancy(id));
-        self.drawn_places(ascendancy_of_build, &build.ids_of_passives_taken())
+        self.drawn_places(self.ascendancy_of(build), &build.ids_of_passives_taken())
     }
 
     /// The id a build file names the passive by that the tree draws at `drawn_place` among

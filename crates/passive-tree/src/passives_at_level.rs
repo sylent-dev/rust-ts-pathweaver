@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use pathweaver_build_file::{Build, WeaponSet};
+use pathweaver_build_file::{Build, PassiveTaking, WeaponSet};
 
 use crate::PassiveTree;
 use crate::drawn_tree::DrawnPlace;
@@ -173,6 +173,32 @@ impl SetsAroundTheLevel {
         }
     }
 
+    /// These sets and an entry that takes the passive in its weapon set at its levels, read
+    /// around `level` and the level before it, if any.
+    fn with_a_taking(
+        mut self,
+        taking: PassiveTaking<'_>,
+        level: u32,
+        level_before: Option<u32>,
+    ) -> Self {
+        let (levels, weapon_set) = (taking.levels, taking.passive.weapon_set);
+        if levels.contains(level) {
+            self.at_the_level = self.at_the_level.with(weapon_set);
+        }
+        let is_taken_before = level_before.is_some_and(|before| levels.contains(before));
+        if let Some(before) = self
+            .at_the_level_before
+            .as_mut()
+            .filter(|_| is_taken_before)
+        {
+            *before = before.with(weapon_set);
+        }
+        if levels.first() > level {
+            self = self.with_a_taking_after(levels.first(), weapon_set);
+        }
+        self
+    }
+
     /// These sets and an entry that starts to take the passive in `weapon_set` at `level`,
     /// after the level: the next taking is that of the lowest such level, its sets those of
     /// every entry that starts there.
@@ -252,21 +278,7 @@ impl PassiveTree {
             let (_, sets) = sets_by_place
                 .entry(place_in_tree)
                 .or_insert((drawn_place, SetsAroundTheLevel::nothing_read(level_before)));
-            let weapon_set = taking.passive.weapon_set;
-            if taking.levels.contains(level) {
-                sets.at_the_level = sets.at_the_level.with(weapon_set);
-            }
-            let is_taken_before = level_before.is_some_and(|before| taking.levels.contains(before));
-            if let Some(before) = sets
-                .at_the_level_before
-                .as_mut()
-                .filter(|_| is_taken_before)
-            {
-                *before = before.with(weapon_set);
-            }
-            if taking.levels.first() > level {
-                *sets = sets.with_a_taking_after(taking.levels.first(), weapon_set);
-            }
+            *sets = sets.with_a_taking(taking, level, level_before);
         }
         let mut passives = Vec::with_capacity(sets_by_place.len());
         let mut points_spent = PointsSpent::default();
