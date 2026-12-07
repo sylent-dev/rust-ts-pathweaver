@@ -50,7 +50,7 @@ use serde_json::{Map, Value};
 
 pub use changes::{
     AscendancyPassives, CHANGES_SHOWN, Change, ChangingLevels, LevelChangeCount, LevelChanges,
-    PassiveGroup, ShownChanges, WithoutTheTree,
+    PassiveGroup, PassiveInGroup, ShownChanges, WithoutTheTree,
 };
 pub use entries::{Entry, InventorySlot, Passive, Skill, Support};
 pub use guide::Guide;

@@ -148,10 +148,9 @@ struct ThingRead<'a, T> {
 fn same_passives_in_the_other_sets<'a>(
     turning: &ThingsByLevel<PassiveInSet<'a>>,
 ) -> ThingsByLevel<PassiveInSet<'a>> {
-    let every_set = [WeaponSet::Shared, WeaponSet::First, WeaponSet::Second];
     let in_the_other_sets = turning.iter().map(|(level, passives)| {
         let others = passives.iter().flat_map(|passive| {
-            let other_sets = every_set
+            let other_sets = WeaponSet::ALL
                 .into_iter()
                 .filter(|set| *set != passive.weapon_set);
             other_sets.map(|weapon_set| PassiveInSet {

@@ -113,9 +113,8 @@ impl Build {
         ascendancy_passives: &dyn AscendancyPassives,
     ) -> Option<u32> {
         if ascendancy_passives.is_of_an_ascendancy(id) {
-            let every_set = [WeaponSet::Shared, WeaponSet::First, WeaponSet::Second];
             return self
-                .passive_hold_in(id, &every_set, level)
+                .passive_hold_in(id, &WeaponSet::ALL, level)
                 .map(LevelRange::first);
         }
         let holds = [WeaponSet::First, WeaponSet::Second]
