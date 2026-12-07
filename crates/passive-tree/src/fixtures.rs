@@ -1,10 +1,10 @@
 //! What the tests of several modules share: a small tree written as in `tree.json`, the tree of
-//! the version of the game, a walk along the links, and the passives not drawn checked against
-//! the drawing.
+//! the version of the game, a walk along the links, the passives not drawn checked against the
+//! drawing, and the passives the changes of a level take.
 
 use std::collections::BTreeSet;
 
-use pathweaver_build_file::Build;
+use pathweaver_build_file::{Build, Change};
 use serde_json::{Value, json};
 
 use crate::{PassiveTree, TreeError};
@@ -110,6 +110,28 @@ pub fn assert_listed_when_not_drawn(tree: &PassiveTree, build: &Build, label: &s
         let is_listed = not_drawn.iter().any(|passive| passive.id == id);
         assert_eq!(is_listed, !ids_drawn.contains(id), "{label}: {id}");
     }
+}
+
+/// The ids of the passives the changes of a build take at `level`, read along the tree, among
+/// `ids_drawn`: those « New at N » and the window of « N changes » list, which the tree rings.
+pub fn ids_taken_in_the_changes<'build>(
+    tree: &PassiveTree,
+    build: &'build Build,
+    level: u32,
+    ids_drawn: &BTreeSet<&str>,
+) -> BTreeSet<&'build str> {
+    let changes = build.changes_at(level, tree);
+    let taken = changes.into_iter().filter_map(|change| {
+        if let Change::PassivesTaken { passives, .. } = change {
+            Some(passives.into_iter().map(|passive| passive.what))
+        } else {
+            None
+        }
+    });
+    taken
+        .flatten()
+        .filter(|id| ids_drawn.contains(id))
+        .collect()
 }
 
 /// What reading [`witch_tree`] gives once the value at `pointer` (a JSON pointer, such as

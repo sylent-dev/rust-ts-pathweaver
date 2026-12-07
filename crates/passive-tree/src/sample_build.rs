@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use pathweaver_build_file::{Build, Entry, PassiveInSet, WeaponSet};
 
-use crate::fixtures::{ids_reached_from, tree_of_the_version};
+use crate::fixtures::{ids_reached_from, ids_taken_in_the_changes, tree_of_the_version};
 use crate::{ASCENDANCY_POINTS, PassiveTree, PointsSpent, TakenState, TreeClass};
 
 /// The sample build, read.
@@ -161,9 +161,15 @@ fn the_sample_holds_no_more_passives_than_the_levels_of_a_character_give_points(
 }
 
 #[test]
-fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_they_start() {
+fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_its_changes_take_them()
+ {
     let (tree, sample) = (tree_of_the_version(), sample_build());
     let drawn = tree.drawn_for(&sample);
+    let ids_drawn: BTreeSet<&str> = drawn
+        .passives
+        .iter()
+        .map(|passive| passive.tree_passive.id.as_str())
+        .collect();
     let ids_held = |level: u32| -> BTreeSet<PassiveInSet<'_>> {
         let passives = sample.at_level(level).passives.into_iter();
         passives.map(|held| held.what).collect()
@@ -187,16 +193,9 @@ fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_t
             held_ids,
             "at level {level}"
         );
-        let started_here: BTreeSet<&str> = if level == 1 {
-            BTreeSet::new()
-        } else {
-            held.difference(&ids_held(level - 1))
-                .map(|passive| passive.id)
-                .collect()
-        };
         assert_eq!(
             ids_with(&[TakenState::NewlyTaken]),
-            started_here,
+            ids_taken_in_the_changes(&tree, &sample, level, &ids_drawn),
             "at level {level}"
         );
         let held_after: BTreeSet<&str> = (level + 1..=100)

@@ -9,7 +9,9 @@ use pathweaver_build_file::{
     Build, Change, Entry, LevelRange, PassiveGroup, PassiveInSet, WeaponSet, WithoutTheTree,
 };
 
-use crate::fixtures::{assert_listed_when_not_drawn, tree_of_the_version};
+use crate::fixtures::{
+    assert_listed_when_not_drawn, ids_taken_in_the_changes, tree_of_the_version,
+};
 use crate::{NotDrawnReason, TakenIn, TakenOnTheCard, TakenState};
 
 /// The builds of the corpus, by the name of their file.
@@ -118,8 +120,8 @@ fn held_and_drawn_at<'build>(
 
 /// Checked on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16, against the reference of
 /// the core at every level: the passives a build holds there that the tree draws, in their
-/// weapon sets; new those held in a set they weren't at the level before, but at the lowest
-/// level covered; taken later those it holds after the level alone, in the sets of the next
+/// weapon sets; new those the changes of the level take, read along the tree, so that its
+/// rings and « New at N » agree; taken later those it holds after the level alone, in the sets of the next
 /// level it holds them at; and no more points spent than passives held.
 #[test]
 #[ignore = "reads the corpus of inputs/builds"]
@@ -137,7 +139,6 @@ fn the_passives_of_each_build_of_the_corpus_at_each_level_are_those_it_holds_the
                 .filter(|passive| ids_drawn.contains(passive.id))
                 .collect()
         };
-        let covered = build.covered_levels();
         for level in 1..=100 {
             let at_level = tree.at_level(build, level);
             let with_states = |states: &[TakenState]| -> BTreeMap<&str, TakenIn> {
@@ -151,21 +152,10 @@ fn the_passives_of_each_build_of_the_corpus_at_each_level_are_those_it_holds_the
             let held = held_at(level);
             let taken = with_states(&[TakenState::Taken, TakenState::NewlyTaken]);
             assert_eq!(taken, held, "{context}");
-            let started_here: BTreeSet<&str> = if level > covered.first() && covered.contains(level)
-            {
-                let before = in_sets_at(level - 1);
-                let started = in_sets_at(level).into_iter();
-                started
-                    .filter(|passive| !before.contains(passive))
-                    .map(|passive| passive.id)
-                    .collect()
-            } else {
-                BTreeSet::new()
-            };
             let newly_taken = with_states(&[TakenState::NewlyTaken]);
             assert_eq!(
                 newly_taken.keys().copied().collect::<BTreeSet<_>>(),
-                started_here,
+                ids_taken_in_the_changes(&tree, build, level, &ids_drawn),
                 "{context}"
             );
             // Each in the weapon sets of the first level after it that it is held at.
