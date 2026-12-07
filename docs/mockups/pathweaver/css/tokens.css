@@ -26,21 +26,22 @@
   --title-weight: 600;
   --title-transform: none;
   --title-spacing: -.02em;
-  --title-size: 20px;
+  --title-size: 20px;   /* the name of the build, at the head of its page */
   /* The sizes of the text, one per role (5d7, the owner, 2026-12-07), at their values of 2026-12-07; a
      size « -up » is half a pixel above its role, until the half pixels are rounded (docs/backlog.md).
      A size used by one block alone stays written in it (the title of the home page, the number of the
-     level), as the letters drawn in a mark and the sizes in em. */
-  --size-label: 10px;   /* the labels in capitals: a slot, a category of changes, « New » */
-  --size-fine: 11px;    /* the small grey lines: the subtitle of a card, a note, a tag */
+     level), as the letters drawn in a mark and the sizes in em. A role is a size, not a casing: the small
+     capitals read 10 or 11 (specs.md, The style). */
+  --size-label: 10px;   /* the smallest words: a slot or a category of changes in capitals, the words of an empty slot, « New » */
+  --size-fine: 11px;   /* the small lines: a caption in capitals (« LEVEL »), the subtitle and the state on a card, a tag */
   --size-fine-up: 11.5px;
-  --size-note: 12px;    /* the secondary text: a date, the legend, a count, the hook of a gem */
+  --size-note: 12px;   /* the secondary text: the menus of the open builds, the legend and the counts of the tree, a date, the hook of a gem */
   --size-note-up: 12.5px;
-  --size-body: 13px;    /* the text of a block: the side column, the tabs, the controls of the tree */
+  --size-body: 13px;   /* the text inside a block: the side column, the body of a tab, the header of a build, the controls of the tree */
   --size-body-up: 13.5px;
-  --size-text: 14px;    /* the text of the window, the title of a card */
+  --size-text: 14px;   /* the text of the window, the names of the tabs, the title of a card, a page of text */
   --size-text-up: 14.5px;
-  --size-heading: 18px; /* the name at the head of a box */
+  --size-heading: 18px;   /* the name at the head of a box: an update of What's next, the item chosen in the Inventory tab */
   --size-page-title: 28px;   /* the title of a page: the library, the pages of text */
 
   /* The brand: the name of Pathweaver in Archivo, in its own weight, tight (the owner, 2026-11-17);

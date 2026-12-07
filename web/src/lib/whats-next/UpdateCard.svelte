@@ -79,7 +79,7 @@
 		margin: 0;
 		color: var(--accent);
 		font:
-			800 11px/1 var(--brand-font),
+			800 var(--size-fine)/1 var(--brand-font),
 			sans-serif;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;

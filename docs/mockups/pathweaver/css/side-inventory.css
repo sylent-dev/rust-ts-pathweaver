@@ -31,7 +31,7 @@
 .app-slot.is-unknown { overflow: visible; }
 .app-slot.is-unknown .app-unknown:not(:only-child) { position: absolute; top: -3px; right: -2px; }
 .app-unknown { display: inline-grid; place-items: center; width: 14px; height: 14px; background: var(--unknown-note); color: var(--unknown-ink);
-  font-size: var(--size-label); font-weight: 800; transform: rotate(var(--note-tilt)); box-shadow: 1px 2px 3px var(--shadow-colour); }
+  font-size: 10px; font-weight: 800; transform: rotate(var(--note-tilt)); box-shadow: 1px 2px 3px var(--shadow-colour); }
 
 /* The box of a slot, and of a thumbnail under the drawing: B4 at 25 % (the owner, 2026-11-20, of seven
    looks: darker, lighter, a line, darker and a line, lighter and a line, a light from the middle, solid). */
