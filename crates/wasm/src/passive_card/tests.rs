@@ -1,25 +1,17 @@
 use serde_json::{Value, json};
 
-use crate::fixtures::{kept_json, plain_note};
-use crate::kept_tree::KeptTree;
-
-/// A tree of the Druid: its start and two small passives in a row.
-fn druid_tree() -> KeptTree {
-    let tree = json!({
-        "passives": {
-            "start": {"x": 0, "y": 0, "kind": "classStart"},
-            "bears1": {"x": 0, "y": 1, "kind": "small"},
-            "bears2": {"x": 0, "y": 2, "kind": "small"}
-        },
-        "links": [{"from": "start", "to": "bears1"}, {"from": "bears1", "to": "bears2"}],
-        "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}}}}
-    });
-    KeptTree::read(&tree.to_string()).unwrap()
-}
+use crate::fixtures::{druid_tree, kept_json, plain_note};
 
 #[test]
 fn the_card_of_a_passive_crosses_its_state_its_level_and_the_notes_of_its_author() {
-    let tree = druid_tree();
+    let tree = druid_tree(
+        &json!({
+            "start": {"x": 0, "y": 0, "kind": "classStart"},
+            "bears1": {"x": 0, "y": 1, "kind": "small"},
+            "bears2": {"x": 0, "y": 2, "kind": "small"}
+        }),
+        &json!([{"from": "start", "to": "bears1"}, {"from": "bears1", "to": "bears2"}]),
+    );
     let build = kept_json(&json!({
         "name": "An Oracle",
         "ascendancy": "Druid1",

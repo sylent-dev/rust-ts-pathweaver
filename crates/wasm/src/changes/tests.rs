@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use super::*;
-use crate::fixtures::{kept, kept_json, plain_note, style_json};
+use crate::fixtures::{druid_tree, kept, kept_json, plain_note, style_json};
 use crate::kept_build::KeptBuild;
 use crate::kept_tree::KeptTree;
 use crate::markup::note_markup;
@@ -273,21 +273,14 @@ fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids(
 
 /// A tree of a Druid and one passive of its ascendancy, the Oracle.
 fn tree_of_a_druid() -> KeptTree {
-    KeptTree::read(
+    druid_tree(
         &json!({
-            "passives": {
-                "start": {"x": 0, "y": 0, "kind": "classStart"},
-                "bears1": {"x": 0, "y": 1, "kind": "small"},
-                "AscendancyDruid1Small1": {
-                    "x": 0, "y": 4, "kind": "small", "ascendancy": "Druid1"
-                }
-            },
-            "links": [{"from": "start", "to": "bears1"}],
-            "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}}}}
-        })
-        .to_string(),
+            "start": {"x": 0, "y": 0, "kind": "classStart"},
+            "bears1": {"x": 0, "y": 1, "kind": "small"},
+            "AscendancyDruid1Small1": {"x": 0, "y": 4, "kind": "small", "ascendancy": "Druid1"}
+        }),
+        &json!([{"from": "start", "to": "bears1"}]),
     )
-    .unwrap()
 }
 
 /// An Oracle that takes at level 10 a passive of every class and one of its ascendancy.

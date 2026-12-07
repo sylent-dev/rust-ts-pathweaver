@@ -1,32 +1,24 @@
 use serde_json::json;
 
-use crate::fixtures::kept_json;
-use crate::kept_tree::KeptTree;
+use crate::fixtures::{druid_tree, kept_json};
 
 #[test]
 fn the_tree_of_a_build_at_a_level_crosses_whole_its_passives_by_their_places_among_those_drawn() {
-    let tree = KeptTree::read(
+    let tree = druid_tree(
         &json!({
-            "passives": {
-                "start": {"x": 0, "y": 0, "kind": "classStart"},
-                "bears1": {"x": 0, "y": 1, "kind": "small"},
-                "bears2": {"x": 0, "y": 2, "kind": "small"},
-                "bears3": {"x": 0, "y": 3, "kind": "small"},
-                "AscendancyDruid1Small1": {
-                    "x": 0, "y": 4, "kind": "small", "ascendancy": "Druid1"
-                }
-            },
-            "links": [
-                {"from": "start", "to": "bears1"},
-                {"from": "bears1", "to": "bears2"},
-                {"from": "bears2", "to": "bears3"},
-                {"from": "start", "to": "AscendancyDruid1Small1"}
-            ],
-            "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}}}}
-        })
-        .to_string(),
-    )
-    .unwrap();
+            "start": {"x": 0, "y": 0, "kind": "classStart"},
+            "bears1": {"x": 0, "y": 1, "kind": "small"},
+            "bears2": {"x": 0, "y": 2, "kind": "small"},
+            "bears3": {"x": 0, "y": 3, "kind": "small"},
+            "AscendancyDruid1Small1": {"x": 0, "y": 4, "kind": "small", "ascendancy": "Druid1"}
+        }),
+        &json!([
+            {"from": "start", "to": "bears1"},
+            {"from": "bears1", "to": "bears2"},
+            {"from": "bears2", "to": "bears3"},
+            {"from": "start", "to": "AscendancyDruid1Small1"}
+        ]),
+    );
     let build = kept_json(&json!({
         "name": "An Oracle",
         "ascendancy": "Druid1",
