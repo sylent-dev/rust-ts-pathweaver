@@ -228,6 +228,6 @@
 	.no-gear {
 		margin: 6px 0 0;
 		color: var(--weak);
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 </style>

@@ -91,7 +91,7 @@
 		background: var(--builds-band);
 		color: var(--accent);
 		cursor: pointer;
-		font-size: 13px;
+		font-size: var(--size-body);
 		transition: color var(--hover-fade);
 	}
 

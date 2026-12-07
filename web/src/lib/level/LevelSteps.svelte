@@ -151,7 +151,7 @@
 
 	.goes-to {
 		font-family: var(--font-number);
-		font-size: 12px;
+		font-size: var(--size-note);
 		font-variant-numeric: tabular-nums;
 		color: var(--on-band-weak);
 	}
@@ -159,7 +159,7 @@
 	/* A shade of the accent over the band, its words in the accent; the colour of the text on hover
 	   and while its window is open. */
 	.here {
-		font-size: 12px;
+		font-size: var(--size-note);
 		white-space: nowrap;
 	}
 

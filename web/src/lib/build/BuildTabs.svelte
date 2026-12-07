@@ -92,7 +92,7 @@
 		background: none;
 		color: var(--weak);
 		cursor: pointer;
-		font-size: 14px;
+		font-size: var(--size-text);
 		font-weight: 600;
 		transition: color 0.2s;
 	}

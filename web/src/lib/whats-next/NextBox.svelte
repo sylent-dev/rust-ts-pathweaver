@@ -85,7 +85,7 @@
 		background: var(--band-image), var(--shade-deep);
 		box-shadow: var(--dialog-shadow);
 		color: var(--on-band);
-		font-size: 13px;
+		font-size: var(--size-body);
 		line-height: 1.45;
 	}
 

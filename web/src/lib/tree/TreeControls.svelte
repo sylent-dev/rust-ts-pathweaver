@@ -58,7 +58,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		font-size: 13px;
+		font-size: var(--size-body);
 		padding: 28px 12px 8px;
 		background: linear-gradient(
 			to top,
@@ -76,7 +76,7 @@
 		transform: translateX(-50%);
 		white-space: nowrap;
 		font-family: var(--font-number);
-		font-size: 12px;
+		font-size: var(--size-note);
 		font-variant-numeric: tabular-nums;
 		color: var(--weak);
 	}

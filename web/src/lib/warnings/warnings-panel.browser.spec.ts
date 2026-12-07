@@ -14,6 +14,7 @@ import {
 	skillGemEntry,
 	supportGemEntry
 } from './warned-build.test-helper.ts';
+import '#lib/style/tokens.css';
 
 /** The window a test adds to the page, removed after it. */
 let windowToRemove: HTMLElement | undefined;

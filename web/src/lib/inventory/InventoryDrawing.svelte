@@ -132,7 +132,7 @@
 
 	.empty-name {
 		color: var(--weak);
-		font-size: 10px;
+		font-size: var(--size-label);
 		opacity: 0.7;
 	}
 </style>

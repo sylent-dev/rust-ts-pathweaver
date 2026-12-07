@@ -108,7 +108,7 @@
 		display: flex;
 		box-sizing: border-box;
 		min-height: 100%;
-		font-size: 13px;
+		font-size: var(--size-body);
 	}
 
 	/* The cut at 460 pixels (the owner, 2026-11-21, on a slider). */

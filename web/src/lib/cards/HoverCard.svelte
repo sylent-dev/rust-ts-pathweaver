@@ -108,7 +108,7 @@
 		box-shadow: var(--popover-shadow);
 		color: var(--on-band);
 		font-family: var(--font-text);
-		font-size: 12px;
+		font-size: var(--size-note);
 		line-height: 1.4;
 	}
 
@@ -136,7 +136,7 @@
 		display: block;
 		color: var(--title-colour, inherit);
 		overflow: hidden;
-		font-size: 14px;
+		font-size: var(--size-text);
 		font-weight: 600;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -150,7 +150,7 @@
 	.subtitle {
 		overflow: hidden;
 		color: var(--on-band-weak);
-		font-size: 11px;
+		font-size: var(--size-fine);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		/* Not the cursor of a text: its tooltip, when cut, is the only thing to do on it. */
@@ -193,7 +193,7 @@
 	/* As under the notes of a group of passives (.app-note-more of the mock-up). */
 	.more-notes {
 		margin: 6px 0 0;
-		font-size: 11px;
+		font-size: var(--size-fine);
 		color: var(--on-band-weak);
 	}
 

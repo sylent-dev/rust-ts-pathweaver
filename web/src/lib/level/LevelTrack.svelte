@@ -362,7 +362,7 @@
 		position: absolute;
 		top: 19px;
 		left: 0;
-		font-size: 11px;
+		font-size: var(--size-fine);
 		line-height: 1;
 		text-box: trim-both cap alphabetic;
 		color: var(--on-band-weak);

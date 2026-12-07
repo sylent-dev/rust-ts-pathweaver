@@ -70,7 +70,7 @@
 		padding-right: 18px;
 		background: var(--band-image), var(--shade-deep);
 		color: var(--on-band);
-		font-size: 13px;
+		font-size: var(--size-body);
 		box-shadow: 0 1px 6px var(--shadow-colour);
 	}
 

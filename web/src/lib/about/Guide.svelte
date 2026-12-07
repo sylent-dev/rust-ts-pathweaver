@@ -51,7 +51,7 @@
 	   never cut across two lines (siteOf keeps 28 characters). */
 	.link {
 		color: var(--accent);
-		font-size: 13px;
+		font-size: var(--size-body);
 		font-weight: 600;
 		line-height: 1.1;
 		text-decoration: none;
@@ -69,7 +69,7 @@
 
 	.from {
 		color: var(--weak);
-		font-size: 11px;
+		font-size: var(--size-fine);
 		line-height: 1.3;
 	}
 

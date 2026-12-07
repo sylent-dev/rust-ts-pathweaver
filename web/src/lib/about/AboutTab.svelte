@@ -52,7 +52,7 @@
 		display: flex;
 		box-sizing: border-box;
 		min-height: 100%;
-		font-size: 13px;
+		font-size: var(--size-body);
 		line-height: 1.5;
 	}
 
@@ -100,7 +100,7 @@
 
 	/* The author's words, colours and styles; a long address breaks where it must. */
 	.description {
-		font-size: 13.5px;
+		font-size: var(--size-body-up);
 		line-height: 1.6;
 		overflow-wrap: anywhere;
 	}
@@ -108,7 +108,7 @@
 	.none {
 		margin: 0;
 		color: var(--weak);
-		font-size: 12.5px;
+		font-size: var(--size-note-up);
 	}
 
 	/* A wide window (2k4, from 1,600 pixels): the warnings in a column of their own between the

@@ -109,7 +109,7 @@
 		column-gap: 24px;
 		padding: 32px 28px 24px;
 		color: var(--weak);
-		font-size: 13px;
+		font-size: var(--size-body);
 	}
 
 	/* The shade, which the page fades into over --site-foot-fade, eased at both ends so that the
@@ -191,7 +191,7 @@
 		grid-area: 2 / 1;
 		align-self: last baseline;
 		margin: 0;
-		font-size: 12.5px;
+		font-size: var(--size-note-up);
 		line-height: 1.5;
 		white-space: nowrap;
 	}
@@ -218,7 +218,7 @@
 
 	.by {
 		color: var(--weak);
-		font-size: 12px;
+		font-size: var(--size-note);
 		text-decoration: none;
 		transition: color var(--hover-fade);
 	}

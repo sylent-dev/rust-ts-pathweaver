@@ -28,7 +28,7 @@
 		z-index: 0;
 		color: var(--weak);
 		font-family: var(--font-number);
-		font-size: 12px;
+		font-size: var(--size-note);
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		animation: rise 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;

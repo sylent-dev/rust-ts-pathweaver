@@ -25,7 +25,7 @@
 		height: 14px;
 		background: var(--unknown-note);
 		color: var(--unknown-ink);
-		font-size: 10px;
+		font-size: var(--size-label);
 		font-weight: 800;
 		transform: rotate(var(--note-tilt));
 		box-shadow: 1px 2px 3px var(--shadow-colour);

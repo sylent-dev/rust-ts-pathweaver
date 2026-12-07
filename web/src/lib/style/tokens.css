@@ -22,6 +22,21 @@
 	--title-transform: none;
 	--title-spacing: -0.02em;
 	--title-size: 20px;
+	/* The sizes of the text, one per role (5d7, the owner, 2026-12-07), at their values of 2026-12-07; a
+     size « -up » is half a pixel above its role, until the half pixels are rounded (docs/backlog.md).
+     A size used by one block alone stays written in it (the title of the home page, the number of the
+     level), as the letters drawn in a mark and the sizes in em. */
+	--size-label: 10px; /* the labels in capitals: a slot, a category of changes, « New » */
+	--size-fine: 11px; /* the small grey lines: the subtitle of a card, a note, a tag */
+	--size-fine-up: 11.5px;
+	--size-note: 12px; /* the secondary text: a date, the legend, a count, the hook of a gem */
+	--size-note-up: 12.5px;
+	--size-body: 13px; /* the text of a block: the side column, the tabs, the controls of the tree */
+	--size-body-up: 13.5px;
+	--size-text: 14px; /* the text of the window, the title of a card */
+	--size-text-up: 14.5px;
+	--size-heading: 18px; /* the name at the head of a box */
+	--size-page-title: 28px; /* the title of a page: the library, the pages of text */
 
 	/* The brand: the name of Pathweaver in Archivo, in its own weight, tight (the owner, 2026-11-17);
      the links of the band of the site in Manrope (2e2). */

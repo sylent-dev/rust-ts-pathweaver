@@ -122,7 +122,7 @@
 		padding: 10px 0 12px;
 		background: var(--band-image), var(--shade-deep);
 		color: var(--on-band);
-		font-size: 12px;
+		font-size: var(--size-note);
 		transform-origin: top left;
 		--change-weak: var(--on-band-weak);
 	}
@@ -183,7 +183,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, max-content);
 		justify-items: end;
-		font-size: 11px;
+		font-size: var(--size-fine);
 		white-space: nowrap;
 	}
 

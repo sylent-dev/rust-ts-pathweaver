@@ -51,7 +51,7 @@
 		padding: 18px 20px 24px;
 		columns: 3;
 		column-gap: 28px;
-		font-size: 13px;
+		font-size: var(--size-body);
 		--gem-mark-margin: 0;
 	}
 

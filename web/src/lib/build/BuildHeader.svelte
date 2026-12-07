@@ -112,7 +112,7 @@
 		background: color-mix(in srgb, var(--unknown-note) 12%, transparent);
 		color: var(--unknown-note);
 		font: inherit;
-		font-size: 13px;
+		font-size: var(--size-body);
 		font-weight: 600;
 		cursor: pointer;
 		transition: background-color var(--hover-fade);
@@ -129,7 +129,7 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		color: var(--weak);
-		font-size: 13px;
+		font-size: var(--size-body);
 		/* The class, a grey a little darker than the rest of the line: the weak grey over the page. */
 		--class-colour: color-mix(in srgb, var(--weak) 70%, var(--page));
 	}

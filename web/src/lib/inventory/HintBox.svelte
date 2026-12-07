@@ -67,7 +67,7 @@
 	   2026-11-21: fewer borders). */
 	.hint-box {
 		padding: 4px 14px 10px;
-		font-size: 13px;
+		font-size: var(--size-body);
 		line-height: 1.45;
 	}
 
@@ -77,7 +77,7 @@
 
 	.name {
 		display: block;
-		font-size: 18px;
+		font-size: var(--size-heading);
 		font-weight: 700;
 		line-height: 1.3;
 	}
@@ -88,7 +88,7 @@
 
 	.kind {
 		color: var(--on-band-weak);
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 
 	.levels-line {
@@ -96,7 +96,7 @@
 		align-items: center;
 		gap: 8px;
 		margin-top: 7px;
-		font-size: 12.5px;
+		font-size: var(--size-note-up);
 	}
 
 	.levels {
@@ -111,7 +111,7 @@
 		height: 20px;
 		padding: 0 8px;
 		box-shadow: inset 0 0 0 1px var(--slot-line);
-		font-size: 11px;
+		font-size: var(--size-fine);
 	}
 
 	.part {

@@ -87,21 +87,21 @@
 
 	.name {
 		margin: 5px 0 2px;
-		font-size: 18px;
+		font-size: var(--size-heading);
 		line-height: 1.2;
 	}
 
 	.line {
 		margin: 0 0 10px;
 		color: var(--on-band-weak);
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 
 	.items {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 
 	.items li {

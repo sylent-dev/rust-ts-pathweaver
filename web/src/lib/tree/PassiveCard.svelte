@@ -42,7 +42,7 @@
 	.state {
 		margin: 6px 0 0;
 		color: var(--on-band-weak);
-		font-size: 11px;
+		font-size: var(--size-fine);
 	}
 
 	.state:first-child {

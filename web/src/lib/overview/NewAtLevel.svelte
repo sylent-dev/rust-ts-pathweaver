@@ -116,7 +116,7 @@
 		margin: 0 -10px 0 -6px;
 		padding: 0;
 		list-style: none;
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 
 	.line {
@@ -135,7 +135,7 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 11px;
+		font-size: var(--size-fine);
 		color: var(--weak);
 	}
 
