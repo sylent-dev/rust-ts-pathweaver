@@ -32,7 +32,7 @@
 // compared by a number of their own rather than by their text, is in docs/backlog.md.
 
 import { describe, expect, it } from 'vitest';
-import { KeptBuild, loadCore, readBuildFile } from '#lib/core.ts';
+import { KeptBuild, readBuildFile } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 
 /**
@@ -71,7 +71,6 @@ const CASES = {
 
 describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the files that cost most to open', () => {
 	it('are opened in a time measured', { timeout: 600_000 }, async ({ annotate }) => {
-		await loadCore();
 		const { passiveTree } = await pageGameData.load();
 		const measuredLines: string[] = [];
 		for (const [caseName, fileOfTheCase] of Object.entries(CASES)) {

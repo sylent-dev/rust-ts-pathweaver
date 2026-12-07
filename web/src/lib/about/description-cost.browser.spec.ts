@@ -30,7 +30,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
-import { KeptBuild, loadCore, readBuildFile } from '#lib/core.ts';
+import { KeptBuild, readBuildFile } from '#lib/core.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
 import '#lib/style/tokens.css';
@@ -79,7 +79,6 @@ const CASES = {
 
 describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the descriptions that cost most', () => {
 	it('are read and drawn in a time measured', { timeout: 600_000 }, async ({ annotate }) => {
-		await loadCore();
 		const lines: string[] = [];
 		for (const [name, unit] of Object.entries(CASES)) {
 			const bytes = fileOf(unit);

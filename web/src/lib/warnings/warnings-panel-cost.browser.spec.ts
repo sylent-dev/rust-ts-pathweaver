@@ -17,7 +17,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import AboutTab from '#lib/about/AboutTab.svelte';
-import { KeptBuild, loadCore, readBuildFile } from '#lib/core.ts';
+import { KeptBuild, readBuildFile } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { pageWarningsPanelContent } from './warning-lines.ts';
 
@@ -42,7 +42,6 @@ function fileOfTheMostWarnings(): Uint8Array {
 
 describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the most warnings a file can have', () => {
 	it('are counted and drawn in a time measured', { timeout: 600_000 }, async ({ annotate }) => {
-		await loadCore();
 		await pageGameData.load();
 		const keptOrRefused = readBuildFile(fileOfTheMostWarnings());
 		if (!(keptOrRefused instanceof KeptBuild)) {

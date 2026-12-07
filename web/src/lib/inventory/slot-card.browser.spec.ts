@@ -5,7 +5,6 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { HintedItem, MarkupText, ShownCellHint } from '#lib/core.ts';
-import { loadCore } from '#lib/core.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -14,7 +13,6 @@ import '#lib/style/tokens.css';
 import SlotCard from './SlotCard.svelte';
 
 beforeAll(async () => {
-	await loadCore();
 	await pageGameData.load();
 });
 

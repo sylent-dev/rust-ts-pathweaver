@@ -15,7 +15,7 @@ import { keptInTests, noPassiveAt, openedBuild } from '#lib/page/opened-build.te
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import { pixelAt } from './tree.test-helper.ts';
-import { placeOnCanvas, viewFitting } from './tree-view.ts';
+import { type CanvasPlace, placeOnCanvas, viewFitting } from './tree-view.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 
@@ -25,25 +25,11 @@ afterEach(async () => {
 	document.body.replaceChildren();
 });
 
-/** The panel of the tabs of a build shown in a page of 960 pixels, the game data loaded. */
-async function panelOfABuild(): Promise<HTMLElement> {
-	await page.viewport(960, 800);
-	await pageGameData.load();
-	const build = openedBuild('a build');
-	openBuilds.open(build);
-	const target = document.createElement('div');
-	target.style.cssText = 'position: absolute; left: 0; top: 0; width: 960px;';
-	document.body.append(target);
-	mountForTest(BuildTabPanel, { target, props: { id: 'panel', build } });
-	flushSync();
-	return target;
-}
-
 /**
  * The panel of the tabs of the build shown, which follows the build shown as the page gives it,
  * in a page of 960 pixels, this build open and the game data loaded.
  */
-async function panelOfTheBuildShown(build = openedBuild('a build')): Promise<HTMLElement> {
+async function panelOf(build = openedBuild('a build')): Promise<HTMLElement> {
 	await page.viewport(960, 800);
 	await pageGameData.load();
 	openBuilds.open(build);
@@ -126,9 +112,60 @@ function wordsOfTheLegend(): string[] {
 	return [...(legend?.children ?? [])].map((words) => words.textContent.trim());
 }
 
+/** The card of a passive pinned beside it, open or closed. */
+function pinnedCard(): HTMLElement | null {
+	return document.querySelector<HTMLElement>('.pinned-card');
+}
+
+/**
+ * The panel of a build whose core says of every passive « Taken at level 16 », with a note, its
+ * tree of the game fitted whole: the passives and the levels its core is asked the card of, where
+ * a passive of the tree is on the canvas, and the pointer moved over a place of the canvas.
+ */
+async function panelWithPassiveCards() {
+	const asked: [drawnPlace: number, level: number][] = [];
+	const panel = await panelOf({
+		...openedBuild('a build'),
+		kept: keptInTests({
+			passiveOnItsCard: (_tree, drawnPlace, level) => {
+				asked.push([drawnPlace, level]);
+				return {
+					kind: 'takenSince',
+					level: 16,
+					authorNotes: { notes: [plainText('Take it early.')], more: 0 }
+				};
+			}
+		})
+	});
+	const canvas = canvasIn(panel);
+	// Sized to its box, once it has drawn the tree.
+	await expect.poll(() => canvas.width).toBeGreaterThan(300);
+	const { passives } = (await pageGameData.load()).passiveTree.drawn;
+	const size = { widthPixels: canvas.clientWidth, heightPixels: canvas.clientHeight };
+	const view = viewFitting(passives, size);
+	const box = canvas.getBoundingClientRect();
+	/** The place among those drawn of the passive of these texts, and where it is on the canvas. */
+	const placeOf = (textsId: string): CanvasPlace & { drawnPlace: number } => {
+		const drawnPlace = passives.findIndex((passive) => passive.textsId === textsId);
+		return { drawnPlace, ...placeOnCanvas(view, size, passives[drawnPlace] ?? { x: 0, y: 0 }) };
+	};
+	const hoverAt = ({ xPixels, yPixels }: CanvasPlace): void => {
+		canvas.dispatchEvent(
+			new PointerEvent('pointermove', {
+				bubbles: true,
+				pointerType: 'mouse',
+				clientX: box.left + xPixels,
+				clientY: box.top + yPixels
+			})
+		);
+		flushSync();
+	};
+	return { canvas, asked, placeOf, hoverAt, size, box };
+}
+
 describe('the panel of the passive tree', () => {
 	it('fits the whole tree of the game in the Overview, in the room the right column leaves', async () => {
-		const panel = await panelOfABuild();
+		const panel = await panelOf();
 
 		const canvas = canvasIn(panel);
 
@@ -139,7 +176,7 @@ describe('the panel of the passive tree', () => {
 	});
 
 	it('fits the whole tree alone on the Tree tab, in the whole window', async () => {
-		const panel = await panelOfABuild();
+		const panel = await panelOf();
 
 		shownTab.show('tree');
 		flushSync();
@@ -151,7 +188,7 @@ describe('the panel of the passive tree', () => {
 
 	it('zooms the tree by − and + and fits it whole again, by buttons a screen reader names', async () => {
 		await commands.setMotion('reduce');
-		const panel = await panelOfABuild();
+		const panel = await panelOf();
 		const canvas = canvasIn(panel);
 		await expect.poll(() => fittedBy(canvas)).toBe('its width');
 
@@ -168,8 +205,6 @@ describe('the panel of the passive tree', () => {
 	});
 
 	it('draws the tree of the build shown, read once, at the level shown', async () => {
-		await page.viewport(960, 800);
-		await pageGameData.load();
 		const drawnFor: KeptTree[] = [];
 		const levels: number[] = [];
 		const build = {
@@ -185,9 +220,7 @@ describe('the panel of the passive tree', () => {
 				}
 			})
 		};
-		openBuilds.open(build);
-		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build } });
-		flushSync();
+		await panelOf(build);
 
 		openBuilds.showLevel(40);
 		flushSync();
@@ -198,13 +231,9 @@ describe('the panel of the passive tree', () => {
 	});
 
 	it('draws the portrait of the ascendancy of the build at the centre of its tree, at 40 %', async () => {
-		await page.viewport(960, 800);
+		const panel = await panelOf({ ...openedBuild('a build'), ascendancy: 'Ranger1' });
 		const { passiveTree } = await pageGameData.load();
-		const build = { ...openedBuild('a build'), ascendancy: 'Ranger1' };
-		openBuilds.open(build);
-		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build } });
-		flushSync();
-		const canvas = canvasIn(document.body);
+		const canvas = canvasIn(panel);
 
 		const size = { widthPixels: 630, heightPixels: 668 };
 		const centre = placeOnCanvas(viewFitting(passiveTree.drawn.passives, size), size, {
@@ -218,7 +247,7 @@ describe('the panel of the passive tree', () => {
 
 	it('fits another build shown on the Tree tab whole again, as it fits the first', async () => {
 		await commands.setMotion('reduce');
-		const panel = await panelOfTheBuildShown();
+		const panel = await panelOf();
 		shownTab.show('tree');
 		flushSync();
 		await expect.poll(() => fittedBy(canvasIn(panel))).toBe('its height');
@@ -242,7 +271,7 @@ describe('the panel of the passive tree', () => {
 				}
 			})
 		};
-		await panelOfTheBuildShown(shown);
+		await panelOf(shown);
 		openBuilds.open(openedBuild('another build'));
 		openBuilds.show(shown.contentKey);
 		flushSync();
@@ -254,116 +283,84 @@ describe('the panel of the passive tree', () => {
 		expect(drawnFor).toEqual([]);
 	});
 
-	it('shows the card of a passive on hover beside it, asking the core once a passive, closed off it, by the wheel or another level', async () => {
-		await page.viewport(960, 800);
-		const gameData = await pageGameData.load();
-		const asked: [drawnPlace: number, level: number][] = [];
-		const build = {
-			...openedBuild('a build'),
-			kept: keptInTests({
-				passiveOnItsCard: (_tree, drawnPlace, level) => {
-					asked.push([drawnPlace, level]);
-					return {
-						kind: 'takenSince',
-						level: 16,
-						authorNotes: { notes: [plainText('Take it early.')], more: 0 }
-					};
-				}
-			})
-		};
-		openBuilds.open(build);
-		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build } });
-		flushSync();
-		const canvas = canvasIn(document.body);
-		// Sized to its box, once it has drawn the tree.
-		await expect.poll(() => canvas.width).toBeGreaterThan(300);
-		const { passives } = gameData.passiveTree.drawn;
-		const honedInstincts = passives.findIndex(
-			(passive) => passive.textsId === 'ranger_huntress_notable2'
-		);
-		const size = { widthPixels: canvas.clientWidth, heightPixels: canvas.clientHeight };
-		const view = viewFitting(passives, size);
-		const passive = passives[honedInstincts] ?? { x: 0, y: 0 };
-		const { xPixels, yPixels } = placeOnCanvas(view, size, passive);
-		const box = canvas.getBoundingClientRect();
-		const hoverAt = (x: number, y = yPixels) =>
-			canvas.dispatchEvent(
-				new PointerEvent('pointermove', {
-					bubbles: true,
-					pointerType: 'mouse',
-					clientX: box.left + x,
-					clientY: box.top + y
-				})
-			);
-		const pinnedCard = () => document.querySelector<HTMLElement>('.pinned-card');
+	it('shows the card of a passive on hover beside it, asking the core once a passive', async () => {
+		const { asked, placeOf, hoverAt, size, box } = await panelWithPassiveCards();
+		const honedInstincts = placeOf('ranger_huntress_notable2');
 
-		hoverAt(xPixels);
-		hoverAt(xPixels + 0.5);
-		flushSync();
+		hoverAt(honedInstincts);
+		hoverAt({ ...honedInstincts, xPixels: honedInstincts.xPixels + 0.5 });
 
-		expect(asked).toEqual([[honedInstincts, 100]]);
+		expect(asked).toEqual([[honedInstincts.drawnPlace, 100]]);
 		expect(pinnedCard()?.classList).toContain('is-open');
 		expect(pinnedCard()?.querySelector('.title-words')?.textContent.trim()).toBe('Honed Instincts');
 		expect(pinnedCard()?.querySelector('.state')?.textContent.trim()).toBe('Taken at level 16');
 		// In the right half of the tree, the card lies left of the passive.
-		expect(xPixels).toBeGreaterThan(size.widthPixels / 2);
-		expect(pinnedCard()?.getBoundingClientRect().right).toBeLessThan(box.left + xPixels);
+		expect(honedInstincts.xPixels).toBeGreaterThan(size.widthPixels / 2);
+		expect(pinnedCard()?.getBoundingClientRect().right).toBeLessThan(
+			box.left + honedInstincts.xPixels
+		);
 
 		// Straight to another passive: the card stays open, on it.
-		const coldPenetration = passives.findIndex((drawn) => drawn.textsId === 'cold_penetration8');
-		const other = placeOnCanvas(view, size, passives[coldPenetration] ?? { x: 0, y: 0 });
-		hoverAt(other.xPixels, other.yPixels);
-		flushSync();
+		const coldPenetration = placeOf('cold_penetration8');
+		hoverAt(coldPenetration);
 		expect(pinnedCard()?.classList).toContain('is-open');
 		expect(pinnedCard()?.querySelector('.title-words')?.textContent.trim()).toBe(
 			'Cold Penetration'
 		);
-		hoverAt(xPixels);
-		flushSync();
+		expect(asked).toEqual([
+			[honedInstincts.drawnPlace, 100],
+			[coldPenetration.drawnPlace, 100]
+		]);
+	});
+
+	it('closes the card of a passive when the tree moves under the pointer or the level changes', async () => {
+		const { canvas, asked, placeOf, hoverAt, box } = await panelWithPassiveCards();
+		const honedInstincts = placeOf('ranger_huntress_notable2');
+		hoverAt(honedInstincts);
 
 		canvas.dispatchEvent(
 			new WheelEvent('wheel', {
 				bubbles: true,
 				cancelable: true,
-				clientX: box.left + xPixels,
+				clientX: box.left + honedInstincts.xPixels,
 				deltaY: 0
 			})
 		);
 		flushSync();
 		expect(pinnedCard()?.classList).not.toContain('is-open');
 
-		hoverAt(xPixels);
-		flushSync();
+		hoverAt(honedInstincts);
 		expect(pinnedCard()?.classList).toContain('is-open');
 		openBuilds.showLevel(40);
 		flushSync();
 		expect(pinnedCard()?.classList).not.toContain('is-open');
-		hoverAt(xPixels);
-		flushSync();
+		hoverAt(honedInstincts);
 		expect(asked).toEqual([
-			[honedInstincts, 100],
-			[coldPenetration, 100],
-			[honedInstincts, 100],
-			[honedInstincts, 100],
-			[honedInstincts, 40]
+			[honedInstincts.drawnPlace, 100],
+			[honedInstincts.drawnPlace, 100],
+			[honedInstincts.drawnPlace, 40]
 		]);
+	});
 
-		// The pointer goes through the card to the tree under it, and off the passive the card
-		// closes at once, without waiting for the pointer to reach it (specs.md, Passive tree).
+	it('lets the pointer through the card of a passive to the tree, the card closed at once off the passive', async () => {
+		const { canvas, placeOf, hoverAt } = await panelWithPassiveCards();
+		hoverAt(placeOf('ranger_huntress_notable2'));
 		expect(pinnedCard()?.classList).toContain('is-open');
+
+		// Off the passive, the card closes without waiting for the pointer to reach it (specs.md,
+		// Passive tree).
 		const card = pinnedCard()?.getBoundingClientRect() ?? new DOMRect();
 		const underTheCard = document.elementFromPoint(
 			card.left + card.width / 2,
 			card.top + card.height / 2
 		);
 		expect(underTheCard).toBe(canvas);
-		hoverAt(1, 1);
-		flushSync();
+		hoverAt({ xPixels: 1, yPixels: 1 });
 		expect(pinnedCard()?.classList).not.toContain('is-open');
 	});
 
 	it('leaves the pointer to the tree under the gradients of its legend and of its bar', async () => {
-		const panel = await panelOfABuild();
+		const panel = await panelOf();
 		const canvas = canvasIn(panel);
 		const { left, right, top, bottom } = canvas.getBoundingClientRect();
 		const middle = (left + right) / 2;
@@ -376,8 +373,6 @@ describe('the panel of the passive tree', () => {
 	});
 
 	it('writes the points the build has spent at the level in the middle of the bar under the tree', async () => {
-		await page.viewport(960, 800);
-		await pageGameData.load();
 		const pointsAt = (level: number): TreeAtLevel => ({
 			...noPassiveAt(),
 			pointsSpent:
@@ -385,13 +380,10 @@ describe('the panel of the passive tree', () => {
 					? { shared: 1, firstSet: 0, secondSet: 0, ascendancy: 0, ascendancyPoints: 8 }
 					: { shared: 79, firstSet: 29, secondSet: 23, ascendancy: 9, ascendancyPoints: 8 }
 		});
-		const build = {
+		const panel = await panelOf({
 			...openedBuild('a build'),
 			kept: keptInTests({ treeAt: (_tree, level) => pointsAt(level) })
-		};
-		openBuilds.open(build);
-		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build } });
-		flushSync();
+		});
 
 		const counts = page.getByText(/· Ascendancy/);
 		// More points of the ascendancy than a character can spend, said as they are.
@@ -399,13 +391,13 @@ describe('the panel of the passive tree', () => {
 		openBuilds.showLevel(1);
 		flushSync();
 		await expect.element(counts).toHaveTextContent('1 point · I 0 · II 0 · Ascendancy 0/8');
-		const { left, right } = canvasIn(document.body).getBoundingClientRect();
+		const { left, right } = canvasIn(panel).getBoundingClientRect();
 		const box = counts.element().getBoundingClientRect();
 		expect((box.left + box.right) / 2).toBeCloseTo((left + right) / 2, 0);
 	});
 
 	it('shows the weapon set chosen under the tree on the whole page, as the inventory chooses it', async () => {
-		await panelOfABuild();
+		await panelOf();
 		const setButtons = page.getByRole('group', { name: 'Weapon set' }).getByRole('button');
 		const pressed = (): (string | null)[] =>
 			setButtons.elements().map((button) => button.getAttribute('aria-pressed'));
@@ -425,7 +417,7 @@ describe('the panel of the passive tree', () => {
 	});
 
 	it('names the colours of the links and the ring of what is new at the level in the legend', async () => {
-		await panelOfABuild();
+		await panelOf();
 
 		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II', 'new at 100']);
 		openBuilds.showLevel(40);
@@ -434,13 +426,8 @@ describe('the panel of the passive tree', () => {
 	});
 
 	it('leaves the ring of what is new out of the legend of a snapshot, new at no level', async () => {
-		await page.viewport(960, 800);
-		await pageGameData.load();
 		const build = openedBuild('a snapshot');
-		const snapshot = { ...build, levels: { ...build.levels, isSnapshot: true } };
-		openBuilds.open(snapshot);
-		mountForTest(BuildTabPanel, { target: document.body, props: { id: 'panel', build: snapshot } });
-		flushSync();
+		await panelOf({ ...build, levels: { ...build.levels, isSnapshot: true } });
 
 		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II']);
 	});

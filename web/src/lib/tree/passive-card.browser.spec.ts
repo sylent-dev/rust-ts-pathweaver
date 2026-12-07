@@ -4,7 +4,6 @@
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { loadCore } from '#lib/core.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -14,7 +13,6 @@ import type { PassiveCardContent } from './passive-on-hover.ts';
 import PassiveCard from './PassiveCard.svelte';
 
 beforeAll(async () => {
-	await loadCore();
 	await pageGameData.load();
 });
 
