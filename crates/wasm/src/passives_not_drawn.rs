@@ -41,6 +41,14 @@ pub enum WhyNotDrawn {
     OfAnotherAscendancy { ascendancy: String },
 }
 
+impl From<Vec<PassiveNotDrawn<'_, '_>>> for PassivesNotDrawn {
+    fn from(not_drawn: Vec<PassiveNotDrawn<'_, '_>>) -> Self {
+        Self {
+            passives: not_drawn.iter().map(ShownPassiveNotDrawn::from).collect(),
+        }
+    }
+}
+
 impl From<&PassiveNotDrawn<'_, '_>> for ShownPassiveNotDrawn {
     fn from(passive: &PassiveNotDrawn<'_, '_>) -> Self {
         Self {

@@ -46,6 +46,14 @@ pub struct ShownSupport {
     pub is_new: bool,
 }
 
+impl From<Vec<SkillRow<'_>>> for ShownSkills {
+    fn from(rows: Vec<SkillRow<'_>>) -> Self {
+        Self {
+            skills: rows.iter().map(ShownSkill::from).collect(),
+        }
+    }
+}
+
 impl From<&SkillRow<'_>> for ShownSkill {
     fn from(skill: &SkillRow<'_>) -> Self {
         let &SkillRow {

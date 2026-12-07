@@ -91,6 +91,16 @@ pub enum PassivesGroup {
     Ascendancy,
 }
 
+impl From<pathweaver_build_file::ShownChanges<'_>> for ShownChanges {
+    fn from(shown: pathweaver_build_file::ShownChanges<'_>) -> Self {
+        let pathweaver_build_file::ShownChanges { changes, more } = shown;
+        Self {
+            changes: changes.iter().map(LevelChange::from).collect(),
+            more,
+        }
+    }
+}
+
 impl From<&Change<'_>> for LevelChange {
     fn from(change: &Change<'_>) -> Self {
         match change {
