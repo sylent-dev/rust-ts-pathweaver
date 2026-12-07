@@ -39,24 +39,7 @@ fn ids_held(sample: &Build, level: u32, set_in_hand: WeaponSet) -> BTreeSet<&str
 fn each_passive_of_the_sample_is_one_its_ascendancy_can_take() {
     let (tree, sample) = (tree_of_the_version(), sample_build());
 
-    let is_of_another_ascendancy =
-        |ascendancy: Option<&String>| ascendancy.is_some() && ascendancy != sample.ascendancy.get();
-    let passives_written = sample.passives.get().unwrap().iter();
-    let passives_it_cannot_take: Vec<&str> = passives_written
-        .map(Entry::id)
-        .filter(|id| {
-            // A passive the tree doesn't have, of another ascendancy, or that the game offers
-            // to another alone (those of the Oracle).
-            tree.passive(id).is_none_or(|passive| {
-                let condition = passive.unlocked_by.as_ref();
-                is_of_another_ascendancy(passive.ascendancy.as_ref())
-                    || is_of_another_ascendancy(
-                        condition.and_then(|condition| condition.ascendancy.as_ref()),
-                    )
-            })
-        })
-        .collect();
-    assert_eq!(passives_it_cannot_take, Vec::<&str>::new());
+    assert_eq!(tree.passives_not_drawn(&sample), []);
 }
 
 #[test]

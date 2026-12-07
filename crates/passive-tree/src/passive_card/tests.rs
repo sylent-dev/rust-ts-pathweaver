@@ -1,36 +1,8 @@
 use pathweaver_build_file::Build;
-use serde_json::{Value, json};
+use serde_json::json;
 
+use crate::fixtures::{druid_tree_with_a_choice_of_the_oracle, oracle_taking};
 use crate::{DrawnPlace, PassiveTree, TakenOnTheCard};
-
-/// A tree of the Druid: its start, three small passives in a row, and a small passive of its
-/// Oracle (`Druid1`).
-fn druid_tree() -> PassiveTree {
-    let small = json!({"x": 0, "y": 0, "kind": "small"});
-    let tree = json!({
-        "passives": {
-            "start": {"x": 0, "y": 0, "kind": "classStart"},
-            "bears1": small,
-            "bears2": small,
-            "bears3": small,
-            "AscendancyDruid1Small1": {"x": 0, "y": 0, "kind": "small", "ascendancy": "Druid1"}
-        },
-        "links": [
-            {"from": "start", "to": "bears1"},
-            {"from": "bears1", "to": "bears2"},
-            {"from": "bears2", "to": "bears3"},
-            {"from": "start", "to": "AscendancyDruid1Small1"}
-        ],
-        "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}}}}
-    });
-    PassiveTree::read(&tree.to_string()).unwrap()
-}
-
-/// A build of the Oracle that takes these passives.
-fn oracle_taking(passives: &Value) -> Build {
-    let build = json!({"name": "An Oracle", "ascendancy": "Druid1", "passives": passives});
-    Build::read(&build.to_string()).unwrap()
-}
 
 /// What the card of the passive of this id says of the build at a level: when it is taken, and
 /// the notes of its author; none for a passive not taken.
@@ -60,7 +32,7 @@ use TakenOnTheCard::{Later, Since};
 
 #[test]
 fn a_passive_taken_is_held_since_the_first_level_of_its_entries_without_a_break_with_their_notes() {
-    let tree = druid_tree();
+    let tree = druid_tree_with_a_choice_of_the_oracle();
     let build = oracle_taking(&json!([
         {"id": "bears1", "level_interval": [10, 30], "additional_text": "early"},
         {"id": "bears1", "level_interval": [31, 60], "weapon_set": 1, "additional_text": "on the bow"},
@@ -86,7 +58,7 @@ fn a_passive_taken_is_held_since_the_first_level_of_its_entries_without_a_break_
 #[test]
 fn a_passive_taken_later_is_taken_at_its_next_level_with_the_notes_of_the_entries_that_start_there()
 {
-    let tree = druid_tree();
+    let tree = druid_tree_with_a_choice_of_the_oracle();
     // The entries of 45 and 30 later in the file than one that starts after them.
     let build = oracle_taking(&json!([
         {"id": "bears2", "level_interval": [70, 80], "additional_text": "last"},
@@ -107,7 +79,7 @@ fn a_passive_taken_later_is_taken_at_its_next_level_with_the_notes_of_the_entrie
 
 #[test]
 fn a_passive_taken_neither_at_the_level_nor_after_it_says_nothing_nor_does_a_place_not_drawn() {
-    let tree = druid_tree();
+    let tree = druid_tree_with_a_choice_of_the_oracle();
     let build = oracle_taking(&json!([
         {"id": "bears1", "level_interval": [1, 100]},
         {"id": "bears3", "level_interval": [10, 20], "additional_text": "given back"}
@@ -124,7 +96,7 @@ fn a_passive_taken_neither_at_the_level_nor_after_it_says_nothing_nor_does_a_pla
 
 #[test]
 fn a_passive_gone_from_one_weapon_set_to_the_other_is_taken_since_the_set_it_is_in_has_it() {
-    let tree = druid_tree();
+    let tree = druid_tree_with_a_choice_of_the_oracle();
     let build = oracle_taking(&json!([
         {"id": "bears1", "level_interval": [10, 30], "weapon_set": 1},
         {"id": "bears1", "level_interval": [31, 100], "weapon_set": 2}
@@ -138,7 +110,7 @@ fn a_passive_gone_from_one_weapon_set_to_the_other_is_taken_since_the_set_it_is_
 
 #[test]
 fn a_passive_of_the_ascendancy_is_taken_since_the_build_holds_it_in_a_set_or_another() {
-    let tree = druid_tree();
+    let tree = druid_tree_with_a_choice_of_the_oracle();
     let goes_to_the_other_set = |id: &str, second_from: u32| {
         oracle_taking(&json!([
             {"id": id, "level_interval": [10, 20], "weapon_set": 1},

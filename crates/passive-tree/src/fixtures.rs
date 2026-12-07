@@ -1,6 +1,6 @@
-//! What the tests of several modules share: a small tree written as in `tree.json`, the tree of
-//! the version of the game, a walk along the links, the passives not drawn checked against the
-//! drawing, and the passives the changes of a level take.
+//! What the tests of several modules share: two small trees written as in `tree.json` and a
+//! build of the Oracle, the tree of the version of the game, a walk along the links, the
+//! passives not drawn checked against the drawing, and the passives the changes of a level take.
 
 use std::collections::BTreeSet;
 
@@ -140,4 +140,67 @@ pub fn read_witch_tree_with(pointer: &str, replacement: Value) -> Result<Passive
     let mut tree = witch_tree();
     *tree.pointer_mut(pointer).unwrap() = replacement;
     PassiveTree::read(&tree.to_string())
+}
+
+/// A tree of the Druid: its start, four passives of every class in a row, its Oracle (`Druid1`)
+/// with its start, a small passive, a notable of a choice and an option of it, which costs no
+/// point, its Shaman (`Druid2`) with a passive, a passive the game offers to the Oracle alone,
+/// and a passive without a link.
+pub fn druid_tree_with_a_choice_of_the_oracle() -> PassiveTree {
+    PassiveTree::read(&druid_tree_with_a_choice_of_the_oracle_file().to_string()).unwrap()
+}
+
+/// The file of [`druid_tree_with_a_choice_of_the_oracle`], as `tree.json` writes it.
+pub fn druid_tree_with_a_choice_of_the_oracle_file() -> Value {
+    let small = |ascendancy: Option<&str>| {
+        let mut passive = json!({"x": 0, "y": 0, "kind": "small"});
+        if let Some(ascendancy) = ascendancy {
+            passive["ascendancy"] = json!(ascendancy);
+        }
+        passive
+    };
+    json!({
+        "passives": {
+            "start": {"x": 0, "y": 0, "kind": "classStart"},
+            "bears1": small(None),
+            "bears2": small(None),
+            "bears3": small(None),
+            "bears4": small(None),
+            "AscendancyDruid1Small1": small(Some("Druid1")),
+            "AscendancyDruid1Start": {
+                "x": 0, "y": 0, "kind": "ascendancyStart", "ascendancy": "Druid1"
+            },
+            "AscendancyDruid1Choice": {
+                "x": 0, "y": 0, "kind": "notable", "ascendancy": "Druid1"
+            },
+            "AscendancyDruid1Option": {
+                "x": 0, "y": 0, "kind": "small", "ascendancy": "Druid1", "costsNoPoint": true
+            },
+            "AscendancyDruid2Small1": small(Some("Druid2")),
+            "oracle1": {
+                "x": 0, "y": 0, "kind": "small",
+                "unlockedBy": {"ascendancy": "Druid1", "passives": []}
+            },
+            "anoint1": {"x": 0, "y": 0, "kind": "notable"}
+        },
+        "links": [
+            {"from": "start", "to": "bears1"},
+            {"from": "bears1", "to": "bears2"},
+            {"from": "bears2", "to": "bears3"},
+            {"from": "bears3", "to": "bears4"},
+            {"from": "bears4", "to": "oracle1"},
+            {"from": "start", "to": "AscendancyDruid1Small1"},
+            {"from": "AscendancyDruid1Start", "to": "AscendancyDruid1Small1"},
+            {"from": "AscendancyDruid1Small1", "to": "AscendancyDruid1Choice"},
+            {"from": "AscendancyDruid1Choice", "to": "AscendancyDruid1Option"},
+            {"from": "start", "to": "AscendancyDruid2Small1"}
+        ],
+        "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}, "Druid2": {}}}}
+    })
+}
+
+/// A build of the Oracle that takes these passives.
+pub fn oracle_taking(passives: &Value) -> Build {
+    let build = json!({"name": "An Oracle", "ascendancy": "Druid1", "passives": passives});
+    Build::read(&build.to_string()).unwrap()
 }
