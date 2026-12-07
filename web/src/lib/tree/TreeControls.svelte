@@ -2,8 +2,8 @@
      mock-up, T14 · Ghost): without a border, on a gradient of the dark shade clear upward, Set I and
      Set II on its left, the set shown in its colour, the same set as the inventory's
      (weapon-set.svelte.ts), the points spent at the level in its middle, whatever the width of its
-     ends, and − + and the frame that fits the build again on its right, buttons without a box. Only its buttons catch the
-     pointer: the tree under the gradient is dragged and zoomed too. -->
+     ends, and − + and the button that fits the build again on its right, buttons without a box.
+     Only its buttons catch the pointer: the tree under the gradient is dragged and zoomed too. -->
 <script lang="ts">
 	import type { PointsSpent } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';

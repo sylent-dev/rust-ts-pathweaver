@@ -1,4 +1,4 @@
-// The view of the passive tree in its canvas: what it shows where, the frame that fits, a drag
+// The view of the passive tree in its canvas: what it shows where, the view that fits, a drag
 // and a zoom around a point.
 
 import { describe, expect, it } from 'vitest';
@@ -152,7 +152,7 @@ describe('the view of the passive tree', () => {
 	});
 });
 
-describe('the passives the frame of a build fits', () => {
+describe('the passives the view of a build fits', () => {
 	const passives: DrawnPassive[] = [
 		passiveOfEveryBuild({ x: -100, y: 0, kind: 'small', iconIndex: undefined }),
 		passiveOfEveryBuild({ x: 0, y: 50, kind: 'notable', iconIndex: undefined }),

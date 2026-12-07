@@ -13,7 +13,7 @@
 		// Its ends cut flat, like the corners of the drop zone it leads to.
 		add: { kind: 'line', path: 'M8 3v10M3 8h10', lineCap: 'butt' },
 		down: { kind: 'line', path: 'M4.5 6.5 8 10l3.5-3.5' },
-		// − and + of the zoom of the tree, and the frame that fits the build again: its four corners.
+		// − and + of the zoom of the tree, and the fit of the build again: four corners.
 		minus: { kind: 'line', path: 'M3 8h10' },
 		plus: { kind: 'line', path: 'M8 3v10M3 8h10' },
 		fit: { kind: 'line', path: 'M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3' },

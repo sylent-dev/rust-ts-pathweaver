@@ -127,7 +127,7 @@ function wordsOfTheLegend(): string[] {
 }
 
 describe('the panel of the passive tree', () => {
-	it('frames the whole tree of the game in the Overview, in the room the right column leaves', async () => {
+	it('fits the whole tree of the game in the Overview, in the room the right column leaves', async () => {
 		const panel = await panelOfABuild();
 
 		const canvas = canvasIn(panel);
@@ -138,7 +138,7 @@ describe('the panel of the passive tree', () => {
 		await expect.poll(() => fittedBy(canvas)).toBe('its width');
 	});
 
-	it('frames the whole tree alone on the Tree tab, in the whole window', async () => {
+	it('fits the whole tree alone on the Tree tab, in the whole window', async () => {
 		const panel = await panelOfABuild();
 
 		shownTab.show('tree');
@@ -149,7 +149,7 @@ describe('the panel of the passive tree', () => {
 		await expect.poll(() => fittedBy(canvas)).toBe('its height');
 	});
 
-	it('zooms the tree by − and + and frames it whole again, by buttons a screen reader names', async () => {
+	it('zooms the tree by − and + and fits it whole again, by buttons a screen reader names', async () => {
 		await commands.setMotion('reduce');
 		const panel = await panelOfABuild();
 		const canvas = canvasIn(panel);
@@ -216,7 +216,7 @@ describe('the panel of the passive tree', () => {
 			.toBe(102);
 	});
 
-	it('frames another build shown on the Tree tab whole again, as it frames the first', async () => {
+	it('fits another build shown on the Tree tab whole again, as it fits the first', async () => {
 		await commands.setMotion('reduce');
 		const panel = await panelOfTheBuildShown();
 		shownTab.show('tree');

@@ -2,9 +2,9 @@
      js/tree-game.js and js/tree-motion.js of the mock-up): the tree of a build at a level drawn in
      the whole box of its parent over the portrait of its ascendancy once it has loaded, drawn
      again when the level changes, the links of the weapon set shown strong, the two sets swapping
-     their strength when another is shown; framed on the passives of the build when it first shows
+     their strength when another is shown; fitted to the passives of the build when it first shows
      (whole for a build that takes none), dragged with the pointer and zoomed with the wheel around
-     it, at once; zoomed by − and + and framed again by its controls, gliding; every motion at once
+     it, at once; zoomed by − and + and fitted again by its controls, gliding; every motion at once
      when the system asks for less motion; a drag or the wheel stops a glide where it is. It
      tells its parent the passive under the pointer, the cursor a hand over one, and when the
      tree moves under the pointer, which the card of a passive doesn't follow.
@@ -23,7 +23,7 @@
 	import { drawTree } from './tree-drawing.ts';
 	import { loadedImage, loadSheetImages, type SheetImages } from './tree-images.ts';
 	import {
-		FRAME_GLIDE_MILLISECONDS,
+		FIT_GLIDE_MILLISECONDS,
 		ZOOM_GLIDE_MILLISECONDS,
 		ZOOM_OF_A_BUTTON
 	} from './tree-glide.ts';
@@ -137,17 +137,17 @@
 		drawAtNextFrame();
 	}
 
-	/** Frames the passives of the build again. */
+	/** Fits the passives of the build again. */
 	export function fit(): void {
 		if (surface !== undefined && treeInMotion !== undefined) {
-			treeInMotion.glideTo(viewOfTheBuild(surface.size), startingNow(FRAME_GLIDE_MILLISECONDS));
+			treeInMotion.glideTo(viewOfTheBuild(surface.size), startingNow(FIT_GLIDE_MILLISECONDS));
 			drawAtNextFrame();
 		}
 	}
 
 	/**
 	 * Sizes the canvas to its box in the pixels of the screen, and draws it at once: a canvas
-	 * given a size is emptied. The first box frames the passives of the build, its weapon set shown.
+	 * given a size is emptied. The first box fits the passives of the build, its weapon set shown.
 	 */
 	function resize(element: HTMLCanvasElement): void {
 		const size = { widthPixels: element.clientWidth, heightPixels: element.clientHeight };

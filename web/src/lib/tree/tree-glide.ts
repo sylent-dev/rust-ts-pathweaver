@@ -1,6 +1,6 @@
 // The glide of the view of the passive tree from one view to another (specs.md, Window layout, the
 // tree: the zoom; js/tree-motion.js of the mock-up, 2i4): − and + in 200 ms around the middle of
-// the canvas, the frame in 350 ms, the zoom and the centre together, slowing to the end
+// the canvas, the fit of the build in 350 ms, the zoom and the centre together, slowing to the end
 // (tree-motion.ts). Its rules apart from its canvas (TreeCanvas.svelte), which asks for the view at
 // each frame of the screen.
 
@@ -10,8 +10,8 @@ import { type CanvasSize, type TreeView, zoomedView } from './tree-view.ts';
 /** How long − and + glide, in milliseconds. */
 export const ZOOM_GLIDE_MILLISECONDS = 200;
 
-/** How long the frame glides, in milliseconds: farther than a step of the zoom. */
-export const FRAME_GLIDE_MILLISECONDS = 350;
+/** How long the fit of the build glides, in milliseconds: farther than a step of the zoom. */
+export const FIT_GLIDE_MILLISECONDS = 350;
 
 /** How much − and + zoom at each click (js/tree.js of the mock-up). */
 export const ZOOM_OF_A_BUTTON = 1.4;
