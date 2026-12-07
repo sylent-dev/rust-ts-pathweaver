@@ -30,7 +30,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { describe, expect, it } from 'vitest';
-import { KeptBuild, loadCore, readBuildFile } from '#lib/core.ts';
+import { KeptBuild, readBuildFile } from '#lib/core.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import '#lib/style/tokens.css';
@@ -105,7 +105,6 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')(
 	'the window of the levels that change most',
 	() => {
 		it('is drawn in a time measured', { timeout: 600_000 }, async ({ annotate }) => {
-			await loadCore();
 			const lines: string[] = [];
 			for (const [name, file] of Object.entries(CASES)) {
 				const read = readBuildFile(file());

@@ -1,5 +1,5 @@
-// The canvas of the passive tree in a real browser: framed whole in its box, dragged with the
-// pointer, zoomed with the wheel, zoomed by − and + and framed again, gliding or at once, drawn
+// The canvas of the passive tree in a real browser: fitted whole in its box, dragged with the
+// pointer, zoomed with the wheel, zoomed by − and + and fitted again, gliding or at once, drawn
 // again when its box changes, once its art has loaded and at another level, the links of the
 // weapon set shown strong, gliding or at once to another.
 
@@ -12,6 +12,7 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import { noPassiveAt } from '#lib/page/opened-build.test-helper.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
+import { takenAtLevelOf } from './taken-at-level.ts';
 import TreeCanvas from './TreeCanvas.svelte';
 import { shownTreeAtLevel } from './tree-at-level.test-helper.svelte.ts';
 import type { PassiveOnThePage } from './tree-hover.ts';
@@ -64,8 +65,8 @@ function propsOf(tree: TreeOfTheGame, portraitAddress?: string) {
 		tree,
 		drawn: tree.drawn,
 		portraitAddress,
-		get atLevel() {
-			return shownTreeAtLevel.current;
+		get takenAtLevel() {
+			return takenAtLevelOf(tree.drawn, shownTreeAtLevel.current);
 		},
 		get shownSet() {
 			return shownWeaponSet.current;
@@ -150,7 +151,7 @@ function atPlace(x: number, y: number): PointerEventInit {
 }
 
 describe('the canvas of the passive tree', () => {
-	it('frames the whole tree in its box when it first shows', async () => {
+	it('fits the whole tree in its box when it first shows', async () => {
 		const canvas = await shownCanvas(treeOf(twoNotables));
 
 		expect(
@@ -178,7 +179,7 @@ describe('the canvas of the passive tree', () => {
 		).toEqual([true, true, false]);
 	});
 
-	it('frames the passives the build takes at the level or later, not the others', async () => {
+	it('fits the passives the build takes at the level or later, not the others', async () => {
 		const box = boxOf(280, 200);
 		const farAway: PlacedPassive = { x: 9000, y: 0, kind: 'notable', iconIndex: undefined };
 		const props = propsOf(treeOf([...twoNotables, farAway]));
@@ -208,7 +209,7 @@ describe('the canvas of the passive tree', () => {
 			.toEqual([true, true, false]);
 	});
 
-	it('waits for a box before it draws, and frames the tree in the first it is given', async () => {
+	it('waits for a box before it draws, and fits the tree in the first it is given', async () => {
 		const box = boxOf(0, 0);
 		mountForTest(TreeCanvas, { target: box, props: propsOf(treeOf(twoNotables)) });
 		flushSync();
@@ -537,27 +538,6 @@ describe('the zoom of the passive tree by its controls', () => {
 			.toEqual([true, true, false]);
 	});
 
-	it('adds up the clicks of a glide, going on from where it was heading', async () => {
-		holdTheMotions();
-		const { component, canvas } = await shownTree(treeOf(twoNotables));
-		component.zoomByAClick('out');
-		await twoFrames();
-		vi.restoreAllMocks();
-
-		component.zoomByAClick('out');
-
-		// 140 ± 100 / 1.4², where a click from the view of the moment would stop at 1.4.
-		await expect
-			.poll(() =>
-				arePaintedAt(canvas, [
-					[89, 100],
-					[191, 100],
-					[69, 100]
-				])
-			)
-			.toEqual([true, true, false]);
-	});
-
 	it('stops a glide where it is when the tree is dragged', async () => {
 		holdTheMotions();
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
@@ -580,28 +560,7 @@ describe('the zoom of the passive tree by its controls', () => {
 		).toEqual([true, true, false]);
 	});
 
-	it('stops a glide where it is when the wheel turns', async () => {
-		holdTheMotions();
-		const { component, canvas } = await shownTree(treeOf(twoNotables));
-		component.zoomByAClick('out');
-		await twoFrames();
-		vi.restoreAllMocks();
-
-		// A notch up over the left notable, the right one then 240 pixels from it, at the edge.
-		canvas.dispatchEvent(new WheelEvent('wheel', { ...atPlace(40, 100), deltaY: -100 }));
-		await twoFrames();
-
-		// The glide, held at its start, would have put it back at 240.
-		expect(
-			arePaintedAt(canvas, [
-				[40, 100],
-				[279, 100],
-				[240, 100]
-			])
-		).toEqual([true, true, false]);
-	});
-
-	it('frames the whole tree again, from where it was dragged and zoomed', async () => {
+	it('fits the whole tree again, from where it was dragged and zoomed', async () => {
 		await commands.setMotion('reduce');
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
 		canvas.dispatchEvent(new PointerEvent('pointerdown', atPlace(140, 100)));

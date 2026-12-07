@@ -5,8 +5,9 @@ import { describe, expect, it } from 'vitest';
 import type { DrawnTree } from '#lib/core.ts';
 import { passiveOfEveryBuild, type PlacedPassive } from '#lib/game-data/game-data.test-helper.ts';
 import type { PassiveSheets } from '#lib/game-data/format.ts';
-import { artAtView } from './tree-drawing.ts';
-import { passiveOnThePage, passiveUnder } from './tree-hover.ts';
+import { artAtView } from './passive-looks.ts';
+import { type PassivesDrawn, passiveOnThePage, passiveUnder } from './tree-hover.ts';
+import { SHEETS_WITHOUT_ART } from './tree.test-helper.ts';
 import type { TreeView } from './tree-view.ts';
 
 const canvas = { widthPixels: 600, heightPixels: 400 };
@@ -16,25 +17,28 @@ function drawnOf(passives: PlacedPassive[]): DrawnTree {
 	return { passives: passives.map(passiveOfEveryBuild), links: [] };
 }
 
-/** Sheets without art: every passive is drawn as its shape. */
-const SHEETS_WITHOUT_ART: PassiveSheets = { scale: 0.5, icons: [], frames: {} };
+/** The passives of a tree drawn at a view, none taken, the art of these sheets loaded. */
+function passivesDrawnOf(
+	drawn: DrawnTree,
+	view: TreeView,
+	sheets: PassiveSheets = SHEETS_WITHOUT_ART
+): PassivesDrawn {
+	return {
+		drawn,
+		takenAtLevel: drawn.passives.map(() => undefined),
+		art: artAtView(sheets, true, view)
+	};
+}
 
-/**
- * The place among those drawn of the passive under a place of the canvas, none away from all,
- * none taken and the art of these sheets loaded.
- */
+/** The place among those drawn of the passive under a place of the canvas, none away from all. */
 function placeUnder(
 	drawn: DrawnTree,
 	view: TreeView,
 	{ xPixels, yPixels }: { xPixels: number; yPixels: number },
 	sheets = SHEETS_WITHOUT_ART
 ) {
-	const passivesDrawn = {
-		drawn,
-		takenAtLevel: drawn.passives.map(() => undefined),
-		art: artAtView(sheets, true, view)
-	};
-	return passiveUnder(passivesDrawn, view, canvas, { xPixels, yPixels })?.drawnPlace;
+	return passiveUnder(passivesDrawnOf(drawn, view, sheets), view, canvas, { xPixels, yPixels })
+		?.drawnPlace;
 }
 
 describe('the passive under the pointer', () => {
@@ -95,12 +99,9 @@ describe('the passive under the pointer', () => {
 	});
 
 	it('gives where the passive is drawn, which its card lies beside', () => {
-		const passivesDrawn = {
-			drawn,
-			takenAtLevel: drawn.passives.map(() => undefined),
-			art: artAtView(SHEETS_WITHOUT_ART, true, close)
-		};
-		expect(passiveUnder(passivesDrawn, close, canvas, { xPixels: 352, yPixels: 205 })).toEqual({
+		expect(
+			passiveUnder(passivesDrawnOf(drawn, close), close, canvas, { xPixels: 352, yPixels: 205 })
+		).toEqual({
 			drawnPlace: 1,
 			centre: { xPixels: 350, yPixels: 200 },
 			radiusPixels: 20

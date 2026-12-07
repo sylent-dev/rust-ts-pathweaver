@@ -5,82 +5,27 @@
 // passives the build has taken are lit, in colour, those it takes later faded and the others
 // dimmed, those it takes at this very level ringed; a link is drawn as the weaker of its two
 // passives, in the colour of its weapon set, a link taken of one set alone at the strength of its
-// set (tree-set-switch.ts). Under it all, the portrait of the ascendancy of the
-// build at the centre, around its passives.
+// set (tree-set-switch.ts); each look read from passive-looks.ts. Under it all, the portrait of
+// the ascendancy of the build at the centre, around its passives.
 
-import type {
-	DrawnPassive,
-	DrawnTree,
-	PassiveAtLevel,
-	PassiveKind,
-	TakenIn,
-	TreeAtLevel
-} from '#lib/core.ts';
-import type { PassiveSheetName, PassiveSheets, Rectangle } from '#lib/game-data/format.ts';
-import { frameNameOf, SMALL_FRAME } from './tree-art.ts';
+import type { DrawnTree, PassiveKind } from '#lib/core.ts';
+import type { PassiveSheets, Rectangle } from '#lib/game-data/format.ts';
+import {
+	artAtView,
+	drawnFrame,
+	groupOfLink,
+	LINK_GROUPS,
+	type LinkGroup,
+	type Look,
+	lookOf,
+	LOOKS,
+	radiusInFrame
+} from './passive-looks.ts';
+import type { TakenAtLevel } from './taken-at-level.ts';
+import type { SheetImages } from './tree-images.ts';
+import type { LinkInk, PassiveInk, PassiveShape, PassiveShapes, TreeInk } from './tree-ink.ts';
 import type { SetStrengths } from './tree-set-switch.ts';
 import { type CanvasPlace, type CanvasSize, placeOnCanvas, type TreeView } from './tree-view.ts';
-
-/** The shapes the style draws a passive as, from afar (`--tree-shape-…` of the tokens). */
-export const PASSIVE_SHAPES = ['circle', 'diamond'] as const;
-
-/** A shape the style draws a passive as. */
-export type PassiveShape = (typeof PASSIVE_SHAPES)[number];
-
-/** The shapes of the style, by what its tokens tell apart. */
-export interface PassiveShapes {
-	small: PassiveShape;
-	notable: PassiveShape;
-	keystone: PassiveShape;
-	jewelSocket: PassiveShape;
-}
-
-/** The colours of the links, and how they are drawn. */
-export interface LinkInk {
-	/** Between passives the build doesn't take. */
-	dimmed: string;
-	/** Taken later, in both weapon sets or in none. */
-	faded: string;
-	/** Taken, in both weapon sets or in none. */
-	lit: string;
-	/** The width of a link taken, in pixels; the others are a pixel wide. */
-	litWidthPixels: number;
-	/** Of the passives of one weapon set alone, taken or taken later. */
-	firstSet: string;
-	secondSet: string;
-	/** The opacity of a link taken later of one weapon set alone, from 0 to 1. */
-	fadedSetStrength: number;
-}
-
-/** The colours of the shapes of the passives, from afar and until the sheets have loaded. */
-export interface PassiveInk {
-	/** Inside a passive the build hasn't taken, taken later or not. */
-	fill: string;
-	/** The line of a passive the build doesn't take. */
-	line: string;
-	/** The line of a passive taken later. */
-	fadedLine: string;
-	/** Inside a passive taken, and its line. */
-	lit: string;
-}
-
-/** What the style draws the tree with, read from its tokens (tree-ink.ts). */
-export interface TreeInk {
-	links: LinkInk;
-	passives: PassiveInk;
-	/** The colour of the ring around a passive taken at the level, new there. */
-	newRing: string;
-	shapes: PassiveShapes;
-}
-
-/** The images of the sheets the tree draws from, loaded: the icons in colour and greyed, the frames. */
-export type SheetImages = Readonly<Record<PassiveSheetName, CanvasImageSource>>;
-
-/**
- * How the build takes each passive drawn at the level, by its place among them: none for one it
- * doesn't take, before nor after.
- */
-export type TakenAtLevel = readonly (PassiveAtLevel | undefined)[];
 
 /** What a drawing of the tree reads. */
 export interface TreeScene {
@@ -97,32 +42,6 @@ export interface TreeScene {
 	setStrengths: SetStrengths;
 }
 
-/** How a passive or a link shows at the level, from the weakest to the strongest. */
-const LOOKS = ['dimmed', 'faded', 'lit'] as const;
-
-/** Not taken (dimmed), taken later (faded) or taken (lit). */
-type Look = (typeof LOOKS)[number];
-
-/** The weapon sets a link is drawn in the colour of. */
-type LinkSet = 'shared' | 'firstSet' | 'secondSet';
-
-/**
- * The art replaces the shapes once the frame of a small passive is this many pixels wide
- * (`specs.md`, Passive tree; 2i, the owner, 2026-11-19).
- */
-const ART_FROM_FRAME_PIXELS = 2;
-
-/** The radius of the shape of each kind of passive, in units of the tree (js/tree.js). */
-const SHAPE_RADIUS: Readonly<Record<PassiveKind, number>> = {
-	small: 26,
-	attribute: 26,
-	notable: 40,
-	keystone: 58,
-	jewelSocket: 38,
-	classStart: 52,
-	ascendancyStart: 52
-};
-
 /**
  * The radius of the portrait of the ascendancy around the centre of the tree, in units of the
  * tree: inside the frames of the starts of the classes, 1,443 units from the centre (js/tree.js
@@ -138,9 +57,6 @@ const NEW_RING_WIDTH_PIXELS = 2;
 
 /** How far the ring of a passive new at the level is from its edge, in pixels (js/tree.js). */
 const NEW_RING_GAP_PIXELS = 5;
-
-/** The smallest radius of a shape, in pixels, so that a passive stays a dot from afar. */
-const SMALLEST_SHAPE_RADIUS_PIXELS = 1.5;
 
 /** How far a diamond reaches past the radius of its passive, to weigh as much as a circle. */
 const DIAMOND_REACH = 1.25;
@@ -205,79 +121,12 @@ interface ViewOnCanvas {
 	size: CanvasSize;
 }
 
-/** How the build takes each passive drawn at the level, by its place among them. */
-export function takenAtLevelOf(drawn: DrawnTree, atLevel: TreeAtLevel): TakenAtLevel {
-	const takenAtLevel: (PassiveAtLevel | undefined)[] = drawn.passives.map(() => undefined);
-	for (const passive of atLevel.passives) {
-		takenAtLevel[passive.drawnPlace] = passive;
-	}
-	return takenAtLevel;
-}
-
-/** How a passive shows at the level, after the way the build takes it. */
-function lookOf(taken: PassiveAtLevel | undefined): Look {
-	const state = taken?.state;
-	switch (state) {
-		case undefined:
-			return 'dimmed';
-		case 'takenLater':
-			return 'faded';
-		case 'taken':
-		case 'newlyTaken':
-			return 'lit';
-		default:
-			state satisfies never;
-			return 'dimmed';
-	}
-}
-
-/** The weaker of two looks, which a link between two passives shows. */
-function weakerLook(first: Look, second: Look): Look {
-	return LOOKS.indexOf(first) < LOOKS.indexOf(second) ? first : second;
-}
-
-/** The weapon sets a passive is taken in, as the bits of set I and of set II. */
-const SET_BITS: Readonly<Record<TakenIn, number>> = {
-	bothSets: 0b11,
-	firstSetAlone: 0b01,
-	secondSetAlone: 0b10
-};
-
-/**
- * The weapon set of a link between two passives taken, now or later: the one both are taken in,
- * the link shared when they share both or none (a passive of set I beside one of set II).
- */
-function setOfLink(first: TakenIn, second: TakenIn): LinkSet {
-	switch (SET_BITS[first] & SET_BITS[second]) {
-		case SET_BITS.firstSetAlone:
-			return 'firstSet';
-		case SET_BITS.secondSetAlone:
-			return 'secondSet';
-		default:
-			return 'shared';
-	}
-}
-
 /** The stroke of a group of links: its colour, its width in pixels and its opacity. */
 interface LinkStroke {
 	colour: string;
 	widthPixels: number;
 	strength: number;
 }
-
-/** The groups of links in the order they are drawn, each one path: the strongest over the others. */
-const LINK_GROUPS = [
-	'dimmed',
-	'faded shared',
-	'faded firstSet',
-	'faded secondSet',
-	'lit shared',
-	'lit firstSet',
-	'lit secondSet'
-] as const;
-
-/** A group of links that share a stroke. */
-type LinkGroup = (typeof LINK_GROUPS)[number];
 
 /** The stroke of each group of links. */
 function linkStrokes(ink: LinkInk, setStrengths: SetStrengths): Record<LinkGroup, LinkStroke> {
@@ -296,18 +145,6 @@ function linkStrokes(ink: LinkInk, setStrengths: SetStrengths): Record<LinkGroup
 		'lit firstSet': thick(ink.firstSet, setStrengths.firstSet),
 		'lit secondSet': thick(ink.secondSet, setStrengths.secondSet)
 	};
-}
-
-/** The group a link is drawn in, after how the build takes its two passives. */
-function groupOfLink(
-	first: PassiveAtLevel | undefined,
-	second: PassiveAtLevel | undefined
-): LinkGroup {
-	if (first === undefined || second === undefined) {
-		return 'dimmed';
-	}
-	const look = weakerLook(lookOf(first), lookOf(second));
-	return look === 'dimmed' ? 'dimmed' : `${look} ${setOfLink(first.weaponSets, second.weaponSets)}`;
 }
 
 /**
@@ -389,11 +226,6 @@ function isFarPastTheEdges({ xPixels, yPixels }: CanvasPlace, size: CanvasSize):
 	);
 }
 
-/** The radius of the shape of a passive of this kind, in pixels, never smaller than a dot. */
-function shapeRadiusPixels(kind: PassiveKind, view: TreeView): number {
-	return Math.max(SMALLEST_SHAPE_RADIUS_PIXELS, SHAPE_RADIUS[kind] * view.pixelsPerUnit);
-}
-
 /** The fill and the line of the shapes of the passives of each look. */
 function shapeColours(ink: PassiveInk): Record<Look, { fill: string; line: string }> {
 	return {
@@ -401,65 +233,6 @@ function shapeColours(ink: PassiveInk): Record<Look, { fill: string; line: strin
 		faded: { fill: ink.fill, line: ink.fadedLine },
 		lit: { fill: ink.lit, line: ink.lit }
 	};
-}
-
-/** How the art of the passives is drawn at a view. */
-export interface ArtAtView {
-	sheets: PassiveSheets;
-	/** Whether the art is drawn: the sheets have loaded, and the view is close enough. */
-	isDrawn: boolean;
-	/** How many pixels of the canvas a pixel of the sheets takes. */
-	pixelsPerSheetPixel: number;
-}
-
-/**
- * How the art is drawn at a view, its sheets loaded or not (`isLoaded`): from the view where the
- * frame of a small passive is 2 pixels wide.
- */
-export function artAtView(sheets: PassiveSheets, isLoaded: boolean, view: TreeView): ArtAtView {
-	const pixelsPerSheetPixel = view.pixelsPerUnit / sheets.scale;
-	const smallFrame: Rectangle | undefined = sheets.frames[SMALL_FRAME];
-	const isCloseEnough =
-		smallFrame !== undefined && smallFrame.width * pixelsPerSheetPixel >= ART_FROM_FRAME_PIXELS;
-	return { sheets, isDrawn: isLoaded && isCloseEnough, pixelsPerSheetPixel };
-}
-
-/** The frame of the art a passive is drawn in, none while it is drawn as its shape. */
-function drawnFrame(
-	passive: DrawnPassive,
-	taken: PassiveAtLevel | undefined,
-	art: ArtAtView
-): Rectangle | undefined {
-	if (!art.isDrawn) {
-		return undefined;
-	}
-	const frameName = frameNameOf(passive, lookOf(taken) === 'lit' ? 'taken' : 'notTaken');
-	return frameName === undefined ? undefined : art.sheets.frames[frameName];
-}
-
-/**
- * The radius a passive is drawn at, in pixels: half the width of its frame once the art is
- * drawn, about twice its shape; else its shape. What the pointer reaches it within, and what its
- * card lies beside.
- */
-export function drawnRadiusPixels(
-	passive: DrawnPassive,
-	taken: PassiveAtLevel | undefined,
-	art: ArtAtView,
-	view: TreeView
-): number {
-	return radiusInFrame(drawnFrame(passive, taken, art), passive.kind, { art, view });
-}
-
-/** The radius of a passive drawn in this frame of the art, or as its shape without one. */
-function radiusInFrame(
-	frame: Rectangle | undefined,
-	kind: PassiveKind,
-	{ art, view }: { art: ArtAtView; view: TreeView }
-): number {
-	return frame === undefined
-		? shapeRadiusPixels(kind, view)
-		: (frame.width * art.pixelsPerSheetPixel) / 2;
 }
 
 /**

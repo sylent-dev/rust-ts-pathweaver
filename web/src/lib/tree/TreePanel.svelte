@@ -18,6 +18,7 @@
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import PassiveCard from './PassiveCard.svelte';
+	import { takenAtLevelOf } from './taken-at-level.ts';
 	import type { PlacedPassiveCard } from './passive-on-hover.ts';
 	import type { PassiveOnThePage } from './tree-hover.ts';
 	import TreeCanvas from './TreeCanvas.svelte';
@@ -53,6 +54,10 @@
 	/** What the tree draws for the build, read once for the build and the tree. */
 	const drawn = $derived(tree === undefined ? undefined : kept.drawnTree(tree.kept));
 	const atLevel = $derived(tree === undefined ? undefined : kept.treeAt(tree.kept, level));
+	/** How the build takes each passive drawn at the level: what the canvas draws, and the card says. */
+	const takenAtLevel = $derived(
+		drawn === undefined || atLevel === undefined ? undefined : takenAtLevelOf(drawn, atLevel)
+	);
 
 	/** The canvas the controls zoom, none while it isn't shown. */
 	let treeCanvas = $state<TreeCanvas>();
@@ -71,7 +76,7 @@
 			hovered === undefined ||
 			tree === undefined ||
 			drawn === undefined ||
-			atLevel === undefined
+			takenAtLevel === undefined
 		) {
 			passiveCard.close();
 			return;
@@ -90,18 +95,18 @@
 			drawnPlace,
 			passive,
 			onItsCard: kept.passiveOnItsCard(tree.kept, drawnPlace, level),
-			weaponSets: atLevel.passives.find((taken) => taken.drawnPlace === drawnPlace)?.weaponSets,
+			weaponSets: takenAtLevel[drawnPlace]?.weaponSets,
 			position: (card, window) => besidePassive(passiveBox, treeBox, card, window)
 		});
 	}
 </script>
 
 <div class="tree-panel graph-paper">
-	{#if tree !== undefined && drawn !== undefined && atLevel !== undefined}
+	{#if tree !== undefined && drawn !== undefined && atLevel !== undefined && takenAtLevel !== undefined}
 		<TreeCanvas
 			{tree}
 			{drawn}
-			{atLevel}
+			{takenAtLevel}
 			{portraitAddress}
 			shownSet={shownWeaponSet.current}
 			onpassivehover={showPassiveCard}

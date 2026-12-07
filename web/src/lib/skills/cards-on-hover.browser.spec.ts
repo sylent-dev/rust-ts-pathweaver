@@ -7,7 +7,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import { loadCore, type ShownSkills } from '#lib/core.ts';
+import type { ShownSkills } from '#lib/core.ts';
 import { CARD_GRACE_MS } from '#lib/cards/card-on-hover.svelte.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -34,7 +34,6 @@ let mounted: ReturnType<typeof mount> | undefined;
 let mountedCardsOfRows: ReturnType<typeof mount> | undefined;
 
 beforeAll(async () => {
-	await loadCore();
 	await pageGameData.load();
 });
 

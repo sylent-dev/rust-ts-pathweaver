@@ -1,10 +1,11 @@
-// The view of the passive tree in its canvas: what it shows where, the frame that fits, a drag
+// The view of the passive tree in its canvas: what it shows where, the view that fits, a drag
 // and a zoom around a point.
 
 import { describe, expect, it } from 'vitest';
 import type { DrawnPassive, PassiveAtLevel } from '#lib/core.ts';
 import { passiveOfEveryBuild } from '#lib/game-data/game-data.test-helper.ts';
 import { noPassiveAt } from '#lib/page/opened-build.test-helper.ts';
+import { takenAtLevelOf } from './taken-at-level.ts';
 import {
 	CLOSEST_PIXELS_PER_UNIT,
 	draggedBy,
@@ -151,7 +152,7 @@ describe('the view of the passive tree', () => {
 	});
 });
 
-describe('the passives the frame of a build fits', () => {
+describe('the passives the view of a build fits', () => {
 	const passives: DrawnPassive[] = [
 		passiveOfEveryBuild({ x: -100, y: 0, kind: 'small', iconIndex: undefined }),
 		passiveOfEveryBuild({ x: 0, y: 50, kind: 'notable', iconIndex: undefined }),
@@ -169,11 +170,18 @@ describe('the passives the frame of a build fits', () => {
 			passives: [takenSo(2, 'taken'), takenSo(1, 'takenLater')]
 		};
 
-		expect(placesOfTheBuild({ passives, links: [] }, atLevel)).toEqual([passives[2], passives[1]]);
+		const drawn = { passives, links: [] };
+
+		expect(placesOfTheBuild(drawn, takenAtLevelOf(drawn, atLevel))).toEqual([
+			passives[1],
+			passives[2]
+		]);
 	});
 
 	it('are every passive drawn for a build that takes none', () => {
-		expect(placesOfTheBuild({ passives, links: [] }, noPassiveAt())).toEqual(passives);
+		const drawn = { passives, links: [] };
+
+		expect(placesOfTheBuild(drawn, takenAtLevelOf(drawn, noPassiveAt()))).toEqual(passives);
 	});
 });
 

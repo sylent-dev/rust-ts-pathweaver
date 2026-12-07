@@ -14,14 +14,10 @@ import type {
 } from '#lib/core.ts';
 import type { PassiveSheets } from '#lib/game-data/format.ts';
 import { passiveOfEveryBuild } from '#lib/game-data/game-data.test-helper.ts';
-import {
-	drawTree,
-	type PassiveShapes,
-	type SheetImages,
-	type TakenAtLevel,
-	type TreeInk,
-	type TreeScene
-} from './tree-drawing.ts';
+import type { TakenAtLevel } from './taken-at-level.ts';
+import { drawTree, type TreeScene } from './tree-drawing.ts';
+import type { SheetImages } from './tree-images.ts';
+import type { PassiveShapes, TreeInk } from './tree-ink.ts';
 import { type SetStrengths, strengthsShowing } from './tree-set-switch.ts';
 import { sheetOf } from './tree.test-helper.ts';
 import type { CanvasSize, TreeView } from './tree-view.ts';

@@ -2,7 +2,58 @@
 // canvas is: the canvas reads the same tokens as the style sheets (specs.md, The style).
 
 import { tokenAt } from '#lib/style/tokens.ts';
-import { PASSIVE_SHAPES, type PassiveShape, type TreeInk } from './tree-drawing.ts';
+
+/** The shapes the style draws a passive as, from afar (`--tree-shape-…` of the tokens). */
+export const PASSIVE_SHAPES = ['circle', 'diamond'] as const;
+
+/** A shape the style draws a passive as. */
+export type PassiveShape = (typeof PASSIVE_SHAPES)[number];
+
+/** The shapes of the style, by what its tokens tell apart. */
+export interface PassiveShapes {
+	small: PassiveShape;
+	notable: PassiveShape;
+	keystone: PassiveShape;
+	jewelSocket: PassiveShape;
+}
+
+/** The colours of the links, and how they are drawn. */
+export interface LinkInk {
+	/** Between passives the build doesn't take. */
+	dimmed: string;
+	/** Taken later, in both weapon sets or in none. */
+	faded: string;
+	/** Taken, in both weapon sets or in none. */
+	lit: string;
+	/** The width of a link taken, in pixels; the others are a pixel wide. */
+	litWidthPixels: number;
+	/** Of the passives of one weapon set alone, taken or taken later. */
+	firstSet: string;
+	secondSet: string;
+	/** The opacity of a link taken later of one weapon set alone, from 0 to 1. */
+	fadedSetStrength: number;
+}
+
+/** The colours of the shapes of the passives, from afar and until the sheets have loaded. */
+export interface PassiveInk {
+	/** Inside a passive the build hasn't taken, taken later or not. */
+	fill: string;
+	/** The line of a passive the build doesn't take. */
+	line: string;
+	/** The line of a passive taken later. */
+	fadedLine: string;
+	/** Inside a passive taken, and its line. */
+	lit: string;
+}
+
+/** What the style draws the tree with, read from its tokens (tree-ink.ts). */
+export interface TreeInk {
+	links: LinkInk;
+	passives: PassiveInk;
+	/** The colour of the ring around a passive taken at the level, new there. */
+	newRing: string;
+	shapes: PassiveShapes;
+}
 
 /** Whether a value of a token names a shape the tree draws. */
 function isPassiveShape(value: string): value is PassiveShape {

@@ -387,6 +387,60 @@ describe('warningsPanelContent', () => {
 		expect(panelContent.warningCount).toBe(1);
 	});
 
+	it('speaks of the unknown ids, without the column of the reasons, for a build whose one warning is an unknown passive', async () => {
+		const build: WarnedBuild = {
+			...warnedBuild([]),
+			kept: keptInTests({
+				passivesNotDrawn: () => ({
+					passives: [
+						{
+							id: 'not_a_real_passive_123',
+							ownLevels: { first: 41, last: 100 },
+							reason: { kind: 'unknown' }
+						}
+					]
+				})
+			})
+		};
+
+		const panelContent = warningsPanelContent(build, {
+			kind: 'loaded',
+			gameData: await loadGameData()
+		});
+
+		expect([panelContent.someLineHasAReason, panelContent.intro]).toEqual([
+			false,
+			'Not in the game data of 0.5.5: a file made for another version of the game is the usual cause. The rest of the build shows as usual.'
+		]);
+	});
+
+	it('draws the column of the reasons, without a word of unknown ids, for a build whose one warning is a passive of another ascendancy', async () => {
+		const build: WarnedBuild = {
+			...warnedBuild([]),
+			kept: keptInTests({
+				passivesNotDrawn: () => ({
+					passives: [
+						{
+							id: 'AscendancyRanger3Notable2',
+							ownLevels: { first: 1, last: 100 },
+							reason: { kind: 'ofAnotherAscendancy', ascendancy: 'Ranger3' }
+						}
+					]
+				})
+			})
+		};
+
+		const panelContent = warningsPanelContent(build, {
+			kind: 'loaded',
+			gameData: await loadGameData()
+		});
+
+		expect([panelContent.someLineHasAReason, panelContent.intro]).toEqual([
+			true,
+			'The rest of the build shows as usual.'
+		]);
+	});
+
 	it('lists no id as unknown while the game data are not there, and names the gems by the end of their id', () => {
 		const build: WarnedBuild = {
 			...warnedBuild(

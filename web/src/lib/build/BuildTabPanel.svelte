@@ -33,7 +33,7 @@
 	{:else if shownTab.current === 'skills'}
 		<SkillsTab {build} {level} />
 	{:else if shownTab.current === 'tree'}
-		<!-- Drawn again for each build shown, as the Overview: another build opens framed on its
+		<!-- Drawn again for each build shown, as the Overview: another build opens fitted to its
 		     passives. -->
 		{#key build.contentKey}
 			<TreeTab {build} {level} />

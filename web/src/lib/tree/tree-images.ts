@@ -4,7 +4,10 @@
 // ascendancy of a build at the centre of its tree.
 
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
-import type { SheetImages } from './tree-drawing.ts';
+import type { PassiveSheetName } from '#lib/game-data/format.ts';
+
+/** The images of the sheets the tree draws from, loaded: the icons in colour and greyed, the frames. */
+export type SheetImages = Readonly<Record<PassiveSheetName, CanvasImageSource>>;
 
 /** The images loading or loaded, by their address. */
 const imagesByAddress = new Map<string, Promise<HTMLImageElement>>();

@@ -148,10 +148,9 @@ export function warningsPanelContent(
 ): WarningsPanelContent {
 	const gameData = loadedGameData(gameDataState);
 	const { warnings } = build;
-	const linesWithAReason: Record<
-		Exclude<WarningPart, UnknownIdPart | 'passives'>,
-		WarningLine[]
-	> = {
+	const linesByPart: Record<WarningPart, readonly WarningLine[]> = {
+		...unknownIdLinesOf(build, gameData),
+		passives: passiveNotDrawnLinesOf(build, gameData),
 		levels: [
 			...warnings.invalidIntervals.map((invalidInterval) =>
 				invalidIntervalLine(invalidInterval, gameData)
@@ -163,22 +162,15 @@ export function warningsPanelContent(
 		changes: warnings.crowdedLevels.map(crowdedLevelLine),
 		ignored: warnings.ignoredEntries.map((ignoredEntry) => ignoredEntryLine(ignoredEntry, gameData))
 	};
-	const unknownIdLines = unknownIdLinesOf(build, gameData);
-	const { lines: passiveLines, hasUnknownId: hasUnknownPassiveId } = passiveNotDrawnLinesOf(
-		build,
-		gameData
-	);
-	const linesByPart = { ...unknownIdLines, passives: passiveLines, ...linesWithAReason };
 	const partsWithWarnings = PARTS_IN_PANEL_ORDER.map((part) => ({
 		part,
 		lines: linesByPart[part]
 	})).filter(({ lines }) => lines.length > 0);
-	const hasUnknownIds =
-		Object.values(unknownIdLines).some((lines) => lines.length > 0) || hasUnknownPassiveId;
-	const someLineHasAReason =
-		Object.values(linesWithAReason).some((lines) => lines.length > 0) ||
-		passiveLines.some(({ reason }) => reason !== undefined);
-	const warningCount = partsWithWarnings.reduce((count, { lines }) => count + lines.length, 0);
+	// A line without a reason is that of an unknown id, which the sentence over the parts explains.
+	const everyLine = partsWithWarnings.flatMap(({ lines }) => lines);
+	const hasUnknownIds = everyLine.some(({ reason }) => reason === undefined);
+	const someLineHasAReason = everyLine.some(({ reason }) => reason !== undefined);
+	const warningCount = everyLine.length;
 	return {
 		isPanelDrawn: warningCount > 0 || gameDataState.kind === 'failed',
 		warningCount,
@@ -258,20 +250,18 @@ function unknownIdLinesOf(
 /**
  * The lines of the passives the tree doesn't draw for a build, none while the game data aren't
  * there: an id the tree doesn't have, as an unknown gem; a passive the game offers to another
- * ascendancy, named as the game names it, with that ascendancy and its reason. And whether an id
- * is unknown, which the sentence over the parts tells.
+ * ascendancy, named as the game names it, with that ascendancy and its reason.
  */
 function passiveNotDrawnLinesOf(
 	build: WarnedBuild,
 	gameData: GameData | undefined
-): { lines: NamedWarningLine[]; hasUnknownId: boolean } {
+): NamedWarningLine[] {
 	if (gameData === undefined) {
-		return { lines: [], hasUnknownId: false };
+		return [];
 	}
 	const notInGameData = t('warnings-not-in-game-data', { version: gameData.version });
 	const { passives } = build.kept.passivesNotDrawn(gameData.passiveTree.kept);
-	const hasUnknownId = passives.some(({ reason }) => reason.kind === 'unknown');
-	const lines = passives.map(({ id, ownLevels, reason }): NamedWarningLine => {
+	return passives.map(({ id, ownLevels, reason }): NamedWarningLine => {
 		const levelsOrCountWords = levelRangeWords(ownLevels);
 		switch (reason.kind) {
 			case 'unknown':
@@ -289,7 +279,6 @@ function passiveNotDrawnLinesOf(
 			}
 		}
 	});
-	return { lines, hasUnknownId };
 }
 
 /** The levels of an entry at the right of its line, none when its interval is invalid. */
