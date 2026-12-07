@@ -13,13 +13,13 @@
      portrait, and draws at most once per frame of the screen. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type { DrawnTree, TreeAtLevel } from '#lib/core.ts';
+	import type { DrawnTree } from '#lib/core.ts';
 	import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 	import { t } from '#lib/i18n.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
 	import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
-	import { artAtView, takenAtLevelOf } from './passive-looks.ts';
+	import { artAtView, type TakenAtLevel } from './passive-looks.ts';
 	import { drawTree } from './tree-drawing.ts';
 	import { loadedImage, loadSheetImages, type SheetImages } from './tree-images.ts';
 	import {
@@ -45,8 +45,8 @@
 		tree: Pick<TreeOfTheGame, 'sheets' | 'sheetAddresses'>;
 		/** What the tree draws for the build. */
 		drawn: DrawnTree;
-		/** The passives of the build at the level. */
-		atLevel: TreeAtLevel;
+		/** How the build takes each passive drawn at the level, by its place among them. */
+		takenAtLevel: TakenAtLevel;
 		/** The address of the portrait of the ascendancy of the build, none without one. */
 		portraitAddress: string | undefined;
 		/** The weapon set whose links are drawn strong. */
@@ -60,10 +60,8 @@
 		ontreemoved: () => void;
 	}
 
-	let { tree, drawn, atLevel, portraitAddress, shownSet, onpassivehover, ontreemoved }: Props =
+	let { tree, drawn, takenAtLevel, portraitAddress, shownSet, onpassivehover, ontreemoved }: Props =
 		$props();
-
-	const takenAtLevel = $derived(takenAtLevelOf(drawn, atLevel));
 
 	/** The canvas, null while it isn't drawn: Svelte sets it back to null when it is taken away. */
 	let canvas = $state<HTMLCanvasElement | null>(null);
@@ -126,7 +124,7 @@
 
 	/** The view that fits the passives of the build in the canvas. */
 	function viewOfTheBuild(size: CanvasSize): TreeView {
-		return viewFitting(placesOfTheBuild(drawn, atLevel), size);
+		return viewFitting(placesOfTheBuild(drawn, takenAtLevel), size);
 	}
 
 	/** Zooms by a click of − (`out`) or + (`in`), around the middle of the canvas. */

@@ -12,6 +12,7 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import { noPassiveAt } from '#lib/page/opened-build.test-helper.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
+import { takenAtLevelOf } from './passive-looks.ts';
 import TreeCanvas from './TreeCanvas.svelte';
 import { shownTreeAtLevel } from './tree-at-level.test-helper.svelte.ts';
 import type { PassiveOnThePage } from './tree-hover.ts';
@@ -64,8 +65,8 @@ function propsOf(tree: TreeOfTheGame, portraitAddress?: string) {
 		tree,
 		drawn: tree.drawn,
 		portraitAddress,
-		get atLevel() {
-			return shownTreeAtLevel.current;
+		get takenAtLevel() {
+			return takenAtLevelOf(tree.drawn, shownTreeAtLevel.current);
 		},
 		get shownSet() {
 			return shownWeaponSet.current;
