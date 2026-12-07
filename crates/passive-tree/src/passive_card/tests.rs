@@ -3,7 +3,8 @@ use serde_json::{Value, json};
 
 use crate::{PassiveTree, TakenOnTheCard};
 
-/// A tree of the Druid: its start and three small passives in a row.
+/// A tree of the Druid: its start, three small passives in a row, and a small passive of its
+/// Oracle (`Druid1`).
 fn druid_tree() -> PassiveTree {
     let small = json!({"x": 0, "y": 0, "kind": "small"});
     let tree = json!({
@@ -11,12 +12,14 @@ fn druid_tree() -> PassiveTree {
             "start": {"x": 0, "y": 0, "kind": "classStart"},
             "bears1": small,
             "bears2": small,
-            "bears3": small
+            "bears3": small,
+            "AscendancyDruid1Small1": {"x": 0, "y": 0, "kind": "small", "ascendancy": "Druid1"}
         },
         "links": [
             {"from": "start", "to": "bears1"},
             {"from": "bears1", "to": "bears2"},
-            {"from": "bears2", "to": "bears3"}
+            {"from": "bears2", "to": "bears3"},
+            {"from": "start", "to": "AscendancyDruid1Small1"}
         ],
         "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}}}}
     });
@@ -127,4 +130,32 @@ fn a_passive_gone_from_one_weapon_set_to_the_other_is_taken_since_the_set_it_is_
         [20, 50].map(|level| card_of(&tree, &build, "bears1", level)),
         [Some(says(Since(10), &[])), Some(says(Since(31), &[]))]
     );
+}
+
+#[test]
+fn a_passive_of_the_ascendancy_is_taken_since_the_build_holds_it_in_a_set_or_another() {
+    let tree = druid_tree();
+    let goes_to_the_other_set = |id: &str, second_from: u32| {
+        oracle_taking(&json!([
+            {"id": id, "level_interval": [10, 20], "weapon_set": 1},
+            {"id": id, "level_interval": [second_from, 100], "weapon_set": 2}
+        ]))
+    };
+    let card_at_30 = |id: &str, second_from: u32| {
+        card_of(&tree, &goes_to_the_other_set(id, second_from), id, 30)
+    };
+
+    // One thing whatever its sets, as its changes and its ring say: since 10, whether it goes
+    // to set II at 21 or holds it from 15. Its nearest neighbour, a passive of every build
+    // written alike, is taken since the set it is in at the level has it.
+    assert_eq!(
+        card_at_30("AscendancyDruid1Small1", 21),
+        Some(says(Since(10), &[]))
+    );
+    assert_eq!(
+        card_at_30("AscendancyDruid1Small1", 15),
+        Some(says(Since(10), &[]))
+    );
+    assert_eq!(card_at_30("bears1", 21), Some(says(Since(21), &[])));
+    assert_eq!(card_at_30("bears1", 15), Some(says(Since(15), &[])));
 }

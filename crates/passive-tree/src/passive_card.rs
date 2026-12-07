@@ -9,7 +9,8 @@ use crate::PassiveTree;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TakenOnTheCard {
     /// Taken at the level, held since this level without a break (« Taken at level N »), in a
-    /// weapon set it is held in at the level ([`Build::passive_held_since`]).
+    /// weapon set it is held in at the level, or for a passive of the ascendancy, in a set or
+    /// another ([`Build::passive_held_since`]).
     Since(u32),
     /// Not taken at the level, taken next at this level (« Taken later, at level N »).
     Later(u32),
@@ -42,7 +43,7 @@ impl PassiveTree {
             .passive_takings()
             .filter(|taking| taking.passive.id == id)
             .collect();
-        if let Some(since) = build.passive_held_since(id, level) {
+        if let Some(since) = build.passive_held_since(id, level, self) {
             return Some(PassiveOnItsCard {
                 taken: TakenOnTheCard::Since(since),
                 notes: notes_of(&takings, |levels| levels.contains(level)),
