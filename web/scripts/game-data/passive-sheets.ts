@@ -11,7 +11,7 @@ import type {
 } from '#lib/game-data/format.ts';
 import { ShapeError, stringAt } from './json-shape.ts';
 import { spriteFramesAt, spriteScaleAt } from './sprite-index.ts';
-import type { PassiveNode } from './tree-nodes.ts';
+import type { ExportEntry } from './tree-nodes.ts';
 
 /** The names of the sheets in the `assets/` of the tree export, without their extension. */
 export const EXPORT_SHEET_NAMES = {
@@ -156,7 +156,7 @@ export function convertPassiveSheets(indexes: ExportSheetIndexes): ConvertedPass
  * at a size. An icon the sheets don't hold stops the script.
  */
 function iconIndexAtSize(
-	{ entry, place }: PassiveNode,
+	{ entry, place }: ExportEntry,
 	size: 'normal' | 'notable' | 'keystone',
 	iconIndexByKey: ReadonlyMap<string, number>
 ): number {
@@ -173,7 +173,7 @@ function iconIndexAtSize(
  * `undefined` for a kind drawn without an icon, whatever art its node names.
  */
 export function iconIndexOf(
-	node: PassiveNode,
+	node: ExportEntry,
 	kind: PassiveKind,
 	iconIndexByKey: ReadonlyMap<string, number>
 ): number | undefined {
@@ -183,7 +183,7 @@ export function iconIndexOf(
 
 /** The index of the icon of a passive that replaces another, of a kind that always has one. */
 export function iconIndexOfReplacement(
-	replacement: PassiveNode,
+	replacement: ExportEntry,
 	kind: ReplaceableKind,
 	iconIndexByKey: ReadonlyMap<string, number>
 ): number {

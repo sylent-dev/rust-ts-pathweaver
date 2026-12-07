@@ -29,6 +29,7 @@ import { tableJson } from './table-json.ts';
 import type { ExportClass, Replacement } from './tree-classes.ts';
 import type { CheckedTreeExport } from './tree-export.ts';
 import {
+	type ExportEntry,
 	type ExportNodes,
 	kindOf,
 	nodeKeyAt,
@@ -284,7 +285,7 @@ function linksBetween(
  * rule of its own (an attribute the player chooses, a jewel socket, a start) replaced or
  * replacing would need that rule decided, and stops the script.
  */
-function replaceableKindOf(node: PassiveNode): ReplaceableKind {
+function replaceableKindOf(node: ExportEntry): ReplaceableKind {
 	const kind = kindOf(node);
 	if (kind !== 'small' && kind !== 'notable') {
 		throw new ShapeError(`the kind of ${node.place}, ${kind}`, 'a small passive or a notable');

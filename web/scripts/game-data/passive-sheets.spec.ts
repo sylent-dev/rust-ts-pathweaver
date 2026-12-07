@@ -147,12 +147,7 @@ describe('iconIndexOf', () => {
 		['normalActive:Art/damage.png', 0],
 		['notableActive:Art/damage.png', 1]
 	]);
-	const node = {
-		key: '7',
-		id: 'projectiles15',
-		entry: { icon: 'Art/damage.png' },
-		place: 'tree.nodes.7'
-	};
+	const node = { id: 'projectiles15', entry: { icon: 'Art/damage.png' }, place: 'tree.nodes.7' };
 
 	it('finds the art of a node at the size of the kind of its passive', () => {
 		expect(iconIndexOf(node, 'small', iconIndexByKey)).toBe(0);
@@ -171,12 +166,7 @@ describe('iconIndexOf', () => {
 	});
 
 	it('finds the art of a passive that replaces another at the size of its kind', () => {
-		const replacement = {
-			...node,
-			key: '71',
-			id: 'attack_damage1',
-			place: 'tree.skillOverrides.71'
-		};
+		const replacement = { ...node, id: 'attack_damage1', place: 'tree.skillOverrides.71' };
 		expect(iconIndexOfReplacement(replacement, 'small', iconIndexByKey)).toBe(0);
 		expect(iconIndexOfReplacement(replacement, 'notable', iconIndexByKey)).toBe(1);
 	});

@@ -19,7 +19,7 @@ import {
 	type TreePassive,
 	type TreePosition
 } from './format.ts';
-import { fileOfTheVersion } from './game-data.test-helper.ts';
+import { fileOfTheVersion } from './committed-tables.test-helper.ts';
 
 const tree = fileOfTheVersion(
 	import.meta.glob<PassiveTree>('./*/tree.json', { import: 'default', eager: true }),

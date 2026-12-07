@@ -1,26 +1,9 @@
-// What the tests of the game data share: the files of the version of the page as they are
-// committed, and, for the tests that write game data of their own, game data that know nothing, to
-// which a test gives what it reads, a passive tree kept that draws nothing, and a passive drawn.
+// What the tests that write game data of their own share: game data that know nothing, to which
+// a test gives what it reads, a passive tree kept that draws nothing, and a passive drawn.
 
 import { readTree, type DrawnPassive, type KeptTree } from '#lib/core.ts';
 import { GAME_VERSION } from './format.ts';
 import type { GameData } from './game-data.ts';
-
-/**
- * The file of the version of the page among those a glob of `src/lib/game-data/` found, by its
- * path in the version: a test reads the files of {@link GAME_VERSION}, so that a new version of the
- * game data changes that constant alone.
- */
-export function fileOfTheVersion<File>(
-	files: Record<string, File>,
-	pathInTheVersion: string
-): File {
-	const file = files[`./${GAME_VERSION}/${pathInTheVersion}`];
-	if (file === undefined) {
-		throw new Error(`no ${pathInTheVersion} in the game data of ${GAME_VERSION}`);
-	}
-	return file;
-}
 
 /**
  * A tree kept in the core, read by it, that has no passive: it draws nothing, for a build or

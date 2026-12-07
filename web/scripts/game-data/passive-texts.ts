@@ -6,10 +6,10 @@
 import type { PassiveText, PassiveTexts } from '#lib/game-data/format.ts';
 import { arrayAt, stringAt } from './json-shape.ts';
 import type { ExportClass } from './tree-classes.ts';
-import type { PassiveNode } from './tree-nodes.ts';
+import type { ExportEntry, PassiveNode } from './tree-nodes.ts';
 
 /** The name and the stats of a node, or of an entry of `skillOverrides`, written alike. */
-function textOf({ entry, place }: PassiveNode): PassiveText {
+function textOf({ entry, place }: ExportEntry): PassiveText {
 	return {
 		name: stringAt(entry.name, `${place}.name`),
 		stats: arrayAt(entry.stats, `${place}.stats`).map((line, index) =>

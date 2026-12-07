@@ -19,12 +19,7 @@ const ATTACK_DAMAGE_FOR_PROJECTILES = {
 		entry: exportNode('projectiles15'),
 		place: 'tree.nodes.2'
 	},
-	replacement: {
-		key: '71',
-		id: 'attack_damage1',
-		entry: ATTACK_DAMAGE,
-		place: 'tree.skillOverrides.71'
-	}
+	replacement: { id: 'attack_damage1', entry: ATTACK_DAMAGE, place: 'tree.skillOverrides.71' }
 };
 
 /** The classes of a `data.json` read with its nodes, as the converter of the tree reads them. */
@@ -127,7 +122,6 @@ describe('readClasses', () => {
 						place: 'tree.nodes.5'
 					},
 					replacement: {
-						key: '72',
 						id: 'AscendancyAltRanger1Small1',
 						entry: alternateSmall,
 						place: 'tree.skillOverrides.72'

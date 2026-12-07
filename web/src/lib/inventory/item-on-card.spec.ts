@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import uniques from '#lib/game-data/0.5.5/en/uniques.json';
+import { entryOf, uniques } from '#lib/game-data/committed-tables.test-helper.ts';
 import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
 import type { GameDataState } from '#lib/page/game-data.svelte.ts';
 import type { HintedItem, ShownCellHint } from '#lib/core.ts';
@@ -11,6 +11,9 @@ import {
 	itemOnCard,
 	optionLines
 } from './item-on-card.ts';
+
+const magebloodUnique = entryOf(uniques, 'Mageblood');
+const gripOfKulemakUnique = entryOf(uniques, 'Grip of Kulemak');
 
 describe('the item of the card of a slot', () => {
 	let gameData: GameData;
@@ -25,8 +28,8 @@ describe('the item of the card of a slot', () => {
 			itemOnCard({ kind: 'unique', name: 'Grip of Kulemak' }, loaded),
 			itemOnCard({ kind: 'named', name: 'Warmonger Bow' }, loaded)
 		]).toEqual([
-			{ kind: 'unique', itemClass: 'Belt', tooltip: uniques.Mageblood.tooltip },
-			{ kind: 'unique', itemClass: uniques['Grip of Kulemak'].itemClass, tooltip: undefined },
+			{ kind: 'unique', itemClass: 'Belt', tooltip: magebloodUnique.tooltip },
+			{ kind: 'unique', itemClass: gripOfKulemakUnique.itemClass, tooltip: undefined },
 			{ kind: 'base', itemClass: 'Bow' }
 		]);
 	});
@@ -66,8 +69,8 @@ describe('the item of the card of a slot', () => {
 			kindOf({ kind: 'unique', name: 'Ashen Covenant' }),
 			kindOf({ kind: 'named', name: 'Any Ring' })
 		]).toEqual([
-			`Unique belt · ${uniques.Mageblood.tooltip.base}`,
-			`Unique ${uniques['Grip of Kulemak'].itemClass.toLowerCase()}`,
+			`Unique belt · ${magebloodUnique.tooltip?.base}`,
+			`Unique ${gripOfKulemakUnique.itemClass.toLowerCase()}`,
 			'Bow',
 			'Ring · left',
 			'Ring · left'
@@ -110,7 +113,7 @@ describe('the item of the card of a slot', () => {
 			headOf({ kind: 'named', name: 'Mageblood' }),
 			headOf({ kind: 'unnamed' })
 		]).toEqual([
-			['Mageblood', true, `Unique belt · ${uniques.Mageblood.tooltip.base}`, 'New at level 72'],
+			['Mageblood', true, `Unique belt · ${magebloodUnique.tooltip?.base}`, 'New at level 72'],
 			['Ashen Covenant', true, 'Belt', 'New at level 72'],
 			['Mageblood', true, 'Belt', 'New at level 72'],
 			['Mageblood', false, 'Belt', 'New at level 72'],

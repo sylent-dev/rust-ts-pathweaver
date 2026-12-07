@@ -58,8 +58,8 @@ function treeExport(
 }
 
 /** The texts of the passives of a `data.json`, read as the converter reads it. */
-function textsOf(treeExport: unknown) {
-	const { exportNodes, classes } = readTreeExport(treeExport);
+function textsOf(exportOfTheTest: unknown) {
+	const { exportNodes, classes } = readTreeExport(exportOfTheTest);
 	return convertPassiveTexts(exportNodes.passiveNodes, classes);
 }
 

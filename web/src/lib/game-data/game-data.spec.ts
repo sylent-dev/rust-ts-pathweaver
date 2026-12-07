@@ -2,58 +2,22 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
-	type Ascendancies,
-	type DrawnItems,
-	GAME_LANGUAGE,
 	GAME_VERSION,
 	gemIconFolder,
-	type Gems,
 	itemImageFolder,
 	PASSIVE_SHEET_FILES,
-	PASSIVE_SHEETS_FOLDER,
-	type PassiveSheets,
-	type PassiveTexts,
-	type Uniques
+	PASSIVE_SHEETS_FOLDER
 } from './format.ts';
+import {
+	ascendancies,
+	bases,
+	entryOf,
+	gems,
+	passiveSheets,
+	passiveTexts,
+	uniques
+} from './committed-tables.test-helper.ts';
 import { drawnItemOf, type GameData, loadGameData, unknownUnique } from './game-data.ts';
-import { fileOfTheVersion } from './game-data.test-helper.ts';
-
-const gems = fileOfTheVersion(
-	import.meta.glob<Gems>('./*/*/gems.json', { import: 'default', eager: true }),
-	`${GAME_LANGUAGE}/gems.json`
-);
-const ascendancies = fileOfTheVersion(
-	import.meta.glob<Ascendancies>('./*/*/ascendancies.json', { import: 'default', eager: true }),
-	`${GAME_LANGUAGE}/ascendancies.json`
-);
-const passives = fileOfTheVersion(
-	import.meta.glob<PassiveTexts>('./*/*/passives.json', { import: 'default', eager: true }),
-	`${GAME_LANGUAGE}/passives.json`
-);
-const bases = fileOfTheVersion(
-	import.meta.glob<DrawnItems>('./*/*/bases.json', { import: 'default', eager: true }),
-	`${GAME_LANGUAGE}/bases.json`
-);
-const uniques = fileOfTheVersion(
-	import.meta.glob<Uniques>('./*/*/uniques.json', { import: 'default', eager: true }),
-	`${GAME_LANGUAGE}/uniques.json`
-);
-const passiveSheets = fileOfTheVersion(
-	import.meta.glob<PassiveSheets>('./*/passive-sheets/sheets.json', {
-		import: 'default',
-		eager: true
-	}),
-	`${PASSIVE_SHEETS_FOLDER}/${PASSIVE_SHEET_FILES.index}`
-);
-
-/** The entry of a key in a table of the game data, which the test reads there. */
-function entryOf<Entry>(table: Readonly<Record<string, Entry>>, key: string): Entry {
-	const entry = table[key];
-	if (entry === undefined) {
-		throw new Error(`no ${key} in the game data of ${GAME_VERSION}`);
-	}
-	return entry;
-}
 
 const widowhail = entryOf(uniques, 'Widowhail');
 const warmongerBow = entryOf(bases, 'Warmonger Bow');
@@ -71,7 +35,7 @@ describe('loadGameData', () => {
 			entryOf(gems, 'Metadata/Items/Gems/SkillGemSpark')
 		);
 		expect(data.ascendancy('Witch3b')).toEqual(entryOf(ascendancies, 'Witch3b'));
-		expect(data.passiveText('strength89')).toEqual(entryOf(passives, 'strength89'));
+		expect(data.passiveText('strength89')).toEqual(entryOf(passiveTexts, 'strength89'));
 	});
 
 	it('finds an id written exactly as in the game data only', async () => {

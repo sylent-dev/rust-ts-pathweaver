@@ -14,7 +14,7 @@ import {
 	ShapeError,
 	stringAt
 } from './json-shape.ts';
-import { type ExportNodes, nodeKeyAt, type PassiveNode } from './tree-nodes.ts';
+import { type ExportEntry, type ExportNodes, nodeKeyAt, type PassiveNode } from './tree-nodes.ts';
 
 /**
  * The ids of the entries of `skillOverrides` that no class and no ascendancy has in place of a
@@ -36,7 +36,7 @@ export interface Replacement {
 	/** The node replaced, which a build file names. */
 	replaced: PassiveNode;
 	/** An entry of `skillOverrides`, written as a node: its id, its name, its stats, its flags. */
-	replacement: PassiveNode;
+	replacement: ExportEntry;
 }
 
 /** An ascendancy a build can have, one with a name. */
@@ -129,7 +129,7 @@ function replacementAt(
 	pairPlace: string,
 	{ overrides, passiveIds }: ReplacementSources,
 	{ overrideKeyById }: ReplacementNotes
-): PassiveNode {
+): ExportEntry {
 	if (!Object.hasOwn(overrides, overrideKey)) {
 		throw new ShapeError(pairPlace, 'the key of an entry of tree.skillOverrides');
 	}
@@ -147,7 +147,7 @@ function replacementAt(
 		);
 	}
 	overrideKeyById.set(id, overrideKey);
-	return { key: overrideKey, id, entry, place };
+	return { id, entry, place };
 }
 
 /**

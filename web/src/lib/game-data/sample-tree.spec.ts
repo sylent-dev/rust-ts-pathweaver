@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { KeptBuild, type MarkupPiece, readBuildFile } from '#lib/core.ts';
+import { type DrawnTree, KeptBuild, type MarkupPiece, readBuildFile } from '#lib/core.ts';
 import { type GameData, loadGameData } from './game-data.ts';
 
 const sampleFile = readFileSync(new URL('../../../static/sample.build', import.meta.url));
@@ -23,6 +23,15 @@ function readTheSample<Read>(read: (sample: KeptBuild) => Read): Read {
 	}
 }
 
+/** The place of a passive among those drawn, by the id of its texts, which the tree must draw. */
+function placeOf(textsId: string, drawn: DrawnTree): number {
+	const place = drawn.passives.findIndex((passive) => passive.textsId === textsId);
+	if (place === -1) {
+		throw new Error(`no ${textsId} among the passives drawn for the sample`);
+	}
+	return place;
+}
+
 describe('the passives of the sample build', () => {
 	let tree: GameData['passiveTree'];
 	beforeAll(async () => {
@@ -31,8 +40,7 @@ describe('the passives of the sample build', () => {
 
 	it('draws the nineteen passives of its Deadeye at the centre of the tree, beside those of every build', () => {
 		const drawnForTheSample = readTheSample((sample) => sample.drawnTree(tree.kept));
-		// The sample is a Deadeye: its nineteen passives at the centre of the tree, beside those of
-		// every build (crates/passive-tree/src/game_version.rs: 3,936 for `Ranger1` at 0.5.5).
+		// crates/passive-tree/src/game_version.rs: 3,936 for `Ranger1` at 0.5.5.
 		const passivesOfItsAscendancy = drawnForTheSample.passives.filter(
 			(passive) => passive.offer === 'itsAscendancy'
 		);
@@ -50,8 +58,7 @@ describe('the passives of the sample build', () => {
 			drawnForTheSample: sample.drawnTree(tree.kept),
 			atLevel100: sample.treeAt(tree.kept, 100)
 		}));
-		// Every passive of the sample is taken at 100, each by its place among those drawn, its start
-		// among them; and every point of its Deadeye spent (crates/passive-tree/src/sample_build.rs).
+		// crates/passive-tree/src/sample_build.rs.
 		expect(atLevel100.passives.every((passive) => passive.state !== 'takenLater')).toBe(true);
 		const textsIdsAt100 = atLevel100.passives.map(
 			(passive) => drawnForTheSample.passives[passive.drawnPlace]?.textsId
@@ -69,12 +76,9 @@ describe('the passives of the sample build', () => {
 
 	it('gives the card of a passive read on hover, taken at 38, with the note of the sample', () => {
 		const coldCards = readTheSample((sample) => {
-			const placeOfCold = sample
-				.drawnTree(tree.kept)
-				.passives.findIndex((passive) => passive.textsId === 'cold_penetration8');
+			const placeOfCold = placeOf('cold_penetration8', sample.drawnTree(tree.kept));
 			return [37, 38].map((level) => sample.passiveOnItsCard(tree.kept, placeOfCold, level));
 		});
-		// The card of a passive, read on hover: taken at 38, with the note of the sample.
 		expect(coldCards.map((card) => card.kind)).toEqual(['takenLater', 'takenSince']);
 		expect(coldCards.map((card) => (card.kind === 'notTaken' ? undefined : card.level))).toEqual([
 			38, 38
@@ -87,8 +91,11 @@ describe('the passives of the sample build', () => {
 	});
 
 	it('leaves the tree without a build as it was, none of an ascendancy, once the sample has read it', () => {
-		readTheSample((sample) => sample.drawnTree(tree.kept));
-		// Without a build, none of an ascendancy; the tree still gives it after a build has read it.
+		readTheSample((sample) => {
+			const placeOfCold = placeOf('cold_penetration8', sample.drawnTree(tree.kept));
+			sample.treeAt(tree.kept, 100);
+			sample.passiveOnItsCard(tree.kept, placeOfCold, 38);
+		});
 		expect(tree.drawn.passives.every((passive) => passive.offer === 'everyBuild')).toBe(true);
 		expect(tree.kept.drawnWithoutABuild()).toEqual(tree.drawn);
 	});

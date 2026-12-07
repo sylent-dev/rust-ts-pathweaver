@@ -43,6 +43,15 @@ describe('frameAt', () => {
 			new ShapeError('witch.json.frames.classWitch:Class5.frame', 'a square')
 		);
 	});
+
+	it('stops on any frame of the sprite that is no rectangle, even one it is not asked for', () => {
+		const spriteWithABrokenFrame = {
+			frames: { ...sprite.frames, 'classWitch:Class6': { frame: { x: 0, y: 0, w: 1500 } } }
+		};
+		expect(() => frameAt(spriteWithABrokenFrame, 'classWitch:Class4', 'witch.json')).toThrow(
+			new ShapeError('witch.json.frames.classWitch:Class6.frame.h', 'a number')
+		);
+	});
 });
 
 it('asks ImageMagick to cut the square, then make it as wide as the side', () => {

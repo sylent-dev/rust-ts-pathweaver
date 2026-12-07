@@ -36,7 +36,8 @@ export interface PartsOfTheRanger {
 
 /**
  * A `data.json` of a class without an ascendancy, then of the Ranger, with the Deadeye and a slot
- * without a name (`Ranger2`): node 1 starts the Ranger, node 9 the Deadeye.
+ * without a name (`Ranger2`): node 1 starts both classes, as each start of the export starts two,
+ * node 9 the Deadeye.
  */
 export function treeExportOfTheRanger(parts: PartsOfTheRanger = {}) {
 	return {
@@ -54,7 +55,7 @@ export function treeExportOfTheRanger(parts: PartsOfTheRanger = {}) {
 			...(parts.moreClasses ?? [])
 		],
 		nodes: {
-			1: exportNode('ranger596', { classStartIndex: [1] }),
+			1: exportNode('ranger596', { classStartIndex: [0, 1] }),
 			9: DEADEYE_START,
 			...parts.moreNodes
 		},
