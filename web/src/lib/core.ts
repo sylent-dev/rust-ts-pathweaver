@@ -17,8 +17,8 @@ export async function loadCore(): Promise<void> {
 }
 
 /**
- * The functions and the types the bridge exports, one module of crates/wasm/src/ each (its lib.rs
- * says how they are named), to call once `loadCore` has resolved. A file that isn't a build is a
+ * The functions and the types the bridge exports, each from a module of crates/wasm/src/ (its
+ * lib.rs says how the types are named), to call once `loadCore` has resolved. A file that isn't a build is a
  * result (`RefusedFile`), never an exception; a `tree.json` the core can't read throws, since it
  * is a file of Pathweaver. The build and the passive tree read are kept in the core (`KeptBuild`,
  * `KeptTree`), and a build is asked for a whole view of a level at a time.
