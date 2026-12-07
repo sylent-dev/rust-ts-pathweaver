@@ -27,7 +27,7 @@ fn the_changes_of_a_level_cross_with_their_ids_and_their_counts() {
     assert_eq!(
         at(40),
         [LevelChange::PassivesTaken {
-            group: PassivesGroup::Shared,
+            group: PassiveGroup::Shared,
             passive_count: 1,
         }]
     );
@@ -315,7 +315,7 @@ fn along_the_tree_the_passives_of_an_ascendancy_cross_as_a_group_of_their_own() 
     assert_eq!(
         build.shown_changes(10).changes,
         [LevelChange::PassivesTaken {
-            group: PassivesGroup::Shared,
+            group: PassiveGroup::Shared,
             passive_count: 2,
         }]
     );

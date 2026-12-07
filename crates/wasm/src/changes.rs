@@ -1,7 +1,7 @@
 //! What changes at a level of a build as the interface reads it, the lines of its window of
 //! « N changes » (`specs.md`, The level).
 
-use pathweaver_build_file::{Change, PassiveGroup, WeaponSet};
+use pathweaver_build_file::{Change, WeaponSet};
 use serde::Serialize;
 use tsify::Tsify;
 
@@ -51,7 +51,7 @@ pub enum LevelChange {
     SupportRemoved { id: String, skill: String },
     /// Passives taken in a group: a weapon set, or the ascendancy.
     PassivesTaken {
-        group: PassivesGroup,
+        group: PassiveGroup,
         passive_count: usize,
     },
     /// Passives given back, of every weapon set: a respec.
@@ -77,10 +77,11 @@ pub enum LevelChange {
     HintTextChanged { hint: SlotHint },
 }
 
-/// The group of passives taken, [`PassiveGroup`] as the interface reads it.
+/// The group of passives taken, [`pathweaver_build_file::PassiveGroup`] as the interface reads
+/// it: its weapon set or its ascendancy, flat.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub enum PassivesGroup {
+pub enum PassiveGroup {
     /// In both weapon sets.
     Shared,
     /// Set I.
@@ -154,13 +155,14 @@ impl From<&Change<'_>> for LevelChange {
     }
 }
 
-impl From<PassiveGroup> for PassivesGroup {
-    fn from(group: PassiveGroup) -> Self {
+impl From<pathweaver_build_file::PassiveGroup> for PassiveGroup {
+    fn from(group: pathweaver_build_file::PassiveGroup) -> Self {
+        use pathweaver_build_file::PassiveGroup as CorePassiveGroup;
         match group {
-            PassiveGroup::WeaponSet(WeaponSet::Shared) => Self::Shared,
-            PassiveGroup::WeaponSet(WeaponSet::First) => Self::First,
-            PassiveGroup::WeaponSet(WeaponSet::Second) => Self::Second,
-            PassiveGroup::Ascendancy => Self::Ascendancy,
+            CorePassiveGroup::WeaponSet(WeaponSet::Shared) => Self::Shared,
+            CorePassiveGroup::WeaponSet(WeaponSet::First) => Self::First,
+            CorePassiveGroup::WeaponSet(WeaponSet::Second) => Self::Second,
+            CorePassiveGroup::Ascendancy => Self::Ascendancy,
         }
     }
 }

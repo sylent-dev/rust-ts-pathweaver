@@ -73,7 +73,7 @@ export {
 	type TakenIn,
 	type TakenState,
 	type TreeAtLevel,
-	type PassivesGroup,
+	type PassiveGroup,
 	type PassivesNotDrawn,
 	type ShownPassiveNotDrawn,
 	type WhyNotDrawn,

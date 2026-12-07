@@ -5,7 +5,7 @@
 import type {
 	HintedItem,
 	LevelChange,
-	PassivesGroup,
+	PassiveGroup,
 	MarkupText,
 	ShownAuthorNotes,
 	SlotHint
@@ -187,7 +187,7 @@ function passivesLine(sign: ChangeSign, count: number): Omit<ChangeLine, 'detail
 }
 
 /** After passives taken, their group: nothing for those of both weapon sets. */
-function nameEndOf(group: PassivesGroup): Pick<ChangeLine, 'nameEnd'> {
+function nameEndOf(group: PassiveGroup): Pick<ChangeLine, 'nameEnd'> {
 	switch (group) {
 		case 'shared':
 			return {};

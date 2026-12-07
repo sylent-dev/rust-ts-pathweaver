@@ -71,22 +71,22 @@ pub struct PointsSpent {
 
 impl From<pathweaver_passive_tree::TakenState> for TakenState {
     fn from(state: pathweaver_passive_tree::TakenState) -> Self {
-        use pathweaver_passive_tree::TakenState as State;
+        use pathweaver_passive_tree::TakenState as CoreTakenState;
         match state {
-            State::Taken => Self::Taken,
-            State::NewlyTaken => Self::NewlyTaken,
-            State::TakenLater => Self::TakenLater,
+            CoreTakenState::Taken => Self::Taken,
+            CoreTakenState::NewlyTaken => Self::NewlyTaken,
+            CoreTakenState::TakenLater => Self::TakenLater,
         }
     }
 }
 
 impl From<pathweaver_passive_tree::TakenIn> for TakenIn {
-    fn from(sets: pathweaver_passive_tree::TakenIn) -> Self {
-        use pathweaver_passive_tree::TakenIn as Sets;
-        match sets {
-            Sets::BothSets => Self::BothSets,
-            Sets::FirstSetAlone => Self::FirstSetAlone,
-            Sets::SecondSetAlone => Self::SecondSetAlone,
+    fn from(taken_in: pathweaver_passive_tree::TakenIn) -> Self {
+        use pathweaver_passive_tree::TakenIn as CoreTakenIn;
+        match taken_in {
+            CoreTakenIn::BothSets => Self::BothSets,
+            CoreTakenIn::FirstSetAlone => Self::FirstSetAlone,
+            CoreTakenIn::SecondSetAlone => Self::SecondSetAlone,
         }
     }
 }

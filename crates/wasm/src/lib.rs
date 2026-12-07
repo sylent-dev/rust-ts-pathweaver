@@ -4,6 +4,14 @@
 //! The bridge runs in the same WebAssembly module as the core: it must never panic either,
 //! under the same lints (Cargo refuses lints added per crate to those of the workspace, hence
 //! the copy of the block of `crates/build-file/src/lib.rs`).
+//!
+//! A type of the bridge takes the name of the type of the core it converts when the page reads
+//! the same thing (`DrawnTree`, `PassiveGroup`): the core's is then written by its path, or as
+//! `Core…` in a `use` inside the conversion (`use pathweaver_passive_tree::TakenIn as
+//! CoreTakenIn;`). A name of its own only where the page reads something else than the core
+//! gives (`FirstAndLastLevels` for a `LevelRange`, `MarkupText` for a `Markup`). The `Shown…`
+//! some types carry (`ShownSkill`, `ShownPassiveNotDrawn`) is no rule for the new ones: renaming
+//! them would only change the types of the interface.
 #![cfg_attr(
     not(test),
     deny(
