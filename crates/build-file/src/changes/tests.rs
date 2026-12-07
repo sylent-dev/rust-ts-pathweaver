@@ -981,12 +981,37 @@ fn the_changes_read_from_what_turns_at_a_level_are_those_of_the_whole_build() {
     assert_eq!(kinds.len(), 13);
 }
 
+/// Whether a build starts or stops to hold `p3`, the passive of an ascendancy, in a weapon set
+/// at a level where it holds it in another, at that level and the one before: the case a level
+/// read alone must read beside what turns at it (`same_passives_in_the_other_sets`).
+fn moves_the_ascendancy_in_a_set_while_held_in_another(build: &Build) -> bool {
+    let held_in = |weapon_set, level| {
+        build.passive_takings().any(|taking| {
+            taking.passive.id == "p3"
+                && taking.passive.weapon_set == weapon_set
+                && taking.levels.contains(level)
+        })
+    };
+    let sets = [WeaponSet::Shared, WeaponSet::First, WeaponSet::Second];
+    let covered = build.covered_levels();
+    (covered.first() + 1..=covered.last()).any(|level| {
+        let moves = |&set: &WeaponSet| held_in(set, level - 1) != held_in(set, level);
+        let stays = |&set: &WeaponSet| held_in(set, level - 1) && held_in(set, level);
+        // A set that moves doesn't stay: the two are other sets.
+        sets.iter().any(moves) && sets.iter().any(stays)
+    })
+}
+
 #[test]
 fn the_changes_of_a_level_read_alone_are_those_read_with_the_levels_before_it() {
     let mut draws = Draws(0x2545_F491_4F6C_DD1D);
+    let mut builds_that_move_the_ascendancy_beside_another_set = 0;
 
     for _ in 0..1000 {
         let build = draws.build();
+        if moves_the_ascendancy_in_a_set_while_held_in_another(&build) {
+            builds_that_move_the_ascendancy_beside_another_set += 1;
+        }
         let by_level = build.changes_by_level(&DRAWN_ASCENDANCY);
         let each_alone = changes_of_each_level_alone(&build, &DRAWN_ASCENDANCY);
         assert_eq!(each_alone, by_level, "{build:?}");
@@ -996,6 +1021,12 @@ fn the_changes_of_a_level_read_alone_are_those_read_with_the_levels_before_it() 
             "{build:?}"
         );
     }
+
+    // The builds drawn reach the case of a passive of an ascendancy held in two sets at once.
+    assert!(
+        builds_that_move_the_ascendancy_beside_another_set > 0,
+        "no build drawn moves the passive of the ascendancy beside another set"
+    );
 }
 
 #[test]
