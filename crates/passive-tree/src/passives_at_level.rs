@@ -9,7 +9,7 @@ use pathweaver_build_file::{Build, WeaponSet};
 
 use crate::PassiveTree;
 use crate::drawn_tree::DrawnPlace;
-use crate::format::{PassiveKind, TreePassive};
+use crate::format::TreePassive;
 use crate::neighbours::place_of;
 
 /// The points of ascendancy a character can spend: two at each of the four trials of the
@@ -47,12 +47,7 @@ impl PointsSpent {
     /// of the ascendancy for one of its passives, else one point shared, or one in each set it
     /// is taken in alone.
     fn with_the_points_of(mut self, passive: &TreePassive, sets: SetsHeld) -> Self {
-        let costs_no_point = passive.costs_no_point
-            || matches!(
-                passive.kind,
-                PassiveKind::ClassStart | PassiveKind::AscendancyStart
-            );
-        if costs_no_point || sets.is_empty() {
+        if !passive.costs_a_point() || sets.is_empty() {
             return self;
         }
         let add_one = |points: &mut u32| *points = points.saturating_add(1);

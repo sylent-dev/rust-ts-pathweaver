@@ -81,9 +81,26 @@ pub struct TreePassive {
     pub unlocked_by: Option<PassiveCondition>,
     /// Whether the game doesn't draw its links, which the tree holds as the others.
     pub hides_its_links: bool,
-    /// Whether a build takes it without spending a point: free, or an option of a choice of an
-    /// ascendancy, whose notable costs the point. The starts cost none either, by their kind.
-    pub costs_no_point: bool,
+    /// `costsNoPoint` of `tree.json`: whether it is free, or an option of a choice of an
+    /// ascendancy, whose notable costs the point. The starts, which cost none either, don't
+    /// write it: [`TreePassive::costs_a_point`] holds the whole rule.
+    pub(crate) costs_no_point: bool,
+}
+
+impl TreePassive {
+    /// Whether a build spends a point to take it: not for a start, nor for a free passive or an
+    /// option of a choice of an ascendancy, whose notable costs the point.
+    #[must_use]
+    pub fn costs_a_point(&self) -> bool {
+        match self.kind {
+            PassiveKind::ClassStart | PassiveKind::AscendancyStart => false,
+            PassiveKind::Small
+            | PassiveKind::Attribute
+            | PassiveKind::Notable
+            | PassiveKind::Keystone
+            | PassiveKind::JewelSocket => !self.costs_no_point,
+        }
+    }
 }
 
 /// A passive as `tree.json` writes it, under its id.
