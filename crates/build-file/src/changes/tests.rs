@@ -991,13 +991,12 @@ fn moves_the_ascendancy_in_a_set_while_held_in_another(build: &Build) -> bool {
                 && taking.levels.contains(level)
         })
     };
-    let sets = [WeaponSet::Shared, WeaponSet::First, WeaponSet::Second];
     let covered = build.covered_levels();
     (covered.first() + 1..=covered.last()).any(|level| {
         let moves = |&set: &WeaponSet| held_in(set, level - 1) != held_in(set, level);
         let stays = |&set: &WeaponSet| held_in(set, level - 1) && held_in(set, level);
         // A set that moves doesn't stay: the two are other sets.
-        sets.iter().any(moves) && sets.iter().any(stays)
+        WeaponSet::ALL.iter().any(moves) && WeaponSet::ALL.iter().any(stays)
     })
 }
 

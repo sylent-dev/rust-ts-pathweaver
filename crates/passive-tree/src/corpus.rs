@@ -121,8 +121,8 @@ fn held_and_drawn_at<'build>(
 /// Checked on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16, against the reference of
 /// the core at every level: the passives a build holds there that the tree draws, in their
 /// weapon sets; new those the changes of the level take, read along the tree, so that its
-/// rings and « New at N » agree; taken later those it holds after the level alone, in the sets of the next
-/// level it holds them at; and no more points spent than passives held.
+/// rings and « New at N » agree; taken later those it holds after the level alone, in the sets
+/// of the next level it holds them at; and no more points spent than passives held.
 #[test]
 #[ignore = "reads the corpus of inputs/builds"]
 fn the_passives_of_each_build_of_the_corpus_at_each_level_are_those_it_holds_there() {

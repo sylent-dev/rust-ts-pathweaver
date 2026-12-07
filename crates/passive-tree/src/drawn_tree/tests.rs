@@ -39,11 +39,11 @@ fn small() -> Value {
     json!({"x": 0, "y": 0, "kind": "small"})
 }
 
-/// A tree of the Druid with a passive of each offer: its start leads to a passive of every
-/// class, to a passive behind another, to the Oracle, to the Shaman and to a passive the game
-/// offers to the Oracle alone; with a passive of the Oracle linked to a passive of every class,
-/// and a passive without a link.
-fn druid_tree_with_every_offer() -> PassiveTree {
+/// A tree of the Druid whose links cross from its ascendancies to the rest of the tree: its start
+/// leads to a passive of every class, to a passive behind another, to the Oracle, to the Shaman
+/// and to a passive the game offers to the Oracle alone; a passive of the Oracle is linked to a
+/// passive of every class; and a passive has no link.
+fn druid_tree_with_links_across_the_ascendancy() -> PassiveTree {
     tree_of(
         &json!({
             "start": {"x": 0, "y": 0, "kind": "classStart"},
@@ -76,7 +76,7 @@ fn druid_tree_with_every_offer() -> PassiveTree {
 
 #[test]
 fn the_passives_of_every_build_are_drawn_sorted_by_id() {
-    let tree = druid_tree_with_every_offer();
+    let tree = druid_tree_with_links_across_the_ascendancy();
 
     // Neither those of the Oracle and of the Shaman, nor the one the game offers to the Oracle
     // alone, nor the one without a link; a passive behind another is drawn as any passive.
@@ -88,7 +88,7 @@ fn the_passives_of_every_build_are_drawn_sorted_by_id() {
 
 #[test]
 fn a_link_is_drawn_between_two_passives_drawn_by_their_places_among_them() {
-    let tree = druid_tree_with_every_offer();
+    let tree = druid_tree_with_links_across_the_ascendancy();
 
     let drawn = tree.drawn_without_a_build();
     // In the direction and the order of the file; by places among the passives drawn, where
@@ -126,7 +126,7 @@ fn drawn_for<'tree>(
 
 #[test]
 fn a_build_draws_the_passives_of_its_ascendancy_with_those_of_every_build() {
-    let tree = druid_tree_with_every_offer();
+    let tree = druid_tree_with_links_across_the_ascendancy();
 
     // The Oracle, the passive the game offers to it alone among them.
     assert_eq!(
@@ -148,7 +148,7 @@ fn a_build_draws_the_passives_of_its_ascendancy_with_those_of_every_build() {
 
 #[test]
 fn a_passive_the_game_does_not_offer_to_the_ascendancy_of_a_build_is_not_drawn_when_taken() {
-    let tree = druid_tree_with_every_offer();
+    let tree = druid_tree_with_links_across_the_ascendancy();
 
     let a_shaman_with_passives_of_the_oracle =
         drawn_for(&tree, "Druid2", &["AscendancyDruid1Small1", "oracle1"]);
@@ -160,7 +160,7 @@ fn a_passive_the_game_does_not_offer_to_the_ascendancy_of_a_build_is_not_drawn_w
 
 #[test]
 fn a_passive_without_a_link_is_drawn_for_a_build_that_takes_it() {
-    let tree = druid_tree_with_every_offer();
+    let tree = druid_tree_with_links_across_the_ascendancy();
 
     assert_eq!(
         drawn_ids(&drawn_for(&tree, "Druid2", &["anoint1", "bears1"])),
@@ -182,7 +182,7 @@ fn a_passive_without_a_link_is_drawn_for_a_build_that_takes_it() {
 
 #[test]
 fn a_build_of_an_ascendancy_the_tree_does_not_have_draws_the_passives_of_every_build() {
-    let tree = druid_tree_with_every_offer();
+    let tree = druid_tree_with_links_across_the_ascendancy();
 
     let of_an_unknown_ascendancy = drawn_for(&tree, "Druid9", &["AscendancyDruid1Small1"]);
     assert_eq!(of_an_unknown_ascendancy, tree.drawn_without_a_build());
@@ -192,7 +192,7 @@ fn a_build_of_an_ascendancy_the_tree_does_not_have_draws_the_passives_of_every_b
 
 #[test]
 fn no_link_is_drawn_between_an_ascendancy_and_the_rest_of_the_tree() {
-    let tree = druid_tree_with_every_offer();
+    let tree = druid_tree_with_links_across_the_ascendancy();
 
     // Neither from the start of the class to that of the ascendancy, nor from a passive of
     // the ascendancy to a passive of every class; the passive the game offers to the Oracle

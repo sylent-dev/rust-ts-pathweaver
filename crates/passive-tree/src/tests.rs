@@ -241,7 +241,6 @@ fn the_kind_of_a_replacement_is_that_kind_of_passive() {
     );
 }
 
-/// Whether reading the text fails as a text that isn't in the format of `tree.json`.
 #[test]
 fn every_kind_of_passive_costs_a_point_but_the_starts_and_those_free_or_an_option() {
     let kinds = [
@@ -283,6 +282,7 @@ fn every_kind_of_passive_costs_a_point_but_the_starts_and_those_free_or_an_optio
     );
 }
 
+/// Whether reading the text fails as a text that isn't in the format of `tree.json`.
 fn is_not_a_tree(text: &str) -> bool {
     matches!(PassiveTree::read(text), Err(TreeError::NotATree { .. }))
 }
