@@ -304,52 +304,51 @@ impl<'a> BuildAtLevel<'a> {
     /// the ascendancy), then those given back, of every group, in one change: each passive in
     /// its group ([`PassiveInGroup`]), so that a passive of an ascendancy is taken when the build
     /// starts to hold it in a set or another, once, with the notes of all its entries, and given
-    /// back when it holds it in none.
+    /// back when it holds it in none. The passives are compared by their group alone, and the
+    /// notes read of those taken alone: a passive of 1,900 long notes held at every level took
+    /// three times as long when the notes of every passive held were gathered at both levels
+    /// of each turn (`changes/large_files.rs`).
     fn passive_changes_since(
         &self,
         before: &Self,
         ascendancy_passives: &dyn AscendancyPassives,
     ) -> Vec<Change<'a>> {
-        let held_now = self.passives_in_groups(ascendancy_passives);
-        let held_before = before.passives_in_groups(ascendancy_passives);
+        let in_group = |passive: &Held<'a, PassiveInSet<'a>>| PassiveInGroup {
+            id: passive.what.id,
+            group: PassiveGroup::of(passive.what, ascendancy_passives),
+        };
+        let held_in_groups = |held: &Self| -> BTreeSet<PassiveInGroup<'a>> {
+            held.passives.iter().map(in_group).collect()
+        };
+        let (held_now, held_before) = (held_in_groups(self), held_in_groups(before));
+        let entries_taken = self.passives.iter().filter_map(|passive| {
+            let passive_in_group = in_group(passive);
+            let is_taken = !held_before.contains(&passive_in_group);
+            is_taken.then(|| (passive_in_group, passive.notes.iter()))
+        });
         let mut taken_by_group: BTreeMap<PassiveGroup, Vec<Held<'a, &'a str>>> = BTreeMap::new();
-        for passive in things_absent_from(&held_now, &held_before) {
-            let taken = taken_by_group.entry(passive.what.group).or_default();
-            taken.push(passive.named(passive.what.id));
+        for (taken, notes) in grouped_in_order_of_first_entry(entries_taken) {
+            taken_by_group.entry(taken.group).or_default().push(Held {
+                what: taken.id,
+                notes: notes.into_iter().collect(),
+            });
         }
         let mut changes: Vec<Change<'a>> = taken_by_group
             .into_iter()
             .map(|(group, passives)| Change::PassivesTaken { group, passives })
             .collect();
-        let given_back: Vec<PassiveInGroup<'a>> = things_absent_from(&held_before, &held_now)
-            .map(|passive| passive.what)
+        // Each passive once, at its first entry, as every list of the build.
+        let mut given_back_already = BTreeSet::new();
+        let given_back: Vec<PassiveInGroup<'a>> = before
+            .passives
+            .iter()
+            .map(in_group)
+            .filter(|passive| !held_now.contains(passive) && given_back_already.insert(*passive))
             .collect();
         if !given_back.is_empty() {
             changes.push(Change::PassivesGivenBack(given_back));
         }
         changes
-    }
-
-    /// The passives held, each in its group once, in the order of its first entry, with the
-    /// notes of all its entries.
-    fn passives_in_groups(
-        &self,
-        ascendancy_passives: &dyn AscendancyPassives,
-    ) -> Vec<Held<'a, PassiveInGroup<'a>>> {
-        let entries = self.passives.iter().map(|passive| {
-            let in_group = PassiveInGroup {
-                id: passive.what.id,
-                group: PassiveGroup::of(passive.what, ascendancy_passives),
-            };
-            (in_group, passive.notes.iter())
-        });
-        let grouped = grouped_in_order_of_first_entry(entries).into_iter();
-        grouped
-            .map(|(what, notes)| Held {
-                what,
-                notes: notes.into_iter().collect(),
-            })
-            .collect()
     }
 
     /// The hints that come, those that replace another, those that go.

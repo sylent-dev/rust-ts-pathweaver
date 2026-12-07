@@ -347,6 +347,13 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 /// 2.2 ms for the thirteenth (1.0 ms), 2.3 ms for the twenty-first (1.0 ms); the slowest, of long
 /// notes, 31 ms against 26 ms, within the noise of two runs.
 ///
+/// Since each passive is counted in its group (`PassiveInGroup`, 5d1, its review, 2026-12-07),
+/// the passives compared by their group alone and the notes read of those taken alone: 1.8 ms,
+/// 2.1 ms, 2.1 ms and 23.6 ms for the second, the thirteenth, the twenty-first and the case of
+/// long notes, against 1.8 ms, 2.0 ms, 2.0 ms and 23.7 ms on `main` in the same run. Tried and
+/// left: the notes of every passive held gathered at both levels of each turn, 70 ms for the
+/// case of long notes, three times as long, and 1.5 s to open it in the page.
+///
 /// Before the limit of the entries (4i2b), the files of 1 MB held up to 260,000 entries: the
 /// slowest case read in 0.33 s and the costliest added 58 MB; the second case of a long id took
 /// 3.2 s and 19 MB before its entry was ignored. The paragraphs below measured those files.
