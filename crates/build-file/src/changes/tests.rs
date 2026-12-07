@@ -267,6 +267,27 @@ fn a_passive_of_an_ascendancy_taken_in_both_weapon_sets_is_one_passive_of_its_gr
 }
 
 #[test]
+fn the_passives_of_an_ascendancy_taken_and_their_notes_come_in_the_order_of_the_file() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "Deadeye2", "level_interval": [10, 100], "weapon_set": 2, "additional_text": "Set II" },
+            { "id": "Deadeye1", "level_interval": [10, 100] },
+            { "id": "Deadeye2", "level_interval": [10, 100], "weapon_set": 1, "additional_text": "Set I" }
+        ]
+    }));
+    let expected = [Change::PassivesTaken {
+        group: PassiveGroup::Ascendancy,
+        passives: vec![noted("Deadeye2", &["Set II", "Set I"]), held("Deadeye1")],
+    }];
+
+    let changes = build.changes_at(10, &AscendancyIds(&["Deadeye1", "Deadeye2"]));
+    assert_eq!(changes, expected);
+    // As they are written, the notes come in the order of the file, which `==` doesn't compare.
+    assert_eq!(format!("{changes:?}"), format!("{expected:?}"));
+}
+
+#[test]
 fn a_passive_of_an_ascendancy_held_in_one_set_and_taken_in_the_other_later_changes_nothing() {
     let build = build(json!({
         "passives": [

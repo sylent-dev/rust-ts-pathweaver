@@ -71,7 +71,9 @@ impl Change<'_> {
 }
 
 /// A group of the passives taken at a level, each one change: those of a weapon set, or the own
-/// passives of an ascendancy, whatever their weapon set (`specs.md`, The level).
+/// passives of an ascendancy, whatever their weapon set (`specs.md`, The level). Ordered as the
+/// changes of a level show them: the weapon sets in the order of [`WeaponSet`], then the
+/// ascendancy; the order of the variants is that order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum PassiveGroup {
     WeaponSet(WeaponSet),
@@ -304,8 +306,8 @@ impl<'a> BuildAtLevel<'a> {
     /// the ascendancy), then those given back, of every group, in one change: each passive in
     /// its group ([`PassiveInGroup`]), so that a passive of an ascendancy is taken when the build
     /// starts to hold it in a set or another, once, with the notes of all its entries, and given
-    /// back when it holds it in none. The passives are compared by their group alone, and the
-    /// notes read of those taken alone: a passive of 1,900 long notes held at every level took
+    /// back when it holds it in none. The passives are compared without their notes, as passives
+    /// in their group, and the notes gathered for the passives taken alone: a passive of 1,900 long notes held at every level took
     /// three times as long when the notes of every passive held were gathered at both levels
     /// of each turn (`changes/large_files.rs`).
     fn passive_changes_since(

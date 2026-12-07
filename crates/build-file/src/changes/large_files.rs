@@ -348,7 +348,7 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 /// notes, 31 ms against 26 ms, within the noise of two runs.
 ///
 /// Since each passive is counted in its group (`PassiveInGroup`, 5d1, its review, 2026-12-07),
-/// the passives compared by their group alone and the notes read of those taken alone: 1.8 ms,
+/// the passives compared without their notes and the notes read of those taken alone: 1.8 ms,
 /// 2.1 ms, 2.1 ms and 23.6 ms for the second, the thirteenth, the twenty-first and the case of
 /// long notes, against 1.8 ms, 2.0 ms, 2.0 ms and 23.7 ms on `main` in the same run. Tried and
 /// left: the notes of every passive held gathered at both levels of each turn, 70 ms for the
