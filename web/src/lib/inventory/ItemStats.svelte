@@ -6,6 +6,7 @@
      data of 0.5.5 »). Nothing for a base or a name the game data can't look up (hasItemStats).
      Its parts are drawn in the place of its parent, 6 pixels apart, the first at its top. -->
 <script lang="ts">
+	import StatLines from '#lib/cards/StatLines.svelte';
 	import { t } from '#lib/i18n.ts';
 	import { type ItemOnCard, optionLines } from './item-on-card.ts';
 
@@ -18,20 +19,12 @@
 	const tooltip = $derived(namedItem.kind === 'unique' ? namedItem.tooltip : undefined);
 </script>
 
-{#snippet stats(lines: readonly string[])}
-	<ul class="stats">
-		{#each lines as line, index (index)}
-			<li>{line}</li>
-		{/each}
-	</ul>
-{/snippet}
-
 {#if tooltip !== undefined}
 	{#if tooltip.implicits.length > 0}
-		<div class="implicits">{@render stats(tooltip.implicits)}</div>
+		<div class="implicits"><StatLines lines={tooltip.implicits} /></div>
 	{/if}
 	{#if tooltip.explicits.length > 0}
-		{@render stats(tooltip.explicits)}
+		<div class="explicits"><StatLines lines={tooltip.explicits} /></div>
 	{/if}
 	{#each tooltip.choices ?? [] as choice, index (index)}
 		<div class="choice">
@@ -55,24 +48,15 @@
 
 <style>
 	/* Its parts 6 pixels apart, the first at the top of its place. */
-	.stats,
 	.implicits,
+	.explicits,
 	.choice,
 	.missing {
 		margin: 6px 0 0;
 	}
 
-	:is(.stats, .implicits, .choice, .missing):first-child {
+	:is(.implicits, .explicits, .choice, .missing):first-child {
 		margin-top: 0;
-	}
-
-	.stats {
-		padding: 0;
-		list-style: none;
-	}
-
-	.stats li + li {
-		margin-top: 3px;
 	}
 
 	/* Above a line, as in the game. */

@@ -42,7 +42,7 @@ function partsOf(card: HTMLElement) {
 	return {
 		title: words('.title-words'),
 		subtitle: words('.subtitle'),
-		stats: allWords('.body .stats li'),
+		stats: allWords('.body .stat-lines li'),
 		state: words('.body .state'),
 		notes: allWords('.note .author-text')
 	};
@@ -102,7 +102,7 @@ describe('the card of a passive', () => {
 			weaponSets: 'bothSets'
 		});
 
-		const stat = card.querySelector<HTMLElement>('.stats li');
+		const stat = card.querySelector<HTMLElement>('.stat-lines li');
 		expect(stat?.innerText).toBe(
 			'Attacks using your Weapons have Added Physical Damage equal\nto 25% of the Accuracy Rating on the Weapon'
 		);

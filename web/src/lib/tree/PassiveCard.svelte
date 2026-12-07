@@ -6,6 +6,7 @@
      level 16 · set I »); the notes of the author on the entries that take it there. -->
 <script lang="ts">
 	import HoverCard from '#lib/cards/HoverCard.svelte';
+	import StatLines from '#lib/cards/StatLines.svelte';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { passiveCardWords, type PassiveCardContent } from './passive-on-hover.ts';
 
@@ -21,11 +22,7 @@
 
 {#snippet body()}
 	{#if words.stats.length > 0}
-		<ul class="stats">
-			{#each words.stats as stat, index (index)}
-				<li>{stat}</li>
-			{/each}
-		</ul>
+		<StatLines lines={words.stats} />
 	{/if}
 	<p class="state">{words.state}</p>
 {/snippet}
@@ -40,18 +37,6 @@
 />
 
 <style>
-	/* As the stats of an item (ItemStats.svelte); a stat of two lines keeps its line break. */
-	.stats {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		white-space: pre-line;
-	}
-
-	.stats li + li {
-		margin-top: 3px;
-	}
-
 	/* Under the stats, 6 pixels apart, as the levels of a slot; at the top of the body without
 	   them. */
 	.state {

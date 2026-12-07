@@ -55,7 +55,7 @@ function partsOf(card: HTMLElement) {
 		title: words('.title-words'),
 		subtitle: words('.subtitle'),
 		implicits: allWords('.body .implicits li'),
-		stats: allWords('.body > .stats li'),
+		stats: allWords('.body > .explicits li'),
 		choices: allWords('.choice-head'),
 		paragraphs: allWords('.body > p'),
 		note: words('.note .author-text')
