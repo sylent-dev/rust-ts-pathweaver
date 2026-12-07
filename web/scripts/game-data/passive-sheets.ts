@@ -9,8 +9,8 @@ import type {
 	Rectangle,
 	ReplaceableKind
 } from '#lib/game-data/format.ts';
-import { objectAt, ShapeError, stringAt } from './json-shape.ts';
-import { rectangleAt } from './sprite-index.ts';
+import { ShapeError, stringAt } from './json-shape.ts';
+import { spriteFramesAt, spriteScaleAt } from './sprite-index.ts';
 import type { PassiveNode } from './tree-nodes.ts';
 
 /** The names of the sheets in the `assets/` of the tree export, without their extension. */
@@ -49,19 +49,12 @@ interface SheetIndex {
 	rectangleByKey: Map<string, Rectangle>;
 }
 
-/** The index of a sheet, from the `.json` beside it (`meta.scale` is written as a string). */
+/** The index of a sheet, from the `.json` beside it. */
 function readSheetIndex(sheetIndex: unknown, place: string): SheetIndex {
-	const index = objectAt(sheetIndex, place);
-	const scaleText = stringAt(objectAt(index.meta, `${place}.meta`).scale, `${place}.meta.scale`);
-	const scale = Number(scaleText);
-	if (scaleText.trim() === '' || !Number.isFinite(scale) || scale <= 0) {
-		throw new ShapeError(`${place}.meta.scale`, 'a number above zero, as a string');
-	}
-	const rectangleByKey = new Map<string, Rectangle>();
-	for (const [key, frameEntry] of Object.entries(objectAt(index.frames, `${place}.frames`))) {
-		rectangleByKey.set(key, rectangleAt(frameEntry, `${place}.frames.${key}`));
-	}
-	return { scale, rectangleByKey };
+	return {
+		scale: spriteScaleAt(sheetIndex, place),
+		rectangleByKey: spriteFramesAt(sheetIndex, place)
+	};
 }
 
 /** Whether two rectangles are the same one of a sheet. */

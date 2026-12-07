@@ -35,6 +35,10 @@ describe('frameAt', () => {
 		expect(() => frameAt(sprite, 'classWitch:Class9', 'witch.json')).toThrow(
 			new ShapeError('witch.json.frames', 'a frame « classWitch:Class9 »')
 		);
+		// A property every object inherits is no frame of the sprite.
+		expect(() => frameAt(sprite, 'constructor', 'witch.json')).toThrow(
+			new ShapeError('witch.json.frames', 'a frame « constructor »')
+		);
 		expect(() => frameAt(sprite, 'classWitch:Class5', 'witch.json')).toThrow(
 			new ShapeError('witch.json.frames.classWitch:Class5.frame', 'a square')
 		);

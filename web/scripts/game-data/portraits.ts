@@ -12,9 +12,9 @@ import {
 	type Rectangle
 } from '#lib/game-data/format.ts';
 import type { PortraitPlace } from './ascendancies.ts';
-import { objectAt, ShapeError } from './json-shape.ts';
+import { ShapeError } from './json-shape.ts';
 import { type Downloads, treeFile } from './sources.ts';
-import { rectangleAt } from './sprite-index.ts';
+import { spriteFramesAt } from './sprite-index.ts';
 
 /** The quality of the WebP of a portrait, as in the mock-up. */
 const WEBP_QUALITY = 82;
@@ -28,11 +28,10 @@ export function squareInDisc(frame: Rectangle): Rectangle {
 
 /** The rectangle of a frame of the `.json` of a sprite, which must be a square: a disc inside. */
 export function frameAt(sprite: unknown, frame: string, place: string): Rectangle {
-	const frames = objectAt(objectAt(sprite, place).frames, `${place}.frames`);
-	if (!(frame in frames)) {
+	const rectangle = spriteFramesAt(sprite, place).get(frame);
+	if (rectangle === undefined) {
 		throw new ShapeError(`${place}.frames`, `a frame « ${frame} »`);
 	}
-	const rectangle = rectangleAt(frames[frame], `${place}.frames.${frame}`);
 	if (rectangle.width !== rectangle.height) {
 		throw new ShapeError(`${place}.frames.${frame}.frame`, 'a square');
 	}

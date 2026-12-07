@@ -23,6 +23,7 @@ import {
 	PASSIVE_SHEET_FILES,
 	PASSIVE_SHEET_NAMES,
 	PASSIVE_SHEETS_FOLDER,
+	replacementsByOwnerOf,
 	type Sources,
 	type Uniques
 } from '#lib/game-data/format.ts';
@@ -244,17 +245,9 @@ function reportPassiveTree(converted: ConvertedPassiveTree): void {
 	const { tree, nodesLeftOut } = converted;
 	const curvedLinkCount = tree.links.filter((link) => link.curveCentre !== undefined).length;
 	const halfTurnCount = tree.links.filter((link) => link.halfTurn !== undefined).length;
-	const replacementCountWords = Object.entries(tree.classes)
-		.flatMap(([name, treeClass]) => [
-			{ name, replacements: treeClass.replacements },
-			...Object.entries(treeClass.ascendancies).map(([id, ascendancy]) => ({
-				name: id,
-				replacements: ascendancy.replacements
-			}))
-		])
-		.flatMap(({ name, replacements }) =>
-			replacements === undefined ? [] : [`${name} ${Object.keys(replacements).length}`]
-		);
+	const replacementCountWords = [...replacementsByOwnerOf(tree)].map(
+		([owner, replacements]) => `${owner} ${Object.keys(replacements).length}`
+	);
 	console.log(
 		`${Object.keys(tree.passives).length} passives and ${tree.links.length} links of the tree ` +
 			`(${curvedLinkCount} curved, ${halfTurnCount} of them along half a circle, ` +

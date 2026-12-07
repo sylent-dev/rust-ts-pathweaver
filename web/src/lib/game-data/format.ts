@@ -280,6 +280,26 @@ export interface PassiveTree {
 }
 
 /**
+ * The replacements of every class and of every ascendancy that has some, by the name of the
+ * class or the id of the ascendancy, each class before its ascendancies, in the order of the tree.
+ */
+export function replacementsByOwnerOf(tree: PassiveTree): Map<string, Replacements> {
+	return new Map(
+		Object.entries(tree.classes)
+			.flatMap(([name, treeClass]) => [
+				{ owner: name, replacements: treeClass.replacements },
+				...Object.entries(treeClass.ascendancies).map(([id, ascendancy]) => ({
+					owner: id,
+					replacements: ascendancy.replacements
+				}))
+			])
+			.flatMap(({ owner, replacements }) =>
+				replacements === undefined ? [] : [[owner, replacements] as const]
+			)
+	);
+}
+
+/**
  * The texts of a passive in a language, with the markup of the game (`[Spell]`,
  * `[Critical|Critical Hit]`): its name, and its stats, a line each, a list that may be empty (a
  * start, most jewel sockets, a notable that is a choice between others).
