@@ -54,7 +54,7 @@ function levelBand({ key = "shown", focusShown = false } = {}) {
   const snapshot = isSnapshot(key);
   return `<div class="app-level graph-paper" data-band="${key}" data-instance="${instance}">
     <div class="app-level-now"><span class="app-level-label">Level</span><span class="app-level-number">${level}</span></div>
-    ${levelSteps(markerBeside(key, level, "previous"), markerBeside(key, level, "next"), record, open, snapshot)}
+    ${levelSteps(stepBeside(key, level, "previous"), stepBeside(key, level, "next"), record, open, snapshot)}
     <div class="app-level-track" data-action="level-track">
       <span class="app-level-line"></span>
       ${snapshot ? '<span class="app-level-note">A snapshot: the same at every level</span>' : ""}
@@ -71,7 +71,7 @@ const bandOf = element => element.closest(".app-level[data-band]")?.dataset.band
 // The level ◀ or ▶ goes to: the marker before or after a level; before the first, the lowest level the build covers,
 // after the last, the highest (5c8, the owner, 2026-12-07: the arrows reach the ends of the track); none at an end,
 // nor for a snapshot, the same at every level (the owner, 2026-12-07).
-function markerBeside(key, level, direction) {
+function stepBeside(key, level, direction) {
   if (isSnapshot(key)) return undefined;
   const all = markers(key);
   const [low, high] = bandRange(key);
@@ -204,7 +204,7 @@ document.addEventListener("keydown", event => {
   const key = allCursors()[index] && bandOf(allCursors()[index]);
   if (!key) return;
   event.preventDefault();
-  const target = markerBeside(key, bandLevel(key), event.key === "ArrowLeft" ? "previous" : "next");
+  const target = stepBeside(key, bandLevel(key), event.key === "ArrowLeft" ? "previous" : "next");
   if (target === undefined) return;
   setBandLevel(key, target);
   STATE.focusCursor = focused;

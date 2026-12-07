@@ -54,12 +54,12 @@
 </script>
 
 <div
-	class={['pinned-card', card.isOpen && 'is-open', !takesThePointer && 'lets-the-pointer-through']}
+	class={['pinned-card', card.isOpen && 'is-open', takesThePointer && 'takes-the-pointer']}
 	style:left="{position.left}px"
 	style:top="{position.top}px"
 	role="presentation"
-	onpointerenter={() => takesThePointer && card.stay()}
-	onpointerleave={() => takesThePointer && card.closeSoon()}
+	onpointerenter={() => card.stay()}
+	onpointerleave={() => card.closeSoon()}
 	bind:this={element}
 	{@attach toEndOfPage}
 >
@@ -70,8 +70,9 @@
 
 <style>
 	/* Hidden, it fades out, then leaves (its visibility, once the fade is over) and lets the
-	   pointer through; shown, it takes the pointer, so that it stays open while the pointer is on
-	   it. */
+	   pointer through; shown, it takes the pointer when it is to stay open while the pointer is on
+	   it, and lets it through otherwise, as the card of a passive on the tree (specs.md, Passive
+	   tree). */
 	.pinned-card {
 		position: fixed;
 		z-index: 20;
@@ -86,16 +87,13 @@
 	.pinned-card.is-open {
 		opacity: 1;
 		visibility: visible;
-		pointer-events: auto;
 		transition:
 			opacity var(--card-fade),
 			visibility 0s;
 	}
 
-	/* Shown, the card of a passive on the tree still lets the pointer through to the passives
-	   under it (specs.md, Passive tree). */
-	.pinned-card.lets-the-pointer-through {
-		pointer-events: none;
+	.pinned-card.is-open.takes-the-pointer {
+		pointer-events: auto;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

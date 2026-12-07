@@ -5,7 +5,8 @@
      the portrait of its ascendancy, its legend at the top; on hover, the card of a passive beside
      it, the same card from one passive to the next, closed at once when the pointer leaves the
      passive, the pointer going through it to the passives it covers (5c8, the owner,
-     2026-12-07), and once the tree moves under the pointer or the level or the build changes. Empty while the game data load, and when they couldn't.
+     2026-12-07), and once the tree moves under the pointer or the level or the build changes.
+     Empty while the game data load, and when they couldn't.
      Its parent may draw its right edge (--tree-panel-edge, none by default): the line between the
      tree and the column of the Overview. -->
 <script lang="ts">
@@ -77,7 +78,7 @@
 		}
 		const { drawnPlace, passiveBox, treeBox } = hovered;
 		if (passiveCard.isOpen && passiveCard.content?.drawnPlace === drawnPlace) {
-			passiveCard.stay();
+			// The card already shows it.
 			return;
 		}
 		const passive = drawn.passives[drawnPlace];

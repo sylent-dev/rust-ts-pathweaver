@@ -7,7 +7,7 @@ function press(key: string, where: Partial<KeyPress> = {}): KeyPress {
 }
 
 describe('commandOf', () => {
-	it('goes to the marker before and after the level with ← and →', () => {
+	it('goes where ◀ and ▶ go with ← and →', () => {
 		expect(commandOf(press('ArrowLeft'))).toEqual({ kind: 'show-step', side: 'previous' });
 		expect(commandOf(press('ArrowRight'))).toEqual({ kind: 'show-step', side: 'next' });
 	});

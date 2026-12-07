@@ -271,8 +271,8 @@ level-highest = Highest level, level { $level }
 # ◀ at the lowest level of the build, ▶ at the highest, for a screen reader: they go nowhere.
 level-at-lowest = Already at the lowest level
 level-at-highest = Already at the highest level
-# Under ◀ at the lowest level of the build, or under ▶ at the highest.
-level-no-marker = –
+# Under ◀ or ▶ when it goes nowhere: at that end of the levels of the build, or in a snapshot.
+level-no-step = –
 # Between ◀ and ▶: how many things change at the level shown. $count (Number).
 level-changes = { $count ->
     [one] { $count } change

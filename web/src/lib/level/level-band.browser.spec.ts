@@ -193,9 +193,12 @@ describe('the level band', () => {
 			'1',
 			'100'
 		]);
-		await expect
-			.element(page.getByRole('button', { name: 'Already at the lowest level' }))
-			.toBeDisabled();
+		const steps = page.getByRole('button', { name: 'A snapshot: the same at every level' });
+		expect(steps.elements().map((step) => (step as HTMLButtonElement).disabled)).toEqual([
+			true,
+			true
+		]);
+		expect(page.getByRole('button', { name: 'Already at the lowest level' }).query()).toBeNull();
 	});
 
 	it('drags the cursor: lifted, its ghost where it was, the level counting in the box, the column faded', async () => {

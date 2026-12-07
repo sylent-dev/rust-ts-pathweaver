@@ -17,9 +17,9 @@
 		level: number;
 		/** Whether the cursor is being dragged, so that the column still says the level left. */
 		isStale: boolean;
-		/** Where ◀ goes, none at the lowest level. */
+		/** Where ◀ goes, none at the lowest level, nor for a snapshot. */
 		previous: LevelStep | undefined;
-		/** Where ▶ goes, none at the highest level. */
+		/** Where ▶ goes, none at the highest level, nor for a snapshot. */
 		next: LevelStep | undefined;
 		/** ◀ or ▶ was clicked, with the level it goes to. */
 		ongo: (level: number) => void;
@@ -56,8 +56,11 @@
 		next: { toMarker: 'level-next-marker', toEnd: 'level-highest', atEnd: 'level-at-highest' }
 	} satisfies Record<StepSide, { toMarker: string; toEnd: string; atEnd: string }>;
 
-	/** The words of ◀ or ▶ for a screen reader. */
+	/** The words of ◀ or ▶ for a screen reader; a snapshot's say what it is, greyed on both sides. */
 	function stepWords(side: StepSide, step: LevelStep | undefined): string {
+		if (levels.isSnapshot) {
+			return t('level-snapshot');
+		}
 		const messages = STEP_MESSAGES[side];
 		if (step === undefined) {
 			return t(messages.atEnd);
@@ -79,7 +82,7 @@
 		}}
 	>
 		<Icon name={side} size={16} />
-		<span class="goes-to">{goesTo?.level ?? t('level-no-marker')}</span>
+		<span class="goes-to">{goesTo?.level ?? t('level-no-step')}</span>
 	</button>
 {/snippet}
 

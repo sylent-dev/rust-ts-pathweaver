@@ -201,7 +201,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	 */
 	stepBeside(side: StepSide): LevelStep | undefined {
 		const { current, level } = this;
-		if (current === undefined || level === undefined) {
+		if (current === undefined || level === undefined || current.levels.isSnapshot) {
 			return undefined;
 		}
 		const { markers, lowest, highest } = current.levels;
@@ -211,9 +211,6 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 				: markers.find((candidate) => candidate > level);
 		if (marker !== undefined) {
 			return { level: marker, isEnd: false };
-		}
-		if (current.levels.isSnapshot) {
-			return undefined;
 		}
 		const end = side === 'previous' ? lowest : highest;
 		return end === level ? undefined : { level: end, isEnd: true };

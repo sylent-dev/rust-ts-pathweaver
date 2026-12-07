@@ -24,7 +24,7 @@ export function tabRoom({ width = 960, height = 668 } = {}): HTMLElement {
 export function heightsInRooms(
 	room: HTMLElement,
 	tab: HTMLElement
-): [number, number, boolean, number] {
+): [underItsLeast: number, scrolling: number, scrolls: boolean, inAHighRoom: number] {
 	room.style.height = '300px';
 	const underItsLeast = tab.clientHeight;
 	tab.style.setProperty('--build-tab-height', '100px');

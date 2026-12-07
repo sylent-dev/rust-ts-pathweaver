@@ -350,6 +350,7 @@ describe('the panel of the passive tree', () => {
 
 		// The pointer goes through the card to the tree under it, and off the passive the card
 		// closes at once, without waiting for the pointer to reach it (specs.md, Passive tree).
+		expect(pinnedCard()?.classList).toContain('is-open');
 		const card = pinnedCard()?.getBoundingClientRect() ?? new DOMRect();
 		const underTheCard = document.elementFromPoint(
 			card.left + card.width / 2,
