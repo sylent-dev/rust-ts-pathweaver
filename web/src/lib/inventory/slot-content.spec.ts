@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import uniques from '#lib/game-data/0.5.5/en/uniques.json';
+import { GAME_VERSION, itemImageFolder } from '#lib/game-data/format.ts';
 import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
 import { slotContent } from './slot-content.ts';
 
@@ -17,7 +17,7 @@ describe('what a slot holds', () => {
 		]).toEqual([
 			{
 				kind: 'image',
-				address: `/game-data/0.5.5/item-images/${uniques.Widowhail.image}`,
+				address: `/${itemImageFolder(GAME_VERSION)}/weapons-twohandweapons-bows-uniques-widowhail.webp`,
 				name: 'Widowhail'
 			},
 			{

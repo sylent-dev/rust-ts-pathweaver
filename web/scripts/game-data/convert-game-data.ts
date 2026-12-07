@@ -23,6 +23,7 @@ import {
 	PASSIVE_SHEET_FILES,
 	PASSIVE_SHEET_NAMES,
 	PASSIVE_SHEETS_FOLDER,
+	replacementsByOwnerOf,
 	type Sources,
 	type Uniques
 } from '#lib/game-data/format.ts';
@@ -44,6 +45,7 @@ import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
 import { type UniqueBlock, uniqueBlocks, uniqueFileNames } from './unique-blocks.ts';
 import { withTooltips } from './unique-tooltips.ts';
 import { tableJson } from './table-json.ts';
+import { readTreeExport } from './tree-export.ts';
 import {
 	checkRepoeVersion,
 	Downloads,
@@ -243,17 +245,9 @@ function reportPassiveTree(converted: ConvertedPassiveTree): void {
 	const { tree, nodesLeftOut } = converted;
 	const curvedLinkCount = tree.links.filter((link) => link.curveCentre !== undefined).length;
 	const halfTurnCount = tree.links.filter((link) => link.halfTurn !== undefined).length;
-	const replacementCountWords = Object.entries(tree.classes)
-		.flatMap(([name, treeClass]) => [
-			{ name, replacements: treeClass.replacements },
-			...Object.entries(treeClass.ascendancies).map(([id, ascendancy]) => ({
-				name: id,
-				replacements: ascendancy.replacements
-			}))
-		])
-		.flatMap(({ name, replacements }) =>
-			replacements === undefined ? [] : [`${name} ${Object.keys(replacements).length}`]
-		);
+	const replacementCountWords = [...replacementsByOwnerOf(tree)].map(
+		([owner, replacements]) => `${owner} ${Object.keys(replacements).length}`
+	);
 	console.log(
 		`${Object.keys(tree.passives).length} passives and ${tree.links.length} links of the tree ` +
 			`(${curvedLinkCount} curved, ${halfTurnCount} of them along half a circle, ` +
@@ -274,9 +268,13 @@ async function main(): Promise<void> {
 	const { ascendancies, portraits } = convertAscendancies(treeExport);
 	const passiveSheets = await convertSheetIndexes(downloads);
 	const pobTurnWays = readPobTurnWays(await downloads.json(pobFile(POB_TREE_FILE)));
-	const passiveTree = convertPassiveTree(treeExport, passiveSheets.iconIndexByKey, pobTurnWays);
+	const checkedExport = readTreeExport(treeExport);
+	const passiveTree = convertPassiveTree(checkedExport, passiveSheets.iconIndexByKey, pobTurnWays);
 	const drawnTree = withAscendanciesAtTheCentre(passiveTree.tree);
-	const passiveTexts = convertPassiveTexts(treeExport);
+	const passiveTexts = convertPassiveTexts(
+		checkedExport.exportNodes.passiveNodes,
+		checkedExport.classes
+	);
 	const cuts = await portraitCuts(downloads, portraits);
 	const { gems, copiedGemIcons } = await convertGemsAndIcons(downloads);
 	const items = await convertItemsAndTooltips(downloads);

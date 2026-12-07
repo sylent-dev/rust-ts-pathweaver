@@ -26,14 +26,15 @@ import {
 import { curveWayOf, type PobTurnWays } from './link-turns.ts';
 import { iconIndexOf, iconIndexOfReplacement } from './passive-sheets.ts';
 import { tableJson } from './table-json.ts';
-import { type ExportClass, readClasses, type Replacement } from './tree-classes.ts';
+import type { ExportClass, Replacement } from './tree-classes.ts';
+import type { CheckedTreeExport } from './tree-export.ts';
 import {
+	type ExportEntry,
 	type ExportNodes,
 	kindOf,
 	nodeKeyAt,
 	type NodesLeftOut,
-	type PassiveNode,
-	readPassiveNodes
+	type PassiveNode
 } from './tree-nodes.ts';
 
 /** The passive tree of the export, and what it leaves out of it. */
@@ -206,8 +207,8 @@ function curveOfEdge(
 	}
 	const curveWay = curveWayOf(
 		{
-			fromKey: nodeKeyAt(edge.from, `${place}.from`),
-			toKey: nodeKeyAt(edge.to, `${place}.to`),
+			fromKey: ends.from.key,
+			toKey: ends.to.key,
 			from: positionOf(ends.from),
 			to: positionOf(ends.to),
 			centre: curveCentre
@@ -284,7 +285,7 @@ function linksBetween(
  * rule of its own (an attribute the player chooses, a jewel socket, a start) replaced or
  * replacing would need that rule decided, and stops the script.
  */
-function replaceableKindOf(node: PassiveNode): ReplaceableKind {
+function replaceableKindOf(node: ExportEntry): ReplaceableKind {
 	const kind = kindOf(node);
 	if (kind !== 'small' && kind !== 'notable') {
 		throw new ShapeError(`the kind of ${node.place}, ${kind}`, 'a small passive or a notable');
@@ -348,19 +349,21 @@ function treeClassOf(
  * Path of Building (`readPobTurnWays`), and the classes a build can be of.
  */
 export function convertPassiveTree(
-	treeExport: unknown,
+	{
+		tree,
+		exportNodes,
+		nodesLeftOut,
+		classes: exportClasses,
+		replacementOfNoNodeCount
+	}: CheckedTreeExport,
 	iconIndexByKey: ReadonlyMap<string, number>,
 	pobTurnWays: PobTurnWays
 ): ConvertedPassiveTree {
-	const tree = objectAt(treeExport, 'tree');
-	const nodes = objectAt(tree.nodes, 'tree.nodes');
-	const { passiveNodes, nodesLeftOut } = readPassiveNodes(nodes);
-	const exportNodes: ExportNodes = { nodes, passiveNodes };
-	const { classes: exportClasses, replacementOfNoNodeCount } = readClasses(tree, exportNodes);
 	const classes: Record<string, TreeClass> = {};
 	for (const exportClass of exportClasses) {
 		classes[exportClass.name] = treeClassOf(exportClass, iconIndexByKey);
 	}
+	const { passiveNodes } = exportNodes;
 	const sources: PassiveSources = {
 		passiveNodes,
 		ascendancyIds: new Set(

@@ -12,11 +12,19 @@ import {
 	stringAt
 } from './json-shape.ts';
 
-/** A node of the export a build can name: its id, its entry and the place of that entry. */
-export interface PassiveNode {
+/**
+ * An entry of the export written as a node, a node or an entry of `skillOverrides`: its id, its
+ * entry and the place of that entry.
+ */
+export interface ExportEntry {
 	id: string;
 	entry: JsonObject;
 	place: string;
+}
+
+/** A node of the export a build can name, with its key in `tree.nodes`, which its edges name. */
+export interface PassiveNode extends ExportEntry {
+	key: string;
 }
 
 /** The nodes of the export the tree leaves out, counted for the report of the script. */
@@ -71,7 +79,7 @@ export function readPassiveNodes(nodes: JsonObject): {
 			);
 		} else {
 			nodeKeyById.set(id, nodeKey);
-			passiveNodes.set(nodeKey, { id, entry, place });
+			passiveNodes.set(nodeKey, { key: nodeKey, id, entry, place });
 		}
 	}
 	return { passiveNodes, nodesLeftOut };
@@ -90,7 +98,7 @@ const KIND_BY_FLAG: readonly (readonly [string, PassiveKind])[] = [
 ];
 
 /** What the passive of a node is, from its flags; a small passive when it has none. */
-export function kindOf({ entry, place }: PassiveNode): PassiveKind {
+export function kindOf({ entry, place }: ExportEntry): PassiveKind {
 	if (entry.classStartIndex !== undefined) {
 		return 'classStart';
 	}

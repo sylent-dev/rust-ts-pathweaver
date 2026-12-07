@@ -2,6 +2,7 @@
 // a test gives what it reads, a passive tree kept that draws nothing, and a passive drawn.
 
 import { readTree, type DrawnPassive, type KeptTree } from '#lib/core.ts';
+import { GAME_VERSION } from './format.ts';
 import type { GameData } from './game-data.ts';
 
 /**
@@ -22,12 +23,12 @@ export function passiveOfEveryBuild(placed: PlacedPassive): DrawnPassive {
 }
 
 /**
- * Game data of 0.5.5 that know nothing, no gem, no item, no text of a passive and a passive tree
- * without a passive, but what a test gives them.
+ * Game data of the version of the page that know nothing, no gem, no item, no text of a passive
+ * and a passive tree without a passive, but what a test gives them.
  */
 export function gameDataWith(known: Partial<GameData> = {}): GameData {
 	return {
-		version: '0.5.5',
+		version: GAME_VERSION,
 		charms: { bases: [], uniques: [] },
 		passiveTree: {
 			kept: keptTreeInTests(),

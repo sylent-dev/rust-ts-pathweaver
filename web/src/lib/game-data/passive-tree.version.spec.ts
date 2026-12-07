@@ -14,20 +14,12 @@ import {
 	type PassiveSheets,
 	type PassiveTexts,
 	type PassiveTree,
-	type Replacements,
+	replacementsByOwnerOf,
 	type TreeLink,
 	type TreePassive,
 	type TreePosition
 } from './format.ts';
-
-/** The file of the version of the page among those a glob found, by its path in the version. */
-function fileOfTheVersion<File>(files: Record<string, File>, pathInTheVersion: string): File {
-	const file = files[`./${GAME_VERSION}/${pathInTheVersion}`];
-	if (file === undefined) {
-		throw new Error(`no ${pathInTheVersion} in the game data of ${GAME_VERSION}`);
-	}
-	return file;
-}
+import { fileOfTheVersion } from './committed-tables.test-helper.ts';
 
 const tree = fileOfTheVersion(
 	import.meta.glob<PassiveTree>('./*/tree.json', { import: 'default', eager: true }),
@@ -84,25 +76,21 @@ function idsOfNoPassive(ids: readonly string[]): string[] {
 	return ids.filter((id) => tree.passives[id] === undefined);
 }
 
+/**
+ * Every member of a union of strings, which the object given must name each of: a member added to
+ * the union stops the type check here.
+ */
+function everyMemberOf<Member extends string>(members: Record<Member, true>): Member[] {
+	// `Object.keys` gives strings, which are the members the type of the object names.
+	return Object.keys(members) as Member[];
+}
+
 /** The ends of a link, its passives. */
 function endsOf(link: TreeLink): [TreePassive, TreePassive] {
 	return [passiveOf(link.from), passiveOf(link.to)];
 }
 
-/** The replacements of every class and of every ascendancy, by the name or the id of who has them. */
-const replacementsByOwner = new Map<string, Replacements>(
-	Object.entries(tree.classes)
-		.flatMap(([name, treeClass]) => [
-			{ owner: name, replacements: treeClass.replacements },
-			...Object.entries(treeClass.ascendancies).map(([id, ascendancy]) => ({
-				owner: id,
-				replacements: ascendancy.replacements
-			}))
-		])
-		.flatMap(({ owner, replacements }) =>
-			replacements === undefined ? [] : [[owner, replacements] as const]
-		)
-);
+const replacementsByOwner = replacementsByOwnerOf(tree);
 
 describe(`the passives of ${GAME_VERSION}`, () => {
 	it('counts the passives of each kind', () => {
@@ -341,17 +329,21 @@ describe(`the icons and the texts of the passives of ${GAME_VERSION}`, () => {
 	});
 
 	it('holds every frame the tree draws a passive in, of every kind, offer and look', () => {
-		const offers: PassiveOffer[] = ['everyBuild', 'itsAscendancy', 'oneAscendancyAlone'];
-		const kinds: PassiveKind[] = [
-			'small',
-			'attribute',
-			'notable',
-			'keystone',
-			'jewelSocket',
-			'classStart',
-			'ascendancyStart'
-		];
-		const takenOrNot: TakenOrNot[] = ['notTaken', 'taken'];
+		const offers = everyMemberOf<PassiveOffer>({
+			everyBuild: true,
+			itsAscendancy: true,
+			oneAscendancyAlone: true
+		});
+		const kinds = everyMemberOf<PassiveKind>({
+			small: true,
+			attribute: true,
+			notable: true,
+			keystone: true,
+			jewelSocket: true,
+			classStart: true,
+			ascendancyStart: true
+		});
+		const takenOrNot = everyMemberOf<TakenOrNot>({ notTaken: true, taken: true });
 		const frameNames = new Set(
 			offers.flatMap((offer) =>
 				kinds.flatMap((kind) =>

@@ -1,24 +1,41 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { KeptBuild, type MarkupPiece, readBuildFile, readTree } from '#lib/core.ts';
-import ascendancies from './0.5.5/en/ascendancies.json';
-import bases from './0.5.5/en/bases.json';
-import gems from './0.5.5/en/gems.json';
-import passives from './0.5.5/en/passives.json';
-import uniques from './0.5.5/en/uniques.json';
-import passiveSheets from './0.5.5/passive-sheets/sheets.json';
+import {
+	GAME_VERSION,
+	gemIconFolder,
+	itemImageFolder,
+	PASSIVE_SHEET_FILES,
+	PASSIVE_SHEETS_FOLDER
+} from './format.ts';
+import {
+	ascendancies,
+	bases,
+	entryOf,
+	gems,
+	passiveSheets,
+	passiveTexts,
+	uniques
+} from './committed-tables.test-helper.ts';
 import { drawnItemOf, type GameData, loadGameData, unknownUnique } from './game-data.ts';
+
+const widowhail = entryOf(uniques, 'Widowhail');
+const warmongerBow = entryOf(bases, 'Warmonger Bow');
+
+/** The folder of some art of the version under `static/`, as the script writes it. */
+function staticFolder(folderOfTheVersion: string): string {
+	return path.resolve(import.meta.dirname, '../../../static', folderOfTheVersion);
+}
 
 describe('loadGameData', () => {
 	it('loads the game data of the version and language of the page', async () => {
 		const data = await loadGameData();
-		expect(data.version).toBe('0.5.5');
+		expect(data.version).toBe(GAME_VERSION);
 		expect(data.gem('Metadata/Items/Gems/SkillGemSpark')).toEqual(
-			gems['Metadata/Items/Gems/SkillGemSpark']
+			entryOf(gems, 'Metadata/Items/Gems/SkillGemSpark')
 		);
-		expect(data.ascendancy('Witch3b')).toEqual(ascendancies.Witch3b);
-		expect(data.passiveText('strength89')).toEqual(passives.strength89);
+		expect(data.ascendancy('Witch3b')).toEqual(entryOf(ascendancies, 'Witch3b'));
+		expect(data.passiveText('strength89')).toEqual(entryOf(passiveTexts, 'strength89'));
 	});
 
 	it('finds an id written exactly as in the game data only', async () => {
@@ -63,7 +80,7 @@ describe('loadGameData', () => {
 	it('gives the address of the icon of a gem in the static files, none for a gem without one', async () => {
 		const data = await loadGameData();
 		expect(data.gemIcon('Metadata/Items/Gems/SkillGemSpark')).toBe(
-			'/game-data/0.5.5/gem-icons/4k-sorceressspark.webp'
+			`/${gemIconFolder(GAME_VERSION)}/4k-sorceressspark.webp`
 		);
 		expect([data.gemIcon('Metadata/Items/Gem/SkillGemSpark'), data.gemIcon('constructor')]).toEqual(
 			[undefined, undefined]
@@ -71,8 +88,10 @@ describe('loadGameData', () => {
 	});
 
 	it('finds the file of each icon the gems name in the static files, and no other', () => {
-		const folder = path.resolve(import.meta.dirname, '../../../static/game-data/0.5.5/gem-icons');
-		const icons = new Set(Object.values(gems).flatMap((gem) => ('icon' in gem ? [gem.icon] : [])));
+		const folder = staticFolder(gemIconFolder(GAME_VERSION));
+		const icons = new Set(
+			Object.values(gems).flatMap((gem) => (gem.icon === undefined ? [] : [gem.icon]))
+		);
 		expect(icons.size).toBeGreaterThan(800);
 		expect(readdirSync(folder).sort()).toEqual([...icons].sort());
 	});
@@ -83,8 +102,8 @@ describe('loadGameData', () => {
 			data.item({ kind: 'unique', name: 'Widowhail' }),
 			data.item({ kind: 'named', name: 'Warmonger Bow' })
 		]).toEqual([
-			{ foundIn: 'uniques', unique: uniques.Widowhail },
-			{ foundIn: 'bases', base: bases['Warmonger Bow'] }
+			{ foundIn: 'uniques', unique: widowhail },
+			{ foundIn: 'bases', base: warmongerBow }
 		]);
 	});
 
@@ -115,10 +134,7 @@ describe('loadGameData', () => {
 			data.item({ kind: 'unique', name: 'Widowhail' }),
 			data.item({ kind: 'named', name: 'Warmonger Bow' })
 		];
-		expect(found.map((item) => item && drawnItemOf(item))).toEqual([
-			uniques.Widowhail,
-			bases['Warmonger Bow']
-		]);
+		expect(found.map((item) => item && drawnItemOf(item))).toEqual([widowhail, warmongerBow]);
 	});
 
 	it('gives the charms by name, its bases and its uniques, and no other item', async () => {
@@ -142,16 +158,16 @@ describe('loadGameData', () => {
 			data.itemImage({ kind: 'unique', name: 'Widowhail' }),
 			data.itemImage({ kind: 'named', name: 'Warmonger Bow' })
 		]).toEqual([
-			`/game-data/0.5.5/item-images/${uniques.Widowhail.image}`,
-			`/game-data/0.5.5/item-images/${bases['Warmonger Bow'].image}`
+			`/${itemImageFolder(GAME_VERSION)}/${widowhail.image}`,
+			`/${itemImageFolder(GAME_VERSION)}/${warmongerBow.image}`
 		]);
 	});
 
 	it('finds the file of each image the items name in the static files, and no other', () => {
-		const folder = path.resolve(import.meta.dirname, '../../../static/game-data/0.5.5/item-images');
+		const folder = staticFolder(itemImageFolder(GAME_VERSION));
 		const images = new Set(
 			[...Object.values(bases), ...Object.values(uniques)].flatMap((item) =>
-				'image' in item ? [item.image] : []
+				item.image === undefined ? [] : [item.image]
 			)
 		);
 		expect(images.size).toBeGreaterThan(900);
@@ -173,72 +189,17 @@ describe('loadGameData', () => {
 		expect(new Set(arcs.map((arc) => arc.turnsAnticlockwise))).toEqual(new Set([true, false]));
 	});
 
-	it('keeps the passive tree in the core, along which a kept build reads what it draws, its passives at a level and the card of one', async () => {
-		const { kept, drawn } = (await loadGameData()).passiveTree;
-		const sample = readBuildFile(
-			readFileSync(new URL('../../../static/sample.build', import.meta.url))
-		);
-		if (!(sample instanceof KeptBuild)) {
-			throw new Error(`not a build: ${JSON.stringify(sample)}`);
-		}
-		const drawnForTheSample = sample.drawnTree(kept);
-		const atLevel100 = sample.treeAt(kept, 100);
-		const placeOfCold = drawnForTheSample.passives.findIndex(
-			(passive) => passive.textsId === 'cold_penetration8'
-		);
-		const coldCards = [37, 38].map((level) => sample.passiveOnItsCard(kept, placeOfCold, level));
-		sample.free();
-		// The sample is a Deadeye: its nineteen passives at the centre of the tree, beside those of
-		// every build (crates/passive-tree/src/game_version.rs: 3,936 for `Ranger1` at 0.5.5).
-		const passivesOfItsAscendancy = drawnForTheSample.passives.filter(
-			(passive) => passive.offer === 'itsAscendancy'
-		);
-		expect(passivesOfItsAscendancy.map((passive) => passive.textsId)).toContain(
-			'AscendancyRanger1Start'
-		);
-		expect(drawnForTheSample.passives.length).toBe(
-			drawn.passives.length + passivesOfItsAscendancy.length
-		);
-		expect(passivesOfItsAscendancy).toHaveLength(19);
-		// Every passive of the sample is taken at 100, each by its place among those drawn, its start
-		// among them; and every point of its Deadeye spent (crates/passive-tree/src/sample_build.rs).
-		expect(atLevel100.passives.every((passive) => passive.state !== 'takenLater')).toBe(true);
-		const textsIdsAt100 = atLevel100.passives.map(
-			(passive) => drawnForTheSample.passives[passive.drawnPlace]?.textsId
-		);
-		expect(textsIdsAt100).not.toContain(undefined);
-		expect(textsIdsAt100).toContain('AscendancyRanger1Start');
-		expect(atLevel100.pointsSpent).toEqual({
-			shared: 87,
-			firstSet: 2,
-			secondSet: 2,
-			ascendancy: 8,
-			ascendancyPoints: 8
-		});
-		// The card of a passive, read on hover: taken at 38, with the note of the sample.
-		expect(coldCards.map((card) => card.kind)).toEqual(['takenLater', 'takenSince']);
-		expect(coldCards.map((card) => (card.kind === 'notTaken' ? undefined : card.level))).toEqual([
-			38, 38
-		]);
-		const coldNote = coldCards[1]?.kind === 'takenSince' ? coldCards[1].authorNotes : undefined;
-		const wordsOf = (piece: MarkupPiece) => (piece.kind === 'text' ? [piece.text] : []);
-		expect(coldNote?.notes.flatMap((note) => note.pieces.flatMap(wordsOf))).toEqual([
-			'The cold of Ice Shot goes through their resistances from here.'
-		]);
-		// Without a build, none of an ascendancy; the tree still gives it after a build has read it.
-		expect(drawn.passives.every((passive) => passive.offer === 'everyBuild')).toBe(true);
-		expect(kept.drawnWithoutABuild()).toEqual(drawn);
-	});
-
 	it('gives the index of the sheets of the passives, and the address of the image of each sheet', async () => {
 		const { sheets, sheetAddresses } = (await loadGameData()).passiveTree;
 		expect(sheets).toEqual(passiveSheets);
+		const addressOf = (file: string): unknown =>
+			expect.stringMatching(
+				new RegExp(`/${GAME_VERSION}/${PASSIVE_SHEETS_FOLDER}/${file}$`.replaceAll('.', '\\.'))
+			);
 		expect(sheetAddresses).toEqual({
-			icons: expect.stringMatching(/0\.5\.5\/passive-sheets\/icons.*\.webp$/) as string,
-			greyedIcons: expect.stringMatching(
-				/0\.5\.5\/passive-sheets\/icons-greyed.*\.webp$/
-			) as string,
-			frames: expect.stringMatching(/0\.5\.5\/passive-sheets\/frames.*\.webp$/) as string
+			icons: addressOf(PASSIVE_SHEET_FILES.icons),
+			greyedIcons: addressOf(PASSIVE_SHEET_FILES.greyedIcons),
+			frames: addressOf(PASSIVE_SHEET_FILES.frames)
 		});
 	});
 
@@ -249,27 +210,15 @@ describe('loadGameData', () => {
 	});
 });
 
-describe('readTree', () => {
-	it('throws for a text the core can’t read as a passive tree, with the words of the core', () => {
-		expect(() => readTree('{"passives":{},"links":[]}')).toThrow(
-			'not a passive tree: missing field `classes` at line 1 column 26'
-		);
-		expect(readTree('{"passives":{},"links":[],"classes":{}}').drawnWithoutABuild()).toEqual({
-			passives: [],
-			links: []
-		});
-	});
-});
-
 describe('unknownUnique', () => {
 	/** Game data that know the unique Widowhail and the base Warmonger Bow, and nothing else. */
 	const gameData: Pick<GameData, 'item'> = {
 		item: (hinted) => {
 			if (hinted.kind === 'unique' && hinted.name === 'Widowhail') {
-				return { foundIn: 'uniques', unique: uniques.Widowhail };
+				return { foundIn: 'uniques', unique: widowhail };
 			}
 			if (hinted.kind === 'named' && hinted.name === 'Warmonger Bow') {
-				return { foundIn: 'bases', base: bases['Warmonger Bow'] };
+				return { foundIn: 'bases', base: warmongerBow };
 			}
 			return undefined;
 		}

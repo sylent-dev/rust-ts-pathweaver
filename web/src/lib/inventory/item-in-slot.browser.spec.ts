@@ -3,6 +3,7 @@
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
+import { GAME_VERSION, itemImageFolder } from '#lib/game-data/format.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/tokens.css';
@@ -46,7 +47,7 @@ describe('what a hinted slot holds', () => {
 	it('is the image of its item, in either room, inside its box', async () => {
 		const image: SlotContent = {
 			kind: 'image',
-			address: '/game-data/0.5.5/item-images/weapons-twohandweapons-bows-uniques-widowhail.webp',
+			address: `/${itemImageFolder(GAME_VERSION)}/weapons-twohandweapons-bows-uniques-widowhail.webp`,
 			name: 'Widowhail'
 		};
 		const box = await boxHolding(image, 'words');
