@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Sylent
+// SPDX-License-Identifier: CC-BY-NC-ND-4.0 (LICENSE-BRAND.md)
+
 // The mark of Pathweaver (2c), drawn by the owner in Inkscape (2026-11-17) and built again here
 // from its rules, so that its weight can change without redrawing it.
 //

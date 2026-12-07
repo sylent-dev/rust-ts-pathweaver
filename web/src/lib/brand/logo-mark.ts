@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Sylent
+// SPDX-License-Identifier: CC-BY-NC-ND-4.0 (LICENSE-BRAND.md)
+
 // The geometry of the mark of Pathweaver (LogoMark.svelte), in the units of its drawing: the
 // centre of its two rings at 0 0, y down. Its rules are those of the mock-up
 // (docs/mockups/pathweaver/js/logo-mark.js, the weight 88 · Bold: bars of 28, gaps of 21).

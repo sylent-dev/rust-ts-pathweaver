@@ -10,8 +10,9 @@ export const ISSUES_URL = `${REPOSITORY_URL}/issues`;
 export const REPORT_BUG_URL = `${ISSUES_URL}/new`;
 
 /**
- * The section License of the README of the repository, which names its two licenses, MIT or
- * Apache 2.0, and links their texts: for its link in the foot of the site.
+ * The section License of the README of the repository, which gives the license of the code, the
+ * GNU AGPL 3.0 only, and the terms of the brand, and links their texts: for its link in the foot
+ * of the site.
  */
 export const LICENSE_URL = `${REPOSITORY_URL}#license`;
 
