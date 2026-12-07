@@ -12,7 +12,7 @@ const size = { widthPixels: 600, heightPixels: 400 };
 const view: TreeView = { centre: { x: 1000, y: -500 }, pixelsPerUnit: 0.01 };
 const farther: TreeView = { centre: { x: 3000, y: 700 }, pixelsPerUnit: 0.005 };
 
-/** A motion of 200 milliseconds from a moment. */
+/** A motion from a moment, of 200 milliseconds unless given another duration. */
 const startingAt = (startMilliseconds: number, durationMilliseconds = 200) => ({
 	startMilliseconds,
 	durationMilliseconds
@@ -41,6 +41,23 @@ describe('the passive tree in motion', () => {
 		expect(halfWay).not.toEqual(view);
 		expect(halfWay).not.toEqual(farther);
 		expect(tree.view).toEqual(farther);
+	});
+
+	it('glides from where the view is when another glide starts during one', () => {
+		const tree = treeAtRest();
+		tree.glideTo(farther, startingAt(1000));
+		tree.advance(1100);
+		const halfWay = tree.view;
+		const closer: TreeView = { centre: { x: 0, y: 0 }, pixelsPerUnit: 0.04 };
+
+		tree.glideTo(closer, startingAt(1100));
+		tree.advance(1100);
+		const atTheTurn = tree.view;
+		tree.advance(1300);
+
+		// Neither from the start of the glide before, nor from where it was heading.
+		expect(atTheTurn).toEqual(halfWay);
+		expect(tree.view).toEqual(closer);
 	});
 
 	it('is at the end of a motion of no time at the next frame, as with less motion', () => {
