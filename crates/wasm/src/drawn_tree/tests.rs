@@ -7,8 +7,8 @@ use crate::fixtures::kept_json;
 use crate::kept_tree::KeptTree;
 
 /// The tree of the passives and the links given, with the Druid, its Oracle (`Druid1`) and a
-/// small passive it has in place of `below`.
-fn kept_tree(passives: &Value, links: &Value) -> KeptTree {
+/// notable it has in place of `below`.
+fn druid_tree_with_a_replacement(passives: &Value, links: &Value) -> KeptTree {
     let replacements = json!({"below": {"id": "druid_below", "kind": "notable", "iconIndex": 9}});
     let druid =
         json!({"start": "start", "ascendancies": {"Druid1": {}}, "replacements": replacements});
@@ -31,7 +31,7 @@ fn passive_json(texts_id: &str, (x, y): (f64, f64), kind: &str, icon_index: Opti
 
 #[test]
 fn what_a_tree_draws_crosses_whole_its_links_by_the_places_of_their_passives() {
-    let tree = kept_tree(
+    let tree = druid_tree_with_a_replacement(
         &json!({
             "start": {"x": 0, "y": 0, "kind": "classStart"},
             "right": {"x": 10.5, "y": 0, "kind": "notable", "iconIndex": 8},
@@ -84,16 +84,16 @@ fn what_a_tree_draws_crosses_whole_its_links_by_the_places_of_their_passives() {
 
 #[test]
 fn each_kind_of_passive_crosses_by_the_name_tree_json_gives_it() {
-    use pathweaver_passive_tree::PassiveKind as Kind;
+    use pathweaver_passive_tree::PassiveKind as CorePassiveKind;
 
     let names = [
-        Kind::Small,
-        Kind::Attribute,
-        Kind::Notable,
-        Kind::Keystone,
-        Kind::JewelSocket,
-        Kind::ClassStart,
-        Kind::AscendancyStart,
+        CorePassiveKind::Small,
+        CorePassiveKind::Attribute,
+        CorePassiveKind::Notable,
+        CorePassiveKind::Keystone,
+        CorePassiveKind::JewelSocket,
+        CorePassiveKind::ClassStart,
+        CorePassiveKind::AscendancyStart,
     ]
     .map(|kind| serde_json::to_value(PassiveKind::from(kind)).unwrap());
     assert_eq!(
@@ -112,12 +112,12 @@ fn each_kind_of_passive_crosses_by_the_name_tree_json_gives_it() {
 
 #[test]
 fn each_offer_of_a_passive_crosses_by_its_name_without_its_ascendancy() {
-    use pathweaver_passive_tree::PassiveOffer as Offer;
+    use pathweaver_passive_tree::PassiveOffer as CorePassiveOffer;
 
     let names = [
-        Offer::EveryBuild,
-        Offer::ItsAscendancy("Druid1"),
-        Offer::OneAscendancyAlone("Druid1"),
+        CorePassiveOffer::EveryBuild,
+        CorePassiveOffer::ItsAscendancy("Druid1"),
+        CorePassiveOffer::OneAscendancyAlone("Druid1"),
     ]
     .map(|offer| serde_json::to_value(PassiveOffer::from(offer)).unwrap());
     assert_eq!(names, ["everyBuild", "itsAscendancy", "oneAscendancyAlone"]);
@@ -125,7 +125,7 @@ fn each_offer_of_a_passive_crosses_by_its_name_without_its_ascendancy() {
 
 #[test]
 fn what_a_tree_draws_for_a_build_crosses_each_passive_as_the_build_has_it() {
-    let tree = kept_tree(
+    let tree = druid_tree_with_a_replacement(
         &json!({
             "start": {"x": 0, "y": 0, "kind": "classStart"},
             "below": {"x": 0, "y": 10, "kind": "small", "iconIndex": 7},

@@ -17,18 +17,11 @@ export async function loadCore(): Promise<void> {
 }
 
 /**
- * The build of the bytes of a file, kept in the core, or why it is refused, and why a file is
- * refused from its size alone (see crates/wasm/src/read.rs), to call once `loadCore` has resolved.
- * A file that isn't a build is a result, never an exception. A build kept is asked for a whole
- * view of a level at a time, such as its changes, its skills or its inventory (see
- * crates/wasm/src/kept_build.rs, changes.rs, skills.rs and inventory.rs). An author's text
- * crosses as its pieces, each with its style, and whether the core cut it (see
- * crates/wasm/src/markup.rs). The passive tree is read once from the text of the `tree.json` of
- * the game data, which throws when the core can't read it, and kept in the core for as long as
- * the page lives (see crates/wasm/src/kept_tree.rs): what it draws without a build comes whole
- * from it, and what it draws for a build from the build, given the tree (see
- * crates/wasm/src/drawn_tree.rs), as are the passives of the build at a level and the points it
- * has spent there (see crates/wasm/src/tree_at_level.rs).
+ * The functions and the types the bridge exports, each from a module of crates/wasm/src/ (its
+ * lib.rs says how the types are named), to call once `loadCore` has resolved. A file that isn't a build is a
+ * result (`RefusedFile`), never an exception; a `tree.json` the core can't read throws, since it
+ * is a file of Pathweaver. The build and the passive tree read are kept in the core (`KeptBuild`,
+ * `KeptTree`), and a build is asked for a whole view of a level at a time.
  */
 export {
 	KeptBuild,
@@ -46,55 +39,52 @@ export {
 	type GemEntry,
 	type HintEntry,
 	type HintedItem,
-	type InventoryCell,
 	type IgnoredEntryWarning,
 	type InvalidIntervalWarning,
+	type InventoryCell,
 	type LevelChange,
 	type LevelChangeCount,
 	type LevelChangeCounts,
 	type LinkArc,
+	type MarkupColourName,
+	type MarkupPiece,
+	type MarkupStyle,
+	type MarkupText,
+	type PassiveAtLevel,
+	type PassiveGroup,
+	type PassiveKind,
+	type PassiveOffer,
+	type PassivesNotDrawn,
+	type PointsSpent,
+	type RefusedFile,
 	type ShownAuthorNotes,
+	type ShownBuild,
 	type ShownCell,
 	type ShownCellHint,
 	type ShownChanges,
 	type ShownHeldLevels,
 	type ShownHeldSince,
 	type ShownInventory,
+	type ShownPassiveNotDrawn,
+	type ShownPassiveOnItsCard,
 	type ShownSkill,
 	type ShownSkills,
 	type ShownSupport,
 	type ShownUpcomingHint,
 	type ShownUpcomingHints,
-	type PassiveKind,
-	type PassiveAtLevel,
-	type PassiveOffer,
-	type ShownPassiveOnItsCard,
-	type PointsSpent,
+	type SlotHint,
+	type SupportOutsideItsSkillWarning,
 	type TakenIn,
 	type TakenState,
 	type TreeAtLevel,
-	type PassivesGroup,
-	type PassivesNotDrawn,
-	type ShownPassiveNotDrawn,
-	type WhyNotDrawn,
-	type MarkupColourName,
-	type MarkupPiece,
-	type MarkupStyle,
-	type MarkupText,
-	type ShownBuild,
-	type RefusedFile,
-	type SlotHint,
-	type SupportOutsideItsSkillWarning,
 	type WarnedEntry,
+	type WhyNotDrawn,
 	type WrittenInterval
 } from '#lib/wasm/pathweaver.js';
 
 /**
- * A build the core has read: what the page shows of it, and the build kept in the core, asked for
- * a level (`changesAt`, `changesAlongTheTree`, `skillsAt`, `inventoryAt`, `upcomingHintsAfter`,
- * `treeAt`), for the changes of its levels along the tree (`changeCountsAlongTheTree`), for what
- * its tree draws (`drawnTree`), for the card of a passive on hover (`passiveOnItsCard`), for the
- * passives its tree doesn't draw (`passivesNotDrawn`), and let go once it closes (`free`).
+ * A build the core has read: what the page shows of it, and the build kept in the core, of which
+ * the page calls these methods alone, then lets it go once its tab closes (`free`).
  */
 export type ReadBuild = ShownBuild & {
 	readonly kept: Pick<

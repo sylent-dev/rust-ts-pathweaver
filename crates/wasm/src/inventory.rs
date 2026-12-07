@@ -97,6 +97,22 @@ pub struct ShownUpcomingHint {
     pub hint: ShownCellHint,
 }
 
+impl From<Vec<HintedCell<'_>>> for ShownInventory {
+    fn from(cells: Vec<HintedCell<'_>>) -> Self {
+        Self {
+            cells: cells.iter().map(ShownCell::from).collect(),
+        }
+    }
+}
+
+impl From<Vec<UpcomingHint<'_>>> for ShownUpcomingHints {
+    fn from(upcoming: Vec<UpcomingHint<'_>>) -> Self {
+        Self {
+            hints: upcoming.iter().map(ShownUpcomingHint::from).collect(),
+        }
+    }
+}
+
 impl From<pathweaver_build_file::InventoryCell<'_>> for InventoryCell {
     fn from(cell: pathweaver_build_file::InventoryCell<'_>) -> Self {
         let pathweaver_build_file::InventoryCell { slot, column, row } = cell;

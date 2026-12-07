@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LevelChange, MarkupText, PassivesGroup } from '#lib/core.ts';
+import type { LevelChange, MarkupText, PassiveGroup } from '#lib/core.ts';
 import { gameDataWith } from '#lib/game-data/game-data.test-helper.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { changeLines, gemNameIn } from './change-lines.ts';
@@ -104,7 +104,7 @@ describe('a line of the window of « N changes »', () => {
 	});
 
 	it('counts the passives taken, with their group, and those given back', () => {
-		const taken = (group: PassivesGroup, passiveCount: number): object =>
+		const taken = (group: PassiveGroup, passiveCount: number): object =>
 			lineOf({ kind: 'passivesTaken', group, passiveCount });
 		expect(taken('shared', 12)).toEqual({
 			sign: 'added',

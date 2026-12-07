@@ -96,26 +96,26 @@ pub struct LinkArc {
 
 impl From<pathweaver_passive_tree::PassiveKind> for PassiveKind {
     fn from(kind: pathweaver_passive_tree::PassiveKind) -> Self {
-        use pathweaver_passive_tree::PassiveKind as Kind;
+        use pathweaver_passive_tree::PassiveKind as CorePassiveKind;
         match kind {
-            Kind::Small => Self::Small,
-            Kind::Attribute => Self::Attribute,
-            Kind::Notable => Self::Notable,
-            Kind::Keystone => Self::Keystone,
-            Kind::JewelSocket => Self::JewelSocket,
-            Kind::ClassStart => Self::ClassStart,
-            Kind::AscendancyStart => Self::AscendancyStart,
+            CorePassiveKind::Small => Self::Small,
+            CorePassiveKind::Attribute => Self::Attribute,
+            CorePassiveKind::Notable => Self::Notable,
+            CorePassiveKind::Keystone => Self::Keystone,
+            CorePassiveKind::JewelSocket => Self::JewelSocket,
+            CorePassiveKind::ClassStart => Self::ClassStart,
+            CorePassiveKind::AscendancyStart => Self::AscendancyStart,
         }
     }
 }
 
 impl From<pathweaver_passive_tree::PassiveOffer<'_>> for PassiveOffer {
     fn from(offer: pathweaver_passive_tree::PassiveOffer<'_>) -> Self {
-        use pathweaver_passive_tree::PassiveOffer as Offer;
+        use pathweaver_passive_tree::PassiveOffer as CorePassiveOffer;
         match offer {
-            Offer::EveryBuild => Self::EveryBuild,
-            Offer::ItsAscendancy(_) => Self::ItsAscendancy,
-            Offer::OneAscendancyAlone(_) => Self::OneAscendancyAlone,
+            CorePassiveOffer::EveryBuild => Self::EveryBuild,
+            CorePassiveOffer::ItsAscendancy(_) => Self::ItsAscendancy,
+            CorePassiveOffer::OneAscendancyAlone(_) => Self::OneAscendancyAlone,
         }
     }
 }

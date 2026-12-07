@@ -59,6 +59,14 @@ impl From<LevelRange> for FirstAndLastLevels {
     }
 }
 
+impl From<Vec<pathweaver_build_file::LevelChangeCount>> for LevelChangeCounts {
+    fn from(counts: Vec<pathweaver_build_file::LevelChangeCount>) -> Self {
+        Self {
+            counts: counts.into_iter().map(LevelChangeCount::from).collect(),
+        }
+    }
+}
+
 impl From<pathweaver_build_file::LevelChangeCount> for LevelChangeCount {
     fn from(count: pathweaver_build_file::LevelChangeCount) -> Self {
         let pathweaver_build_file::LevelChangeCount {
@@ -86,7 +94,7 @@ impl BuildLevels {
             highest: levels.last(),
             is_snapshot,
             markers,
-            change_counts: change_counts.into_iter().map(Into::into).collect(),
+            change_counts: LevelChangeCounts::from(change_counts).counts,
         }
     }
 }

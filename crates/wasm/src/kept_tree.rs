@@ -64,7 +64,7 @@ impl KeptTree {
 /// of Pathweaver, and one the core can't read is a bug of its converter or of its deployment,
 /// which the page logs.
 #[wasm_bindgen(js_name = readTree)]
-pub fn read_tree_file(tree_json: &str) -> Result<KeptTree, JsError> {
+pub fn read_tree(tree_json: &str) -> Result<KeptTree, JsError> {
     Ok(KeptTree::read(tree_json)?)
 }
 

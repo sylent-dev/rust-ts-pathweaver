@@ -7,22 +7,20 @@
 
 use std::cell::OnceCell;
 
-use pathweaver_build_file::{AscendancyPassives, Build, CharmNames, WithoutTheTree};
+use pathweaver_build_file::{Build, CharmNames, WithoutTheTree};
 use pathweaver_passive_tree::DrawnPlace;
 use tsify::Ts;
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
-use crate::changes::{LevelChange, ShownChanges};
+use crate::changes::ShownChanges;
 use crate::drawn_tree::DrawnTree;
-use crate::inventory::{
-    CharmsOfTheGame, ShownCell, ShownInventory, ShownUpcomingHint, ShownUpcomingHints,
-};
+use crate::inventory::{CharmsOfTheGame, ShownInventory, ShownUpcomingHints};
 use crate::kept_tree::KeptTree;
 use crate::levels::LevelChangeCounts;
 use crate::passive_card::ShownPassiveOnItsCard;
-use crate::passives_not_drawn::{PassivesNotDrawn, ShownPassiveNotDrawn};
+use crate::passives_not_drawn::PassivesNotDrawn;
 use crate::read::ShownBuild;
-use crate::skills::{ShownSkill, ShownSkills};
+use crate::skills::ShownSkills;
 use crate::tree_at_level::TreeAtLevel;
 
 /// A build open in the page, kept in the module of the core: a handle in JavaScript, whose
@@ -35,7 +33,9 @@ pub struct KeptBuild {
     shown: ShownBuild,
     /// How many changes each level has along the tree, once asked: the level band asks again
     /// each time the build is shown, and a file made to cost takes 0.5 s to read them in the
-    /// page. Kept whatever the tree of the call, since the page has one, that of its game data.
+    /// page. Kept whatever the tree of the call, since the page has one, that of its game data,
+    /// and true as long as the build doesn't change either: an edit of the build must empty it
+    /// (`OnceCell::take`; `docs/backlog.md`, A build that changes in the core).
     change_counts_along_the_tree: OnceCell<LevelChangeCounts>,
 }
 
@@ -87,79 +87,47 @@ impl KeptBuild {
     /// tree, read at the first call only, in plain Rust for `cargo test`.
     #[must_use]
     pub fn shown_change_counts_along_the_tree(&self, tree: &KeptTree) -> &LevelChangeCounts {
-        self.change_counts_along_the_tree.get_or_init(|| {
-            let changing_levels = self.build.changing_levels(tree.tree());
-            let counts = changing_levels.change_counts.into_iter();
-            LevelChangeCounts {
-                counts: counts.map(Into::into).collect(),
-            }
-        })
+        self.change_counts_along_the_tree
+            .get_or_init(|| self.build.changing_levels(tree.tree()).change_counts.into())
     }
 
     /// The passives the build takes that the tree doesn't draw for it, in plain Rust for
     /// `cargo test`.
     #[must_use]
     pub fn shown_passives_not_drawn(&self, tree: &KeptTree) -> PassivesNotDrawn {
-        let not_drawn = tree.tree().passives_not_drawn(&self.build);
-        PassivesNotDrawn {
-            passives: not_drawn.iter().map(ShownPassiveNotDrawn::from).collect(),
-        }
+        tree.tree().passives_not_drawn(&self.build).into()
     }
 
     /// What changes at a level of the build, read from its file alone, in plain Rust for
     /// `cargo test`.
     #[must_use]
     pub fn shown_changes(&self, level: u32) -> ShownChanges {
-        self.shown_changes_with(level, &WithoutTheTree)
+        self.build.shown_changes_at(level, &WithoutTheTree).into()
     }
 
     /// What changes at a level of the build, the passives of an ascendancy told by the tree, in
     /// plain Rust for `cargo test`.
     #[must_use]
     pub fn shown_changes_along_the_tree(&self, tree: &KeptTree, level: u32) -> ShownChanges {
-        self.shown_changes_with(level, tree.tree())
-    }
-
-    /// What changes at a level of the build, the passives of an ascendancy told by
-    /// `ascendancy_passives`.
-    fn shown_changes_with(
-        &self,
-        level: u32,
-        ascendancy_passives: &dyn AscendancyPassives,
-    ) -> ShownChanges {
-        let pathweaver_build_file::ShownChanges { changes, more } =
-            self.build.shown_changes_at(level, ascendancy_passives);
-        ShownChanges {
-            changes: changes.iter().map(LevelChange::from).collect(),
-            more,
-        }
+        self.build.shown_changes_at(level, tree.tree()).into()
     }
 
     /// The skills of the build at a level, in plain Rust for `cargo test`.
     #[must_use]
     pub fn shown_skills(&self, level: u32) -> ShownSkills {
-        let rows = self.build.skill_rows_at(level);
-        ShownSkills {
-            skills: rows.iter().map(ShownSkill::from).collect(),
-        }
+        self.build.skill_rows_at(level).into()
     }
 
     /// The cells of the inventory with a hint at a level, in plain Rust for `cargo test`.
     #[must_use]
     pub fn shown_inventory(&self, level: u32, charms: &CharmNames) -> ShownInventory {
-        let cells = self.build.hinted_cells_at(level, charms);
-        ShownInventory {
-            cells: cells.iter().map(ShownCell::from).collect(),
-        }
+        self.build.hinted_cells_at(level, charms).into()
     }
 
     /// The hints that come after a level, in plain Rust for `cargo test`.
     #[must_use]
     pub fn shown_upcoming_hints(&self, level: u32, charms: &CharmNames) -> ShownUpcomingHints {
-        let upcoming = self.build.upcoming_hints_after(level, charms);
-        ShownUpcomingHints {
-            hints: upcoming.iter().map(ShownUpcomingHint::from).collect(),
-        }
+        self.build.upcoming_hints_after(level, charms).into()
     }
 }
 
