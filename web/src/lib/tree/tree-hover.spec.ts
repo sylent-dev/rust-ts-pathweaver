@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { DrawnTree } from '#lib/core.ts';
 import { passiveOfEveryBuild, type PlacedPassive } from '#lib/game-data/game-data.test-helper.ts';
 import type { PassiveSheets } from '#lib/game-data/format.ts';
-import { artAtView } from './tree-drawing.ts';
+import { artAtView } from './passive-looks.ts';
 import { passiveOnThePage, passiveUnder } from './tree-hover.ts';
 import type { TreeView } from './tree-view.ts';
 

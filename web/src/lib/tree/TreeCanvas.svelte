@@ -20,14 +20,9 @@
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
 	import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
-	import { loadedImage, loadSheetImages } from './tree-images.ts';
-	import {
-		artAtView,
-		drawTree,
-		type SheetImages,
-		takenAtLevelOf,
-		type TreeInk
-	} from './tree-drawing.ts';
+	import { artAtView, takenAtLevelOf } from './passive-looks.ts';
+	import { drawTree } from './tree-drawing.ts';
+	import { loadedImage, loadSheetImages, type SheetImages } from './tree-images.ts';
 	import {
 		FRAME_GLIDE_MILLISECONDS,
 		type Glide,
@@ -36,7 +31,7 @@
 		ZOOM_GLIDE_MILLISECONDS,
 		ZOOM_OF_A_BUTTON
 	} from './tree-glide.ts';
-	import { treeInkAt } from './tree-ink.ts';
+	import { type TreeInk, treeInkAt } from './tree-ink.ts';
 	import { passiveOnThePage, type PassiveOnThePage, passiveUnder } from './tree-hover.ts';
 	import { hasEnded } from './tree-motion.ts';
 	import {

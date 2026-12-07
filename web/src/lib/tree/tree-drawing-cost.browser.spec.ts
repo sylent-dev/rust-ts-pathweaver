@@ -31,13 +31,19 @@
 // « The passive tree of the game » (js/tree-game.js) in 15.7 ms of script, at the scale the
 // application fits the tree at: on the owner's screen, the mock-up had measured 2 ms a drawing
 // and about 100 frames per second with the whole tree in view (2i3 and 2i4, 2026-11-20).
+//
+// Measured again on 2026-12-07 (5d5), the looks of a passive moved out of the drawing into
+// passive-looks.ts, against the commit before in a worktree, in turns, four runs each:
+//
+//     the whole tree: 13.9 to 16.9 ms before, 14.0 to 14.8 ms after
 
 import { describe, expect, it } from 'vitest';
 import { KeptBuild, readBuildFile } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/tokens.css';
 import { loadedImage, loadSheetImages } from './tree-images.ts';
-import { drawTree, takenAtLevelOf, type TreeScene } from './tree-drawing.ts';
+import { takenAtLevelOf } from './passive-looks.ts';
+import { drawTree, type TreeScene } from './tree-drawing.ts';
 import { strengthsShowing } from './tree-set-switch.ts';
 import { treeInkAt } from './tree-ink.ts';
 import { CLOSEST_PIXELS_PER_UNIT, type TreeView, viewFitting } from './tree-view.ts';

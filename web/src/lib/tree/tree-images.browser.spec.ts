@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PASSIVE_SHEET_NAMES } from '#lib/game-data/format.ts';
 import { loadSheetImages } from './tree-images.ts';
-import type { SheetImages } from './tree-drawing.ts';
+import type { SheetImages } from './tree-images.ts';
 import { sheetOf } from './tree.test-helper.ts';
 
 /** An address no image can be read from. */
