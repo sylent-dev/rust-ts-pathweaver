@@ -25,7 +25,7 @@ const footLink = ({ label, href = "#", action = "", outside = false }) =>
 const FOOT_COLUMNS = [
   ["Help", [{ label: "FAQ" }, { label: "Report a bug", href: REPORT_BUG_URL, outside: true },
     { label: "Join us on Discord", href: DISCORD_URL, outside: true }]],
-  ["Legal", [{ label: "Legal notice" }, { label: "License MIT or Apache 2.0", href: `${REPOSITORY_URL}#license`, outside: true }]],
+  ["Legal", [{ label: "Legal notice" }, { label: "License AGPL 3.0", href: `${REPOSITORY_URL}#license`, outside: true }]],
   ["Project", [{ label: "Source code", href: REPOSITORY_URL, outside: true }, { label: "What's next", action: "next-toggle" }]],
   ["Other tools", [{ label: "Exile Market", href: EXILE_MARKET_URL, outside: true }]],
 ];
