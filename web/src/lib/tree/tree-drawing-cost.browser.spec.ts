@@ -42,7 +42,7 @@ import { KeptBuild, readBuildFile } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/tokens.css';
 import { loadedImage, loadSheetImages } from './tree-images.ts';
-import { takenAtLevelOf } from './passive-looks.ts';
+import { takenAtLevelOf } from './taken-at-level.ts';
 import { drawTree, type TreeScene } from './tree-drawing.ts';
 import { strengthsShowing } from './tree-set-switch.ts';
 import { treeInkAt } from './tree-ink.ts';

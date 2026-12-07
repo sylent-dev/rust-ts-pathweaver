@@ -19,7 +19,8 @@
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
 	import { dragged, type PointerPlace } from '#lib/page/pointer-drag.ts';
 	import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
-	import { artAtView, type TakenAtLevel } from './passive-looks.ts';
+	import { artAtView } from './passive-looks.ts';
+	import type { TakenAtLevel } from './taken-at-level.ts';
 	import { drawTree } from './tree-drawing.ts';
 	import { loadedImage, loadSheetImages, type SheetImages } from './tree-images.ts';
 	import {

@@ -1,25 +1,13 @@
 // How each passive and each link of the tree shows at the level (specs.md, Passive tree), read
-// by the drawing (tree-drawing.ts) and by the pointer (tree-hover.ts): the look of a passive
-// after the way the build takes it (dimmed, faded or lit), the group of a link after its two
-// passives, and the frame and the radius a passive is drawn at, at a view.
+// by the drawing (tree-drawing.ts), by the pointer (tree-hover.ts) and by the canvas
+// (TreeCanvas.svelte): the look of a passive after the way the build takes it (dimmed, faded or
+// lit), the group of a link after its two passives, and the frame and the radius a passive is
+// drawn at, at a view.
 
-import type {
-	DrawnPassive,
-	DrawnTree,
-	PassiveAtLevel,
-	PassiveKind,
-	TakenIn,
-	TreeAtLevel
-} from '#lib/core.ts';
+import type { DrawnPassive, PassiveAtLevel, PassiveKind, TakenIn } from '#lib/core.ts';
 import type { PassiveSheets, Rectangle } from '#lib/game-data/format.ts';
 import { frameNameOf, SMALL_FRAME } from './tree-art.ts';
 import type { TreeView } from './tree-view.ts';
-
-/**
- * How the build takes each passive drawn at the level, by its place among them: none for one it
- * doesn't take, before nor after.
- */
-export type TakenAtLevel = readonly (PassiveAtLevel | undefined)[];
 
 /** How a passive or a link shows at the level, from the weakest to the strongest. */
 export const LOOKS = ['dimmed', 'faded', 'lit'] as const;
@@ -49,15 +37,6 @@ const SHAPE_RADIUS: Readonly<Record<PassiveKind, number>> = {
 
 /** The smallest radius of a shape, in pixels, so that a passive stays a dot from afar. */
 const SMALLEST_SHAPE_RADIUS_PIXELS = 1.5;
-
-/** How the build takes each passive drawn at the level, by its place among them. */
-export function takenAtLevelOf(drawn: DrawnTree, atLevel: TreeAtLevel): TakenAtLevel {
-	const takenAtLevel: (PassiveAtLevel | undefined)[] = drawn.passives.map(() => undefined);
-	for (const passive of atLevel.passives) {
-		takenAtLevel[passive.drawnPlace] = passive;
-	}
-	return takenAtLevel;
-}
 
 /** How a passive shows at the level, after the way the build takes it. */
 export function lookOf(taken: PassiveAtLevel | undefined): Look {

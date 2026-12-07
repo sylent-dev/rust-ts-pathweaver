@@ -12,7 +12,7 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import { noPassiveAt } from '#lib/page/opened-build.test-helper.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
-import { takenAtLevelOf } from './passive-looks.ts';
+import { takenAtLevelOf } from './taken-at-level.ts';
 import TreeCanvas from './TreeCanvas.svelte';
 import { shownTreeAtLevel } from './tree-at-level.test-helper.svelte.ts';
 import type { PassiveOnThePage } from './tree-hover.ts';

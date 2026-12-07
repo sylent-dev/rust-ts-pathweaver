@@ -19,9 +19,9 @@ import {
 	type Look,
 	lookOf,
 	LOOKS,
-	radiusInFrame,
-	type TakenAtLevel
+	radiusInFrame
 } from './passive-looks.ts';
+import type { TakenAtLevel } from './taken-at-level.ts';
 import type { SheetImages } from './tree-images.ts';
 import type { LinkInk, PassiveInk, PassiveShape, PassiveShapes, TreeInk } from './tree-ink.ts';
 import type { SetStrengths } from './tree-set-switch.ts';

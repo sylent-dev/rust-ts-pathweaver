@@ -14,7 +14,7 @@ import type {
 } from '#lib/core.ts';
 import type { PassiveSheets } from '#lib/game-data/format.ts';
 import { passiveOfEveryBuild } from '#lib/game-data/game-data.test-helper.ts';
-import type { TakenAtLevel } from './passive-looks.ts';
+import type { TakenAtLevel } from './taken-at-level.ts';
 import { drawTree, type TreeScene } from './tree-drawing.ts';
 import type { SheetImages } from './tree-images.ts';
 import type { PassiveShapes, TreeInk } from './tree-ink.ts';

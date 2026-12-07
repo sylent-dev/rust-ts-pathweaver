@@ -4,7 +4,8 @@
 
 import type { Box } from '#lib/cards/card-placement.ts';
 import type { DrawnTree } from '#lib/core.ts';
-import { type ArtAtView, drawnRadiusPixels, type TakenAtLevel } from './passive-looks.ts';
+import { type ArtAtView, drawnRadiusPixels } from './passive-looks.ts';
+import type { TakenAtLevel } from './taken-at-level.ts';
 import { type CanvasPlace, type CanvasSize, placeOnCanvas, type TreeView } from './tree-view.ts';
 
 /**

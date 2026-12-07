@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { DrawnPassive, PassiveAtLevel } from '#lib/core.ts';
 import { passiveOfEveryBuild } from '#lib/game-data/game-data.test-helper.ts';
 import { noPassiveAt } from '#lib/page/opened-build.test-helper.ts';
-import { takenAtLevelOf } from './passive-looks.ts';
+import { takenAtLevelOf } from './taken-at-level.ts';
 import {
 	CLOSEST_PIXELS_PER_UNIT,
 	draggedBy,

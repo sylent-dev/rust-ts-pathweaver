@@ -18,7 +18,7 @@
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import PassiveCard from './PassiveCard.svelte';
-	import { takenAtLevelOf } from './passive-looks.ts';
+	import { takenAtLevelOf } from './taken-at-level.ts';
 	import type { PlacedPassiveCard } from './passive-on-hover.ts';
 	import type { PassiveOnThePage } from './tree-hover.ts';
 	import TreeCanvas from './TreeCanvas.svelte';

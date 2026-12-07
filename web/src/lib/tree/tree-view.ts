@@ -5,7 +5,7 @@
 // and js/tree-motion.js of the mock-up.
 
 import type { DrawnTree } from '#lib/core.ts';
-import type { TakenAtLevel } from './passive-looks.ts';
+import type { TakenAtLevel } from './taken-at-level.ts';
 
 /** A place of the tree, in its units: `x` to the right and `y` down from its centre. */
 export interface TreePlace {
