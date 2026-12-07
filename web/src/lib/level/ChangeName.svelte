@@ -66,7 +66,7 @@
 
 	.tag {
 		margin-left: 4px;
-		font-size: 11px;
+		font-size: var(--size-fine);
 		color: var(--change-weak, var(--weak));
 	}
 </style>

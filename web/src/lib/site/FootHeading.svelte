@@ -22,7 +22,7 @@
 		margin: 0;
 		padding: 7px calc(12px + var(--cut)) 7px 10px;
 		color: var(--highlight);
-		font-size: 12px;
+		font-size: var(--size-note);
 		font-weight: 800;
 		line-height: 1;
 		letter-spacing: 0.1em;

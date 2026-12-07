@@ -155,7 +155,7 @@
 		bottom: 100%;
 		color: var(--accent);
 		font-family: var(--font-text);
-		font-size: 12px;
+		font-size: var(--size-note);
 		font-weight: 600;
 		line-height: 1;
 		white-space: nowrap;

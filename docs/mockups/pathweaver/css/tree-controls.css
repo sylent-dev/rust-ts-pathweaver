@@ -1,6 +1,6 @@
 /* The controls over the tree (js/tree-controls.js): the legend at the top, the bottom bar T14 · Ghost.
    Only the controls catch the pointer; the tree under them is dragged and zoomed everywhere else. */
-.tc { position: absolute; inset: 0; pointer-events: none; font-size: 13px; }
+.tc { position: absolute; inset: 0; pointer-events: none; font-size: var(--size-body); }
 
 /* The buttons, without a box; on hover a transparent tile behind the words, its corners rounded by
    2 px (the owner, 2026-11-19). */
@@ -24,7 +24,7 @@
 
 /* The legend at the top: one line of small words over a short gradient, the mirror of the bar. */
 .tc-shade { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; padding: 8px 12px 14px; background: linear-gradient(to bottom, color-mix(in srgb, var(--shade-deep) 90%, transparent) 0%, transparent 100%); }
-.tc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 12px; }
+.tc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: var(--size-note); }
 /* Each mark on the middle of the lowercase letters beside it (vertical-align: middle), not on the box of
    the line. */
 .tc-legend span { white-space: nowrap; }
@@ -40,4 +40,4 @@
 .tc-row { position: relative; display: flex; align-items: center; gap: 14px; }
 .tc-row > * { pointer-events: auto; }
 /* The counts in the middle of the bar, whatever the width of its ends (the owner, 2026-11-19). */
-.tc-counts { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; }
+.tc-counts { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: var(--size-note); }

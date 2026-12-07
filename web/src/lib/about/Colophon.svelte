@@ -96,7 +96,7 @@
 	.by {
 		margin: 2px 0 0;
 		overflow-wrap: anywhere;
-		font-size: 12.5px;
+		font-size: var(--size-note-up);
 		--class-colour: var(--weak);
 	}
 
@@ -104,12 +104,12 @@
 	   title and its value (C of three, the owner, 2026-11-25). */
 	.facts {
 		margin: 16px 0;
-		font-size: 12.5px;
+		font-size: var(--size-note-up);
 	}
 
 	dt {
 		color: var(--on-band-weak);
-		font-size: 11px;
+		font-size: var(--size-fine);
 	}
 
 	dd {

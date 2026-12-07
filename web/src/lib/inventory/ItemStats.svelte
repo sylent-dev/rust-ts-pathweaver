@@ -75,7 +75,7 @@
 	.choice-head {
 		margin: 0 0 4px;
 		color: var(--on-band-weak);
-		font-size: 11px;
+		font-size: var(--size-fine);
 	}
 
 	.chips {
@@ -91,7 +91,7 @@
 		padding: 1px 6px;
 		border-radius: 2px;
 		background: var(--shade-deep);
-		font-size: 11px;
+		font-size: var(--size-fine);
 		cursor: default;
 	}
 

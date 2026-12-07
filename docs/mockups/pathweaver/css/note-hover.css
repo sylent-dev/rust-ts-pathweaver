@@ -11,8 +11,8 @@
    text, a size above the words of the note; a line between two notes. */
 .app-note-list { margin: 0; padding: 0; list-style: none; }
 .app-note-list li + li { margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--card-rule); }
-.app-note-passive { display: block; margin-bottom: 1px; color: var(--on-band); font-size: 13px; font-weight: 600; }
-.app-note-more { margin: 6px 0 0; color: var(--on-band-weak); font-size: 11px; }
+.app-note-passive { display: block; margin-bottom: 1px; color: var(--on-band); font-size: var(--size-body); font-weight: 600; }
+.app-note-more { margin: 6px 0 0; color: var(--on-band-weak); font-size: var(--size-fine); }
 
 /* The mark of a note (N2, noteMark of js/note-hover.js), 2 px under the baseline of the letters beside it (the
    owner, 2026-11-19): an icon sits on the baseline by its bottom; how far down, its place may set (2n3,

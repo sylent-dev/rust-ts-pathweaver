@@ -75,7 +75,7 @@
 
 	.words {
 		padding: 2px 3px;
-		font-size: 10px;
+		font-size: var(--size-label);
 		line-height: 1.2;
 		text-align: center;
 		overflow-wrap: anywhere;

@@ -9,7 +9,7 @@
    with its colour, without a line under it (too heavy); its colour fades in once when the set changes, at
    once when the system asks for less motion. */
 .app-inventory-sets { display: inline-flex; box-shadow: inset 0 0 0 1px var(--slot-line); }
-.app-inventory-sets button { height: 24px; padding: 0 11px; border: none; border-radius: 0; background: none; color: var(--weak); font-size: 12px; cursor: pointer; }
+.app-inventory-sets button { height: 24px; padding: 0 11px; border: none; border-radius: 0; background: none; color: var(--weak); font-size: var(--size-note); cursor: pointer; }
 .app-inventory-sets .is-set1 { --set: var(--tree-set-1); }
 .app-inventory-sets .is-set2 { --set: var(--tree-set-2); }
 .app-inventory-sets button:hover { color: var(--text); background: var(--hover-tile); }
@@ -26,8 +26,8 @@
 .app-slot { position: absolute; display: grid; place-items: center; box-sizing: border-box; padding: 2px; overflow: hidden; border-radius: 0; }
 /* The image fills its box, inside its padding, at its own proportions. */
 .app-item-art { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-.app-slot-empty { color: var(--weak); font-size: 10px; opacity: .7; }
-.app-slot-text { padding: 2px 3px; font-size: 10px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.app-slot-empty { color: var(--weak); font-size: var(--size-label); opacity: .7; }
+.app-slot-text { padding: 2px 3px; font-size: var(--size-label); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .app-slot.is-unknown { overflow: visible; }
 .app-slot.is-unknown .app-unknown:not(:only-child) { position: absolute; top: -3px; right: -2px; }
 .app-unknown { display: inline-grid; place-items: center; width: 14px; height: 14px; background: var(--unknown-note); color: var(--unknown-ink);
@@ -54,10 +54,10 @@
 @media (prefers-reduced-motion: reduce) { .is-choosable .app-slot.is-chosen.is-flash { animation: none; } }
 
 /* The slots the drawing has no place for, under it. */
-.app-inventory-others { margin: 10px 0 0; padding: 0; list-style: none; font-size: 12.5px; }
+.app-inventory-others { margin: 10px 0 0; padding: 0; list-style: none; font-size: var(--size-note-up); }
 .app-inventory-others li { display: flex; align-items: center; gap: 8px; min-height: 24px; }
 .app-item-thumb { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box; padding: 1px; }
-.app-inventory-slot { flex: none; width: 58px; color: var(--on-band-weak); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.app-inventory-slot { flex: none; width: 58px; color: var(--on-band-weak); font-size: var(--size-label); letter-spacing: .08em; text-transform: uppercase; }
 .app-inventory-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The mark of a free text in a small box (js/side-inventory.js, FREE_TEXT_MARK; 2k2c, F5 of five): a grey
    sticky note with lines, turned as the « ? » of an unknown id, a light shadow under it; larger in the tiles of
@@ -66,7 +66,7 @@
 .app-free-note { display: block; width: var(--free-note-size, 14px); height: var(--free-note-size, 14px); transform: rotate(var(--note-tilt)); filter: drop-shadow(1px 2px 2px var(--shadow-colour)); }
 .app-free-note rect { fill: color-mix(in srgb, var(--text) 22%, transparent); }
 .app-free-note path { fill: none; stroke: color-mix(in srgb, var(--text) 60%, transparent); stroke-width: 1.2; stroke-linecap: round; }
-.app-unknown-word { margin-left: 6px; color: var(--unknown-note); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.app-unknown-word { margin-left: 6px; color: var(--unknown-note); font-size: var(--size-label); letter-spacing: .08em; text-transform: uppercase; }
 
 /* The thumbnails (inventoryThumbs), in the bar of the drawer of the right column (2j4): a box per hinted slot, its
    card on hover. Eight a row from the edge of the drawing (5 px in) to the right edge of the switch of the set
@@ -86,6 +86,6 @@
 .app-item-choices { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--card-rule); }
 /* Right under the implicits (a unique without other stats: Rite of Passage), the line of the implicits is enough. */
 .app-item-implicits + .app-item-choices { padding-top: 0; border-top: 0; }
-.app-item-choices-head { margin: 0 0 4px; color: var(--on-band-weak); font-size: 11px; }
+.app-item-choices-head { margin: 0 0 4px; color: var(--on-band-weak); font-size: var(--size-fine); }
 .app-item-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
-.app-item-chip { padding: 1px 6px; border-radius: 2px; background: var(--hc-head); cursor: default; font-size: 11px; }
+.app-item-chip { padding: 1px 6px; border-radius: 2px; background: var(--hc-head); cursor: default; font-size: var(--size-fine); }

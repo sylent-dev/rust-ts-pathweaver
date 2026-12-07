@@ -36,7 +36,7 @@
 	b {
 		color: var(--text);
 		font-family: var(--font-number);
-		font-size: 11px;
+		font-size: var(--size-fine);
 		font-weight: 500;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;

@@ -12,6 +12,7 @@ import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { hearClick, hearKey } from '#lib/page/page-events.ts';
 import { popup } from '#lib/page/popup.svelte.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import '#lib/style/tokens.css';
 import WhatsNext from './WhatsNext.svelte';
 
 beforeEach(async () => {

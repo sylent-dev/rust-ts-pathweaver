@@ -79,7 +79,7 @@
 		margin: 0;
 		color: var(--accent);
 		font:
-			800 11px/1 var(--brand-font),
+			800 var(--size-fine)/1 var(--brand-font),
 			sans-serif;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
@@ -87,21 +87,21 @@
 
 	.name {
 		margin: 5px 0 2px;
-		font-size: 18px;
+		font-size: var(--size-heading);
 		line-height: 1.2;
 	}
 
 	.line {
 		margin: 0 0 10px;
 		color: var(--on-band-weak);
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 
 	.items {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 
 	.items li {

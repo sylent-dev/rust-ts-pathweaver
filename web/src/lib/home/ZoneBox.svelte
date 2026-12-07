@@ -24,7 +24,7 @@
 		--zone-title-size: 22px;
 		--zone-title-weight: 600;
 		--zone-title-spacing: -0.01em;
-		--zone-call-size: 13.5px;
+		--zone-call-size: var(--size-body-up);
 		--zone-refused-ring: inset 0 0 0 1.5px color-mix(in srgb, var(--error) 70%, transparent);
 		/* Narrower below 960 pixels, so that the notes around it keep at 900 the margin they have
 		   at 960. */

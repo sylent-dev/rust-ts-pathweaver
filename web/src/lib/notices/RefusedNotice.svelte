@@ -47,7 +47,7 @@
 		display: flex;
 		align-items: center;
 		background: color-mix(in srgb, var(--error) 14%, var(--page));
-		font-size: 11.5px;
+		font-size: var(--size-fine-up);
 	}
 
 	/* The words start at the margin of the brand. */

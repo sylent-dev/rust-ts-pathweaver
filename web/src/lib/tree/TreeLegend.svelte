@@ -53,7 +53,7 @@
 		justify-content: center;
 		gap: 4px 14px;
 		margin: 0;
-		font-size: 12px;
+		font-size: var(--size-note);
 		color: var(--weak);
 	}
 

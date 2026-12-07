@@ -3,7 +3,7 @@
    About tab…), its states with `is-`; the prefixes fall at the copy into Svelte, whose styles stay
    in their component. */
 /* A container, named window: the components ask its width (@container window), never the class of a page. */
-.app-window { container: window / inline-size; position: relative; overflow: hidden; background: var(--page-image), var(--page); background-size: var(--page-image-size); color: var(--text); font: var(--text-weight) 14px/1.35 var(--font-text); }
+.app-window { container: window / inline-size; position: relative; overflow: hidden; background: var(--page-image), var(--page); background-size: var(--page-image-size); color: var(--text); font: var(--text-weight) var(--size-text)/1.35 var(--font-text); }
 :where(.app-window) button { font: inherit; color: inherit; }   /* weaker than any class of a block */
 /* An author's text (markupHtml, js/tree-hover.js): its sizes s, m and l are factors of the size of the text
    around it, kept in pixels where it starts (a registered length), so that a size inside a size doesn't

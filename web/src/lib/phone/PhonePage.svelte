@@ -84,7 +84,7 @@
 	p {
 		margin: 0;
 		color: var(--weak);
-		font-size: 14px;
+		font-size: var(--size-text);
 		line-height: 1.6;
 	}
 </style>

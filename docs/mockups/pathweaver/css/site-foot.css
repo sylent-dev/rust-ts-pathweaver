@@ -13,7 +13,7 @@
   background: linear-gradient(var(--page), color-mix(in srgb, var(--foot-bg) 10%, var(--page)) calc(var(--foot-fade) * .25),
     color-mix(in srgb, var(--foot-bg) 50%, var(--page)) calc(var(--foot-fade) * .5),
     color-mix(in srgb, var(--foot-bg) 90%, var(--page)) calc(var(--foot-fade) * .75), var(--foot-bg) var(--foot-fade));
-  color: var(--weak); font-size: 13px;
+  color: var(--weak); font-size: var(--size-body);
   display: grid; grid-template-columns: 1fr auto; column-gap: 24px;
 }
 
@@ -31,10 +31,10 @@
 
 /* The notice on one line (the owner, 2026-11-30); the last baselines of the notice and of the name line up. */
 .site-foot > .foot-notice { grid-area: 2 / 1; align-self: last baseline; }
-.foot-notice { margin: 0; font-size: 12.5px; line-height: 1.5; white-space: nowrap; }
+.foot-notice { margin: 0; font-size: var(--size-note-up); line-height: 1.5; white-space: nowrap; }
 .foot-brand { grid-area: 1 / 2 / 3; align-self: last baseline; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin: 0; }
 .foot-brand .logo-name { color: var(--text); font-size: 18px; }
-.foot-by { color: var(--weak); text-decoration: none; font-size: 12px; transition: color var(--hover-fade); }
+.foot-by { color: var(--weak); text-decoration: none; font-size: var(--size-note); transition: color var(--hover-fade); }
 .foot-by:is(:hover, :focus-visible) { color: var(--text); }
 
 /* Its paper: triangles at the 60° of the mark, 96 px wide, a row of them starting on the top edge so that none is cut
@@ -69,7 +69,7 @@
 /* The blades of the headings, after Exile Market: white capitals on a blade of the blue at 75 % in the shade, its corner
    cut by 10 px, the outline of the same blade behind, 5 px right and down, the blue at 20 %. */
 .foot-heading { --cut: 10px; --offset: 5px; position: relative; isolation: isolate; display: inline-block;
-  margin: 0; padding: 7px calc(12px + var(--cut)) 7px 10px; color: var(--highlight); font-size: 12px; font-weight: 800; line-height: 1;
+  margin: 0; padding: 7px calc(12px + var(--cut)) 7px 10px; color: var(--highlight); font-size: var(--size-note); font-weight: 800; line-height: 1;
   letter-spacing: .1em; text-transform: uppercase; }
 .foot-heading::before, .foot-heading::after { content: ""; position: absolute; inset: 0; }
 .foot-heading::before { z-index: -1; background: color-mix(in srgb, var(--accent) 75%, var(--foot-bg));

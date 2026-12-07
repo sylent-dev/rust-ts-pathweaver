@@ -93,13 +93,13 @@
 	.title {
 		margin: 0 0 8px;
 		color: var(--unknown-note);
-		font-size: 14px;
+		font-size: var(--size-text);
 	}
 
 	.intro {
 		margin: 0 0 8px;
 		color: var(--weak);
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 
 	.part-title {
@@ -123,7 +123,7 @@
 		align-items: center;
 		gap: 8px;
 		min-height: 24px;
-		font-size: 12.5px;
+		font-size: var(--size-note-up);
 		white-space: nowrap;
 	}
 
@@ -156,14 +156,14 @@
 	.id-length {
 		flex: none;
 		margin-left: auto;
-		font-size: 11.5px;
+		font-size: var(--size-fine-up);
 	}
 
 	/* At the end of the line, empty for an unknown id. */
 	.reason {
 		flex: none;
 		min-width: 8.2em;
-		font-size: 11.5px;
+		font-size: var(--size-fine-up);
 		text-align: right;
 	}
 

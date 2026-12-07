@@ -43,7 +43,7 @@
 		max-width: 600px;
 		margin: 0 auto;
 		padding: 48px 0 72px;
-		font-size: 14px;
+		font-size: var(--size-text);
 		line-height: 1.6;
 	}
 
@@ -51,7 +51,7 @@
 		margin: 0;
 		color: var(--text);
 		font-family: var(--brand-font);
-		font-size: 28px;
+		font-size: var(--size-page-title);
 		font-weight: 800;
 		line-height: 1.1;
 		letter-spacing: -0.06em;

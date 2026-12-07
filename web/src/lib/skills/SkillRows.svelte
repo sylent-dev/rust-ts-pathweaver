@@ -285,7 +285,7 @@
 		display: flex;
 		align-items: center;
 		min-height: var(--row-height);
-		font-size: 13px;
+		font-size: var(--size-body);
 		--gem-mark-margin: 0;
 	}
 
@@ -362,12 +362,12 @@
 	/* The skill a spirit gem triggers, indented under it. */
 	.skill.is-triggered {
 		padding-left: 4px;
-		font-size: 12.5px;
+		font-size: var(--size-note-up);
 	}
 
 	.hook {
 		margin-right: 5px;
 		color: var(--weak);
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 </style>

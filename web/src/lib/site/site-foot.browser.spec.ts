@@ -13,6 +13,7 @@ import {
 	PAPER_ROW_PIXELS,
 	PAPER_TRIANGLE_PIXELS
 } from './foot-mark.ts';
+import '#lib/style/tokens.css';
 import SiteFoot from './SiteFoot.svelte';
 
 beforeEach(async () => {

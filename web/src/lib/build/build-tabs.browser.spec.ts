@@ -10,6 +10,7 @@ import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { hearKey } from '#lib/page/page-events.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import '#lib/style/tokens.css';
 import BuildTabPanel from './BuildTabPanel.svelte';
 import BuildTabs from './BuildTabs.svelte';
 

@@ -81,7 +81,7 @@
 	   2026-11-21). */
 	.title {
 		margin: 0 0 14px;
-		font-size: 14px;
+		font-size: var(--size-text);
 	}
 
 	.tiles {
@@ -159,7 +159,7 @@
 	.level-and-slot {
 		overflow: hidden;
 		color: var(--on-band-weak);
-		font-size: 11px;
+		font-size: var(--size-fine);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}

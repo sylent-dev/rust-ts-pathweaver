@@ -48,7 +48,7 @@
    states have classes too (is-hover, is-open), to be shown side by side without the mouse. */
 .app-builds-more-wrap { position: relative; display: flex; align-self: stretch; }
 .app-builds-more, .app-builds-open { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; height: 100%; padding: 0 12px; border: none;
-  cursor: pointer; font-size: 13px; transition: color var(--hover-fade), background-color var(--hover-fade); }
+  cursor: pointer; font-size: var(--size-body); transition: color var(--hover-fade), background-color var(--hover-fade); }
 .app-builds-more { background: var(--builds-band); color: var(--accent); }
 .app-builds-more:is(:hover, .is-hover, .is-open) { color: var(--on-top-band); }
 .app-builds-open { padding: 0; background: var(--on-top-band); color: var(--builds-band); }
@@ -60,7 +60,7 @@
 /* The menu (the owner, 2026-11-18): in the shade of the band, each build a tab laid down (a row of
    44 px, its portrait square, its name over its ascendancy); 3 px under the band, its corners rounded
    by 3 px, as the window of what changes (the owner, 2026-11-19). */
-.app-builds-menu { position: absolute; z-index: 5; top: calc(100% + var(--popover-gap)); right: 0; border-radius: var(--popover-radius); overflow: hidden; width: 300px; background: var(--top-band-image), var(--builds-band); color: var(--on-top-band); box-shadow: var(--popover-shadow); font-size: 13px; }
+.app-builds-menu { position: absolute; z-index: 5; top: calc(100% + var(--popover-gap)); right: 0; border-radius: var(--popover-radius); overflow: hidden; width: 300px; background: var(--top-band-image), var(--builds-band); color: var(--on-top-band); box-shadow: var(--popover-shadow); font-size: var(--size-body); }
 /* How the menu of « +N ▾ » shows itself when it opens (2e2, the owner, 2026-11-18): 5 · Pop, out of
    nine looks (three at a normal temperature, three high, three explosive): the menu grows out of
    « +N ▾ », its corner on the button, and goes a little past its size before it settles (reveal-pop,
@@ -73,8 +73,8 @@
 .app-builds-menu-portrait { flex: none; width: 44px; height: 44px; }
 .app-builds-menu-text { display: flex; flex-direction: column; min-width: 0; }
 .app-builds-menu-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
-.app-builds-menu-name { font-size: 12px; }
-.app-builds-menu-ascendancy { font-size: 11px; opacity: .7; }
+.app-builds-menu-name { font-size: var(--size-note); }
+.app-builds-menu-ascendancy { font-size: var(--size-fine); opacity: .7; }
 
 /* A build tab (2e): the full height of the band, side by side, square corners (the owner,
    2026-11-17); its portrait square the full height, its name over its ascendancy, its close button. The
@@ -85,8 +85,8 @@
 .app-builds-portrait { flex: none; display: block; height: 100%; aspect-ratio: 1; }
 .app-builds-tab-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
 .app-builds-tab-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
-.app-builds-tab-name { font-size: 12px; }
-.app-builds-tab-ascendancy { font-size: 11px; opacity: .7; }
+.app-builds-tab-name { font-size: var(--size-note); }
+.app-builds-tab-ascendancy { font-size: var(--size-fine); opacity: .7; }
 .app-builds-close { display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: none; border-radius: 50%; background: none; color: inherit; opacity: .6; cursor: pointer; }
 .app-builds-close:hover, .app-builds-tab.is-close-hover .app-builds-close { opacity: 1; background: color-mix(in srgb, currentColor 16%, transparent); }
 

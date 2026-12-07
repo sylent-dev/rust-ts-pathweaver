@@ -2,7 +2,7 @@
    of the bands, the graph paper (css/textures.css). Its window of what changes hangs under it, over
    the page (css/level-changes.css). */
 .app-level { position: relative; display: flex; align-items: center; height: 84px; padding-right: 18px; z-index: 4;
-  background: var(--band-image), var(--shade-deep); color: var(--on-band); font-size: 13px;
+  background: var(--band-image), var(--shade-deep); color: var(--on-band); font-size: var(--size-body);
   /* A light shadow under it, over the tabs, for a little relief: 6 px of blur (2h, the owner, 2026-11-19). */
   box-shadow: 0 1px 6px var(--shadow-colour); }
 /* A band whose window of what changes is open over everything, the windows of the mock-up under it
@@ -14,14 +14,14 @@
 /* « Level » over the number, 58 px, the group centred in its box both ways; each trimmed to the
    height of its capitals and figures, so that the centre is that of their ink. */
 .app-level-now { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; width: 124px; height: 100%; }
-.app-level-label { padding-left: .12em; font-size: 11px; line-height: 1; text-box: trim-both cap alphabetic; letter-spacing: .12em; text-transform: uppercase; color: var(--on-band-weak); }
+.app-level-label { padding-left: .12em; font-size: var(--size-fine); line-height: 1; text-box: trim-both cap alphabetic; letter-spacing: .12em; text-transform: uppercase; color: var(--on-band-weak); }
 .app-level-number { font: 800 58px/1 var(--brand-font); text-box: trim-both cap alphabetic; letter-spacing: -.05em; margin-right: .05em; font-variant-numeric: tabular-nums; }
 
 /* ◀, « N changes », ▶: three blocks of 27 px, in the shade of the band, lighter on hover. */
 .app-level-steps { flex: none; display: flex; flex-direction: column; gap: 1px; width: 84px; height: 100%; }
 .app-level-block { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--band); transition: background .2s; }
 .app-level-step:not(:disabled):hover { background: color-mix(in srgb, var(--on-band) 10%, var(--band)); }
-.app-level-step .app-number { font-size: 12px; color: var(--on-band-weak); }
+.app-level-step .app-number { font-size: var(--size-note); color: var(--on-band-weak); }
 
 /* The track, from the column to the margin of the band: its line at the height of « here », the
    markers in the accent, the cursor of the level white, without glow (hard to judge, kitsch at
@@ -62,7 +62,7 @@
 /* A snapshot (2g2): its track says why it has no marker, over the line, from its start. */
 /* Trimmed to its capitals and its baseline, 2 px over the top of the cursor at rest, which covers it only lifted by
    a drag (2k5). */
-.app-level-note { position: absolute; top: 19px; left: 0; font-size: 11px; line-height: 1; text-box: trim-both cap alphabetic; color: var(--on-band-weak); white-space: nowrap; }
+.app-level-note { position: absolute; top: 19px; left: 0; font-size: var(--size-fine); line-height: 1; text-box: trim-both cap alphabetic; color: var(--on-band-weak); white-space: nowrap; }
 
 /* The focus of the keyboard on the cursor (2g2, F2 of three looks, the owner, 2026-11-19): the cursor
    itself in the accent, 6 px wide; a ring framed it heavily, bars on its sides read as markers.

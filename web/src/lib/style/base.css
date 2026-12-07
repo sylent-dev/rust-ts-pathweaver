@@ -9,7 +9,7 @@
 	margin: 0;
 	background: var(--page);
 	color: var(--text);
-	font: var(--text-weight) 14px/1.35 var(--font-text);
+	font: var(--text-weight) var(--size-text)/1.35 var(--font-text);
 }
 
 :where(button) {
@@ -139,7 +139,7 @@
 	background: none;
 	color: var(--accent);
 	font: inherit;
-	font-size: 12px;
+	font-size: var(--size-note);
 	font-weight: 600;
 	cursor: pointer;
 }
@@ -207,7 +207,7 @@
 /* A caption in small capitals over what it names, in the weak grey of a band (the backlog, the
    review of the style sheets of 2n2): « LEVEL » over the number of the level band. */
 :where(.caption) {
-	font-size: 11px;
+	font-size: var(--size-fine);
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
 	color: var(--on-band-weak);
@@ -216,7 +216,7 @@
 /* A category in small capitals, smaller, before what it sorts (the same review): « SKILL »,
    « GEAR » on the lines of the window of « N changes ». */
 :where(.category) {
-	font-size: 10px;
+	font-size: var(--size-label);
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	color: var(--on-band-weak);

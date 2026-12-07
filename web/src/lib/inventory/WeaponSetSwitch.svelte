@@ -47,7 +47,7 @@
 		border: none;
 		border-radius: 0;
 		font: inherit;
-		font-size: 12px;
+		font-size: var(--size-note);
 		cursor: pointer;
 	}
 

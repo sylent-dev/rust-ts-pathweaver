@@ -76,7 +76,7 @@
 		margin: 10px 0 0;
 		padding: 0;
 		list-style: none;
-		font-size: 12.5px;
+		font-size: var(--size-note-up);
 	}
 
 	.line {
@@ -116,7 +116,7 @@
 		flex: none;
 		width: 58px;
 		color: var(--on-band-weak);
-		font-size: 10px;
+		font-size: var(--size-label);
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 	}
@@ -130,7 +130,7 @@
 	.unknown-word {
 		margin-left: 6px;
 		color: var(--unknown-note);
-		font-size: 10px;
+		font-size: var(--size-label);
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 	}

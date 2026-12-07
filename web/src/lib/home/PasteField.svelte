@@ -99,7 +99,7 @@
 		background: none;
 		color: var(--text);
 		font-family: var(--font-code);
-		font-size: 12.5px;
+		font-size: var(--size-note-up);
 		line-height: 1.6;
 		resize: none;
 		outline: none;
@@ -143,7 +143,7 @@
 		bottom: 16px;
 		margin: 0;
 		color: var(--error);
-		font-size: 14.5px;
+		font-size: var(--size-text-up);
 		text-align: center;
 		pointer-events: none;
 	}

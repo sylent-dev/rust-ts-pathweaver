@@ -180,7 +180,7 @@
 
 	.supports .line {
 		min-height: 21px;
-		font-size: 12.5px;
+		font-size: var(--size-note-up);
 		--gem-mark-margin: 0 2px 0 0;
 	}
 
@@ -216,7 +216,7 @@
 
 	.hook {
 		color: var(--weak);
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 
 	/* « NEW » in capitals in the accent, at the right of the line of a support or of a triggered
@@ -224,7 +224,7 @@
 	.new {
 		margin-left: auto;
 		color: var(--accent);
-		font-size: 10px;
+		font-size: var(--size-label);
 		font-weight: 800;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;

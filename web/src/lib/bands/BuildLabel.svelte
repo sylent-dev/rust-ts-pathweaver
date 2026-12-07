@@ -63,11 +63,11 @@
 	}
 
 	.name {
-		font-size: 12px;
+		font-size: var(--size-note);
 	}
 
 	.ascendancy {
-		font-size: 11px;
+		font-size: var(--size-fine);
 		opacity: 0.7;
 	}
 </style>

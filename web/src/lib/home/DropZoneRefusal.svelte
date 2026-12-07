@@ -62,7 +62,7 @@
 
 	p {
 		margin: 0;
-		font-size: 14.5px;
+		font-size: var(--size-text-up);
 	}
 
 	.file {
@@ -96,7 +96,7 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		font-size: 13.5px;
+		font-size: var(--size-body-up);
 	}
 
 	/* One line each, so that four always fit. */
