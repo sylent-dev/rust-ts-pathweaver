@@ -68,10 +68,16 @@ function levelBand({ key = "shown", focusShown = false } = {}) {
 }
 
 const bandOf = element => element.closest(".app-level[data-band]")?.dataset.band;
-// The marker before or after a level, if any.
+// The level ◀ or ▶ goes to: the marker before or after a level; before the first, the lowest level the build covers,
+// after the last, the highest (5c8, the owner, 2026-12-07: the arrows reach the ends of the track); none at an end,
+// nor for a snapshot, the same at every level (the owner, 2026-12-07).
 function markerBeside(key, level, direction) {
+  if (isSnapshot(key)) return undefined;
   const all = markers(key);
-  return direction === "previous" ? all.filter(marker => marker < level).at(-1) : all.find(marker => marker > level);
+  const [low, high] = bandRange(key);
+  return direction === "previous"
+    ? all.filter(marker => marker < level).at(-1) ?? (level > low ? low : undefined)
+    : all.find(marker => marker > level) ?? (level < high ? high : undefined);
 }
 
 ACTIONS["level-go"] = element => {
@@ -162,7 +168,7 @@ document.getElementById("sheet").addEventListener("pointerdown", event => {
   cursor.addEventListener("pointercancel", drop, { once: true });
 });
 
-// The keyboard (2g2, the owner, 2026-11-19): ← and → go to the marker before and after, as ◀ and ▶
+// The keyboard (2g2, the owner, 2026-11-19): ← and → go to the marker before and after, or to an end, as ◀ and ▶
 // do (specs.md, The level), anywhere on the page but in a field, without aiming at the cursor first.
 // The mock-up holds several bands: the arrows move the one that has the focus, or else the last one
 // hovered or touched. A click on the cursor, the track or ◀ ▶ gives the cursor the focus, without

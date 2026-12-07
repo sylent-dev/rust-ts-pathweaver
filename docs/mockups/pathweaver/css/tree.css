@@ -8,6 +8,6 @@
 /* The Tree tab: the tree alone, the height of the Overview. */
 .app-tree-tab { display: flex; height: var(--build-tab-height); }
 .app-tree-tab .app-tree { border-right: none; }
-/* A window of a fixed height (2i3): the tree takes what the bands above it leave. */
-.app-window-full { display: flex; flex-direction: column; }
-.app-window-full .app-tree-tab { flex: 1; height: auto; min-height: 0; }
+/* The card of a passive lets the pointer through to the passives it covers (5c8): it goes as soon as the pointer
+   leaves its passive (js/tree-hover.js). */
+.app-tree .app-hover.is-shown { pointer-events: none; }
