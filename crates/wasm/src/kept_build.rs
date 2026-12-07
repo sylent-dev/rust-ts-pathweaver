@@ -33,7 +33,9 @@ pub struct KeptBuild {
     shown: ShownBuild,
     /// How many changes each level has along the tree, once asked: the level band asks again
     /// each time the build is shown, and a file made to cost takes 0.5 s to read them in the
-    /// page. Kept whatever the tree of the call, since the page has one, that of its game data.
+    /// page. Kept whatever the tree of the call, since the page has one, that of its game data,
+    /// and true as long as the build doesn't change either: an edit of the build must empty it
+    /// (`OnceCell::take`; `docs/backlog.md`, A build that changes in the core).
     change_counts_along_the_tree: OnceCell<LevelChangeCounts>,
 }
 
