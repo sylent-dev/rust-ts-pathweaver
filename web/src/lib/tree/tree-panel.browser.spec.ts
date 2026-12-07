@@ -118,11 +118,12 @@ function pinnedCard(): HTMLElement | null {
 }
 
 /**
- * The panel of a build whose core says of every passive « Taken at level 16 », with a note, its
- * tree of the game fitted whole: the passives and the levels its core is asked the card of, where
- * a passive of the tree is on the canvas, and the pointer moved over a place of the canvas.
+ * The tree of the game in the panel of a build whose core says of every passive « Taken at level
+ * 16 », with a note, fitted whole: its canvas, the passives and the levels the core is asked the
+ * card of, where a passive of the tree is on the canvas, and the pointer moved over a place of
+ * the canvas.
  */
-async function panelWithPassiveCards() {
+async function treeWithPassiveCards() {
 	const asked: [drawnPlace: number, level: number][] = [];
 	const panel = await panelOf({
 		...openedBuild('a build'),
@@ -147,6 +148,9 @@ async function panelWithPassiveCards() {
 	/** The place among those drawn of the passive of these texts, and where it is on the canvas. */
 	const placeOf = (textsId: string): CanvasPlace & { drawnPlace: number } => {
 		const drawnPlace = passives.findIndex((passive) => passive.textsId === textsId);
+		if (drawnPlace < 0) {
+			throw new Error(`no passive ${textsId} in the tree of the game data`);
+		}
 		return { drawnPlace, ...placeOnCanvas(view, size, passives[drawnPlace] ?? { x: 0, y: 0 }) };
 	};
 	const hoverAt = ({ xPixels, yPixels }: CanvasPlace): void => {
@@ -284,7 +288,7 @@ describe('the panel of the passive tree', () => {
 	});
 
 	it('shows the card of a passive on hover beside it, asking the core once a passive', async () => {
-		const { asked, placeOf, hoverAt, size, box } = await panelWithPassiveCards();
+		const { asked, placeOf, hoverAt, size, box } = await treeWithPassiveCards();
 		const honedInstincts = placeOf('ranger_huntress_notable2');
 
 		hoverAt(honedInstincts);
@@ -314,7 +318,7 @@ describe('the panel of the passive tree', () => {
 	});
 
 	it('closes the card of a passive when the tree moves under the pointer or the level changes', async () => {
-		const { canvas, asked, placeOf, hoverAt, box } = await panelWithPassiveCards();
+		const { canvas, asked, placeOf, hoverAt, box } = await treeWithPassiveCards();
 		const honedInstincts = placeOf('ranger_huntress_notable2');
 		hoverAt(honedInstincts);
 
@@ -343,7 +347,7 @@ describe('the panel of the passive tree', () => {
 	});
 
 	it('lets the pointer through the card of a passive to the tree, the card closed at once off the passive', async () => {
-		const { canvas, placeOf, hoverAt } = await panelWithPassiveCards();
+		const { canvas, placeOf, hoverAt } = await treeWithPassiveCards();
 		hoverAt(placeOf('ranger_huntress_notable2'));
 		expect(pinnedCard()?.classList).toContain('is-open');
 

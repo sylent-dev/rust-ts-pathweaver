@@ -5,7 +5,7 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { CoveredByCard } from '#lib/cards/card-on-hover.svelte.ts';
-import { type MarkupText } from '#lib/core.ts';
+import type { MarkupText } from '#lib/core.ts';
 import { PLAIN_STYLE } from '#lib/markup/plain-text.test-helper.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
