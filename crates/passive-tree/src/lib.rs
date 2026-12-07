@@ -34,6 +34,7 @@ mod neighbours;
 mod passive_card;
 mod passive_offer;
 mod passives_at_level;
+mod passives_not_drawn;
 #[cfg(test)]
 mod sample_build;
 #[cfg(test)]
@@ -55,6 +56,7 @@ pub use passive_offer::PassiveOffer;
 pub use passives_at_level::{
     ASCENDANCY_POINTS, PassiveAtLevel, PointsSpent, TakenIn, TakenState, TreeAtLevel,
 };
+pub use passives_not_drawn::{NotDrawnReason, PassiveNotDrawn};
 pub use tree_error::{TreeError, TreePart};
 
 /// The passive tree of a version of the game. Every id it names is one it has: a link joins two

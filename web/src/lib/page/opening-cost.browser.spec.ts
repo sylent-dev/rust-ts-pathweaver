@@ -16,6 +16,16 @@
 //     notes of 475 bytes: opened in 523 ms (522 to 543 over three runs)
 //     notes of 6 bytes: opened in 13 ms
 //
+// Once the game data are loaded, the level band reads the changes along the tree (5c6): measured
+// on 2026-12-06 (its review), headless Chromium on the owner's machine, three runs:
+//
+//     notes of 475 bytes: its changes counted along the tree in 505 to 510 ms, then in 0.0 ms
+//     notes of 6 bytes: its changes counted along the tree in 11 to 12 ms, then in 0.0 ms
+//
+// The core keeps the counts of a build once read, since the band asks again each time the build
+// is shown: the file made to cost holds the page a second time, once, when its band first reads
+// them along the tree.
+//
 // The third review of 4i2 measured 0.42 s in the module under Node, with a probe thrown away
 // since. Accepted by the owner on
 // 2026-11-28: a file made to cost holds the page once, as it opens. A lead to cut it, the notes
@@ -23,6 +33,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { KeptBuild, loadCore, readBuildFile } from '#lib/core.ts';
+import { pageGameData } from '#lib/page/game-data.svelte.ts';
 
 /**
  * The most entries of a build the core reads, `MAX_ENTRIES` of
@@ -61,6 +72,7 @@ const CASES = {
 describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the files that cost most to open', () => {
 	it('are opened in a time measured', { timeout: 600_000 }, async ({ annotate }) => {
 		await loadCore();
+		const { passiveTree } = await pageGameData.load();
 		const measuredLines: string[] = [];
 		for (const [caseName, fileOfTheCase] of Object.entries(CASES)) {
 			const fileBytes = fileOfTheCase();
@@ -71,9 +83,19 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the files that cost most 
 			}
 			const shownBuild = keptOrRefused.shown;
 			const openedInMilliseconds = performance.now() - openingStart;
+			const countingStart = performance.now();
+			keptOrRefused.changeCountsAlongTheTree(passiveTree.kept);
+			const countedInMilliseconds = performance.now() - countingStart;
+			const countingAgainStart = performance.now();
+			keptOrRefused.changeCountsAlongTheTree(passiveTree.kept);
+			const countedAgainInMilliseconds = performance.now() - countingAgainStart;
 			keptOrRefused.free();
 			expect(shownBuild.name).toBe('Large');
-			measuredLines.push(`${caseName}: opened in ${openedInMilliseconds.toFixed(0)} ms`);
+			measuredLines.push(
+				`${caseName}: opened in ${openedInMilliseconds.toFixed(0)} ms, ` +
+					`its changes counted along the tree in ${countedInMilliseconds.toFixed(0)} ms, ` +
+					`then in ${countedAgainInMilliseconds.toFixed(1)} ms`
+			);
 		}
 		await annotate(measuredLines.join('\n'));
 		expect(measuredLines).toHaveLength(Object.keys(CASES).length);

@@ -8,8 +8,10 @@
 	import { onDestroy } from 'svelte';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
+	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
+	import { levelsAlongTheTree } from './along-the-tree.ts';
 	import LevelChanges from './LevelChanges.svelte';
 	import LevelSteps from './LevelSteps.svelte';
 	import LevelTrack from './LevelTrack.svelte';
@@ -22,6 +24,8 @@
 
 	/** The level shown: the highest the build covers until the state has its own. */
 	const level = $derived(openBuilds.levelOf(build));
+	/** Its levels, the count of their changes corrected once the tree of the game data comes. */
+	const levels = $derived(levelsAlongTheTree(build, pageGameData.state));
 
 	let track = $state<LevelTrack>();
 	/** The level the cursor is dragged to, counting in the box; none at rest. */
@@ -39,7 +43,7 @@
 		<span class="number">{draggedLevel ?? level}</span>
 	</div>
 	<LevelSteps
-		levels={build.levels}
+		{levels}
 		{level}
 		isStale={draggedLevel !== undefined}
 		previous={openBuilds.markerBeside('previous')}
@@ -49,12 +53,7 @@
 			track?.focusCursor();
 		}}
 	/>
-	<LevelTrack
-		bind:this={track}
-		levels={build.levels}
-		{level}
-		ondrag={(dragged) => (draggedLevel = dragged)}
-	/>
+	<LevelTrack bind:this={track} {levels} {level} ondrag={(dragged) => (draggedLevel = dragged)} />
 	{#if popup.isOpen('level-changes') && !build.levels.isSnapshot}
 		<LevelChanges {build} {level} />
 	{/if}

@@ -23,9 +23,9 @@ pub enum Change<'a> {
     SupportAdded(Held<'a, SupportOnSkill<'a>>),
     /// A support leaves a skill that stays.
     SupportRemoved(SupportOnSkill<'a>),
-    /// The passives taken in a weapon set, by their ids.
+    /// The passives taken in a group, by their ids.
     PassivesTaken {
-        weapon_set: WeaponSet,
+        group: PassiveGroup,
         passives: Vec<Held<'a, &'a str>>,
     },
     /// The passives given back, of every weapon set: a respec.
@@ -66,6 +66,35 @@ impl Change<'_> {
             | Self::SupportNoteChanged(_)
             | Self::HintTextChanged(_) => true,
         }
+    }
+}
+
+/// A group of the passives taken at a level, each one change: those of a weapon set, or the own
+/// passives of an ascendancy, whatever their weapon set (`specs.md`, The level).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PassiveGroup {
+    WeaponSet(WeaponSet),
+    Ascendancy,
+}
+
+/// Which passives are the own passives of an ascendancy, which a build file doesn't say: the
+/// tree of the game tells them (`specs.md`, The level). A seam between the changes of a file and
+/// the tree, which the crate of the tree fills, the tests with passives written by hand, and
+/// [`WithoutTheTree`] while the page has no tree.
+pub trait AscendancyPassives {
+    /// Whether the passive of this id is one of the own passives of an ascendancy, of any
+    /// ascendancy.
+    fn is_of_an_ascendancy(&self, passive_id: &str) -> bool;
+}
+
+/// No passive of an ascendancy, the tree unknown: every passive taken counts with those of its
+/// weapon set, as the file alone tells them.
+#[derive(Debug, Clone, Copy)]
+pub struct WithoutTheTree;
+
+impl AscendancyPassives for WithoutTheTree {
+    fn is_of_an_ascendancy(&self, _passive_id: &str) -> bool {
+        false
     }
 }
 
@@ -127,8 +156,11 @@ impl Build {
     /// each level alone against it; the page reads one level at a time
     /// ([`Build::shown_changes_at`], [`Build::changing_levels`]).
     #[must_use]
-    pub fn changes_by_level(&self) -> Vec<LevelChanges<'_>> {
-        self.levels_with_changes().collect()
+    pub fn changes_by_level(
+        &self,
+        ascendancy_passives: &dyn AscendancyPassives,
+    ) -> Vec<LevelChanges<'_>> {
+        self.levels_with_changes(ascendancy_passives).collect()
     }
 
     /// What changes at `level`, in the order of the categories: the lines of its window of
@@ -136,15 +168,25 @@ impl Build {
     /// page doesn't show; none where nothing does, at the lowest level the build covers and
     /// at a level it doesn't cover.
     #[must_use]
-    pub fn changes_at(&self, level: u32) -> Vec<Change<'_>> {
-        self.turn_at(level).map(Turn::changes).unwrap_or_default()
+    pub fn changes_at(
+        &self,
+        level: u32,
+        ascendancy_passives: &dyn AscendancyPassives,
+    ) -> Vec<Change<'_>> {
+        let turn = self.turn_at(level);
+        let changes = turn.map(|turn| turn.changes(ascendancy_passives));
+        changes.unwrap_or_default()
     }
 
     /// What changes at `level` as its window shows it: its first [`CHANGES_SHOWN`] changes, in
     /// the order of the categories, and how many come after them.
     #[must_use]
-    pub fn shown_changes_at(&self, level: u32) -> ShownChanges<'_> {
-        let mut changes = self.changes_at(level);
+    pub fn shown_changes_at(
+        &self,
+        level: u32,
+        ascendancy_passives: &dyn AscendancyPassives,
+    ) -> ShownChanges<'_> {
+        let mut changes = self.changes_at(level, ascendancy_passives);
         let more = changes.len().saturating_sub(CHANGES_SHOWN);
         changes.truncate(CHANGES_SHOWN);
         ShownChanges { changes, more }
@@ -152,10 +194,13 @@ impl Build {
 
     /// The changes of each level where something does, from the lowest to the highest, read
     /// as they are asked for.
-    fn levels_with_changes(&self) -> impl Iterator<Item = LevelChanges<'_>> {
-        self.turns().filter_map(|turn| {
+    fn levels_with_changes(
+        &self,
+        ascendancy_passives: &dyn AscendancyPassives,
+    ) -> impl Iterator<Item = LevelChanges<'_>> {
+        self.turns().filter_map(move |turn| {
             let level = turn.level;
-            let changes = turn.changes();
+            let changes = turn.changes(ascendancy_passives);
             (!changes.is_empty()).then_some(LevelChanges { level, changes })
         })
     }
@@ -165,10 +210,10 @@ impl Build {
     /// those of a support whose note changes at every level beside 27,719 others held 45 MB
     /// (`changes/large_files.rs`, before the limit of the entries of 4i2b).
     #[must_use]
-    pub fn changing_levels(&self) -> ChangingLevels {
+    pub fn changing_levels(&self, ascendancy_passives: &dyn AscendancyPassives) -> ChangingLevels {
         let mut markers = Vec::new();
         let mut change_counts = Vec::new();
-        for level in self.levels_with_changes() {
+        for level in self.levels_with_changes(ascendancy_passives) {
             if level.changes.iter().any(Change::makes_marker) {
                 markers.push(level.level);
             }
@@ -187,21 +232,26 @@ impl Build {
 impl<'a> Turn<'a> {
     /// What changes at the level of the turn. A level is compared with the one before on what
     /// turns there alone (`turning.rs`): every other thing is held at both alike.
-    fn changes(self) -> Vec<Change<'a>> {
-        self.held.changes_since(&self.held_before)
+    fn changes(self, ascendancy_passives: &dyn AscendancyPassives) -> Vec<Change<'a>> {
+        self.held
+            .changes_since(&self.held_before, ascendancy_passives)
     }
 }
 
 impl<'a> BuildAtLevel<'a> {
     /// What changes from the level before to this one, in the order of the categories: the
     /// skills, the supports, the passives, the hints of the inventory, the notes; each in the
-    /// order of the file. A thing held at both levels changes nothing, whatever the entries
-    /// that set it, unless its notes differ. Given the things that turn at the level alone,
-    /// with the skills of the supports among them (`Turn`), it gives the changes of the whole
-    /// build.
-    fn changes_since(&self, before: &Self) -> Vec<Change<'a>> {
+    /// order of the file, the passives taken in their groups. A thing held at both levels
+    /// changes nothing, whatever the entries that set it, unless its notes differ. Given the
+    /// things that turn at the level alone, with the skills of the supports among them
+    /// (`Turn`), it gives the changes of the whole build.
+    fn changes_since(
+        &self,
+        before: &Self,
+        ascendancy_passives: &dyn AscendancyPassives,
+    ) -> Vec<Change<'a>> {
         let mut changes = self.gem_changes_since(before);
-        changes.extend(self.passive_changes_since(before));
+        changes.extend(self.passive_changes_since(before, ascendancy_passives));
         changes.extend(self.hint_changes_since(before));
         changes.extend(self.note_changes_since(before));
         changes
@@ -241,35 +291,70 @@ impl<'a> BuildAtLevel<'a> {
             .collect()
     }
 
-    /// The passives taken, one change for each weapon set that takes some, then those given
-    /// back, in one change.
-    fn passive_changes_since(&self, before: &Self) -> Vec<Change<'a>> {
+    /// The passives taken, one change for each group that takes some (shared, set I, set II,
+    /// the ascendancy), then those given back, of every group, in one change. A passive of an
+    /// ascendancy is one thing whatever its weapon sets, known by its id: taken when the build
+    /// starts to hold it in a set or another, once, with the notes of all its entries; given
+    /// back when it holds it in none.
+    fn passive_changes_since(
+        &self,
+        before: &Self,
+        ascendancy_passives: &dyn AscendancyPassives,
+    ) -> Vec<Change<'a>> {
+        let ascendancy_ids_held = |held: &Self| -> BTreeSet<&'a str> {
+            let ids = held.passives.iter().map(|passive| passive.what.id);
+            ids.filter(|id| ascendancy_passives.is_of_an_ascendancy(id))
+                .collect()
+        };
+        let (ascendancy_ids_before, ascendancy_ids_now) =
+            (ascendancy_ids_held(before), ascendancy_ids_held(self));
         let (mut shared, mut first, mut second) = (Vec::new(), Vec::new(), Vec::new());
+        let mut ascendancy: Vec<Held<'a, &'a str>> = Vec::new();
+        let mut place_in_ascendancy: BTreeMap<&'a str, usize> = BTreeMap::new();
         for passive in things_absent_from(&self.passives, &before.passives) {
-            let taken_in_set = match passive.what.weapon_set {
-                WeaponSet::Shared => &mut shared,
-                WeaponSet::First => &mut first,
-                WeaponSet::Second => &mut second,
+            let id = passive.what.id;
+            let taken_in_group = match PassiveGroup::of(passive.what, ascendancy_passives) {
+                PassiveGroup::WeaponSet(WeaponSet::Shared) => &mut shared,
+                PassiveGroup::WeaponSet(WeaponSet::First) => &mut first,
+                PassiveGroup::WeaponSet(WeaponSet::Second) => &mut second,
+                PassiveGroup::Ascendancy if ascendancy_ids_before.contains(id) => continue,
+                PassiveGroup::Ascendancy => {
+                    let taken_already = place_in_ascendancy
+                        .get(id)
+                        .and_then(|place| ascendancy.get_mut(*place));
+                    if let Some(taken) = taken_already {
+                        let notes = taken.notes.iter().chain(passive.notes.iter()).collect();
+                        taken.notes = notes;
+                        continue;
+                    }
+                    place_in_ascendancy.insert(id, ascendancy.len());
+                    &mut ascendancy
+                }
             };
-            taken_in_set.push(passive.named(passive.what.id));
+            taken_in_group.push(passive.named(id));
         }
         let taken = [
-            (WeaponSet::Shared, shared),
-            (WeaponSet::First, first),
-            (WeaponSet::Second, second),
+            (PassiveGroup::WeaponSet(WeaponSet::Shared), shared),
+            (PassiveGroup::WeaponSet(WeaponSet::First), first),
+            (PassiveGroup::WeaponSet(WeaponSet::Second), second),
+            (PassiveGroup::Ascendancy, ascendancy),
         ];
         let taken = taken
             .into_iter()
             .filter(|(_, passives)| !passives.is_empty());
         let mut changes: Vec<Change<'a>> = taken
-            .map(|(weapon_set, passives)| Change::PassivesTaken {
-                weapon_set,
-                passives,
-            })
+            .map(|(group, passives)| Change::PassivesTaken { group, passives })
             .collect();
+        let mut ascendancy_ids_given_back = BTreeSet::new();
         let given_back: Vec<PassiveInSet<'a>> =
             things_absent_from(&before.passives, &self.passives)
                 .map(|passive| passive.what)
+                .filter(|passive| {
+                    let id = passive.id;
+                    !ascendancy_passives.is_of_an_ascendancy(id)
+                        || (!ascendancy_ids_now.contains(id)
+                            && ascendancy_ids_given_back.insert(id))
+                })
                 .collect();
         if !given_back.is_empty() {
             changes.push(Change::PassivesGivenBack(given_back));
@@ -315,6 +400,18 @@ impl<'a> BuildAtLevel<'a> {
             .chain(supports.map(|support| Change::SupportNoteChanged(support.clone())))
             .chain(hints.map(|hint| Change::HintTextChanged(hint.clone())))
             .collect()
+    }
+}
+
+impl PassiveGroup {
+    /// The group of a passive taken: the ascendancy for one of its own passives, else its
+    /// weapon set.
+    fn of(passive: PassiveInSet<'_>, ascendancy_passives: &dyn AscendancyPassives) -> Self {
+        if ascendancy_passives.is_of_an_ascendancy(passive.id) {
+            Self::Ascendancy
+        } else {
+            Self::WeaponSet(passive.weapon_set)
+        }
     }
 }
 

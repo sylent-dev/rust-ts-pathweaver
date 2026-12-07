@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LevelChange, MarkupText } from '#lib/core.ts';
+import type { LevelChange, MarkupText, PassivesGroup } from '#lib/core.ts';
 import { gameDataWith } from '#lib/game-data/game-data.test-helper.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
 import { changeLines, gemNameIn } from './change-lines.ts';
@@ -103,9 +103,9 @@ describe('a line of the window of « N changes »', () => {
 		]);
 	});
 
-	it('counts the passives taken, with their weapon set, and those given back', () => {
-		const taken = (weaponSet: 'shared' | 'first' | 'second', passiveCount: number): object =>
-			lineOf({ kind: 'passivesTaken', weaponSet, passiveCount });
+	it('counts the passives taken, with their group, and those given back', () => {
+		const taken = (group: PassivesGroup, passiveCount: number): object =>
+			lineOf({ kind: 'passivesTaken', group, passiveCount });
 		expect(taken('shared', 12)).toEqual({
 			sign: 'added',
 			category: 'passive',
@@ -115,6 +115,10 @@ describe('a line of the window of « N changes »', () => {
 		});
 		expect(taken('first', 1)).toMatchObject({ name: '1 passive', nameEnd: 'of set I' });
 		expect(taken('second', 3)).toMatchObject({ nameEnd: 'of set II' });
+		expect(taken('ascendancy', 2)).toMatchObject({
+			name: '2 passives',
+			nameEnd: 'of the ascendancy'
+		});
 		expect(lineOf({ kind: 'passivesGivenBack', passiveCount: 34 })).toMatchObject({
 			sign: 'gone',
 			name: '34 passives',

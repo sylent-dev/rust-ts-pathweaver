@@ -49,7 +49,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 pub use changes::{
-    CHANGES_SHOWN, Change, ChangingLevels, LevelChangeCount, LevelChanges, ShownChanges,
+    AscendancyPassives, CHANGES_SHOWN, Change, ChangingLevels, LevelChangeCount, LevelChanges,
+    PassiveGroup, ShownChanges, WithoutTheTree,
 };
 pub use entries::{Entry, InventorySlot, Passive, Skill, Support};
 pub use guide::Guide;

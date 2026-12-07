@@ -388,3 +388,41 @@ fn a_passive_that_gives_a_weapon_set_back_and_keeps_another_is_not_new() {
         ]
     );
 }
+
+#[test]
+fn a_passive_of_the_ascendancy_is_new_only_when_it_was_held_in_no_weapon_set() {
+    let tree = druid_tree();
+    let build = oracle_taking(&json!([
+        {"id": "AscendancyDruid1Small1", "weapon_set": 1, "level_interval": [10, 100]},
+        {"id": "AscendancyDruid1Small1", "weapon_set": 2, "level_interval": [20, 100]},
+        {"id": "AscendancyDruid1Choice", "level_interval": [1, 29]},
+        {"id": "AscendancyDruid1Choice", "weapon_set": 1, "level_interval": [30, 100]},
+        {"id": "bears1", "weapon_set": 1, "level_interval": [10, 100]},
+        {"id": "bears1", "weapon_set": 2, "level_interval": [20, 100]}
+    ]));
+
+    // One thing whatever its sets, as its changes say (`changes.rs`): a passive of the
+    // ascendancy is new where the build starts to hold it, not where it starts to hold it in
+    // another set too, nor where it moves from a set to another. A passive of every build, its
+    // nearest neighbour, is new in each set it starts to be taken in.
+    assert_eq!(
+        passives_at(&tree, &build, 10),
+        [
+            at("AscendancyDruid1Choice", Taken, BothSets),
+            at("AscendancyDruid1Small1", NewlyTaken, FirstSetAlone),
+            at("bears1", NewlyTaken, FirstSetAlone),
+        ]
+    );
+    assert_eq!(
+        passives_at(&tree, &build, 20),
+        [
+            at("AscendancyDruid1Choice", Taken, BothSets),
+            at("AscendancyDruid1Small1", Taken, BothSets),
+            at("bears1", NewlyTaken, BothSets),
+        ]
+    );
+    assert_eq!(
+        passives_at(&tree, &build, 30)[0],
+        at("AscendancyDruid1Choice", Taken, FirstSetAlone)
+    );
+}

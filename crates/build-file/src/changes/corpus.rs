@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use super::fixtures::{changes_of_each_level_alone, changes_of_the_whole_build};
 use crate::fixtures::corpus;
-use crate::{Build, Change, Entry, LevelRange, Passive, WeaponSet};
+use crate::{Build, Change, Entry, LevelRange, Passive, WeaponSet, WithoutTheTree};
 
 /// The levels of a build in numbers: the lowest and the highest it covers, how many have a
 /// change, how many are markers, and its changes in all.
@@ -15,13 +15,13 @@ type Numbers = (u32, u32, usize, usize, usize);
 
 fn numbers(build: &Build) -> Numbers {
     let levels = build.covered_levels();
-    let by_level = build.changes_by_level();
+    let by_level = build.changes_by_level(&WithoutTheTree);
     let changes = by_level.iter().map(|level| level.changes.len()).sum();
     (
         levels.first(),
         levels.last(),
         by_level.len(),
-        build.changing_levels().markers.len(),
+        build.changing_levels(&WithoutTheTree).markers.len(),
         changes,
     )
 }
@@ -155,9 +155,17 @@ fn the_levels_and_the_changes_of_each_build_of_the_corpus() {
 #[ignore = "reads the corpus of inputs/builds, kept out of Git"]
 fn the_changes_of_each_build_of_the_corpus_are_those_of_the_whole_build_and_of_each_level_alone() {
     for (name, build) in corpus() {
-        let by_level = build.changes_by_level();
-        assert_eq!(by_level, changes_of_the_whole_build(&build), "{name}");
-        assert_eq!(by_level, changes_of_each_level_alone(&build), "{name}");
+        let by_level = build.changes_by_level(&WithoutTheTree);
+        assert_eq!(
+            by_level,
+            changes_of_the_whole_build(&build, &WithoutTheTree),
+            "{name}"
+        );
+        assert_eq!(
+            by_level,
+            changes_of_each_level_alone(&build, &WithoutTheTree),
+            "{name}"
+        );
     }
 }
 
@@ -167,7 +175,7 @@ fn the_snapshots_of_the_corpus_are_its_builds_without_a_change() {
     let corpus = corpus();
     let snapshots: Vec<&str> = corpus
         .iter()
-        .filter(|(_, build)| build.changing_levels().is_snapshot())
+        .filter(|(_, build)| build.changing_levels(&WithoutTheTree).is_snapshot())
         .map(|(name, _)| name.as_str())
         .collect();
 
@@ -197,7 +205,7 @@ fn a_build_that_lists_its_supports_again_at_71_changes_only_by_those_that_come()
         supports.filter(|support| support.levels().is_some_and(|levels| levels.first() == 71))
     });
     assert_eq!(listed_from_71.count(), 81);
-    let by_level = build.changes_by_level();
+    let by_level = build.changes_by_level(&WithoutTheTree);
     let at_71 = by_level.iter().find(|level| level.level == 71).unwrap();
     assert_eq!(at_71.changes.len(), 11);
     assert!(

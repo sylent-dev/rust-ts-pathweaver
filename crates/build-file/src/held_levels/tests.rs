@@ -1,4 +1,6 @@
 use super::*;
+use crate::WithoutTheTree;
+use crate::fixtures::AscendancyIds;
 use crate::fixtures::levels;
 
 /// The entry of a thing over its levels, none for one that applies at no level.
@@ -126,9 +128,15 @@ fn a_passive_is_held_since_its_entries_that_follow_one_another_in_a_set_its_shar
     ]));
 
     // Set I since 10; set II from 10 to 30, then since 50: the earliest, 10.
-    assert_eq!(build.passive_held_since("bears1", 55), Some(10));
+    assert_eq!(
+        build.passive_held_since("bears1", 55, &WithoutTheTree),
+        Some(10)
+    );
     // One level apart, a hold of its own, in both sets.
-    assert_eq!(build.passive_held_since("bears1", 75), Some(70));
+    assert_eq!(
+        build.passive_held_since("bears1", 75, &WithoutTheTree),
+        Some(70)
+    );
 }
 
 #[test]
@@ -139,9 +147,33 @@ fn a_passive_that_goes_from_one_weapon_set_to_the_other_is_held_since_the_set_it
     ]));
 
     assert_eq!(
-        [20, 50].map(|level| build.passive_held_since("bears1", level)),
+        [20, 50].map(|level| build.passive_held_since("bears1", level, &WithoutTheTree)),
         [Some(10), Some(31)]
     );
+}
+
+#[test]
+fn a_passive_of_an_ascendancy_is_held_since_its_entries_of_every_weapon_set_follow_one_another() {
+    let build = build_taking(&serde_json::json!([
+        {"id": "ascendancy1", "level_interval": [10, 20], "weapon_set": 1},
+        {"id": "ascendancy1", "level_interval": [21, 100], "weapon_set": 2},
+        {"id": "ascendancy2", "level_interval": [10, 20], "weapon_set": 1},
+        {"id": "ascendancy2", "level_interval": [15, 100], "weapon_set": 2},
+        {"id": "ascendancy3", "level_interval": [10, 20], "weapon_set": 1},
+        {"id": "ascendancy3", "level_interval": [22, 100], "weapon_set": 2}
+    ]));
+    let ascendancy = AscendancyIds(&["ascendancy1", "ascendancy2", "ascendancy3"]);
+
+    // One thing whatever its sets, as its changes say: held since 10 when its entries follow
+    // one another or overlap, from a set to the other; a level apart, a hold of its own.
+    let held_since =
+        |id, passives: &dyn AscendancyPassives| build.passive_held_since(id, 30, passives);
+    assert_eq!(held_since("ascendancy1", &ascendancy), Some(10));
+    assert_eq!(held_since("ascendancy2", &ascendancy), Some(10));
+    assert_eq!(held_since("ascendancy3", &ascendancy), Some(22));
+    // Its nearest neighbour, a passive of every build written alike, is held set by set.
+    assert_eq!(held_since("ascendancy1", &WithoutTheTree), Some(21));
+    assert_eq!(held_since("ascendancy2", &WithoutTheTree), Some(15));
 }
 
 #[test]
@@ -152,8 +184,11 @@ fn a_passive_is_held_nowhere_it_is_not_taken_at_the_level() {
     ]));
 
     assert_eq!(
-        [9, 31, 40].map(|level| build.passive_held_since("bears1", level)),
+        [9, 31, 40].map(|level| build.passive_held_since("bears1", level, &WithoutTheTree)),
         [None, None, None]
     );
-    assert_eq!(build.passive_held_since("bears3", 20), None);
+    assert_eq!(
+        build.passive_held_since("bears3", 20, &WithoutTheTree),
+        None
+    );
 }

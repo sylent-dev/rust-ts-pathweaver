@@ -10,7 +10,6 @@ use pathweaver_build_file::{Build, WeaponSet};
 use crate::PassiveTree;
 use crate::format::{PassiveKind, TreePassive};
 use crate::neighbours::place_of;
-use crate::passive_offer::PassiveOffer;
 
 /// The points of ascendancy a character can spend: two at each of the four trials of the
 /// ascendancy (the mock-up, `ASCENDANCY_POINTS` of `js/levels.js`).
@@ -56,19 +55,16 @@ impl PointsSpent {
             return self;
         }
         let add_one = |points: &mut u32| *points = points.saturating_add(1);
-        match passive.offer() {
-            PassiveOffer::ItsAscendancy(_) => add_one(&mut self.ascendancy),
-            PassiveOffer::EveryBuild | PassiveOffer::OneAscendancyAlone(_) => {
-                if sets.shared {
-                    add_one(&mut self.shared);
-                } else {
-                    if sets.first {
-                        add_one(&mut self.first_set);
-                    }
-                    if sets.second {
-                        add_one(&mut self.second_set);
-                    }
-                }
+        if passive.is_of_an_ascendancy() {
+            add_one(&mut self.ascendancy);
+        } else if sets.shared {
+            add_one(&mut self.shared);
+        } else {
+            if sets.first {
+                add_one(&mut self.first_set);
+            }
+            if sets.second {
+                add_one(&mut self.second_set);
             }
         }
         self
@@ -90,12 +86,13 @@ pub struct PassiveAtLevel {
 /// When a build takes a passive, against a level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TakenState {
-    /// Taken at the level, and not newly: in no weapon set it wasn't taken in at the level
-    /// before, or at the lowest level the build covers, which nothing is compared with: lit.
+    /// Taken at the level, and not newly ([`TakenState::NewlyTaken`]), or at the lowest level
+    /// the build covers, which nothing is compared with: lit.
     Taken,
-    /// Taken at the level, in a weapon set it wasn't taken in at the level before: lit and
-    /// ringed. Never at the lowest level the build covers, which nothing comes before, nor in a
-    /// snapshot, the same at every level.
+    /// Taken at the level, in a weapon set it wasn't taken in at the level before, or for a
+    /// passive of the ascendancy, held in no set at the level before: lit and ringed. Never at
+    /// the lowest level the build covers, which nothing comes before, nor in a snapshot, the
+    /// same at every level.
     NewlyTaken,
     /// Not taken at the level, but at a level after it: faded.
     TakenLater,
@@ -133,7 +130,7 @@ impl SetsHeld {
         self == Self::default()
     }
 
-    /// Whether one of these sets isn't one of `before`: the passive in it is taken anew.
+    /// Whether one of these sets isn't one of `before`.
     fn has_one_not_in(self, before: Self) -> bool {
         (self.shared && !before.shared)
             || (self.first && !before.first)
@@ -198,14 +195,25 @@ impl SetsAroundTheLevel {
         self
     }
 
+    /// Whether the passive is taken anew at the level: in a set it wasn't in at the level
+    /// before; one of its ascendancy, one thing whatever its sets (`changes.rs` of the build
+    /// file), only when it was in none.
+    fn is_newly_taken(self, is_of_an_ascendancy: bool) -> bool {
+        let Some(before) = self.at_the_level_before else {
+            return false;
+        };
+        if is_of_an_ascendancy {
+            before.is_empty() && !self.at_the_level.is_empty()
+        } else {
+            self.at_the_level.has_one_not_in(before)
+        }
+    }
+
     /// The passive at the level, if the build takes it then or later.
-    fn at_level(self, drawn_place: usize) -> Option<PassiveAtLevel> {
-        let is_new = self
-            .at_the_level_before
-            .is_some_and(|before| self.at_the_level.has_one_not_in(before));
+    fn at_level(self, drawn_place: usize, passive: &TreePassive) -> Option<PassiveAtLevel> {
         let (state, sets) = if self.at_the_level.is_empty() {
             (TakenState::TakenLater, self.next_taking?.sets)
-        } else if is_new {
+        } else if self.is_newly_taken(passive.is_of_an_ascendancy()) {
             (TakenState::NewlyTaken, self.at_the_level)
         } else {
             (TakenState::Taken, self.at_the_level)
@@ -267,10 +275,11 @@ impl PassiveTree {
         let mut passives = Vec::with_capacity(sets_by_place.len());
         let mut points_spent = PointsSpent::default();
         for (place_in_tree, (drawn_place, sets)) in sets_by_place {
-            if let Some(passive) = self.passives.get(place_in_tree) {
-                points_spent = points_spent.with_the_points_of(passive, sets.at_the_level);
-            }
-            passives.extend(sets.at_level(drawn_place));
+            let Some(passive) = self.passives.get(place_in_tree) else {
+                continue;
+            };
+            points_spent = points_spent.with_the_points_of(passive, sets.at_the_level);
+            passives.extend(sets.at_level(drawn_place, passive));
         }
         TreeAtLevel {
             passives,

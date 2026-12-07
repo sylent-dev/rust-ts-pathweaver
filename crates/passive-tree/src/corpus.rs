@@ -5,10 +5,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use pathweaver_build_file::{Build, Entry, LevelRange, PassiveInSet, WeaponSet};
+use pathweaver_build_file::{
+    Build, Change, Entry, LevelRange, PassiveGroup, PassiveInSet, WeaponSet, WithoutTheTree,
+};
 
-use crate::fixtures::tree_of_the_version;
-use crate::{TakenIn, TakenOnTheCard, TakenState};
+use crate::fixtures::{assert_listed_when_not_drawn, tree_of_the_version};
+use crate::{NotDrawnReason, TakenIn, TakenOnTheCard, TakenState};
 
 /// The builds of the corpus, by the name of their file.
 fn corpus() -> BTreeMap<String, Build> {
@@ -308,5 +310,127 @@ fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() 
     println!(
         "{file_name}: {} passive entries, {drawn_count} passives drawn, {per_card:?} a card",
         build.passive_takings().count()
+    );
+}
+
+/// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: the passives the tree doesn't
+/// draw for a build, listed in its warnings, are those the drawing leaves out, an entry each: the
+/// made-up id of a fixture, from 41 to 100, and the ten passives of the Pathfinder a Deadeye of
+/// Mobalytics writes without levels.
+#[test]
+#[ignore = "reads the corpus of inputs/builds"]
+fn the_passives_not_drawn_of_the_corpus_are_those_the_drawing_leaves_out() {
+    let tree = tree_of_the_version();
+
+    let mut not_drawn_by_file = BTreeMap::new();
+    let corpus = corpus();
+    for (file_name, build) in &corpus {
+        assert_listed_when_not_drawn(&tree, build, file_name);
+        let not_drawn = tree.passives_not_drawn(build);
+        if !not_drawn.is_empty() {
+            let reasons_and_levels: Vec<_> = not_drawn
+                .iter()
+                .map(|passive| {
+                    let levels = (passive.levels.first(), passive.levels.last());
+                    (passive.reason, levels)
+                })
+                .collect();
+            not_drawn_by_file.insert(file_name.as_str(), reasons_and_levels);
+        }
+    }
+    let of_the_pathfinder = (NotDrawnReason::OfAnotherAscendancy("Ranger3"), (1, 100));
+    assert_eq!(
+        not_drawn_by_file,
+        BTreeMap::from([
+            (
+                "companion-fixture-deadeye.build",
+                vec![(NotDrawnReason::Unknown, (41, 100))]
+            ),
+            (
+                "mobalytics-fubgun-ice-shot-deadeye-live-gear.build",
+                vec![of_the_pathfinder; 10]
+            ),
+        ])
+    );
+}
+
+/// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: the passives of an
+/// ascendancy, a group of their own in the changes of a level, are taken at 12 levels of 4
+/// files (nine of them one a level, at 74 to 82 of a file of Mobalytics), and raise the count of
+/// changes of 3 of them, where they come beside passives of a weapon set; the markers are the
+/// same along the tree as from the file alone.
+#[test]
+#[ignore = "reads the corpus of inputs/builds"]
+fn the_passives_of_an_ascendancy_raise_the_count_of_three_levels_of_the_corpus() {
+    let tree = tree_of_the_version();
+
+    let mut levels_of_the_group_by_file = BTreeMap::new();
+    let mut raised_levels_by_file = BTreeMap::new();
+    let corpus = corpus();
+    for (file_name, build) in &corpus {
+        let along_the_tree = build.changing_levels(&tree);
+        let without_the_tree = build.changing_levels(&WithoutTheTree);
+        assert_eq!(
+            along_the_tree.markers, without_the_tree.markers,
+            "{file_name}"
+        );
+        assert_eq!(
+            along_the_tree.change_counts.len(),
+            without_the_tree.change_counts.len(),
+            "{file_name}"
+        );
+        let counts = along_the_tree.change_counts.iter();
+        let counts = counts.zip(&without_the_tree.change_counts);
+        let raised_levels: Vec<u32> = counts
+            .filter(|(along, without)| {
+                assert_eq!(along.level, without.level, "{file_name}");
+                along.change_count != without.change_count
+            })
+            .map(|(along, without)| {
+                assert_eq!(along.change_count, without.change_count + 1, "{file_name}");
+                along.level
+            })
+            .collect();
+        if !raised_levels.is_empty() {
+            raised_levels_by_file.insert(file_name.as_str(), raised_levels);
+        }
+        let takes_the_group = |change: &Change| {
+            matches!(
+                change,
+                Change::PassivesTaken {
+                    group: PassiveGroup::Ascendancy,
+                    ..
+                }
+            )
+        };
+        let levels_of_the_group: Vec<u32> = build
+            .changes_by_level(&tree)
+            .iter()
+            .filter(|level| level.changes.iter().any(takes_the_group))
+            .map(|level| level.level)
+            .collect();
+        if !levels_of_the_group.is_empty() {
+            levels_of_the_group_by_file.insert(file_name.as_str(), levels_of_the_group);
+        }
+    }
+    assert_eq!(
+        levels_of_the_group_by_file,
+        BTreeMap::from([
+            ("companion-fixture-deadeye.build", vec![41]),
+            ("maxroll-aer0-ice-shot-amazon.build", vec![65]),
+            (
+                "mobalytics-animeprincess-coc-comet-annotated.build",
+                (74..=82).collect()
+            ),
+            ("poe2-tools-fubgun-ice-shot-campaign.build", vec![60]),
+        ])
+    );
+    assert_eq!(
+        raised_levels_by_file,
+        BTreeMap::from([
+            ("companion-fixture-deadeye.build", vec![41]),
+            ("maxroll-aer0-ice-shot-amazon.build", vec![65]),
+            ("poe2-tools-fubgun-ice-shot-campaign.build", vec![60]),
+        ])
     );
 }

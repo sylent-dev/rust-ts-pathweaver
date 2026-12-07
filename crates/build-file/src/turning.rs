@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::held::Setting;
 use crate::{
     Build, BuildAtLevel, Held, HintOnSlot, LevelRange, Notes, PassiveInSet, SupportOnSkill,
+    WeaponSet,
 };
 
 /// A level of a build, with what turns there.
@@ -52,7 +53,11 @@ impl Build {
     /// The lists of the build, as the turns at `turning_levels` read them: each of these
     /// levels has a level before it that the build covers.
     fn lists(&self, turning_levels: LevelRange) -> Lists<'_> {
-        let supports = ListTurns::new(|| self.support_settings(), turning_levels, BTreeMap::new());
+        let supports = ListTurns::new(
+            || self.support_settings(),
+            turning_levels,
+            |_| BTreeMap::new(),
+        );
         // A support comes onto a skill already there, or leaves one that stays: its change is
         // read with its skill, which may hold at both levels without turning.
         let skills_of_turning_supports = supports.turning.iter().map(|(level, supports)| {
@@ -64,11 +69,15 @@ impl Build {
             skills: ListTurns::new(
                 || self.skill_settings(),
                 turning_levels,
-                skills_of_turning_supports,
+                |_| skills_of_turning_supports,
             ),
             supports,
-            passives: ListTurns::new(|| self.passive_settings(), turning_levels, BTreeMap::new()),
-            hints: ListTurns::new(|| self.hint_settings(), turning_levels, BTreeMap::new()),
+            passives: ListTurns::new(
+                || self.passive_settings(),
+                turning_levels,
+                same_passives_in_the_other_sets,
+            ),
+            hints: ListTurns::new(|| self.hint_settings(), turning_levels, |_| BTreeMap::new()),
         }
     }
 }
@@ -133,6 +142,28 @@ struct ThingRead<'a, T> {
     last_read: Option<PlacedNotes<'a>>,
 }
 
+/// The passives that turn at each level, in the weapon sets they don't turn in: a passive of an
+/// ascendancy is one thing whatever its sets (`changes.rs`), so that its change is read with
+/// the entries of it that hold at both levels without turning.
+fn same_passives_in_the_other_sets<'a>(
+    turning: &ThingsByLevel<PassiveInSet<'a>>,
+) -> ThingsByLevel<PassiveInSet<'a>> {
+    let every_set = [WeaponSet::Shared, WeaponSet::First, WeaponSet::Second];
+    let in_the_other_sets = turning.iter().map(|(level, passives)| {
+        let others = passives.iter().flat_map(|passive| {
+            let other_sets = every_set
+                .into_iter()
+                .filter(|set| *set != passive.weapon_set);
+            other_sets.map(|weapon_set| PassiveInSet {
+                id: passive.id,
+                weapon_set,
+            })
+        });
+        (*level, others.collect())
+    });
+    in_the_other_sets.collect()
+}
+
 /// One list of a build (its skills, its passives…) as its turns read it.
 struct ListTurns<'a, T> {
     /// The things that turn at each level its turns read: those an entry starts to set there,
@@ -151,12 +182,13 @@ struct ListTurns<'a, T> {
 
 impl<'a, T: Ord + Copy> ListTurns<'a, T> {
     /// A list of a build as the turns at `turning_levels` read it, from its entries, read
-    /// twice, with the things to read `beside` those that turn. The entries of a thing no level
-    /// reads are left out: a build whose passives are all held at every level keeps none.
+    /// twice, with the things to read beside those that turn, which `beside_turning` gives from
+    /// them. The entries of a thing no level reads are left out: a build whose passives are all
+    /// held at every level keeps none.
     fn new<S: Iterator<Item = Setting<'a, T>>>(
         settings: impl Fn() -> S,
         turning_levels: LevelRange,
-        beside: ThingsByLevel<T>,
+        beside_turning: impl FnOnce(&ThingsByLevel<T>) -> ThingsByLevel<T>,
     ) -> Self {
         let mut turning = ThingsByLevel::new();
         for setting in settings() {
@@ -170,6 +202,7 @@ impl<'a, T: Ord + Copy> ListTurns<'a, T> {
                 }
             }
         }
+        let beside = beside_turning(&turning);
         let read_at_a_level = turning.values().chain(beside.values()).flatten();
         let mut read_at_a_level: Vec<T> = read_at_a_level.copied().collect();
         read_at_a_level.sort_unstable();

@@ -8,7 +8,7 @@
 <script lang="ts">
 	import { flushSync } from 'svelte';
 	import { ABOUT_TAB_ID } from '#lib/about/AboutTab.svelte';
-	import type { ShownBuild } from '#lib/core.ts';
+	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -21,7 +21,7 @@
 	import { pageAscendancy, SMALL_PORTRAIT_SIDE } from './named-ascendancy.ts';
 
 	interface Props {
-		build: ShownBuild;
+		build: ReadBuild;
 	}
 
 	let { build }: Props = $props();

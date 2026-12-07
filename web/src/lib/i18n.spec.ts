@@ -94,6 +94,7 @@ describe('the messages the code reads', () => {
 		};
 		const warningParts: Record<WarningPart, true> = {
 			ascendancy: true,
+			passives: true,
 			gems: true,
 			uniques: true,
 			slots: true,
@@ -105,7 +106,8 @@ describe('the messages the code reads', () => {
 			unreadable: true,
 			'outside-its-skill': true,
 			'crowded-level': true,
-			'id-too-long': true
+			'id-too-long': true,
+			'other-ascendancy': true
 		};
 		const idsBuilt = [
 			...BUILD_TABS.map((tab) => `tab-${tab}`),

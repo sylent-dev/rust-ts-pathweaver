@@ -4,6 +4,8 @@ import type {
 	CharmsOfTheGame,
 	DrawnTree,
 	KeptTree,
+	LevelChangeCounts,
+	PassivesNotDrawn,
 	ReadBuild,
 	ShownChanges,
 	ShownInventory,
@@ -16,12 +18,15 @@ import type {
 /** What a build kept in a core of the tests gives at each level, nothing for what isn't given. */
 export interface KeptInTests {
 	changesAt?: (level: number) => ShownChanges;
+	changesAlongTheTree?: (tree: KeptTree, level: number) => ShownChanges;
+	changeCountsAlongTheTree?: (tree: KeptTree) => LevelChangeCounts;
 	skillsAt?: (level: number) => ShownSkills;
 	inventoryAt?: (level: number, charms: CharmsOfTheGame) => ShownInventory;
 	upcomingHintsAfter?: (level: number, charms: CharmsOfTheGame) => ShownUpcomingHints;
 	drawnTree?: (tree: KeptTree) => DrawnTree;
 	treeAt?: (tree: KeptTree, level: number) => TreeAtLevel;
 	passiveOnItsCard?: (tree: KeptTree, drawnPlace: number, level: number) => ShownPassiveOnItsCard;
+	passivesNotDrawn?: (tree: KeptTree) => PassivesNotDrawn;
 }
 
 /** A build that takes no passive at any level, with the eight points of ascendancy of the game. */
@@ -33,19 +38,24 @@ export function noPassiveAt(): TreeAtLevel {
 }
 
 /**
- * A build kept in a core of the tests, giving these changes, skills, inventory, upcoming hints and
- * passives at each level, the tree it draws (by default, what the tree draws without a build) and
- * the card of a passive (by default, not taken), which throws as wasm-bindgen does once it is let go: a second `free`, or a level asked
- * for after the first.
+ * A build kept in a core of the tests, giving these changes (along the tree, by default those of
+ * the file) and counts of changes along the tree (by default, none), skills, inventory, upcoming
+ * hints and passives at each level, the tree it draws (by default, what the tree draws without a
+ * build), the card of a passive (by default, not taken) and the passives its tree doesn't draw
+ * (by default, none), which throws as wasm-bindgen does once it is let go: a second `free`, or a
+ * level asked for after the first.
  */
 export function keptInTests({
 	changesAt = () => ({ changes: [], more: 0 }),
+	changesAlongTheTree = (_tree, level) => changesAt(level),
+	changeCountsAlongTheTree = () => ({ counts: [] }),
 	skillsAt = () => ({ skills: [] }),
 	inventoryAt = () => ({ cells: [] }),
 	upcomingHintsAfter = () => ({ hints: [] }),
 	drawnTree = (tree) => tree.drawnWithoutABuild(),
 	treeAt = noPassiveAt,
-	passiveOnItsCard = () => ({ kind: 'notTaken' })
+	passiveOnItsCard = () => ({ kind: 'notTaken' }),
+	passivesNotDrawn = () => ({ passives: [] })
 }: KeptInTests = {}): ReadBuild['kept'] {
 	let isFreed = false;
 	const alive = (): void => {
@@ -57,6 +67,14 @@ export function keptInTests({
 		changesAt: (level) => {
 			alive();
 			return changesAt(level);
+		},
+		changesAlongTheTree: (tree, level) => {
+			alive();
+			return changesAlongTheTree(tree, level);
+		},
+		changeCountsAlongTheTree: (tree) => {
+			alive();
+			return changeCountsAlongTheTree(tree);
 		},
 		skillsAt: (level) => {
 			alive();
@@ -81,6 +99,10 @@ export function keptInTests({
 		passiveOnItsCard: (tree, drawnPlace, level) => {
 			alive();
 			return passiveOnItsCard(tree, drawnPlace, level);
+		},
+		passivesNotDrawn: (tree) => {
+			alive();
+			return passivesNotDrawn(tree);
 		},
 		free: () => {
 			alive();

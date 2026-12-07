@@ -433,9 +433,11 @@ changes-passives = { $count ->
     [one] { $count } passive
    *[other] { $count } passives
 }
-# After the passives taken in one weapon set; nothing after those of both.
+# After the passives taken in one weapon set, or the own passives of an ascendancy whatever their
+# set; nothing after those of both sets.
 changes-of-set-i = of set I
 changes-of-set-ii = of set II
+changes-of-the-ascendancy = of the ascendancy
 # Small and grey after the name of a unique item.
 changes-unique = unique
 # The name of a hint that names no item.
@@ -532,6 +534,7 @@ warnings-intro-game-data-failed = The game data couldn't load: the ids they don'
 warnings-not-in-game-data = Not in the game data of { $version }
 # The title of each part, in small capitals. $count (Number): its warnings.
 warnings-part-ascendancy = Ascendancy · { $count }
+warnings-part-passives = Passives · { $count }
 warnings-part-gems = Gems · { $count }
 warnings-part-uniques = Uniques · { $count }
 warnings-part-slots = Slots · { $count }
@@ -539,7 +542,10 @@ warnings-part-levels = Levels · { $count }
 warnings-part-changes = Changes · { $count }
 warnings-part-ignored = Ignored · { $count }
 # After the name of a line, in the weak grey: what carries it. $skill (String), $slot (String):
-# an id of the file or the name of a gem; $first (Number), $last (Number): levels, the last included.
+# an id of the file or the name of a gem; $first (Number), $last (Number): levels, the last
+# included; $ascendancy (String): the name of the ascendancy a passive is offered to, as the game
+# names it.
+warnings-of-ascendancy = of the { $ascendancy }
 warnings-on-skill = on { $skill }
 warnings-on-skill-at = on { $skill } at { $first }–{ $last }
 warnings-on-slot = on { $slot }
@@ -573,6 +579,8 @@ warnings-reason-crowded-level = over 1,000
 warnings-consequence-crowded-level = No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.
 warnings-reason-id-too-long = id too long
 warnings-consequence-id-too-long = An id of more than 200 bytes, which nothing in the game has: Pathweaver ignores its entry. The file downloaded keeps it.
+warnings-reason-other-ascendancy = other ascendancy
+warnings-consequence-other-ascendancy = Not offered to the ascendancy of the build: the tree doesn't draw it, nor count it in the points spent. The window of « N changes » still lists it.
 
 ## An author's text: a description or a note, with the markup of the game.
 

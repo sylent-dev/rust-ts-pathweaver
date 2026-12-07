@@ -6,7 +6,7 @@ import type {
 	GemEntry,
 	HintedItem,
 	HintEntry,
-	ShownBuild
+	ReadBuild
 } from '#lib/core.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import type { WarnedBuild } from './warning-lines.ts';
@@ -62,7 +62,7 @@ export function hintEntry(
 export function buildWithWarnings(
 	gemEntries: GemEntry[],
 	warningsOfTheCore: Partial<BuildWarnings> = {}
-): ShownBuild {
+): ReadBuild {
 	const build = openedBuild('key');
 	return { ...build, gemEntries, warnings: { ...build.warnings, ...warningsOfTheCore } };
 }

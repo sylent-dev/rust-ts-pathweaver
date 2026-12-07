@@ -24,7 +24,9 @@
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 
-use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES, MAX_ENTRIES, MAX_ID_BYTES};
+use crate::{
+    Build, HIGHEST_LEVEL, LOWEST_LEVEL, MAX_BYTES, MAX_ENTRIES, MAX_ID_BYTES, WithoutTheTree,
+};
 
 /// The file of a case and the number of its entries.
 struct MeasuredFile {
@@ -339,6 +341,12 @@ fn memory_held_in_kilobytes() -> Option<u64> {
 /// comparing its 900 KB of notes. The memory they add to what the process holds, on Linux:
 /// less than 1 MB for each.
 ///
+/// Since a passive is read in its other weapon sets beside each that turns, for a passive of an
+/// ascendancy is one thing whatever its sets (5c6, its review, 2026-12-06), the cases of many
+/// passives take about 1.3 ms more: 2.0 ms for the second (0.8 ms before, in the same run),
+/// 2.2 ms for the thirteenth (1.0 ms), 2.3 ms for the twenty-first (1.0 ms); the slowest, of long
+/// notes, 31 ms against 26 ms, within the noise of two runs.
+///
 /// Before the limit of the entries (4i2b), the files of 1 MB held up to 260,000 entries: the
 /// slowest case read in 0.33 s and the costliest added 58 MB; the second case of a long id took
 /// 3.2 s and 19 MB before its entry was ignored. The paragraphs below measured those files.
@@ -380,7 +388,7 @@ fn the_levels_of_a_file_of_the_most_entries_are_read_in_less_than_a_second() {
         let memory_before = memory_held_in_kilobytes();
         // What the bridge reads of the levels of a file it opens.
         let start = Instant::now();
-        let levels = build.changing_levels();
+        let levels = build.changing_levels(&WithoutTheTree);
         let elapsed = start.elapsed();
         let memory_added = memory_in_kilobytes("VmHWM")
             .zip(memory_before)
@@ -447,7 +455,9 @@ fn the_totals_of_a_file_of_the_most_entries_are_counted_in_a_few_milliseconds() 
 #[ignore = "a measure, to run in release"]
 fn the_changes_of_one_level_of_a_file_of_the_most_entries_are_read_in_less_than_a_fifth_of_a_second()
  {
-    measure_the_slowest_level("changes", |build, level| build.changes_at(level).len());
+    measure_the_slowest_level("changes", |build, level| {
+        build.changes_at(level, &WithoutTheTree).len()
+    });
 }
 
 /// The time the rows of the skills of one level take (`skill_rows.rs`), the changes of the level

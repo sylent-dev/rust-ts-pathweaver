@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '#lib/game-data/game-data.ts';
+import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
 import { type WarnedBuild, warningsPanelContent } from './warning-lines.ts';
 import {
 	BONESHATTER_ID,
@@ -62,6 +63,22 @@ describe('warningsPanelContent', () => {
 		const gameData = await loadGameData();
 		const build: WarnedBuild = {
 			ascendancy: 'Ranger2',
+			kept: keptInTests({
+				passivesNotDrawn: () => ({
+					passives: [
+						{
+							id: 'not_a_real_passive_123',
+							ownLevels: { first: 41, last: 100 },
+							reason: { kind: 'unknown' }
+						},
+						{
+							id: 'AscendancyRanger3Notable2',
+							ownLevels: { first: 1, last: 100 },
+							reason: { kind: 'ofAnotherAscendancy', ascendancy: 'Ranger3' }
+						}
+					]
+				})
+			}),
 			gemEntries: [skillGemEntry(ROLLING_SLAM_OF_ANOTHER_FOLDER_ID, { first: 1, last: 21 })],
 			hintEntries: [
 				hintEntry('Ring1', { kind: 'unique', name: "Kalandra's Touch" }),
@@ -144,6 +161,11 @@ describe('warningsPanelContent', () => {
 			consequence:
 				'No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.'
 		};
+		const otherAscendancy = {
+			words: 'other ascendancy',
+			consequence:
+				"Not offered to the ascendancy of the build: the tree doesn't draw it, nor count it in the points spent. The window of « N changes » still lists it."
+		};
 		const idTooLong = {
 			words: 'id too long',
 			consequence:
@@ -162,6 +184,30 @@ describe('warningsPanelContent', () => {
 						levelsOrCountWords: undefined,
 						reason: undefined,
 						markExplanation: NOT_IN_GAME_DATA
+					}
+				]
+			},
+			{
+				part: 'passives',
+				lines: [
+					{
+						kind: 'named',
+						name: 'not_a_real_passive_123',
+						wholeIdOfName: 'not_a_real_passive_123',
+						whatCarriesIt: undefined,
+						levelsOrCountWords: '41–100',
+						reason: undefined,
+						markExplanation: NOT_IN_GAME_DATA
+					},
+					{
+						kind: 'named',
+						// As the game names it, of the ascendancy the game offers it to.
+						name: 'Relentless Pursuit',
+						wholeIdOfName: 'AscendancyRanger3Notable2',
+						whatCarriesIt: { before: 'of the ', nameFromBuildOrGame: 'Pathfinder', after: '' },
+						levelsOrCountWords: '1–100',
+						reason: otherAscendancy,
+						markExplanation: otherAscendancy.consequence
 					}
 				]
 			},
@@ -322,7 +368,7 @@ describe('warningsPanelContent', () => {
 				]
 			}
 		]);
-		expect(panelContent.warningCount).toBe(15);
+		expect(panelContent.warningCount).toBe(17);
 		expect(panelContent.someLineHasAReason).toBe(true);
 		expect(panelContent.intro).toBe(
 			"The ids without a reason aren't in the game data of 0.5.5: a file made for another version of the game is the usual cause. The rest of the build shows as usual."

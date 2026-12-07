@@ -6,7 +6,7 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AboutTab from '#lib/about/AboutTab.svelte';
 import BuildHeader from '#lib/build/BuildHeader.svelte';
-import type { BuildWarnings, ShownBuild } from '#lib/core.ts';
+import type { BuildWarnings, ReadBuild } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import {
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 /** A build of an unknown skill and these warnings of the core. */
-function buildOfAnUnknownSkillAnd(warningsOfTheCore: Partial<BuildWarnings>): ShownBuild {
+function buildOfAnUnknownSkillAnd(warningsOfTheCore: Partial<BuildWarnings>): ReadBuild {
 	return buildWithWarnings([skillGemEntry(ROLLING_SLAM_OF_ANOTHER_FOLDER_ID)], warningsOfTheCore);
 }
 

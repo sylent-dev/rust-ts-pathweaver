@@ -85,14 +85,18 @@ const abWhere = () => '<p class="ab-where app-weak">The game reads its builds in
 // a reason per line reads as one table, where a sentence per kind broke the list; « ! » on the note, a sign to
 // guess without a legend, set aside).
 const AB_UNKNOWN_PARTS = ["ascendancy", "passive", "gem", "unique", "slot"];
+// A passive of an ascendancy the build doesn't name (5c7; ten passives of the Pathfinder in a file of Mobalytics that
+// names a Deadeye): the game data know it, the tree of the build doesn't draw it. « other ascendancy » (the owner,
+// 2026-12-06, of « not its ascendancy » and « not offered »).
 const AB_REASONS = {
+  passive: () => ["other ascendancy", "Not offered to the ascendancy of the build: the tree doesn't draw it, nor count it in the points spent. The window of « N changes » still lists it."],
   interval: warning => (warning.intervalWritten === undefined
     ? ["outside its skill", "Applies at no level: its levels never meet those of its skill."]
     : ["unreadable", "Applies at no level: its levels can't be read."]),
   changes: () => ["over 1,000", "No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes."],
   ignored: () => ["id too long", "An id of more than 200 bytes, which nothing in the game has: Pathweaver ignores its entry. The file downloaded keeps it."],
 };
-const abIsUnknown = warning => AB_UNKNOWN_PARTS.includes(warning.part);
+const abIsUnknown = warning => AB_UNKNOWN_PARTS.includes(warning.part) && warning.ascendancyOfIt === undefined;
 const abMark = warning => (abIsUnknown(warning) ? UNKNOWN_MARK : `<span class="app-unknown" title="${AB_REASONS[warning.part](warning)[1]}">?</span>`);
 const abLevels = levels => `${levels[0]}–${levels[1]}`;
 // An interval as the file writes it, a list cut after its first three numbers (4i2b, the review of 4i2: one interval of
@@ -116,7 +120,8 @@ function abWarningWords(warning) {
   }
   // A gem the game data know is named as the game names it (`name`), the end of its id otherwise.
   const nameWords = `<span class="ab-warning-name" title="${escapeHtml(warning.id)}">${escapeHtml(warning.name ?? abIdEnd(warning.id))}</span>`;
-  const whatCarriesItWords = warning.where ? `<span class="app-weak">on ${escapeHtml(abIdEnd(warning.where))}${warning.skillLevels ? ` at ${abLevels(warning.skillLevels)}` : ""}</span>` : "";
+  const whatCarriesItWords = warning.ascendancyOfIt ? `<span class="app-weak">of the ${escapeHtml(warning.ascendancyOfIt)}</span>`
+    : warning.where ? `<span class="app-weak">on ${escapeHtml(abIdEnd(warning.where))}${warning.skillLevels ? ` at ${abLevels(warning.skillLevels)}` : ""}</span>` : "";
   const levelsWords = warning.intervalWritten !== undefined ? abIntervalAsWritten(warning.intervalWritten) : warning.levels ? abLevels(warning.levels) : "";
   return [nameWords + whatCarriesItWords, levelsWords];
 }

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use crate::held::Setting;
-use crate::{Build, HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange, WeaponSet};
+use crate::{AscendancyPassives, Build, HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange, WeaponSet};
 
 /// Since when a thing (a gem, a hint) is held at a level, as its card says it (`specs.md`,
 /// Skills: « New at level 59 », « From level 23 », « From the start »).
@@ -102,22 +102,35 @@ impl Build {
     /// says it (`specs.md`, Passive tree: « Taken at level N »): in each weapon set it holds it
     /// in at the level, its entries of that set and its shared ones (which hold it in both) that
     /// follow one another or overlap are one hold, as those of a gem; the earliest of these
-    /// holds. None when it doesn't take the passive at the level.
+    /// holds. A passive of an ascendancy is one thing whatever its weapon sets, as its changes
+    /// say (`specs.md`, The level): its entries of every set are one hold. None when it doesn't
+    /// take the passive at the level.
     #[must_use]
-    pub fn passive_held_since(&self, id: &str, level: u32) -> Option<u32> {
+    pub fn passive_held_since(
+        &self,
+        id: &str,
+        level: u32,
+        ascendancy_passives: &dyn AscendancyPassives,
+    ) -> Option<u32> {
+        if ascendancy_passives.is_of_an_ascendancy(id) {
+            let every_set = [WeaponSet::Shared, WeaponSet::First, WeaponSet::Second];
+            return self
+                .passive_hold_in(id, &every_set, level)
+                .map(LevelRange::first);
+        }
         let holds = [WeaponSet::First, WeaponSet::Second]
             .into_iter()
-            .filter_map(|weapon_set| self.passive_hold_in(id, weapon_set, level));
+            .filter_map(|weapon_set| {
+                self.passive_hold_in(id, &[weapon_set, WeaponSet::Shared], level)
+            });
         holds.map(LevelRange::first).min()
     }
 
-    /// The hold of a passive in one weapon set, set I or set II, that holds `level`: its entries
-    /// of that set and its shared ones.
-    fn passive_hold_in(&self, id: &str, weapon_set: WeaponSet, level: u32) -> Option<LevelRange> {
-        let settings = self.passive_settings().filter(|setting| {
-            setting.what.id == id
-                && [weapon_set, WeaponSet::Shared].contains(&setting.what.weapon_set)
-        });
+    /// The hold of a passive that holds `level`: its entries of these weapon sets.
+    fn passive_hold_in(&self, id: &str, sets: &[WeaponSet], level: u32) -> Option<LevelRange> {
+        let settings = self
+            .passive_settings()
+            .filter(|setting| setting.what.id == id && sets.contains(&setting.what.weapon_set));
         let holds = Holds::of(settings.map(|setting| Setting {
             what: setting.what.id,
             levels: setting.levels,

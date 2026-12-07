@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use crate::fixtures::{build, held, hint, support};
 use crate::{
     Build, HeldTotals, HintItem, IgnoredEntry, IgnoredEntryKind, LevelRange, MAX_ID_BYTES,
+    WithoutTheTree,
 };
 
 /// An id of `id_length_in_bytes` bytes, as a gem of the game is named.
@@ -128,7 +129,7 @@ fn an_entry_ignored_covers_no_level_and_changes_nothing() {
 
     let covered_levels = build.covered_levels();
     assert_eq!((covered_levels.first(), covered_levels.last()), (50, 100));
-    let changing_levels = build.changing_levels();
+    let changing_levels = build.changing_levels(&WithoutTheTree);
     assert_eq!(changing_levels.markers, Vec::<u32>::new());
     assert!(changing_levels.is_snapshot());
 }

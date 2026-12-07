@@ -1,7 +1,8 @@
 // The ids of a build the game data don't know (specs.md, Unknown and invalid entries), which the
 // page tells, the core having no game data: the ascendancy, the gems and the uniques, and the
-// slots the game doesn't have, which the core tells; the passives with their game data (5). A
-// file made for another version of the game is the usual cause.
+// slots the game doesn't have, which the core tells. The passives the tree doesn't have, the core
+// tells along the tree (`passivesNotDrawn`). A file made for another version of the game is the
+// usual cause.
 
 import type { GemEntry, HintEntry, ShownBuild } from '#lib/core.ts';
 import { type GameData, unknownUnique } from '#lib/game-data/game-data.ts';

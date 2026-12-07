@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use pathweaver_build_file::{Build, Guide, HeldTotals, ReadError};
+use pathweaver_build_file::{Build, Guide, HeldTotals, ReadError, WithoutTheTree};
 use serde::Serialize;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
@@ -151,7 +151,8 @@ impl ShownBuild {
     pub(crate) fn of(build: &Build) -> Self {
         let description = build.description_markup();
         let guide = Guide::of(build.link.as_deref(), description.as_ref()).map(BuildGuide::from);
-        let changing_levels = build.changing_levels();
+        // Read with the file, before the tree of the game data, which may not have come.
+        let changing_levels = build.changing_levels(&WithoutTheTree);
         Self {
             content_key: build.content_key(),
             warnings: BuildWarnings::of(build, &changing_levels),

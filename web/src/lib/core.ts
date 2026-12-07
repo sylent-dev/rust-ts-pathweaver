@@ -51,6 +51,7 @@ export {
 	type InvalidIntervalWarning,
 	type LevelChange,
 	type LevelChangeCount,
+	type LevelChangeCounts,
 	type LinkArc,
 	type ShownAuthorNotes,
 	type ShownCell,
@@ -72,7 +73,10 @@ export {
 	type TakenIn,
 	type TakenState,
 	type TreeAtLevel,
-	type PassivesWeaponSet,
+	type PassivesGroup,
+	type PassivesNotDrawn,
+	type ShownPassiveNotDrawn,
+	type WhyNotDrawn,
 	type MarkupColourName,
 	type MarkupPiece,
 	type MarkupStyle,
@@ -87,20 +91,24 @@ export {
 
 /**
  * A build the core has read: what the page shows of it, and the build kept in the core, asked for
- * a level (`changesAt`, `skillsAt`, `inventoryAt`, `upcomingHintsAfter`, `treeAt`), for what its
- * tree draws (`drawnTree`), for the card of a passive on hover (`passiveOnItsCard`) and let go
- * once it closes (`free`).
+ * a level (`changesAt`, `changesAlongTheTree`, `skillsAt`, `inventoryAt`, `upcomingHintsAfter`,
+ * `treeAt`), for the changes of its levels along the tree (`changeCountsAlongTheTree`), for what
+ * its tree draws (`drawnTree`), for the card of a passive on hover (`passiveOnItsCard`), for the
+ * passives its tree doesn't draw (`passivesNotDrawn`), and let go once it closes (`free`).
  */
 export type ReadBuild = ShownBuild & {
 	readonly kept: Pick<
 		KeptBuild,
 		| 'changesAt'
+		| 'changesAlongTheTree'
+		| 'changeCountsAlongTheTree'
 		| 'skillsAt'
 		| 'inventoryAt'
 		| 'upcomingHintsAfter'
 		| 'drawnTree'
 		| 'treeAt'
 		| 'passiveOnItsCard'
+		| 'passivesNotDrawn'
 		| 'free'
 	>;
 };

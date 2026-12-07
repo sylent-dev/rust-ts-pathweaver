@@ -4,9 +4,10 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import type { ReadBuild } from '#lib/core.ts';
+import type { LevelChangeCount, ReadBuild } from '#lib/core.ts';
+import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { hearKey } from '#lib/page/page-events.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
@@ -19,21 +20,28 @@ afterEach(async () => {
 	await resetPageState();
 });
 
-/** A guide of the maps, from 65 to 100, that changes at 70 (passives alone), 80 and 90. */
-function guideOfTheMaps(): ReadBuild {
+/**
+ * A guide of the maps, from 65 to 100, that changes at 70 (passives alone), 80 and 90, counted the
+ * same from the file and along the tree, but at 70 where it gives these counts.
+ */
+function guideOfTheMaps(changeCountAt70AlongTheTree = 1): ReadBuild {
+	const changeCounts = (changeCountAt70: number): LevelChangeCount[] => [
+		{ level: 70, changeCount: changeCountAt70 },
+		{ level: 80, changeCount: 3 },
+		{ level: 90, changeCount: 1 }
+	];
 	return {
 		...openedBuild('Maps'),
 		levels: {
 			lowest: 65,
 			highest: 100,
 			markers: [80, 90],
-			changeCounts: [
-				{ level: 70, changeCount: 1 },
-				{ level: 80, changeCount: 3 },
-				{ level: 90, changeCount: 1 }
-			],
+			changeCounts: changeCounts(1),
 			isSnapshot: false
-		}
+		},
+		kept: keptInTests({
+			changeCountsAlongTheTree: () => ({ counts: changeCounts(changeCountAt70AlongTheTree) })
+		})
 	};
 }
 
@@ -94,6 +102,24 @@ describe('the level band', () => {
 		flushSync();
 
 		expect(words(element).slice(0, 4)).toEqual(['Level 70', '–', '1 change', '80']);
+	});
+
+	it('counts the changes of the file until the tree of the game data is there, then the passives of the ascendancy apart', async () => {
+		// The first test of the file to load them, after the band: as a page opens a build.
+		expect(pageGameData.state.kind).toBe('loading');
+		// At 70, passives of every class and of the ascendancy, one change for the file alone.
+		const element = await band(guideOfTheMaps(2));
+		openBuilds.showLevel(70);
+		flushSync();
+		const beforeTheTree = words(element).slice(0, 4);
+
+		await pageGameData.load();
+		flushSync();
+
+		expect([beforeTheTree, words(element).slice(0, 4)]).toEqual([
+			['Level 70', '–', '1 change', '80'],
+			['Level 70', '–', '2 changes', '80']
+		]);
 	});
 
 	it('shows the level under a click on the track, the focus on the cursor', async () => {

@@ -33,6 +33,14 @@ pub struct LevelChangeCount {
     pub change_count: usize,
 }
 
+/// How many changes each level where something changes has, from the lowest to the highest:
+/// [`BuildLevels::change_counts`] read again along the tree of the game.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelChangeCounts {
+    pub counts: Vec<LevelChangeCount>,
+}
+
 /// Levels that follow one another, [`LevelRange`] as the interface reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]

@@ -2,6 +2,8 @@ use serde_json::json;
 
 use super::*;
 use crate::fixtures::{kept, kept_json, plain_note, style_json};
+use crate::kept_build::KeptBuild;
+use crate::kept_tree::KeptTree;
 use crate::markup::note_markup;
 
 #[test]
@@ -25,7 +27,7 @@ fn the_changes_of_a_level_cross_with_their_ids_and_their_counts() {
     assert_eq!(
         at(40),
         [LevelChange::PassivesTaken {
-            weapon_set: PassivesWeaponSet::Shared,
+            group: PassivesGroup::Shared,
             passive_count: 1,
         }]
     );
@@ -98,8 +100,8 @@ fn each_kind_of_change_crosses_under_its_name_in_javascript() {
             { "kind": "skillRemoved", "id": "A" },
             { "kind": "supportAdded", "id": "T", "skill": "C", "authorNotes": none },
             { "kind": "supportRemoved", "id": "U", "skill": "C" },
-            { "kind": "passivesTaken", "weaponSet": "first", "passiveCount": 1 },
-            { "kind": "passivesTaken", "weaponSet": "second", "passiveCount": 1 },
+            { "kind": "passivesTaken", "group": "first", "passiveCount": 1 },
+            { "kind": "passivesTaken", "group": "second", "passiveCount": 1 },
             { "kind": "passivesGivenBack", "passiveCount": 1 },
             { "kind": "hintAdded", "hint": { "slot": "Belt1", "item": { "kind": "unique", "name": "Headhunter" } } },
             { "kind": "hintReplaced", "hint": { "slot": "Gloves1", "item": named("New gloves") }, "before": named("Old gloves") },
@@ -267,4 +269,88 @@ fn a_skill_that_comes_with_its_supports_crosses_with_their_number_not_their_ids(
             },
         }]
     );
+}
+
+/// A tree of a Druid and one passive of its ascendancy, the Oracle.
+fn tree_of_a_druid() -> KeptTree {
+    KeptTree::read(
+        &json!({
+            "passives": {
+                "start": {"x": 0, "y": 0, "kind": "classStart"},
+                "bears1": {"x": 0, "y": 1, "kind": "small"},
+                "AscendancyDruid1Small1": {
+                    "x": 0, "y": 4, "kind": "small", "ascendancy": "Druid1"
+                }
+            },
+            "links": [{"from": "start", "to": "bears1"}],
+            "classes": {"Druid": {"start": "start", "ascendancies": {"Druid1": {}}}}
+        })
+        .to_string(),
+    )
+    .unwrap()
+}
+
+/// An Oracle that takes at level 10 a passive of every class and one of its ascendancy.
+fn oracle_taking_two_passives_at_10() -> KeptBuild {
+    kept_json(&json!({
+        "name": "An Oracle",
+        "ascendancy": "Druid1",
+        "passives": [
+            "start",
+            {"id": "bears1", "level_interval": [10, 100]},
+            {"id": "AscendancyDruid1Small1", "level_interval": [10, 100]}
+        ]
+    }))
+}
+
+#[test]
+fn along_the_tree_the_passives_of_an_ascendancy_cross_as_a_group_of_their_own() {
+    let tree = tree_of_a_druid();
+    let build = oracle_taking_two_passives_at_10();
+
+    assert_eq!(
+        serde_json::to_value(build.shown_changes_along_the_tree(&tree, 10)).unwrap(),
+        json!({
+            "changes": [
+                {"kind": "passivesTaken", "group": "shared", "passiveCount": 1},
+                {"kind": "passivesTaken", "group": "ascendancy", "passiveCount": 1}
+            ],
+            "more": 0
+        })
+    );
+    // From the file alone, while the page has no tree.
+    assert_eq!(
+        build.shown_changes(10).changes,
+        [LevelChange::PassivesTaken {
+            group: PassivesGroup::Shared,
+            passive_count: 2,
+        }]
+    );
+}
+
+#[test]
+fn along_the_tree_the_levels_count_the_passives_of_an_ascendancy_as_a_change_of_their_own() {
+    let tree = tree_of_a_druid();
+    let build = oracle_taking_two_passives_at_10();
+
+    assert_eq!(
+        serde_json::to_value(build.shown_change_counts_along_the_tree(&tree)).unwrap(),
+        json!({ "counts": [{ "level": 10, "changeCount": 2 }] })
+    );
+    // From the file alone, as the build is read before the tree.
+    assert_eq!(
+        serde_json::to_value(&build.shown_build().levels.change_counts).unwrap(),
+        json!([{ "level": 10, "changeCount": 1 }])
+    );
+}
+
+#[test]
+fn the_counts_along_the_tree_are_read_once_and_given_again() {
+    let tree = tree_of_a_druid();
+    let build = oracle_taking_two_passives_at_10();
+
+    let first: *const _ = build.shown_change_counts_along_the_tree(&tree);
+    let second: *const _ = build.shown_change_counts_along_the_tree(&tree);
+    // The same counts kept, not read again.
+    assert!(std::ptr::eq(first, second));
 }

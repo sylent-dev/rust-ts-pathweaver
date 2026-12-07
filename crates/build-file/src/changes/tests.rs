@@ -3,7 +3,7 @@ use serde_json::{Map, Value, json};
 use super::*;
 use crate::Build;
 use crate::changes::fixtures::{changes_of_each_level_alone, changes_of_the_whole_build};
-use crate::fixtures::{build, held, hint, noted, passive, support};
+use crate::fixtures::{AscendancyIds, build, held, hint, noted, passive, support};
 
 #[test]
 fn a_skill_that_comes_brings_its_supports_and_they_dont_count_apart() {
@@ -19,7 +19,7 @@ fn a_skill_that_comes_brings_its_supports_and_they_dont_count_apart() {
     }));
 
     assert_eq!(
-        build.changes_at(59),
+        build.changes_at(59, &WithoutTheTree),
         [Change::SkillAdded {
             skill: noted("Comet", &["The main skill"]),
             supports: vec![noted("FromTheStart", &["Always"]), held("Pierce")],
@@ -36,7 +36,10 @@ fn a_skill_that_goes_takes_its_supports_and_they_dont_count_apart() {
         ]
     }));
 
-    assert_eq!(build.changes_at(59), [Change::SkillRemoved { id: "Spark" }]);
+    assert_eq!(
+        build.changes_at(59, &WithoutTheTree),
+        [Change::SkillRemoved { id: "Spark" }]
+    );
 }
 
 #[test]
@@ -52,7 +55,7 @@ fn a_support_comes_onto_a_skill_already_there_and_leaves_one_that_stays() {
     }));
 
     assert_eq!(
-        build.changes_at(23),
+        build.changes_at(23, &WithoutTheTree),
         [
             Change::SupportAdded(noted(support("Fork", "Spark"), &["Once it is found"])),
             Change::SupportRemoved(support("Pierce", "Spark")),
@@ -70,7 +73,7 @@ fn a_support_already_on_a_skill_comes_onto_another_one() {
     }));
 
     assert_eq!(
-        build.changes_at(30),
+        build.changes_at(30, &WithoutTheTree),
         [Change::SupportAdded(held(support("Pierce", "Comet")))]
     );
 }
@@ -97,7 +100,7 @@ fn an_entry_that_stops_and_starts_again_the_same_at_the_next_level_changes_nothi
     }));
 
     assert_eq!(
-        build.changes_at(71),
+        build.changes_at(71, &WithoutTheTree),
         [Change::SupportAdded(held(support("Fork", "Spark")))]
     );
 }
@@ -123,7 +126,7 @@ fn an_entry_that_comes_back_with_another_note_is_a_change_of_its_note() {
     }));
 
     assert_eq!(
-        build.changes_at(71),
+        build.changes_at(71, &WithoutTheTree),
         [
             Change::SkillNoteChanged(noted("Spark", &["For the maps"])),
             Change::SupportNoteChanged(held(support("Pierce", "Spark"))),
@@ -154,28 +157,182 @@ fn the_passives_taken_are_one_change_for_each_weapon_set_with_the_notes_of_each(
     }));
 
     assert_eq!(
-        build.changes_at(10),
+        build.changes_at(10, &WithoutTheTree),
         [
             Change::PassivesTaken {
-                weapon_set: WeaponSet::Shared,
+                group: PassiveGroup::WeaponSet(WeaponSet::Shared),
                 passives: vec![noted("shared1", &["First"]), held("shared2")],
             },
             Change::PassivesTaken {
-                weapon_set: WeaponSet::First,
+                group: PassiveGroup::WeaponSet(WeaponSet::First),
                 passives: vec![held("first1")],
             },
             Change::PassivesTaken {
-                weapon_set: WeaponSet::Second,
+                group: PassiveGroup::WeaponSet(WeaponSet::Second),
                 passives: vec![held("second1"), noted("second2", &["Swap"])],
             },
         ]
     );
     assert_eq!(
-        build.changes_at(11),
+        build.changes_at(11, &WithoutTheTree),
         [Change::PassivesTaken {
-            weapon_set: WeaponSet::Shared,
+            group: PassiveGroup::WeaponSet(WeaponSet::Shared),
             passives: vec![held("later")],
         }]
+    );
+}
+
+#[test]
+fn the_passives_of_an_ascendancy_taken_are_a_group_of_their_own_after_the_weapon_sets() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "Deadeye1", "level_interval": [10, 100], "additional_text": "First point" },
+            { "id": "shared1", "level_interval": [10, 100] },
+            { "id": "Deadeye2", "level_interval": [10, 100], "weapon_set": 1 },
+            { "id": "first1", "level_interval": [10, 100], "weapon_set": 1 },
+            { "id": "second1", "level_interval": [10, 100], "weapon_set": 2 }
+        ]
+    }));
+
+    assert_eq!(
+        build.changes_at(10, &AscendancyIds(&["Deadeye1", "Deadeye2"])),
+        [
+            Change::PassivesTaken {
+                group: PassiveGroup::WeaponSet(WeaponSet::Shared),
+                passives: vec![held("shared1")],
+            },
+            Change::PassivesTaken {
+                group: PassiveGroup::WeaponSet(WeaponSet::First),
+                passives: vec![held("first1")],
+            },
+            Change::PassivesTaken {
+                group: PassiveGroup::WeaponSet(WeaponSet::Second),
+                passives: vec![held("second1")],
+            },
+            Change::PassivesTaken {
+                group: PassiveGroup::Ascendancy,
+                passives: vec![noted("Deadeye1", &["First point"]), held("Deadeye2")],
+            },
+        ]
+    );
+}
+
+#[test]
+fn without_the_tree_the_passives_of_an_ascendancy_count_with_their_weapon_set() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "shared1", "level_interval": [10, 100] },
+            { "id": "Deadeye1", "level_interval": [10, 100] },
+            { "id": "Deadeye2", "level_interval": [10, 100], "weapon_set": 1 }
+        ]
+    }));
+
+    assert_eq!(
+        build.changes_at(10, &WithoutTheTree),
+        [
+            Change::PassivesTaken {
+                group: PassiveGroup::WeaponSet(WeaponSet::Shared),
+                passives: vec![held("shared1"), held("Deadeye1")],
+            },
+            Change::PassivesTaken {
+                group: PassiveGroup::WeaponSet(WeaponSet::First),
+                passives: vec![held("Deadeye2")],
+            },
+        ]
+    );
+}
+
+#[test]
+fn a_passive_of_an_ascendancy_taken_in_both_weapon_sets_is_one_passive_of_its_group_with_both_notes()
+ {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "Deadeye1", "level_interval": [10, 100], "weapon_set": 1, "additional_text": "Set I" },
+            { "id": "Deadeye1", "level_interval": [10, 100], "weapon_set": 2, "additional_text": "Set II" }
+        ]
+    }));
+
+    assert_eq!(
+        build.changes_at(10, &AscendancyIds(&["Deadeye1"])),
+        [Change::PassivesTaken {
+            group: PassiveGroup::Ascendancy,
+            passives: vec![noted("Deadeye1", &["Set I", "Set II"])],
+        }]
+    );
+}
+
+#[test]
+fn a_passive_of_an_ascendancy_held_in_one_set_and_taken_in_the_other_later_changes_nothing() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "Deadeye1", "level_interval": [10, 100], "weapon_set": 1 },
+            { "id": "Deadeye1", "level_interval": [20, 100], "weapon_set": 2 },
+            { "id": "Deadeye2", "level_interval": [10, 100] },
+            { "id": "Deadeye2", "level_interval": [30, 100], "weapon_set": 1 }
+        ]
+    }));
+    let ascendancy = AscendancyIds(&["Deadeye1", "Deadeye2"]);
+
+    assert_eq!(
+        [
+            build.changes_at(20, &ascendancy),
+            build.changes_at(30, &ascendancy)
+        ],
+        [[], []]
+    );
+}
+
+#[test]
+fn a_passive_of_an_ascendancy_left_in_one_set_while_held_in_the_other_is_not_given_back() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "Deadeye3", "level_interval": [10, 49], "weapon_set": 1 },
+            { "id": "Deadeye3", "level_interval": [10, 100], "weapon_set": 2 },
+            { "id": "Deadeye4", "level_interval": [10, 59], "weapon_set": 1 },
+            { "id": "Deadeye4", "level_interval": [10, 59], "weapon_set": 2 }
+        ]
+    }));
+    let ascendancy = AscendancyIds(&["Deadeye3", "Deadeye4"]);
+
+    assert_eq!(
+        [
+            build.changes_at(50, &ascendancy),
+            build.changes_at(60, &ascendancy)
+        ],
+        [
+            vec![],
+            // Left in both sets at once: one passive given back, as it was one passive taken.
+            vec![Change::PassivesGivenBack(vec![passive(
+                "Deadeye4",
+                WeaponSet::First
+            )])]
+        ]
+    );
+    // A marker where the passive goes from both sets, none where it stays in one.
+    assert_eq!(build.changing_levels(&ascendancy).markers, [60]);
+}
+
+#[test]
+fn the_passives_of_an_ascendancy_given_back_are_in_the_one_change_of_the_others() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "shared1", "level_interval": [1, 64] },
+            { "id": "Deadeye1", "level_interval": [1, 64] }
+        ]
+    }));
+
+    assert_eq!(
+        build.changes_at(65, &AscendancyIds(&["Deadeye1"])),
+        [Change::PassivesGivenBack(vec![
+            passive("shared1", WeaponSet::Shared),
+            passive("Deadeye1", WeaponSet::Shared),
+        ])]
     );
 }
 
@@ -191,7 +348,7 @@ fn the_passives_given_back_are_one_change_whatever_their_weapon_set() {
     }));
 
     assert_eq!(
-        build.changes_at(65),
+        build.changes_at(65, &WithoutTheTree),
         [Change::PassivesGivenBack(vec![
             passive("shared1", WeaponSet::Shared),
             passive("first1", WeaponSet::First),
@@ -209,7 +366,7 @@ fn a_passive_listed_again_while_it_is_held_changes_nothing_even_with_another_not
         ]
     }));
 
-    assert_eq!(build.changes_at(83), []);
+    assert_eq!(build.changes_at(83, &WithoutTheTree), []);
 }
 
 #[test]
@@ -222,10 +379,10 @@ fn a_passive_that_moves_to_a_weapon_set_is_taken_there_and_given_back() {
     }));
 
     assert_eq!(
-        build.changes_at(50),
+        build.changes_at(50, &WithoutTheTree),
         [
             Change::PassivesTaken {
-                weapon_set: WeaponSet::First,
+                group: PassiveGroup::WeaponSet(WeaponSet::First),
                 passives: vec![held("melee17")],
             },
             Change::PassivesGivenBack(vec![passive("melee17", WeaponSet::Shared)]),
@@ -243,7 +400,7 @@ fn a_hint_comes_on_a_slot_and_goes() {
     }));
 
     assert_eq!(
-        build.changes_at(20),
+        build.changes_at(20, &WithoutTheTree),
         [
             Change::HintAdded(noted(
                 hint("Ring1", HintItem::Unique("Dream Fragments")),
@@ -267,7 +424,7 @@ fn a_hint_replaces_another_when_one_comes_and_one_goes_on_its_slot() {
     }));
 
     assert_eq!(
-        build.changes_at(65),
+        build.changes_at(65, &WithoutTheTree),
         [
             Change::HintReplaced {
                 hint: noted(
@@ -298,7 +455,7 @@ fn a_hint_replaces_another_beside_one_that_stays_on_their_slot() {
     }));
 
     assert_eq!(
-        build.changes_at(10),
+        build.changes_at(10, &WithoutTheTree),
         [Change::HintReplaced {
             hint: noted(
                 hint("Charm1", HintItem::Named("Golden Charm")),
@@ -328,7 +485,7 @@ fn where_several_hints_come_or_go_on_a_slot_none_replaces_another() {
     let charm = |name| hint("Charm1", HintItem::Named(name));
     let flask = |name| hint("Flask1", HintItem::Named(name));
     assert_eq!(
-        build.changes_at(65),
+        build.changes_at(65, &WithoutTheTree),
         [
             Change::HintAdded(noted(charm("Golden Charm"), &["Golden Charm"])),
             Change::HintAdded(noted(charm("Silver Charm"), &["Silver Charm"])),
@@ -374,7 +531,7 @@ fn the_changes_of_a_level_come_in_the_order_of_the_categories() {
         ]
     }));
 
-    let changes = build.changes_at(65);
+    let changes = build.changes_at(65, &WithoutTheTree);
 
     assert_eq!(
         changes,
@@ -387,7 +544,7 @@ fn the_changes_of_a_level_come_in_the_order_of_the_categories() {
             Change::SupportAdded(held(support("Comes", "Retold"))),
             Change::SupportRemoved(support("Leaves", "Retold")),
             Change::PassivesTaken {
-                weapon_set: WeaponSet::Shared,
+                group: PassiveGroup::WeaponSet(WeaponSet::Shared),
                 passives: vec![held("taken")],
             },
             Change::PassivesGivenBack(vec![passive("given_back", WeaponSet::Shared)]),
@@ -413,7 +570,7 @@ fn the_changes_of_a_level_come_in_the_order_of_the_categories() {
     assert_eq!(
         without_marker,
         [&Change::PassivesTaken {
-            weapon_set: WeaponSet::Shared,
+            group: PassiveGroup::WeaponSet(WeaponSet::Shared),
             passives: vec![held("taken")],
         }]
     );
@@ -434,8 +591,8 @@ fn a_change_of_note_or_of_text_makes_a_marker() {
 fn nothing_changes_between_two_levels_that_hold_the_same() {
     let every_field = Build::read(include_str!("../../tests/builds/every-field.build")).unwrap();
 
-    assert_eq!(every_field.changes_at(20), []);
-    assert_ne!(every_field.changes_at(30), []);
+    assert_eq!(every_field.changes_at(20, &WithoutTheTree), []);
+    assert_ne!(every_field.changes_at(30, &WithoutTheTree), []);
 }
 
 #[test]
@@ -452,12 +609,12 @@ fn the_changes_of_a_build_are_those_of_each_level_where_something_changes() {
     }));
 
     assert_eq!(
-        build.changes_by_level(),
+        build.changes_by_level(&WithoutTheTree),
         [
             LevelChanges {
                 level: 10,
                 changes: vec![Change::PassivesTaken {
-                    weapon_set: WeaponSet::Shared,
+                    group: PassiveGroup::WeaponSet(WeaponSet::Shared),
                     passives: vec![held("melee17")],
                 }],
             },
@@ -470,7 +627,7 @@ fn the_changes_of_a_build_are_those_of_each_level_where_something_changes() {
                     },
                     Change::SkillRemoved { id: "Spark" },
                     Change::PassivesTaken {
-                        weapon_set: WeaponSet::Shared,
+                        group: PassiveGroup::WeaponSet(WeaponSet::Shared),
                         passives: vec![held("melee18")],
                     },
                 ],
@@ -496,12 +653,15 @@ fn a_level_where_the_build_only_takes_passives_is_no_marker() {
     }));
 
     let with_a_change: Vec<u32> = build
-        .changes_by_level()
+        .changes_by_level(&WithoutTheTree)
         .iter()
         .map(|level| level.level)
         .collect();
     assert_eq!(with_a_change, [10, 11, 23, 40, 65, 90]);
-    assert_eq!(build.changing_levels().markers, [23, 40, 65, 90]);
+    assert_eq!(
+        build.changing_levels(&WithoutTheTree).markers,
+        [23, 40, 65, 90]
+    );
 }
 
 #[test]
@@ -519,7 +679,7 @@ fn each_level_with_a_change_counts_its_changes_the_passives_taken_included() {
         "inventory_slots": [{ "inventory_id": "Weapon1", "level_interval": [40, 100] }]
     }));
 
-    let change_counts = build.changing_levels().change_counts;
+    let change_counts = build.changing_levels(&WithoutTheTree).change_counts;
 
     // At 10, the passives shared and those of set I, two groups; at 40, Comet comes with its
     // supports, Spark goes with its own, and a hint comes.
@@ -539,6 +699,29 @@ fn each_level_with_a_change_counts_its_changes_the_passives_taken_included() {
 }
 
 #[test]
+fn the_passives_of_an_ascendancy_taken_beside_others_count_one_change_more_and_make_no_marker() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "shared1", "level_interval": [10, 100] },
+            { "id": "Deadeye1", "level_interval": [10, 100] },
+            { "id": "Deadeye2", "level_interval": [20, 100] }
+        ]
+    }));
+    let count = |level, change_count| LevelChangeCount {
+        level,
+        change_count,
+    };
+
+    let along_the_tree = build.changing_levels(&AscendancyIds(&["Deadeye1", "Deadeye2"]));
+    let without_the_tree = build.changing_levels(&WithoutTheTree);
+
+    assert_eq!(along_the_tree.change_counts, [count(10, 2), count(20, 1)]);
+    assert_eq!(without_the_tree.change_counts, [count(10, 1), count(20, 1)]);
+    assert_eq!(along_the_tree.markers, Vec::<u32>::new());
+}
+
+#[test]
 fn nothing_changes_at_the_lowest_level_a_build_covers() {
     let build = build(json!({
         "passives": [{ "id": "strength89", "level_interval": [65, 100] }],
@@ -548,7 +731,7 @@ fn nothing_changes_at_the_lowest_level_a_build_covers() {
         ]
     }));
 
-    assert_eq!(build.changing_levels().markers, [90]);
+    assert_eq!(build.changing_levels(&WithoutTheTree).markers, [90]);
 }
 
 #[test]
@@ -559,9 +742,12 @@ fn a_build_that_is_the_same_at_every_level_has_no_change_and_no_marker() {
         "inventory_slots": [{ "inventory_id": "Weapon1", "unique_name": "Blackflame" }]
     }));
 
-    assert_eq!(snapshot.changes_by_level(), []);
-    assert_eq!(snapshot.changing_levels().markers, [] as [u32; 0]);
-    assert!(snapshot.changing_levels().is_snapshot());
+    assert_eq!(snapshot.changes_by_level(&WithoutTheTree), []);
+    assert_eq!(
+        snapshot.changing_levels(&WithoutTheTree).markers,
+        [] as [u32; 0]
+    );
+    assert!(snapshot.changing_levels(&WithoutTheTree).is_snapshot());
 }
 
 #[test]
@@ -571,8 +757,11 @@ fn a_build_that_only_takes_passives_along_its_levels_is_no_snapshot_though_it_ha
         "skills": [{ "id": "Spark" }]
     }));
 
-    assert_eq!(build.changing_levels().markers, [] as [u32; 0]);
-    assert!(!build.changing_levels().is_snapshot());
+    assert_eq!(
+        build.changing_levels(&WithoutTheTree).markers,
+        [] as [u32; 0]
+    );
+    assert!(!build.changing_levels(&WithoutTheTree).is_snapshot());
 }
 
 #[test]
@@ -588,8 +777,8 @@ fn a_build_whose_entries_stop_and_start_again_the_same_or_cover_only_late_levels
         "skills": [{ "id": "Comet", "level_interval": [65, 100] }]
     }));
 
-    assert!(again.changing_levels().is_snapshot());
-    assert!(late.changing_levels().is_snapshot());
+    assert!(again.changing_levels(&WithoutTheTree).is_snapshot());
+    assert!(late.changing_levels(&WithoutTheTree).is_snapshot());
 }
 
 #[test]
@@ -601,7 +790,7 @@ fn a_build_that_changes_only_at_its_highest_level_is_no_snapshot() {
         ]
     }));
 
-    assert!(!build.changing_levels().is_snapshot());
+    assert!(!build.changing_levels(&WithoutTheTree).is_snapshot());
 }
 
 #[test]
@@ -613,7 +802,7 @@ fn a_change_at_the_highest_level_of_a_build_is_a_marker() {
         ]
     }));
 
-    assert_eq!(build.changing_levels().markers, [100]);
+    assert_eq!(build.changing_levels(&WithoutTheTree).markers, [100]);
 }
 
 #[test]
@@ -645,8 +834,8 @@ fn the_changes_of_a_build_are_those_of_every_level_compared_with_the_one_before(
     ];
 
     for build in &builds {
-        let every_level = changes_of_the_whole_build(build);
-        assert_eq!(build.changes_by_level(), every_level);
+        let every_level = changes_of_the_whole_build(build, &WithoutTheTree);
+        assert_eq!(build.changes_by_level(&WithoutTheTree), every_level);
         assert!(every_level.len() > 2);
     }
 }
@@ -744,7 +933,14 @@ fn kind(change: &Change) -> &'static str {
         Change::SkillRemoved { .. } => "a skill removed",
         Change::SupportAdded(_) => "a support added",
         Change::SupportRemoved(_) => "a support removed",
-        Change::PassivesTaken { .. } => "passives taken",
+        Change::PassivesTaken {
+            group: PassiveGroup::Ascendancy,
+            ..
+        } => "passives of an ascendancy taken",
+        Change::PassivesTaken {
+            group: PassiveGroup::WeaponSet(_),
+            ..
+        } => "passives taken",
         Change::PassivesGivenBack(_) => "passives given back",
         Change::HintAdded(_) => "a hint added",
         Change::HintReplaced { .. } => "a hint replaced",
@@ -755,6 +951,9 @@ fn kind(change: &Change) -> &'static str {
     }
 }
 
+/// The passive of an ascendancy among those the builds drawn take, in either weapon set.
+const DRAWN_ASCENDANCY: AscendancyIds = AscendancyIds(&["p3"]);
+
 #[test]
 fn the_changes_read_from_what_turns_at_a_level_are_those_of_the_whole_build() {
     let mut draws = Draws(0x9E37_79B9_7F4A_7C15);
@@ -762,8 +961,8 @@ fn the_changes_read_from_what_turns_at_a_level_are_those_of_the_whole_build() {
 
     for _ in 0..1000 {
         let build = draws.build();
-        let by_level = build.changes_by_level();
-        let of_the_whole_build = changes_of_the_whole_build(&build);
+        let by_level = build.changes_by_level(&DRAWN_ASCENDANCY);
+        let of_the_whole_build = changes_of_the_whole_build(&build, &DRAWN_ASCENDANCY);
         assert_eq!(by_level, of_the_whole_build, "{build:?}");
         // As they are written, the notes come in the order of the file, which two levels
         // don't compare.
@@ -776,18 +975,43 @@ fn the_changes_read_from_what_turns_at_a_level_are_those_of_the_whole_build() {
         kinds.extend(changes.map(kind));
     }
 
-    // The builds drawn go through every kind of change.
-    assert_eq!(kinds.len(), 12);
+    // The builds drawn go through every kind of change, the passives of an ascendancy apart.
+    assert_eq!(kinds.len(), 13);
+}
+
+/// Whether a build starts or stops to hold `p3`, the passive of an ascendancy, in a weapon set
+/// at a level where it holds it in another, at that level and the one before: the case a level
+/// read alone must read beside what turns at it (`same_passives_in_the_other_sets`).
+fn moves_the_ascendancy_in_a_set_while_held_in_another(build: &Build) -> bool {
+    let held_in = |weapon_set, level| {
+        build.passive_takings().any(|taking| {
+            taking.passive.id == "p3"
+                && taking.passive.weapon_set == weapon_set
+                && taking.levels.contains(level)
+        })
+    };
+    let sets = [WeaponSet::Shared, WeaponSet::First, WeaponSet::Second];
+    let covered = build.covered_levels();
+    (covered.first() + 1..=covered.last()).any(|level| {
+        let moves = |&set: &WeaponSet| held_in(set, level - 1) != held_in(set, level);
+        let stays = |&set: &WeaponSet| held_in(set, level - 1) && held_in(set, level);
+        // A set that moves doesn't stay: the two are other sets.
+        sets.iter().any(moves) && sets.iter().any(stays)
+    })
 }
 
 #[test]
 fn the_changes_of_a_level_read_alone_are_those_read_with_the_levels_before_it() {
     let mut draws = Draws(0x2545_F491_4F6C_DD1D);
+    let mut builds_that_move_the_ascendancy_beside_another_set = 0;
 
     for _ in 0..1000 {
         let build = draws.build();
-        let by_level = build.changes_by_level();
-        let each_alone = changes_of_each_level_alone(&build);
+        if moves_the_ascendancy_in_a_set_while_held_in_another(&build) {
+            builds_that_move_the_ascendancy_beside_another_set += 1;
+        }
+        let by_level = build.changes_by_level(&DRAWN_ASCENDANCY);
+        let each_alone = changes_of_each_level_alone(&build, &DRAWN_ASCENDANCY);
         assert_eq!(each_alone, by_level, "{build:?}");
         assert_eq!(
             format!("{each_alone:?}"),
@@ -795,6 +1019,12 @@ fn the_changes_of_a_level_read_alone_are_those_read_with_the_levels_before_it() 
             "{build:?}"
         );
     }
+
+    // The builds drawn reach the case of a passive of an ascendancy held in two sets at once.
+    assert!(
+        builds_that_move_the_ascendancy_beside_another_set > 0,
+        "no build drawn moves the passive of the ascendancy beside another set"
+    );
 }
 
 #[test]
@@ -807,8 +1037,8 @@ fn a_level_shows_its_first_changes_and_counts_the_others() {
         "skills": [{ "id": "Spark", "support_skills": supports }, { "id": "Comet", "level_interval": [2, 100] }]
     }));
 
-    let shown = build.shown_changes_at(2);
-    let all = build.changes_at(2);
+    let shown = build.shown_changes_at(2, &WithoutTheTree);
+    let all = build.changes_at(2, &WithoutTheTree);
     assert_eq!(all.len(), CHANGES_SHOWN + 11);
     assert_eq!(shown.changes, all[..CHANGES_SHOWN]);
     assert_eq!(shown.more, 11);
@@ -825,10 +1055,10 @@ fn a_level_of_as_many_changes_as_shown_counts_none_more() {
         json!({ "passives": ["p"], "skills": [{ "id": "Spark", "support_skills": supports }] }),
     );
 
-    let shown = build.shown_changes_at(2);
+    let shown = build.shown_changes_at(2, &WithoutTheTree);
     assert_eq!((shown.changes.len(), shown.more), (CHANGES_SHOWN, 0));
     assert_eq!(
-        build.shown_changes_at(3),
+        build.shown_changes_at(3, &WithoutTheTree),
         ShownChanges {
             changes: vec![],
             more: 0
@@ -846,14 +1076,14 @@ fn nothing_changes_at_a_level_a_build_doesnt_cover() {
     }));
 
     assert_eq!(
-        build.changes_at(70),
+        build.changes_at(70, &WithoutTheTree),
         [Change::SkillAdded {
             skill: held("Comet"),
             supports: vec![]
         }]
     );
     for level in [0, 1, 64, 65, 101, u32::MAX] {
-        assert_eq!(build.changes_at(level), [], "{level}");
+        assert_eq!(build.changes_at(level, &WithoutTheTree), [], "{level}");
     }
 }
 
@@ -865,7 +1095,7 @@ fn the_level_after_an_entry_stops_is_a_marker_when_nothing_starts_there() {
         "inventory_slots": [{ "inventory_id": "Weapon1", "level_interval": [1, 98] }]
     }));
 
-    assert_eq!(build.changing_levels().markers, [23, 99]);
+    assert_eq!(build.changing_levels(&WithoutTheTree).markers, [23, 99]);
 }
 
 #[test]
@@ -886,7 +1116,7 @@ fn a_gem_or_a_hint_listed_again_with_the_same_note_while_it_is_held_changes_noth
         ]
     }));
 
-    assert_eq!(build.changes_by_level(), []);
+    assert_eq!(build.changes_by_level(&WithoutTheTree), []);
 }
 
 #[test]
@@ -899,5 +1129,5 @@ fn the_same_notes_carried_by_other_entries_change_nothing() {
         ]
     }));
 
-    assert_eq!(build.changes_by_level(), []);
+    assert_eq!(build.changes_by_level(&WithoutTheTree), []);
 }

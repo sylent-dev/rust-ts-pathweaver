@@ -7,7 +7,8 @@ use std::path::Path;
 use serde_json::{Value, json};
 
 use crate::{
-    Build, Held, HintItem, HintOnSlot, LevelRange, PassiveInSet, SupportOnSkill, WeaponSet,
+    AscendancyPassives, Build, Held, HintItem, HintOnSlot, LevelRange, PassiveInSet,
+    SupportOnSkill, WeaponSet,
 };
 
 /// A build of the given fields, written as in a file, under a name of its own.
@@ -67,4 +68,13 @@ pub fn passive(id: &'static str, weapon_set: WeaponSet) -> PassiveInSet<'static>
 
 pub fn hint(slot: &'static str, item: HintItem<'static>) -> HintOnSlot<'static> {
     HintOnSlot { slot, item }
+}
+
+/// The passives of an ascendancy, by their ids written by hand, where the page asks the tree.
+pub struct AscendancyIds(pub &'static [&'static str]);
+
+impl AscendancyPassives for AscendancyIds {
+    fn is_of_an_ascendancy(&self, passive_id: &str) -> bool {
+        self.0.contains(&passive_id)
+    }
 }
