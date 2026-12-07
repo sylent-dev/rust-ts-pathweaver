@@ -241,6 +241,47 @@ fn the_kind_of_a_replacement_is_that_kind_of_passive() {
     );
 }
 
+#[test]
+fn every_kind_of_passive_costs_a_point_but_the_starts_and_those_free_or_an_option() {
+    let kinds = [
+        PassiveKind::Small,
+        PassiveKind::Attribute,
+        PassiveKind::Notable,
+        PassiveKind::Keystone,
+        PassiveKind::JewelSocket,
+        PassiveKind::ClassStart,
+        PassiveKind::AscendancyStart,
+    ];
+    let costs = |costs_no_point: bool| -> Vec<(PassiveKind, bool)> {
+        let passives = kinds.map(|kind| TreePassive {
+            costs_no_point,
+            ..bare_passive("a passive", (0.0, 0.0), kind)
+        });
+        passives
+            .iter()
+            .map(|passive| (passive.kind, passive.costs_a_point()))
+            .collect()
+    };
+
+    assert_eq!(
+        costs(false),
+        [
+            (PassiveKind::Small, true),
+            (PassiveKind::Attribute, true),
+            (PassiveKind::Notable, true),
+            (PassiveKind::Keystone, true),
+            (PassiveKind::JewelSocket, true),
+            (PassiveKind::ClassStart, false),
+            (PassiveKind::AscendancyStart, false),
+        ]
+    );
+    assert_eq!(
+        costs(true),
+        kinds.map(|kind| (kind, false)).to_vec(),
+        "free, or an option of a choice"
+    );
+}
+
 /// Whether reading the text fails as a text that isn't in the format of `tree.json`.
 fn is_not_a_tree(text: &str) -> bool {
     matches!(PassiveTree::read(text), Err(TreeError::NotATree { .. }))

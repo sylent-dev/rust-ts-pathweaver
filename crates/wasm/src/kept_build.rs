@@ -8,6 +8,7 @@
 use std::cell::OnceCell;
 
 use pathweaver_build_file::{AscendancyPassives, Build, CharmNames, WithoutTheTree};
+use pathweaver_passive_tree::DrawnPlace;
 use tsify::Ts;
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
@@ -78,7 +79,7 @@ impl KeptBuild {
         level: u32,
     ) -> ShownPassiveOnItsCard {
         tree.tree()
-            .passive_on_its_card(&self.build, drawn_place, level)
+            .passive_on_its_card(&self.build, DrawnPlace(drawn_place), level)
             .into()
     }
 

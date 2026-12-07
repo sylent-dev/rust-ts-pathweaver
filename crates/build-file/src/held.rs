@@ -120,7 +120,8 @@ impl<'a> SupportOnSkill<'a> {
     }
 }
 
-/// The weapon set a passive is taken in.
+/// The weapon set a passive is taken in. Ordered shared, set I, set II, as the changes and the
+/// controls show them: the order of the variants is that order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum WeaponSet {
     /// In both sets: a `weapon_set` of 0, left out, or that the game doesn't have.
@@ -129,6 +130,11 @@ pub enum WeaponSet {
     First,
     /// Set II, a `weapon_set` of 2.
     Second,
+}
+
+impl WeaponSet {
+    /// Every weapon set a passive is taken in, in their order.
+    pub const ALL: [Self; 3] = [Self::Shared, Self::First, Self::Second];
 }
 
 /// A passive an entry of a build takes in its weapon set, with the levels it takes it at and

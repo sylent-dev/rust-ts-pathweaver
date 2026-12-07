@@ -10,14 +10,14 @@ use tsify::Tsify;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct TreeAtLevel {
-    /// The passives the tree draws for the build that it takes at a level or another, in the
-    /// order of the passives drawn: those it doesn't take, before nor after, are dimmed and
-    /// aren't listed.
+    /// The passives the tree draws for the build that it takes at the level or after it, in the
+    /// order of the passives drawn: the others, given back or never taken, are dimmed and aren't
+    /// listed.
     pub passives: Vec<PassiveAtLevel>,
     pub points_spent: PointsSpent,
 }
 
-/// A passive the build takes at a level or another, at the level,
+/// A passive the build takes at the level or after it,
 /// [`pathweaver_passive_tree::PassiveAtLevel`] as the interface reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
@@ -99,7 +99,7 @@ impl From<pathweaver_passive_tree::PassiveAtLevel> for PassiveAtLevel {
             weapon_sets,
         } = passive;
         Self {
-            drawn_place,
+            drawn_place: drawn_place.0,
             state: state.into(),
             weapon_sets: weapon_sets.into(),
         }

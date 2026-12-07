@@ -46,7 +46,7 @@ use std::collections::BTreeMap;
 use format::TreeFile;
 use neighbours::{neighbour_places, place_of};
 
-pub use drawn_tree::{DrawnLink, DrawnPassive, DrawnTree, LinkArc};
+pub use drawn_tree::{DrawnLink, DrawnPassive, DrawnPlace, DrawnTree, LinkArc};
 pub use format::{
     LinkCurve, PassiveCondition, PassiveKind, ReplaceableKind, ReplacementPassive, Replacements,
     TreeAscendancy, TreeClass, TreeLink, TreePassive, TreePosition, TurnWay,

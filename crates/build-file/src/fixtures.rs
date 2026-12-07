@@ -7,8 +7,8 @@ use std::path::Path;
 use serde_json::{Value, json};
 
 use crate::{
-    AscendancyPassives, Build, Held, HintItem, HintOnSlot, LevelRange, PassiveInSet,
-    SupportOnSkill, WeaponSet,
+    AscendancyPassives, Build, Held, HintItem, HintOnSlot, LevelRange, PassiveGroup,
+    PassiveInGroup, PassiveInSet, SupportOnSkill, WeaponSet,
 };
 
 /// A build of the given fields, written as in a file, under a name of its own.
@@ -64,6 +64,22 @@ pub fn support(id: &'static str, skill: &'static str) -> SupportOnSkill<'static>
 
 pub fn passive(id: &'static str, weapon_set: WeaponSet) -> PassiveInSet<'static> {
     PassiveInSet { id, weapon_set }
+}
+
+/// A passive in the group of its weapon set, as the changes of a level count it.
+pub fn passive_of_set(id: &'static str, weapon_set: WeaponSet) -> PassiveInGroup<'static> {
+    PassiveInGroup {
+        id,
+        group: PassiveGroup::WeaponSet(weapon_set),
+    }
+}
+
+/// One of the own passives of an ascendancy, as the changes of a level count it.
+pub fn passive_of_the_ascendancy(id: &'static str) -> PassiveInGroup<'static> {
+    PassiveInGroup {
+        id,
+        group: PassiveGroup::Ascendancy,
+    }
 }
 
 pub fn hint(slot: &'static str, item: HintItem<'static>) -> HintOnSlot<'static> {

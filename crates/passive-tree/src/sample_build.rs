@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 
 use pathweaver_build_file::{Build, Entry, PassiveInSet, WeaponSet};
 
-use crate::fixtures::{ids_reached_from, tree_of_the_version};
-use crate::{ASCENDANCY_POINTS, PassiveTree, PointsSpent, TakenState, TreeClass};
+use crate::fixtures::{ids_reached_from, ids_taken_in_the_changes, tree_of_the_version};
+use crate::{ASCENDANCY_POINTS, DrawnPlace, PassiveTree, PointsSpent, TakenState, TreeClass};
 
 /// The sample build, read.
 fn sample_build() -> Build {
@@ -39,24 +39,7 @@ fn ids_held(sample: &Build, level: u32, set_in_hand: WeaponSet) -> BTreeSet<&str
 fn each_passive_of_the_sample_is_one_its_ascendancy_can_take() {
     let (tree, sample) = (tree_of_the_version(), sample_build());
 
-    let is_of_another_ascendancy =
-        |ascendancy: Option<&String>| ascendancy.is_some() && ascendancy != sample.ascendancy.get();
-    let passives_written = sample.passives.get().unwrap().iter();
-    let passives_it_cannot_take: Vec<&str> = passives_written
-        .map(Entry::id)
-        .filter(|id| {
-            // A passive the tree doesn't have, of another ascendancy, or that the game offers
-            // to another alone (those of the Oracle).
-            tree.passive(id).is_none_or(|passive| {
-                let condition = passive.unlocked_by.as_ref();
-                is_of_another_ascendancy(passive.ascendancy.as_ref())
-                    || is_of_another_ascendancy(
-                        condition.and_then(|condition| condition.ascendancy.as_ref()),
-                    )
-            })
-        })
-        .collect();
-    assert_eq!(passives_it_cannot_take, Vec::<&str>::new());
+    assert_eq!(tree.passives_not_drawn(&sample), []);
 }
 
 #[test]
@@ -161,9 +144,15 @@ fn the_sample_holds_no_more_passives_than_the_levels_of_a_character_give_points(
 }
 
 #[test]
-fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_they_start() {
+fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_its_changes_take_them()
+ {
     let (tree, sample) = (tree_of_the_version(), sample_build());
     let drawn = tree.drawn_for(&sample);
+    let ids_drawn: BTreeSet<&str> = drawn
+        .passives
+        .iter()
+        .map(|passive| passive.tree_passive.id.as_str())
+        .collect();
     let ids_held = |level: u32| -> BTreeSet<PassiveInSet<'_>> {
         let passives = sample.at_level(level).passives.into_iter();
         passives.map(|held| held.what).collect()
@@ -172,7 +161,8 @@ fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_t
     // The reference of the core (`Build::at_level`), at every level, compared by id.
     for level in 1..=100 {
         let at_level = tree.at_level(&sample, level).passives;
-        let id_of = |drawn_place: usize| drawn.passives[drawn_place].tree_passive.id.as_str();
+        let id_of =
+            |drawn_place: DrawnPlace| drawn.passives[drawn_place.0].tree_passive.id.as_str();
         let ids_with = |states: &[TakenState]| -> BTreeSet<&str> {
             let passives = at_level.iter();
             let with_states = passives.filter(|passive| states.contains(&passive.state));
@@ -187,16 +177,9 @@ fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_t
             held_ids,
             "at level {level}"
         );
-        let started_here: BTreeSet<&str> = if level == 1 {
-            BTreeSet::new()
-        } else {
-            held.difference(&ids_held(level - 1))
-                .map(|passive| passive.id)
-                .collect()
-        };
         assert_eq!(
             ids_with(&[TakenState::NewlyTaken]),
-            started_here,
+            ids_taken_in_the_changes(&tree, &sample, level, &ids_drawn),
             "at level {level}"
         );
         let held_after: BTreeSet<&str> = (level + 1..=100)

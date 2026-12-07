@@ -3,7 +3,7 @@
 
 use pathweaver_build_file::{Build, LevelRange, Notes, PassiveTaking};
 
-use crate::PassiveTree;
+use crate::{DrawnPlace, PassiveTree};
 
 /// When a build takes a passive, against a level, as its card says it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,7 +35,7 @@ impl PassiveTree {
     pub fn passive_on_its_card<'build>(
         &self,
         build: &'build Build,
-        drawn_place: usize,
+        drawn_place: DrawnPlace,
         level: u32,
     ) -> Option<PassiveOnItsCard<'build>> {
         let id = self.id_drawn_at(build, drawn_place)?;

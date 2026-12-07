@@ -41,8 +41,7 @@ impl PassiveTree {
         &self,
         build: &'build Build,
     ) -> Vec<PassiveNotDrawn<'build, '_>> {
-        let ascendancy_id = build.ascendancy.get().map(String::as_str);
-        let ascendancy_of_build = ascendancy_id.and_then(|id| self.build_ascendancy(id));
+        let ascendancy_of_build = self.ascendancy_of(build);
         let takings = build.passive_takings();
         let not_drawn = takings.filter_map(
             |PassiveTaking {

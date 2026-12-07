@@ -1,6 +1,8 @@
 //! The ascendancy a build file names, as the tree has it: the passives the game offers to its
 //! builds, and those it or its class has in place of others (`specs.md`, Passive tree).
 
+use pathweaver_build_file::Build;
+
 use crate::PassiveTree;
 use crate::format::{ReplacementPassive, TreeAscendancy, TreeClass, TreePassive};
 use crate::passive_offer::PassiveOffer;
@@ -51,6 +53,12 @@ pub(crate) fn is_offered_to(
 }
 
 impl PassiveTree {
+    /// The ascendancy a build file names, when a class of the tree has it.
+    pub(crate) fn ascendancy_of(&self, build: &Build) -> Option<BuildAscendancy<'_>> {
+        let id = build.ascendancy.get()?;
+        self.build_ascendancy(id)
+    }
+
     /// The ascendancy of this id, when a class of the tree has it.
     pub(crate) fn build_ascendancy(&self, id: &str) -> Option<BuildAscendancy<'_>> {
         let mut classes = self.classes.values();

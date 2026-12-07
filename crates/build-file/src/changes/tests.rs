@@ -3,7 +3,9 @@ use serde_json::{Map, Value, json};
 use super::*;
 use crate::Build;
 use crate::changes::fixtures::{changes_of_each_level_alone, changes_of_the_whole_build};
-use crate::fixtures::{AscendancyIds, build, held, hint, noted, passive, support};
+use crate::fixtures::{
+    AscendancyIds, build, held, hint, noted, passive_of_set, passive_of_the_ascendancy, support,
+};
 
 #[test]
 fn a_skill_that_comes_brings_its_supports_and_they_dont_count_apart() {
@@ -265,6 +267,27 @@ fn a_passive_of_an_ascendancy_taken_in_both_weapon_sets_is_one_passive_of_its_gr
 }
 
 #[test]
+fn the_passives_of_an_ascendancy_taken_and_their_notes_come_in_the_order_of_the_file() {
+    let build = build(json!({
+        "passives": [
+            "strength89",
+            { "id": "Deadeye2", "level_interval": [10, 100], "weapon_set": 2, "additional_text": "Set II" },
+            { "id": "Deadeye1", "level_interval": [10, 100] },
+            { "id": "Deadeye2", "level_interval": [10, 100], "weapon_set": 1, "additional_text": "Set I" }
+        ]
+    }));
+    let expected = [Change::PassivesTaken {
+        group: PassiveGroup::Ascendancy,
+        passives: vec![noted("Deadeye2", &["Set II", "Set I"]), held("Deadeye1")],
+    }];
+
+    let changes = build.changes_at(10, &AscendancyIds(&["Deadeye1", "Deadeye2"]));
+    assert_eq!(changes, expected);
+    // As they are written, the notes come in the order of the file, which `==` doesn't compare.
+    assert_eq!(format!("{changes:?}"), format!("{expected:?}"));
+}
+
+#[test]
 fn a_passive_of_an_ascendancy_held_in_one_set_and_taken_in_the_other_later_changes_nothing() {
     let build = build(json!({
         "passives": [
@@ -307,9 +330,8 @@ fn a_passive_of_an_ascendancy_left_in_one_set_while_held_in_the_other_is_not_giv
         [
             vec![],
             // Left in both sets at once: one passive given back, as it was one passive taken.
-            vec![Change::PassivesGivenBack(vec![passive(
-                "Deadeye4",
-                WeaponSet::First
+            vec![Change::PassivesGivenBack(vec![passive_of_the_ascendancy(
+                "Deadeye4"
             )])]
         ]
     );
@@ -330,8 +352,8 @@ fn the_passives_of_an_ascendancy_given_back_are_in_the_one_change_of_the_others(
     assert_eq!(
         build.changes_at(65, &AscendancyIds(&["Deadeye1"])),
         [Change::PassivesGivenBack(vec![
-            passive("shared1", WeaponSet::Shared),
-            passive("Deadeye1", WeaponSet::Shared),
+            passive_of_set("shared1", WeaponSet::Shared),
+            passive_of_the_ascendancy("Deadeye1"),
         ])]
     );
 }
@@ -350,9 +372,9 @@ fn the_passives_given_back_are_one_change_whatever_their_weapon_set() {
     assert_eq!(
         build.changes_at(65, &WithoutTheTree),
         [Change::PassivesGivenBack(vec![
-            passive("shared1", WeaponSet::Shared),
-            passive("first1", WeaponSet::First),
-            passive("second1", WeaponSet::Second),
+            passive_of_set("shared1", WeaponSet::Shared),
+            passive_of_set("first1", WeaponSet::First),
+            passive_of_set("second1", WeaponSet::Second),
         ])]
     );
 }
@@ -385,7 +407,7 @@ fn a_passive_that_moves_to_a_weapon_set_is_taken_there_and_given_back() {
                 group: PassiveGroup::WeaponSet(WeaponSet::First),
                 passives: vec![held("melee17")],
             },
-            Change::PassivesGivenBack(vec![passive("melee17", WeaponSet::Shared)]),
+            Change::PassivesGivenBack(vec![passive_of_set("melee17", WeaponSet::Shared)]),
         ]
     );
 }
@@ -547,7 +569,7 @@ fn the_changes_of_a_level_come_in_the_order_of_the_categories() {
                 group: PassiveGroup::WeaponSet(WeaponSet::Shared),
                 passives: vec![held("taken")],
             },
-            Change::PassivesGivenBack(vec![passive("given_back", WeaponSet::Shared)]),
+            Change::PassivesGivenBack(vec![passive_of_set("given_back", WeaponSet::Shared)]),
             Change::HintAdded(noted(
                 hint("Ring2", HintItem::Named("Another ring")),
                 &["Another ring"]
@@ -990,13 +1012,12 @@ fn moves_the_ascendancy_in_a_set_while_held_in_another(build: &Build) -> bool {
                 && taking.levels.contains(level)
         })
     };
-    let sets = [WeaponSet::Shared, WeaponSet::First, WeaponSet::Second];
     let covered = build.covered_levels();
     (covered.first() + 1..=covered.last()).any(|level| {
         let moves = |&set: &WeaponSet| held_in(set, level - 1) != held_in(set, level);
         let stays = |&set: &WeaponSet| held_in(set, level - 1) && held_in(set, level);
         // A set that moves doesn't stay: the two are other sets.
-        sets.iter().any(moves) && sets.iter().any(stays)
+        WeaponSet::ALL.iter().any(moves) && WeaponSet::ALL.iter().any(stays)
     })
 }
 

@@ -6,7 +6,9 @@
 use std::collections::BTreeSet;
 
 use crate::fixtures::{ids_reached_from, tree_of_the_version};
-use crate::{DrawnPassive, PassiveKind, PassiveTree, TreePassive, TreePosition, TurnWay};
+use crate::{
+    DrawnPassive, DrawnPlace, PassiveKind, PassiveTree, TreePassive, TreePosition, TurnWay,
+};
 
 /// The ids of the neighbours of the passive `id`, sorted.
 fn sorted_neighbour_ids<'tree>(tree: &'tree PassiveTree, id: &str) -> Vec<&'tree str> {
@@ -182,8 +184,8 @@ fn the_tree_of_the_version_draws_the_passives_of_every_build_in_one_piece() {
 
     // No passive drawn is cut from the others by the passives left out: a walk along the links
     // drawn, from the first passive, reaches every one.
-    let mut reached = BTreeSet::from([0]);
-    let mut places_to_walk_from = vec![0];
+    let mut reached = BTreeSet::from([DrawnPlace(0)]);
+    let mut places_to_walk_from = vec![DrawnPlace(0)];
     while let Some(place) = places_to_walk_from.pop() {
         for link in &drawn.links {
             let neighbour = match (link.from == place, link.to == place) {
