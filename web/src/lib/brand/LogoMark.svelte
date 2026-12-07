@@ -1,3 +1,5 @@
+<!-- SPDX-FileCopyrightText: 2026 Sylent
+     SPDX-License-Identifier: CC-BY-NC-ND-4.0 (LICENSE-BRAND.md) -->
 <!-- The mark of Pathweaver, drawn by the owner (2026-11-17): two rings of a triangle pointing down,
      the outer one three bars in the accent, the inner one a P in the colour of the text around it.
      Its paths (logo-mark.ts) are those the mock-up builds from its rules (docs/mockups/pathweaver/

@@ -9,7 +9,7 @@ resolver = "3"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.93"
-authors = ["Aunim HASSAN"]
+authors = ["Sylent"]
 license = "AGPL-3.0-only"
 repository = "https://github.com/sylent-dev/rust-ts-pathweaver"
 # An application, never published on crates.io.

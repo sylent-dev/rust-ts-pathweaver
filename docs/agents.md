@@ -6,7 +6,7 @@ A fact already written elsewhere is referred to, not copied. Sections read so fa
 
 ## Project
 
-Pathweaver, a website whose core is Rust compiled to WebAssembly and whose interface is SvelteKit, built as static files and deployed on Cloudflare at https://pathweaver.sylent.tools. Its visitors open build files and links written by strangers (`.build` files, pasted JSON, share links), and keep a library in their browser. What is at stake: a stranger's file or link that runs script in a visitor's page or reads what the visitor keeps, and the website taken down (a rule of the host or a license of the data broken).
+Pathweaver, a website whose core is Rust compiled to WebAssembly and whose interface is SvelteKit, built as static files and deployed on Cloudflare at https://pathweaver.sylent.tools. Its visitors open build files and links written by strangers (`.build` files, pasted JSON, share links), and keep a library in their browser. Its code is under the GNU AGPL 3.0 only, its brand apart (`LICENSE-BRAND.md`): a new dependency must have a license compatible with it (`docs/technical-choices.md`, License). What is at stake: a stranger's file or link that runs script in a visitor's page or reads what the visitor keeps, and the website taken down (a rule of the host or a license of the data broken).
 
 ## Stack
 

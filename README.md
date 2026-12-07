@@ -65,6 +65,6 @@ Pathweaver isn't affiliated with or endorsed by Grinding Gear Games. Path of Exi
 
 ## License
 
-The code of Pathweaver is free software, © 2026 Aunim HASSAN, under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`): anyone may use, study, change and share it, for any purpose, and a version changed and shared, or put online for others to use, gives its source code under the same license.
+The code of Pathweaver is free software, © 2026 Sylent, under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`): anyone may use, study, change and share it, for any purpose, and a version changed and shared, or put online for others to use, gives its source code under the same license.
 
 Its brand isn't under that license ([LICENSE-BRAND.md](LICENSE-BRAND.md)): the name « Pathweaver » and its mark are granted to no one, so that a modified version takes another name and another mark, and the drawing of the mark is under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/), to be shared unchanged and for a non-commercial purpose only. The game data and images belong to Grinding Gear Games (Disclaimer, above).
