@@ -81,7 +81,7 @@ fn passives_at(
                  state,
                  weapon_sets,
              }| {
-                let passive = drawn.passives[drawn_place].tree_passive;
+                let passive = drawn.passives[drawn_place.0].tree_passive;
                 (passive.id.clone(), state, weapon_sets)
             },
         )

@@ -12,7 +12,7 @@ use pathweaver_build_file::{
 use crate::fixtures::{
     assert_listed_when_not_drawn, ids_taken_in_the_changes, tree_of_the_version,
 };
-use crate::{NotDrawnReason, TakenIn, TakenOnTheCard, TakenState};
+use crate::{DrawnPlace, NotDrawnReason, TakenIn, TakenOnTheCard, TakenState};
 
 /// The builds of the corpus, by the name of their file.
 fn corpus() -> BTreeMap<String, Build> {
@@ -130,8 +130,11 @@ fn the_passives_of_each_build_of_the_corpus_at_each_level_are_those_it_holds_the
 
     for (file_name, build) in &corpus() {
         let drawn = tree.drawn_for(build);
-        let id_of = |drawn_place: usize| drawn.passives[drawn_place].tree_passive.id.as_str();
-        let ids_drawn: BTreeSet<&str> = (0..drawn.passives.len()).map(id_of).collect();
+        let id_of =
+            |drawn_place: DrawnPlace| drawn.passives[drawn_place.0].tree_passive.id.as_str();
+        let ids_drawn: BTreeSet<&str> = (0..drawn.passives.len())
+            .map(|place| id_of(DrawnPlace(place)))
+            .collect();
         let held_at = |level: u32| held_and_drawn_at(build, &ids_drawn, level);
         let in_sets_at = |level: u32| -> BTreeSet<PassiveInSet<'_>> {
             let held = build.at_level(level).passives.into_iter();
@@ -228,7 +231,8 @@ fn the_card_of_each_passive_of_the_corpus_says_what_the_tree_draws_of_it_at_ever
             .iter()
             .enumerate()
             .filter(|(_, passive)| ids_taken.contains(passive.tree_passive.id.as_str()));
-        for (drawn_place, passive) in places_taken {
+        for (place, passive) in places_taken {
+            let drawn_place = DrawnPlace(place);
             let id = passive.tree_passive.id.as_str();
             for level in 1..=100 {
                 let state = tree
@@ -294,7 +298,7 @@ fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() 
     let drawn_count = tree.drawn_for(build).passives.len();
     let start = std::time::Instant::now();
     for drawn_place in 0..drawn_count {
-        std::hint::black_box(tree.passive_on_its_card(build, drawn_place, 50));
+        std::hint::black_box(tree.passive_on_its_card(build, DrawnPlace(drawn_place), 50));
     }
     let per_card = start.elapsed() / u32::try_from(drawn_count).unwrap();
     println!(

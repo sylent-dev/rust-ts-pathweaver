@@ -1,7 +1,7 @@
 use pathweaver_build_file::Build;
 use serde_json::{Value, json};
 
-use crate::{PassiveTree, TakenOnTheCard};
+use crate::{DrawnPlace, PassiveTree, TakenOnTheCard};
 
 /// A tree of the Druid: its start, three small passives in a row, and a small passive of its
 /// Oracle (`Druid1`).
@@ -45,6 +45,7 @@ fn card_of(
         .passives
         .iter()
         .position(|passive| passive.tree_passive.id == id)
+        .map(DrawnPlace)
         .unwrap();
     let card = tree.passive_on_its_card(build, drawn_place, level)?;
     Some((card.taken, card.notes.iter().map(str::to_owned).collect()))
@@ -115,7 +116,10 @@ fn a_passive_taken_neither_at_the_level_nor_after_it_says_nothing_nor_does_a_pla
     assert_eq!(card_of(&tree, &build, "bears3", 21), None);
     assert_eq!(card_of(&tree, &build, "bears2", 21), None);
     let places_drawn = tree.drawn_for(&build).passives.len();
-    assert_eq!(tree.passive_on_its_card(&build, places_drawn, 21), None);
+    assert_eq!(
+        tree.passive_on_its_card(&build, DrawnPlace(places_drawn), 21),
+        None
+    );
 }
 
 #[test]

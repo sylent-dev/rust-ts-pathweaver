@@ -4,7 +4,9 @@ use std::f64::consts::{FRAC_PI_2, PI};
 use serde_json::{Value, json};
 
 use crate::fixtures::witch_tree;
-use crate::{DrawnLink, DrawnTree, LinkArc, PassiveKind, PassiveTree, TreePosition, TurnWay};
+use crate::{
+    DrawnLink, DrawnPlace, DrawnTree, LinkArc, PassiveKind, PassiveTree, TreePosition, TurnWay,
+};
 
 /// The tree of the passives and the links given, written as in `tree.json`, with the Druid,
 /// its Oracle, `Druid1`, and its Shaman, `Druid2`.
@@ -27,7 +29,9 @@ fn drawn_ids<'tree>(drawn: &DrawnTree<'tree>) -> Vec<&'tree str> {
 fn drawn_link_ids<'tree>(drawn: &DrawnTree<'tree>) -> Vec<(&'tree str, &'tree str)> {
     let ids = drawn_ids(drawn);
     let links = drawn.links.iter();
-    links.map(|link| (ids[link.from], ids[link.to])).collect()
+    links
+        .map(|link| (ids[link.from.0], ids[link.to.0]))
+        .collect()
 }
 
 /// A small passive of every class at the centre of the tree, as `tree.json` writes one.
@@ -93,13 +97,13 @@ fn a_link_is_drawn_between_two_passives_drawn_by_their_places_among_them() {
         drawn.links,
         [
             DrawnLink {
-                from: 2,
-                to: 0,
+                from: DrawnPlace(2),
+                to: DrawnPlace(0),
                 arc: None
             },
             DrawnLink {
-                from: 1,
-                to: 0,
+                from: DrawnPlace(1),
+                to: DrawnPlace(0),
                 arc: None
             },
         ]

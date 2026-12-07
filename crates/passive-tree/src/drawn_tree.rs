@@ -67,6 +67,13 @@ impl<'tree> DrawnPassive<'tree> {
     }
 }
 
+/// The place of a passive among those the tree draws for one build ([`DrawnTree::passives`]),
+/// apart from its place in the tree, the same for every build: valid for the ascendancy and the
+/// passives taken it was read with, a passive without a link taken or given back moving the
+/// places after it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct DrawnPlace(pub usize);
+
 /// Where the passives the tree draws for a build are among them.
 pub(crate) struct DrawnPlaces<'tree> {
     /// The ascendancy of the build, when the tree has it: its passives, and those it or its
@@ -74,16 +81,16 @@ pub(crate) struct DrawnPlaces<'tree> {
     ascendancy_of_build: Option<BuildAscendancy<'tree>>,
     /// For each passive of the tree, in their order, its place among the passives drawn; none
     /// for a passive that isn't drawn.
-    pub of_each_passive: Vec<Option<usize>>,
+    pub of_each_passive: Vec<Option<DrawnPlace>>,
 }
 
 /// A link drawn between two passives drawn, in the direction of its file.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DrawnLink {
     /// The place of its first passive among the passives drawn.
-    pub from: usize,
+    pub from: DrawnPlace,
     /// The place of its second passive among the passives drawn.
-    pub to: usize,
+    pub to: DrawnPlace,
     /// None for a straight link.
     pub arc: Option<LinkArc>,
 }
@@ -181,7 +188,7 @@ impl PassiveTree {
 
     /// The id a build file names the passive by that the tree draws at `drawn_place` among
     /// those it draws for the build, none for a place no passive drawn has.
-    pub(crate) fn id_drawn_at(&self, build: &Build, drawn_place: usize) -> Option<&str> {
+    pub(crate) fn id_drawn_at(&self, build: &Build, drawn_place: DrawnPlace) -> Option<&str> {
         let drawn_place_of_each_passive = self.drawn_places_for(build).of_each_passive;
         let place_in_tree = drawn_place_of_each_passive
             .iter()
@@ -229,7 +236,7 @@ impl PassiveTree {
                     && !ids_of_passives_taken.contains(passive.id.as_str());
                 let is_drawn =
                     is_offered_to(ascendancy_of_build, passive) && !floats_without_being_taken;
-                let drawn_place = is_drawn.then_some(drawn_count);
+                let drawn_place = is_drawn.then_some(DrawnPlace(drawn_count));
                 drawn_count = drawn_count.saturating_add(usize::from(is_drawn));
                 drawn_place
             })
@@ -246,7 +253,7 @@ impl PassiveTree {
     fn drawn_link(
         &self,
         link: &TreeLink,
-        drawn_place_of_each_passive: &[Option<usize>],
+        drawn_place_of_each_passive: &[Option<DrawnPlace>],
     ) -> Option<DrawnLink> {
         let drawn_end = |id: &str| {
             let place = place_of(&self.passives, id)?;

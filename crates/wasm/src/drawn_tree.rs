@@ -161,8 +161,8 @@ impl From<pathweaver_passive_tree::DrawnLink> for DrawnLink {
     fn from(link: pathweaver_passive_tree::DrawnLink) -> Self {
         let pathweaver_passive_tree::DrawnLink { from, to, arc } = link;
         Self {
-            from,
-            to,
+            from: from.0,
+            to: to.0,
             arc: arc.map(LinkArc::from),
         }
     }

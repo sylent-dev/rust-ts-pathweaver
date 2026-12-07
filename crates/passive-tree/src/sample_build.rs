@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use pathweaver_build_file::{Build, Entry, PassiveInSet, WeaponSet};
 
 use crate::fixtures::{ids_reached_from, ids_taken_in_the_changes, tree_of_the_version};
-use crate::{ASCENDANCY_POINTS, PassiveTree, PointsSpent, TakenState, TreeClass};
+use crate::{ASCENDANCY_POINTS, DrawnPlace, PassiveTree, PointsSpent, TakenState, TreeClass};
 
 /// The sample build, read.
 fn sample_build() -> Build {
@@ -178,7 +178,8 @@ fn the_passives_of_the_sample_at_each_level_are_those_it_holds_there_new_where_i
     // The reference of the core (`Build::at_level`), at every level, compared by id.
     for level in 1..=100 {
         let at_level = tree.at_level(&sample, level).passives;
-        let id_of = |drawn_place: usize| drawn.passives[drawn_place].tree_passive.id.as_str();
+        let id_of =
+            |drawn_place: DrawnPlace| drawn.passives[drawn_place.0].tree_passive.id.as_str();
         let ids_with = |states: &[TakenState]| -> BTreeSet<&str> {
             let passives = at_level.iter();
             let with_states = passives.filter(|passive| states.contains(&passive.state));
