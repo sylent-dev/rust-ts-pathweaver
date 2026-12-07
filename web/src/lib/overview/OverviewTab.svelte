@@ -14,7 +14,7 @@
 	let { build, level }: Props = $props();
 </script>
 
-<div class="overview">
+<div class="overview build-tab">
 	<TreePanel {build} {level} />
 	<SideColumn {build} {level} />
 </div>
@@ -22,7 +22,6 @@
 <style>
 	.overview {
 		display: flex;
-		height: var(--build-tab-height);
 		--tree-panel-edge: var(--border-width) solid var(--divider);
 	}
 </style>

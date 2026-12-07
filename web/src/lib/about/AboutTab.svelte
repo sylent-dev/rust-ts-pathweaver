@@ -28,7 +28,7 @@
 	const warningsPanelContent = $derived(pageWarningsPanelContent(build));
 </script>
 
-<div id={ABOUT_TAB_ID} class="about-tab build-tab-scroller">
+<div id={ABOUT_TAB_ID} class="about-tab build-tab build-tab-scroller">
 	<div class="about graph-paper">
 		<Colophon {build} />
 		<div class="warnings-and-description">

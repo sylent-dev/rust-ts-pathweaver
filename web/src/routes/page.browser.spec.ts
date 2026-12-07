@@ -258,6 +258,43 @@ describe('the bands of the page of a build', () => {
 	});
 });
 
+describe('the height of the page of a build', () => {
+	/** Where the Overview, its tree and the drawer of its inventory end, and how high the page is. */
+	function bottoms(): [overview: number, tree: number, drawer: number, page: number] {
+		const bottomOf = (selector: string) =>
+			Math.round(document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0);
+		return [
+			bottomOf('.overview'),
+			bottomOf('.tree-panel'),
+			bottomOf('.drawer-place'),
+			document.documentElement.scrollHeight
+		];
+	}
+
+	it('gives the tab the whole height the bands leave, the drawer of the inventory at the bottom of the window', async () => {
+		await page.viewport(1280, 1400);
+		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
+		flushSync();
+
+		expect(bottoms()).toEqual([1400, 1400, 1400, 1400]);
+	});
+
+	it('keeps the least height of a tab in a low window, the page scrolling', async () => {
+		await page.viewport(1280, 600);
+		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
+		flushSync();
+
+		const overview = document.querySelector('.overview')?.getBoundingClientRect();
+		const [overviewBottom, treeBottom, drawerBottom, pageHeight] = bottoms();
+		expect([overview?.height, treeBottom, drawerBottom, pageHeight > 600]).toEqual([
+			668,
+			overviewBottom,
+			overviewBottom,
+			true
+		]);
+	});
+});
+
 describe('the notice of the files refused', () => {
 	it('names the files refused with a build opened, between the two bands', async () => {
 		drop([NOT_TEXT_FILE, new File(['{ "name": "Ember" }'], 'ember.build')]);
