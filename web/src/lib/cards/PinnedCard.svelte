@@ -3,8 +3,9 @@
      pointer: what it shows from its state (card-on-hover.svelte.ts), at the position its content
      gives from its size once drawn. Moved to the end of the page, so that neither a box that cuts
      what overflows it nor a container of the layout holds it. It fades in and out in 120 ms, at
-     once when the system asks for less motion; it stays open while the pointer is on it; a scroll
-     of the page closes it at once, since it moves what carries it. -->
+     once when the system asks for less motion; it stays open while the pointer is on it, but the
+     card of a passive on the tree, which lets the pointer through to the passives it covers
+     (takesThePointer); a scroll of the page closes it at once, since it moves what carries it. -->
 <script lang="ts" generics="Content extends ContentOfCard">
 	import type { Snippet } from 'svelte';
 	import type { CardOnHover, ContentOfCard } from './card-on-hover.svelte.ts';
@@ -14,9 +15,14 @@
 		card: CardOnHover<Content>;
 		/** The card drawn for what it shows. */
 		children: Snippet<[Content]>;
+		/**
+		 * Whether it takes the pointer, staying open while the pointer is on it (the default);
+		 * otherwise the pointer goes through it, and what carries it closes it.
+		 */
+		takesThePointer?: boolean;
 	}
 
-	let { card, children }: Props = $props();
+	let { card, children, takesThePointer = true }: Props = $props();
 
 	let element = $state<HTMLElement>();
 	let position = $state<CardPosition>({ left: 0, top: 0 });
@@ -48,12 +54,12 @@
 </script>
 
 <div
-	class={['pinned-card', card.isOpen && 'is-open']}
+	class={['pinned-card', card.isOpen && 'is-open', !takesThePointer && 'lets-the-pointer-through']}
 	style:left="{position.left}px"
 	style:top="{position.top}px"
 	role="presentation"
-	onpointerenter={() => card.stay()}
-	onpointerleave={() => card.closeSoon()}
+	onpointerenter={() => takesThePointer && card.stay()}
+	onpointerleave={() => takesThePointer && card.closeSoon()}
 	bind:this={element}
 	{@attach toEndOfPage}
 >
@@ -84,6 +90,12 @@
 		transition:
 			opacity var(--card-fade),
 			visibility 0s;
+	}
+
+	/* Shown, the card of a passive on the tree still lets the pointer through to the passives
+	   under it (specs.md, Passive tree). */
+	.pinned-card.lets-the-pointer-through {
+		pointer-events: none;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

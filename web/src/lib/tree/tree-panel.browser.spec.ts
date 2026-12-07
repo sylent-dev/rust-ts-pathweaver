@@ -254,7 +254,7 @@ describe('the panel of the passive tree', () => {
 		expect(drawnFor).toEqual([]);
 	});
 
-	it('shows the card of a passive on hover beside it, asking the core once a passive, closed by the wheel or another level', async () => {
+	it('shows the card of a passive on hover beside it, asking the core once a passive, closed off it, by the wheel or another level', async () => {
 		await page.viewport(960, 800);
 		const gameData = await pageGameData.load();
 		const asked: [drawnPlace: number, level: number][] = [];
@@ -339,6 +339,7 @@ describe('the panel of the passive tree', () => {
 		flushSync();
 		expect(pinnedCard()?.classList).not.toContain('is-open');
 		hoverAt(xPixels);
+		flushSync();
 		expect(asked).toEqual([
 			[honedInstincts, 100],
 			[coldPenetration, 100],
@@ -346,6 +347,18 @@ describe('the panel of the passive tree', () => {
 			[honedInstincts, 100],
 			[honedInstincts, 40]
 		]);
+
+		// The pointer goes through the card to the tree under it, and off the passive the card
+		// closes at once, without waiting for the pointer to reach it (specs.md, Passive tree).
+		const card = pinnedCard()?.getBoundingClientRect() ?? new DOMRect();
+		const underTheCard = document.elementFromPoint(
+			card.left + card.width / 2,
+			card.top + card.height / 2
+		);
+		expect(underTheCard).toBe(canvas);
+		hoverAt(1, 1);
+		flushSync();
+		expect(pinnedCard()?.classList).not.toContain('is-open');
 	});
 
 	it('leaves the pointer to the tree under the gradients of its legend and of its bar', async () => {
