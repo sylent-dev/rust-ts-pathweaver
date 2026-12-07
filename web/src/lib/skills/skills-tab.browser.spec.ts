@@ -6,6 +6,7 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands } from 'vitest/browser';
 import type { ShownSkills } from '#lib/core.ts';
+import { GAME_VERSION, gemIconFolder } from '#lib/game-data/format.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
@@ -101,7 +102,9 @@ describe('the Skills tab', () => {
 		const tab = await tabAt(40);
 		const badge = tab.querySelector<HTMLImageElement>('.card .badge');
 
-		expect(badge?.getAttribute('src')).toBe('/game-data/0.5.5/gem-icons/4k-bruteboneshatter.webp');
+		expect(badge?.getAttribute('src')).toBe(
+			`/${gemIconFolder(GAME_VERSION)}/4k-bruteboneshatter.webp`
+		);
 		await badge?.decode();
 		expect([badge?.naturalWidth, badge?.getBoundingClientRect().width]).toEqual([88, 32]);
 	});

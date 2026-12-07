@@ -19,15 +19,7 @@ import {
 	type TreePassive,
 	type TreePosition
 } from './format.ts';
-
-/** The file of the version of the page among those a glob found, by its path in the version. */
-function fileOfTheVersion<File>(files: Record<string, File>, pathInTheVersion: string): File {
-	const file = files[`./${GAME_VERSION}/${pathInTheVersion}`];
-	if (file === undefined) {
-		throw new Error(`no ${pathInTheVersion} in the game data of ${GAME_VERSION}`);
-	}
-	return file;
-}
+import { fileOfTheVersion } from './game-data.test-helper.ts';
 
 const tree = fileOfTheVersion(
 	import.meta.glob<PassiveTree>('./*/tree.json', { import: 'default', eager: true }),
