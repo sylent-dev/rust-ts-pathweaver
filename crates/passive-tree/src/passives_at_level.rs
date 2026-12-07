@@ -202,15 +202,14 @@ impl SetsAroundTheLevel {
     /// Whether the passive is taken anew at the level: in a set it wasn't in at the level
     /// before; one of its ascendancy, one thing whatever its sets (`changes.rs` of the build
     /// file), only when it was in none.
-    fn is_newly_taken(self, offer: PassiveOffer) -> bool {
+    fn is_newly_taken(self, is_of_an_ascendancy: bool) -> bool {
         let Some(before) = self.at_the_level_before else {
             return false;
         };
-        match offer {
-            PassiveOffer::ItsAscendancy(_) => before.is_empty() && !self.at_the_level.is_empty(),
-            PassiveOffer::EveryBuild | PassiveOffer::OneAscendancyAlone(_) => {
-                self.at_the_level.has_one_not_in(before)
-            }
+        if is_of_an_ascendancy {
+            before.is_empty() && !self.at_the_level.is_empty()
+        } else {
+            self.at_the_level.has_one_not_in(before)
         }
     }
 
@@ -218,7 +217,7 @@ impl SetsAroundTheLevel {
     fn at_level(self, drawn_place: usize, passive: &TreePassive) -> Option<PassiveAtLevel> {
         let (state, sets) = if self.at_the_level.is_empty() {
             (TakenState::TakenLater, self.next_taking?.sets)
-        } else if self.is_newly_taken(passive.offer()) {
+        } else if self.is_newly_taken(passive.is_of_an_ascendancy()) {
             (TakenState::NewlyTaken, self.at_the_level)
         } else {
             (TakenState::Taken, self.at_the_level)
