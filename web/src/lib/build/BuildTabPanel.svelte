@@ -50,7 +50,11 @@
 </section>
 
 <style>
+	/* What the header and the row of the tabs leave, the tab shown taking all of it (.build-tab of
+	   base.css). */
 	.panel {
 		flex: 1;
+		display: flex;
+		flex-direction: column;
 	}
 </style>

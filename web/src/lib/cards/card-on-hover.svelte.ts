@@ -1,6 +1,7 @@
 // A card on hover and what it shows (specs.md, Window layout, « The cards on hover »; cardCloser
-// of js/hover-card.js of the mock-up): every card stays open while the pointer is on it, for the
-// tooltip of a cut subtitle and the text of a note (the owner, 2026-11-21). Leaving what carries
+// of js/hover-card.js of the mock-up): every card but that of a passive on the tree
+// (PinnedCard.svelte, takesThePointer) stays open while the pointer is on it, for the tooltip of a
+// cut subtitle and the text of a note (the owner, 2026-11-21). Leaving what carries
 // it, the pointer has a moment to reach the card across the gap between them, the delay started
 // once, so that a pointer that keeps moving off it doesn't hold it open; leaving the card, it
 // closes the same way.

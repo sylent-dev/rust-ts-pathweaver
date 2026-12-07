@@ -55,11 +55,18 @@
 	mask-position: calc(var(--texture-size) / 8) calc(var(--texture-size) / 8);
 }
 
-/* A tab of a build that scrolls inside, as high as the Overview (specs.md, Window layout), on the
-   colour of the side column: the Skills, Inventory and About tabs, which take the class on their
-   root. Its content takes min-height: 100%, so that its graph paper runs to the bottom. */
+/* A tab of a build: the whole height the bands leave in the window, never less than
+   --build-tab-height, below which the page scrolls (specs.md, Window layout, Sizes), as a flexible
+   item of the panel of the tabs (BuildTabPanel.svelte). Every tab takes the class on its root. */
+:where(.build-tab) {
+	flex: 1 1 0;
+	min-height: var(--build-tab-height);
+}
+
+/* A tab of a build that scrolls inside, as high as the Overview, on the colour of the side column:
+   the Skills, Inventory and About tabs, which take the class on their root with .build-tab. Its
+   content takes min-height: 100%, so that its graph paper runs to the bottom. */
 :where(.build-tab-scroller) {
-	height: var(--build-tab-height);
 	overflow-y: auto;
 	box-sizing: border-box;
 	background: var(--side-column);

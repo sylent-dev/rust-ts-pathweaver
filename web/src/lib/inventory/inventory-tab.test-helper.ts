@@ -10,6 +10,7 @@ import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts'
 import InventoryTab from './InventoryTab.svelte';
 import { cellHolding } from './shown-cells.test-helper.ts';
 import { tabLevel } from './tab-level.test-helper.svelte.ts';
+import { tabRoom } from '#lib/build/tab-room.test-helper.ts';
 
 /** What the core gives at a level, the charms of the game data given. */
 type AtLevel<T> = (level: number, charms: CharmsOfTheGame) => T[];
@@ -32,10 +33,7 @@ export async function tabOf(
 	} = {}
 ): Promise<HTMLElement> {
 	await pageGameData.load();
-	const target = document.createElement('div');
-	target.style.container = 'window / inline-size';
-	target.style.width = `${windowWidth}px`;
-	document.body.append(target);
+	const target = tabRoom({ width: windowWidth });
 	const build = openedBuild('key');
 	const atLevel = <T>(given: T[] | AtLevel<T>, level: number, charms: CharmsOfTheGame): T[] =>
 		typeof given === 'function' ? given(level, charms) : given;

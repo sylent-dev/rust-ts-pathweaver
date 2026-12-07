@@ -13,13 +13,12 @@
 	let { build, level }: Props = $props();
 </script>
 
-<div class="tree-tab">
+<div class="tree-tab build-tab">
 	<TreePanel {build} {level} />
 </div>
 
 <style>
 	.tree-tab {
 		display: flex;
-		height: var(--build-tab-height);
 	}
 </style>

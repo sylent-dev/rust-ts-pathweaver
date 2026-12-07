@@ -32,7 +32,7 @@
 	cards.closeWhenChanged(() => rows);
 </script>
 
-<div class="skills-tab build-tab-scroller">
+<div class="skills-tab build-tab build-tab-scroller">
 	<div class="cards graph-paper">
 		{#each rows as row, index (index)}
 			<SkillCard {row} {cards} {level} />

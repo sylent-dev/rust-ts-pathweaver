@@ -50,6 +50,7 @@ Set aside at the wireframes (2026-11-16, see `docs/wireframes/archive.excalidraw
 
 - **The markers as buttons**: a row of the levels of the markers under the track, to jump to any of them in one click; ten of them sliding with the level when there are more.
 - **What comes next, named**: « Next · 65: + 2 supports on Spark » beside ▶, or on hovering a marker of the track.
+- **A snapshot shown as one** (design, the owner, 2026-12-07 at 5c8; depends on: nothing, Merge .build for a part of a guide; medium): a `.build` is either a snapshot, the same at every level (poe.ninja, Path of Building, the 16 files of Mobalytics), or a guide with its progression, and a snapshot only has one state to show. Its level band (84 pixels: the level, ◀ ▶ greyed, a track where nothing moves) says nothing but « A snapshot: the same at every level »: it would give way to a thin line saying so, and the tab would take its height. Claude Code's opinion: yes, and look at the rest of the page at the same time, where a snapshot still speaks of levels: « Nothing new at 100 » at the top of the right column, « Taken at level 1 » on the card of a passive, « From the start » on a gem, the keys ← →, the level chosen in the URL or the library later. Against it: a page of a build would have two shapes, which the owner wanted the same so as not to lose the user (2j4); keep the place of every block, only the band shrinking. For a part of a guide in several files (« lvl 15-32 »), the line is where the bridge to Merge .build would go.
 
 ## Passive tree
 

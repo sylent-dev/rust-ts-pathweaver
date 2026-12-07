@@ -22,3 +22,9 @@
 .app-icon { flex: none; display: block; }
 /* The name of a unique, in its gold, wherever it shows (a component of its own in Svelte, ItemName). */
 .is-unique { color: var(--unique); }
+/* A window of a fixed height (2i3; 5c9, the owner, 2026-12-07): the tab of a build takes the whole height the bands
+   above it leave, never less than --build-tab-height (668 px, the window at 960 × 1,080), below which the page
+   scrolls; on the Overview, the drawer of the inventory stays at the bottom of the column (css/side-overflow.css). */
+.app-window-full { display: flex; flex-direction: column; }
+.app-window-full > :is(.app-overview, .app-tree-tab, .app-skills-tab, .app-inventory-tab, .app-about-tab) {
+  flex: 1 1 0; height: auto; min-height: var(--build-tab-height); }

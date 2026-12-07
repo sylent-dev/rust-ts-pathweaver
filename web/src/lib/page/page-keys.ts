@@ -1,10 +1,10 @@
 // What a key pressed anywhere on the page asks for (see The level and Window layout in specs.md),
 // decided without touching the page: the layout hears the keys (page-events.ts) and asks here.
 
-import type { MarkerSide } from './open-builds.svelte.ts';
+import type { StepSide } from './open-builds.svelte.ts';
 
 /** What a key asks of the page. */
-export type PageCommand = { kind: 'close-popup' } | { kind: 'show-marker'; side: MarkerSide };
+export type PageCommand = { kind: 'close-popup' } | { kind: 'show-step'; side: StepSide };
 
 /** What the page reads of a key pressed. */
 export interface KeyPress {
@@ -33,9 +33,9 @@ export function commandOf(press: KeyPress): PageCommand | undefined {
 	}
 	switch (press.key) {
 		case 'ArrowLeft':
-			return { kind: 'show-marker', side: 'previous' };
+			return { kind: 'show-step', side: 'previous' };
 		case 'ArrowRight':
-			return { kind: 'show-marker', side: 'next' };
+			return { kind: 'show-step', side: 'next' };
 		default:
 			return undefined;
 	}

@@ -14,6 +14,7 @@ import '#lib/style/tokens.css';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import { shownSkill, shownSupport } from './shown-skills.test-helper.ts';
 import SkillsTab from './SkillsTab.svelte';
+import { heightsInRooms, tabRoom } from '#lib/build/tab-room.test-helper.ts';
 
 const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
 const BRUTALITY_ID = 'Metadata/Items/Gems/SupportGemBrutality';
@@ -60,10 +61,7 @@ function skillsAt(level: number): ShownSkills {
 async function tabAt(level: number, windowWidth = 960): Promise<HTMLElement> {
 	unmountTab();
 	await pageGameData.load();
-	const target = document.createElement('div');
-	target.style.container = 'window / inline-size';
-	target.style.width = `${windowWidth}px`;
-	document.body.append(target);
+	const target = tabRoom({ width: windowWidth });
 	mountForTest(SkillsTab, {
 		target,
 		props: { build: { kept: keptInTests({ skillsAt }) }, level }
@@ -163,16 +161,14 @@ describe('the Skills tab', () => {
 		expect(await columnsAt(1920)).toEqual(['4', '320px', '320px']);
 	});
 
-	it('is as high as the Overview, scrolling inside, on the colour of the side column', async () => {
-		const scroller = (await tabAt(59)).querySelector<HTMLElement>('.skills-tab');
+	it('takes the height of its room, never less than the least of a tab, scrolling inside, on the colour of the side column', async () => {
+		const room = await tabAt(59);
+		const scroller = room.querySelector<HTMLElement>('.skills-tab');
 		if (scroller === null) {
 			throw new Error('no .skills-tab');
 		}
-		scroller.style.setProperty('--build-tab-height', '100px');
-		expect([
-			scroller.clientHeight,
-			scroller.scrollHeight > 100,
-			getComputedStyle(scroller).backgroundColor
-		]).toEqual([100, true, tokenColour('--side-column')]);
+		expect([...heightsInRooms(room, scroller), getComputedStyle(scroller).backgroundColor]).toEqual(
+			[668, 120, true, 2000, tokenColour('--side-column')]
+		);
 	});
 });

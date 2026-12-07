@@ -10,6 +10,7 @@ import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
 import { filesTransfer, NOT_TEXT_FILE, pasteEvent } from '#lib/page/dropped-files.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
@@ -254,6 +255,54 @@ describe('the bands of the page of a build', () => {
 		expect([cursor().getAttribute('aria-valuenow'), cursor().getAnimations().length]).toEqual([
 			'100',
 			0
+		]);
+	});
+});
+
+describe('the height of the page of a build', () => {
+	/** Where the Overview, its tree and the drawer of its inventory end, and how high the page is. */
+	function bottoms(): [overview: number, tree: number, drawer: number, page: number] {
+		const bottomOf = (selector: string) =>
+			Math.round(document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0);
+		return [
+			bottomOf('.overview'),
+			bottomOf('.tree-panel'),
+			bottomOf('.drawer-place'),
+			document.documentElement.scrollHeight
+		];
+	}
+
+	it('gives the tab the whole height the bands leave, the drawer of the inventory at the bottom of the window', async () => {
+		await page.viewport(1280, 1400);
+		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
+		flushSync();
+
+		expect(bottoms()).toEqual([1400, 1400, 1400, 1400]);
+	});
+
+	it('gives the Skills tab the whole height too, its graph paper to the bottom of the window', async () => {
+		await page.viewport(1280, 1400);
+		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
+		shownTab.show('skills');
+		flushSync();
+
+		const bottomOf = (selector: string) =>
+			Math.round(document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0);
+		expect([bottomOf('.skills-tab'), bottomOf('.skills-tab .cards')]).toEqual([1400, 1400]);
+	});
+
+	it('keeps the least height of a tab in a low window, the page scrolling', async () => {
+		await page.viewport(1280, 600);
+		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
+		flushSync();
+
+		const overview = document.querySelector('.overview')?.getBoundingClientRect();
+		const [overviewBottom, treeBottom, drawerBottom, pageHeight] = bottoms();
+		expect([overview?.height, treeBottom, drawerBottom, pageHeight > 600]).toEqual([
+			668,
+			overviewBottom,
+			overviewBottom,
+			true
 		]);
 	});
 });

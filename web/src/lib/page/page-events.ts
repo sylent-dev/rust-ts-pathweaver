@@ -34,11 +34,11 @@ export function hearKey(event: KeyboardEvent): void {
 		case 'close-popup':
 			popup.close();
 			return;
-		case 'show-marker':
+		case 'show-step':
 			// With no build shown, the arrows stay the browser's: they scroll a narrow window.
 			if (openBuilds.current !== undefined) {
 				event.preventDefault();
-				openBuilds.showMarker(command.side);
+				openBuilds.showStep(command.side);
 			}
 			return;
 		default:

@@ -3,8 +3,9 @@
      pointer: what it shows from its state (card-on-hover.svelte.ts), at the position its content
      gives from its size once drawn. Moved to the end of the page, so that neither a box that cuts
      what overflows it nor a container of the layout holds it. It fades in and out in 120 ms, at
-     once when the system asks for less motion; it stays open while the pointer is on it; a scroll
-     of the page closes it at once, since it moves what carries it. -->
+     once when the system asks for less motion; it stays open while the pointer is on it, but the
+     card of a passive on the tree, which lets the pointer through to the passives it covers
+     (takesThePointer); a scroll of the page closes it at once, since it moves what carries it. -->
 <script lang="ts" generics="Content extends ContentOfCard">
 	import type { Snippet } from 'svelte';
 	import type { CardOnHover, ContentOfCard } from './card-on-hover.svelte.ts';
@@ -14,9 +15,14 @@
 		card: CardOnHover<Content>;
 		/** The card drawn for what it shows. */
 		children: Snippet<[Content]>;
+		/**
+		 * Whether it takes the pointer, staying open while the pointer is on it (the default);
+		 * otherwise the pointer goes through it, and what carries it closes it.
+		 */
+		takesThePointer?: boolean;
 	}
 
-	let { card, children }: Props = $props();
+	let { card, children, takesThePointer = true }: Props = $props();
 
 	let element = $state<HTMLElement>();
 	let position = $state<CardPosition>({ left: 0, top: 0 });
@@ -48,7 +54,7 @@
 </script>
 
 <div
-	class={['pinned-card', card.isOpen && 'is-open']}
+	class={['pinned-card', card.isOpen && 'is-open', takesThePointer && 'takes-the-pointer']}
 	style:left="{position.left}px"
 	style:top="{position.top}px"
 	role="presentation"
@@ -64,8 +70,9 @@
 
 <style>
 	/* Hidden, it fades out, then leaves (its visibility, once the fade is over) and lets the
-	   pointer through; shown, it takes the pointer, so that it stays open while the pointer is on
-	   it. */
+	   pointer through; shown, it takes the pointer when it is to stay open while the pointer is on
+	   it, and lets it through otherwise, as the card of a passive on the tree (specs.md, Passive
+	   tree). */
 	.pinned-card {
 		position: fixed;
 		z-index: 20;
@@ -80,10 +87,13 @@
 	.pinned-card.is-open {
 		opacity: 1;
 		visibility: visible;
-		pointer-events: auto;
 		transition:
 			opacity var(--card-fade),
 			visibility 0s;
+	}
+
+	.pinned-card.is-open.takes-the-pointer {
+		pointer-events: auto;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

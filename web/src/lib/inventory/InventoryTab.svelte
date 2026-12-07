@@ -79,7 +79,7 @@
 	};
 </script>
 
-<div class="inventory-tab build-tab-scroller">
+<div class="inventory-tab build-tab build-tab-scroller">
 	<div class="inventory graph-paper">
 		<div class="drawing-half">
 			<div class="head">

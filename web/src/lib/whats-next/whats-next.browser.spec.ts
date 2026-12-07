@@ -180,22 +180,22 @@ describe("What's next", () => {
 
 	it('leaves the level of the build shown as it is under the box, with a key sent to the page outside the box', async () => {
 		openBuilds.open(openedBuild('Ember'));
-		const showMarker = vi.spyOn(openBuilds, 'showMarker');
+		const showStep = vi.spyOn(openBuilds, 'showStep');
 		await link.click();
 
 		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
 
-		expect(showMarker).not.toHaveBeenCalled();
+		expect(showStep).not.toHaveBeenCalled();
 	});
 
 	it('leaves the level of the build shown as it is under the box, with a key pressed in the box', async () => {
 		openBuilds.open(openedBuild('Ember'));
-		const showMarker = vi.spyOn(openBuilds, 'showMarker');
+		const showStep = vi.spyOn(openBuilds, 'showStep');
 		await link.click();
 
 		await userEvent.keyboard('{ArrowRight}');
 
-		expect(showMarker).not.toHaveBeenCalled();
+		expect(showStep).not.toHaveBeenCalled();
 	});
 });
 
