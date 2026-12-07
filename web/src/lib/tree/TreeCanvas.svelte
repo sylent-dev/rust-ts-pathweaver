@@ -8,10 +8,9 @@
      when the system asks for less motion; a drag or the wheel stops a glide where it is. It
      tells its parent the passive under the pointer, the cursor a hand over one, and when the
      tree moves under the pointer, which the card of a passive doesn't follow.
-     Its view (tree-view.ts), its glide (tree-glide.ts), the switch of its sets
-     (tree-set-switch.ts) and its drawing (tree-drawing.ts) hold its rules; it sizes its canvas to
-     the pixels of the screen, loads the sheets of the art and the portrait, and draws at most once
-     per frame of the screen. -->
+     Its view and its motions (tree-in-motion.ts) and its drawing (tree-drawing.ts) hold its
+     rules; it sizes its canvas to the pixels of the screen, loads the sheets of the art and the
+     portrait, and draws at most once per frame of the screen. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { DrawnTree, TreeAtLevel } from '#lib/core.ts';
@@ -25,29 +24,19 @@
 	import { loadedImage, loadSheetImages, type SheetImages } from './tree-images.ts';
 	import {
 		FRAME_GLIDE_MILLISECONDS,
-		type Glide,
-		viewAlong,
-		viewZoomedByAButton,
 		ZOOM_GLIDE_MILLISECONDS,
 		ZOOM_OF_A_BUTTON
 	} from './tree-glide.ts';
+	import { TreeInMotion } from './tree-in-motion.ts';
 	import { type TreeInk, treeInkAt } from './tree-ink.ts';
 	import { passiveOnThePage, type PassiveOnThePage, passiveUnder } from './tree-hover.ts';
-	import { hasEnded } from './tree-motion.ts';
-	import {
-		SET_SWITCH_MILLISECONDS,
-		type SetStrengths,
-		type SetSwitch,
-		strengthsAlong,
-		strengthsShowing
-	} from './tree-set-switch.ts';
+	import type { Motion } from './tree-motion.ts';
+	import { SET_SWITCH_MILLISECONDS, strengthsShowing } from './tree-set-switch.ts';
 	import {
 		type CanvasSize,
-		draggedBy,
 		type TreeView,
 		placesOfTheBuild,
 		viewFitting,
-		zoomedView,
 		zoomFactorOfWheel
 	} from './tree-view.ts';
 
@@ -80,14 +69,8 @@
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	/** What the canvas draws with, once it has a box: its context, its size, the ink of the style. */
 	let surface: { context: CanvasRenderingContext2D; size: CanvasSize; ink: TreeInk } | undefined;
-	/** None until the canvas has a box to fit the tree in. */
-	let view: TreeView | undefined;
-	/** The glide of the view under way, none when the view stays where it is. */
-	let glide: Glide | undefined;
-	/** The strengths of the links of each weapon set alone, none until the tree is first drawn. */
-	let setStrengths: SetStrengths | undefined;
-	/** The switch of the sets under way, none when their strengths stay as they are. */
-	let setSwitch: SetSwitch | undefined;
+	/** The view of the tree and the strengths of its sets, none until the canvas has a box. */
+	let treeInMotion: TreeInMotion | undefined;
 	/** None until the sheets have loaded. */
 	let art: SheetImages | undefined;
 	/** The portrait of the ascendancy, none until it has loaded or without one. */
@@ -101,8 +84,7 @@
 
 	/** Draws the tree as it is now. */
 	function draw(): void {
-		if (surface !== undefined && view !== undefined) {
-			setStrengths ??= strengthsShowing(shownSet);
+		if (surface !== undefined && treeInMotion !== undefined) {
 			drawTree(
 				surface.context,
 				{
@@ -112,9 +94,9 @@
 					art,
 					portrait,
 					ink: surface.ink,
-					setStrengths
+					setStrengths: treeInMotion.setStrengths
 				},
-				view,
+				treeInMotion.view,
 				surface.size
 			);
 		}
@@ -124,53 +106,22 @@
 	function drawAtNextFrame(): void {
 		drawingRequest ??= requestAnimationFrame((nowMilliseconds) => {
 			drawingRequest = undefined;
-			moveAlongTheGlide(nowMilliseconds);
-			moveAlongTheSetSwitch(nowMilliseconds);
+			if (treeInMotion?.advance(nowMilliseconds) === true) {
+				drawAtNextFrame();
+			}
 			draw();
 		});
 	}
 
 	/**
-	 * Sets the view where its glide is at a frame of the screen, and asks for the next frame until
-	 * the glide ends.
+	 * A motion that starts now and takes this long, at once when the system asks for less motion:
+	 * a wish read untracked, so that the effect of the weapon set doesn't run again when it changes.
 	 */
-	function moveAlongTheGlide(nowMilliseconds: number): void {
-		if (glide === undefined) {
-			return;
-		}
-		view = viewAlong(glide, nowMilliseconds);
-		if (hasEnded(glide, nowMilliseconds)) {
-			glide = undefined;
-		} else {
-			drawAtNextFrame();
-		}
-	}
-
-	/**
-	 * Sets the strengths of the sets where their switch is at a frame of the screen, and asks for
-	 * the next frame until the switch ends.
-	 */
-	function moveAlongTheSetSwitch(nowMilliseconds: number): void {
-		if (setSwitch === undefined) {
-			return;
-		}
-		setStrengths = strengthsAlong(setSwitch, nowMilliseconds);
-		if (hasEnded(setSwitch, nowMilliseconds)) {
-			setSwitch = undefined;
-		} else {
-			drawAtNextFrame();
-		}
-	}
-
-	/** Glides from a view to another, at once when the system asks for less motion. */
-	function glideBetween(from: TreeView, to: TreeView, durationMilliseconds: number): void {
-		glide = {
-			from,
-			to,
+	function startingNow(durationMilliseconds: number): Motion {
+		return {
 			startMilliseconds: performance.now(),
-			durationMilliseconds: asksForLessMotion.current ? 0 : durationMilliseconds
+			durationMilliseconds: untrack(() => asksForLessMotion.current) ? 0 : durationMilliseconds
 		};
-		drawAtNextFrame();
 	}
 
 	/** The view that fits the passives of the build in the canvas. */
@@ -180,27 +131,25 @@
 
 	/** Zooms by a click of − (`out`) or + (`in`), around the middle of the canvas. */
 	export function zoomByAClick(way: 'in' | 'out'): void {
-		if (surface === undefined || view === undefined) {
+		if (surface === undefined || treeInMotion === undefined) {
 			return;
 		}
 		const factor = way === 'in' ? ZOOM_OF_A_BUTTON : 1 / ZOOM_OF_A_BUTTON;
-		glideBetween(
-			view,
-			viewZoomedByAButton(view, surface.size, glide, factor),
-			ZOOM_GLIDE_MILLISECONDS
-		);
+		treeInMotion.zoomByAButton(surface.size, factor, startingNow(ZOOM_GLIDE_MILLISECONDS));
+		drawAtNextFrame();
 	}
 
 	/** Frames the passives of the build again. */
 	export function fit(): void {
-		if (surface !== undefined && view !== undefined) {
-			glideBetween(view, viewOfTheBuild(surface.size), FRAME_GLIDE_MILLISECONDS);
+		if (surface !== undefined && treeInMotion !== undefined) {
+			treeInMotion.glideTo(viewOfTheBuild(surface.size), startingNow(FRAME_GLIDE_MILLISECONDS));
+			drawAtNextFrame();
 		}
 	}
 
 	/**
 	 * Sizes the canvas to its box in the pixels of the screen, and draws it at once: a canvas
-	 * given a size is emptied. The first box frames the passives of the build.
+	 * given a size is emptied. The first box frames the passives of the build, its weapon set shown.
 	 */
 	function resize(element: HTMLCanvasElement): void {
 		const size = { widthPixels: element.clientWidth, heightPixels: element.clientHeight };
@@ -212,7 +161,7 @@
 		element.height = Math.round(size.heightPixels * devicePixelRatio);
 		context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
 		surface = { context, size, ink: treeInkAt(element) };
-		view ??= viewOfTheBuild(size);
+		treeInMotion ??= new TreeInMotion(viewOfTheBuild(size), strengthsShowing(shownSet));
 		draw();
 	}
 
@@ -276,16 +225,11 @@
 	$effect(() => {
 		// Read before the guard: an effect follows only what it read at its last run, and a tree
 		// not drawn yet must still follow the set.
-		const to = strengthsShowing(shownSet);
-		if (setStrengths === undefined) {
+		const weaponSet = shownSet;
+		if (treeInMotion === undefined) {
 			return;
 		}
-		setSwitch = {
-			from: setStrengths,
-			to,
-			startMilliseconds: performance.now(),
-			durationMilliseconds: untrack(() => asksForLessMotion.current) ? 0 : SET_SWITCH_MILLISECONDS
-		};
+		treeInMotion.showSet(weaponSet, startingNow(SET_SWITCH_MILLISECONDS));
 		drawAtNextFrame();
 	});
 
@@ -298,14 +242,14 @@
 	/** The drag of the tree, its handlers set once (pointer-drag.ts). */
 	const dragOfTree = dragged({
 		start(place) {
-			glide = undefined;
+			treeInMotion?.stopTheGlide();
 			lastDragPlace = { clientX: place.clientX, clientY: place.clientY };
 		},
 		move({ clientX, clientY }) {
-			if (lastDragPlace === undefined || view === undefined) {
+			if (lastDragPlace === undefined || treeInMotion === undefined) {
 				return;
 			}
-			view = draggedBy(view, {
+			treeInMotion.dragBy({
 				xPixels: clientX - lastDragPlace.clientX,
 				yPixels: clientY - lastDragPlace.clientY
 			});
@@ -327,11 +271,10 @@
 	 */
 	function zoomWithWheel(event: WheelEvent): void {
 		event.preventDefault();
-		if (surface === undefined || view === undefined) {
+		if (surface === undefined || treeInMotion === undefined) {
 			return;
 		}
-		glide = undefined;
-		view = zoomedView(view, surface.size, {
+		treeInMotion.zoomWithWheel(surface.size, {
 			factor: zoomFactorOfWheel(event),
 			around: { xPixels: event.offsetX, yPixels: event.offsetY }
 		});
@@ -341,9 +284,15 @@
 
 	/** Tells the passive under the pointer, none while a button is held: the tree is dragged. */
 	function hoverWithPointer(event: PointerEvent): void {
-		if (event.buttons !== 0 || canvas === null || surface === undefined || view === undefined) {
+		if (
+			event.buttons !== 0 ||
+			canvas === null ||
+			surface === undefined ||
+			treeInMotion === undefined
+		) {
 			return;
 		}
+		const { view } = treeInMotion;
 		const passivesDrawn = {
 			drawn,
 			takenAtLevel,

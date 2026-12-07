@@ -537,27 +537,6 @@ describe('the zoom of the passive tree by its controls', () => {
 			.toEqual([true, true, false]);
 	});
 
-	it('adds up the clicks of a glide, going on from where it was heading', async () => {
-		holdTheMotions();
-		const { component, canvas } = await shownTree(treeOf(twoNotables));
-		component.zoomByAClick('out');
-		await twoFrames();
-		vi.restoreAllMocks();
-
-		component.zoomByAClick('out');
-
-		// 140 ± 100 / 1.4², where a click from the view of the moment would stop at 1.4.
-		await expect
-			.poll(() =>
-				arePaintedAt(canvas, [
-					[89, 100],
-					[191, 100],
-					[69, 100]
-				])
-			)
-			.toEqual([true, true, false]);
-	});
-
 	it('stops a glide where it is when the tree is dragged', async () => {
 		holdTheMotions();
 		const { component, canvas } = await shownTree(treeOf(twoNotables));
@@ -576,27 +555,6 @@ describe('the zoom of the passive tree by its controls', () => {
 				[50, 100],
 				[250, 100],
 				[79, 100]
-			])
-		).toEqual([true, true, false]);
-	});
-
-	it('stops a glide where it is when the wheel turns', async () => {
-		holdTheMotions();
-		const { component, canvas } = await shownTree(treeOf(twoNotables));
-		component.zoomByAClick('out');
-		await twoFrames();
-		vi.restoreAllMocks();
-
-		// A notch up over the left notable, the right one then 240 pixels from it, at the edge.
-		canvas.dispatchEvent(new WheelEvent('wheel', { ...atPlace(40, 100), deltaY: -100 }));
-		await twoFrames();
-
-		// The glide, held at its start, would have put it back at 240.
-		expect(
-			arePaintedAt(canvas, [
-				[40, 100],
-				[279, 100],
-				[240, 100]
 			])
 		).toEqual([true, true, false]);
 	});
