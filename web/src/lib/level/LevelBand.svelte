@@ -46,10 +46,10 @@
 		{levels}
 		{level}
 		isStale={draggedLevel !== undefined}
-		previous={openBuilds.markerBeside('previous')}
-		next={openBuilds.markerBeside('next')}
-		ongo={(marker) => {
-			openBuilds.showLevel(marker);
+		previous={openBuilds.stepBeside('previous')}
+		next={openBuilds.stepBeside('next')}
+		ongo={(goesTo) => {
+			openBuilds.showLevel(goesTo);
 			track?.focusCursor();
 		}}
 	/>

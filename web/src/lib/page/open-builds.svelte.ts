@@ -15,8 +15,15 @@ export type OpenBuild = Pick<ShownBuild, 'contentKey' | 'levels'> & {
 	readonly kept: Pick<KeptBuild, 'free'>;
 };
 
-/** The side of the level a marker is looked for on. */
-export type MarkerSide = 'previous' | 'next';
+/** The side of the level ◀ or ▶ goes to. */
+export type StepSide = 'previous' | 'next';
+
+/** Where ◀ or ▶ goes: a marker, or an end of the levels the build covers. */
+export interface LevelStep {
+	readonly level: number;
+	/** The lowest or the highest level the build covers, past its first or its last marker. */
+	readonly isEnd: boolean;
+}
 
 /**
  * The builds open in the page, each as the core gave it (`Build`: the page keeps its name, its
@@ -186,22 +193,37 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 		this.#levels[build.contentKey] = Math.min(Math.max(Math.round(level), lowest), highest);
 	}
 
-	/** The level ◀ or ▶ goes to: the marker nearest to the level shown on a side, if any. */
-	markerBeside(side: MarkerSide): number | undefined {
+	/**
+	 * Where ◀ or ▶ goes from the level shown (specs.md, The level): the marker nearest on its side,
+	 * or past the first or the last, the lowest or the highest level the build covers; none at that
+	 * end, for a snapshot, the same at every level (the owner, 2026-12-07), nor while no build is
+	 * shown.
+	 */
+	stepBeside(side: StepSide): LevelStep | undefined {
 		const { current, level } = this;
 		if (current === undefined || level === undefined) {
 			return undefined;
 		}
-		return side === 'previous'
-			? current.levels.markers.findLast((marker) => marker < level)
-			: current.levels.markers.find((marker) => marker > level);
+		const { markers, lowest, highest } = current.levels;
+		const marker =
+			side === 'previous'
+				? markers.findLast((candidate) => candidate < level)
+				: markers.find((candidate) => candidate > level);
+		if (marker !== undefined) {
+			return { level: marker, isEnd: false };
+		}
+		if (current.levels.isSnapshot) {
+			return undefined;
+		}
+		const end = side === 'previous' ? lowest : highest;
+		return end === level ? undefined : { level: end, isEnd: true };
 	}
 
-	/** Goes to the marker nearest to the level shown on a side; stays without one. */
-	showMarker(side: MarkerSide): void {
-		const marker = this.markerBeside(side);
-		if (marker !== undefined) {
-			this.showLevel(marker);
+	/** Goes where ◀ or ▶ goes on a side; stays at its end. */
+	showStep(side: StepSide): void {
+		const step = this.stepBeside(side);
+		if (step !== undefined) {
+			this.showLevel(step.level);
 		}
 	}
 }

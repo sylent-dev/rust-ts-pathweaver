@@ -262,12 +262,16 @@ next-community-french = In French too
 
 # Over the number of the level, in small capitals; the name of its slider for a screen reader.
 level = Level
-# ◀ and ▶, for a screen reader: the marker they go to. $level (Number).
+# ◀ and ▶, for a screen reader: the marker they go to, or past the first or the last marker, the
+# lowest or the highest level of the build. $level (Number).
 level-previous-marker = Previous marker, level { $level }
 level-next-marker = Next marker, level { $level }
-level-no-previous-marker = No marker before this level
-level-no-next-marker = No marker after this level
-# Under ◀ or ▶ when no marker is on its side.
+level-lowest = Lowest level, level { $level }
+level-highest = Highest level, level { $level }
+# ◀ at the lowest level of the build, ▶ at the highest, for a screen reader: they go nowhere.
+level-at-lowest = Already at the lowest level
+level-at-highest = Already at the highest level
+# Under ◀ at the lowest level of the build, or under ▶ at the highest.
 level-no-marker = –
 # Between ◀ and ▶: how many things change at the level shown. $count (Number).
 level-changes = { $count ->

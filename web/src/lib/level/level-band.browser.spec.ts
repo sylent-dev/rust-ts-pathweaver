@@ -71,13 +71,13 @@ function cursor(): HTMLElement {
 }
 
 describe('the level band', () => {
-	it('opens at the highest level, ◀ at the last marker, « 0 changes », no marker after', async () => {
+	it('opens at the highest level, ◀ at the last marker, « 0 changes », ▶ at its end', async () => {
 		const element = await band(guideOfTheMaps());
 
 		expect(words(element)).toEqual(['Level 100', '90', '0 changes', '–', '65', '100']);
 		expect(page.getByRole('button', { name: 'Next marker' }).query()).toBeNull();
 		await expect
-			.element(page.getByRole('button', { name: 'No marker after this level' }))
+			.element(page.getByRole('button', { name: 'Already at the highest level' }))
 			.toBeDisabled();
 		expect(cursor().getAttribute('aria-valuenow')).toBe('100');
 	});
@@ -90,8 +90,29 @@ describe('the level band', () => {
 
 		expect([openBuilds.level, words(element).slice(0, 4)]).toEqual([
 			80,
-			['Level 80', '–', '3 changes', '90']
+			['Level 80', '65', '3 changes', '90']
 		]);
+		expect(document.activeElement).toBe(cursor());
+	});
+
+	it('goes past the first marker to the lowest level with ◀, and past the last to the highest with ▶', async () => {
+		const element = await band(guideOfTheMaps());
+		openBuilds.showLevel(80);
+		flushSync();
+
+		await page.getByRole('button', { name: 'Lowest level, level 65' }).click();
+		expect([openBuilds.level, words(element).slice(0, 4)]).toEqual([
+			65,
+			['Level 65', '–', '0 changes', '80']
+		]);
+		await expect
+			.element(page.getByRole('button', { name: 'Already at the lowest level' }))
+			.toBeDisabled();
+
+		openBuilds.showLevel(95);
+		flushSync();
+		await page.getByRole('button', { name: 'Highest level, level 100' }).click();
+		expect(openBuilds.level).toBe(100);
 		expect(document.activeElement).toBe(cursor());
 	});
 
@@ -101,7 +122,7 @@ describe('the level band', () => {
 		openBuilds.showLevel(70);
 		flushSync();
 
-		expect(words(element).slice(0, 4)).toEqual(['Level 70', '–', '1 change', '80']);
+		expect(words(element).slice(0, 4)).toEqual(['Level 70', '65', '1 change', '80']);
 	});
 
 	it('counts the changes of the file until the tree of the game data is there, then the passives of the ascendancy apart', async () => {
@@ -117,8 +138,8 @@ describe('the level band', () => {
 		flushSync();
 
 		expect([beforeTheTree, words(element).slice(0, 4)]).toEqual([
-			['Level 70', '–', '1 change', '80'],
-			['Level 70', '–', '2 changes', '80']
+			['Level 70', '65', '1 change', '80'],
+			['Level 70', '65', '2 changes', '80']
 		]);
 	});
 
@@ -173,7 +194,7 @@ describe('the level band', () => {
 			'100'
 		]);
 		await expect
-			.element(page.getByRole('button', { name: 'No marker before this level' }))
+			.element(page.getByRole('button', { name: 'Already at the lowest level' }))
 			.toBeDisabled();
 	});
 
@@ -221,7 +242,7 @@ describe('the level band', () => {
 			focused: document.activeElement === cursor()
 		}).toEqual({
 			shown: 79,
-			box: ['Level 79', '–', '0 changes', '80'],
+			box: ['Level 79', '65', '0 changes', '80'],
 			landing: true,
 			lifted: false,
 			drawn: 0,

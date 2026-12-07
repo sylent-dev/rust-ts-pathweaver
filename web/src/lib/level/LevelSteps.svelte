@@ -1,12 +1,13 @@
 <!-- The column of the level band between the level and the track (specs.md, Window layout): three
-     blocks of 84 pixels, one under the other, ◀ and the level of the marker before, « N changes »
-     here, which opens its window, ▶ and the level of the marker after; a snapshot has ◀ and ▶
-     alone, greyed. The block of « N changes » is kept at a level where nothing changes, so that ◀
-     and ▶ never move. -->
+     blocks of 84 pixels, one under the other, ◀ and the level it goes to, « N changes » here, which
+     opens its window, ▶ and the level it goes to: the marker before or after, or past the first or
+     the last, an end of the levels of the build (specs.md, The level), greyed at that end; a
+     snapshot has ◀ and ▶ alone, greyed. The block of « N changes » is kept at a level where nothing
+     changes, so that ◀ and ▶ never move. -->
 <script lang="ts">
 	import Icon from '#lib/icons/Icon.svelte';
 	import { t } from '#lib/i18n.ts';
-	import type { MarkerSide } from '#lib/page/open-builds.svelte.ts';
+	import type { LevelStep, StepSide } from '#lib/page/open-builds.svelte.ts';
 	import { popup } from '#lib/page/popup.svelte.ts';
 	import { changeCountAt, type TrackLevels } from './level-track.ts';
 
@@ -16,12 +17,12 @@
 		level: number;
 		/** Whether the cursor is being dragged, so that the column still says the level left. */
 		isStale: boolean;
-		/** The marker before the level, if any. */
-		previous: number | undefined;
-		/** The marker after the level, if any. */
-		next: number | undefined;
-		/** ◀ or ▶ was clicked, with the marker it goes to. */
-		ongo: (marker: number) => void;
+		/** Where ◀ goes, none at the lowest level. */
+		previous: LevelStep | undefined;
+		/** Where ▶ goes, none at the highest level. */
+		next: LevelStep | undefined;
+		/** ◀ or ▶ was clicked, with the level it goes to. */
+		ongo: (level: number) => void;
 	}
 
 	let { levels, level, isStale, previous, next, ongo }: Props = $props();
@@ -45,29 +46,40 @@
 			: changesWords
 	);
 
-	/** The words of ◀ and ▶ for a screen reader: the marker they go to, or that there is none. */
+	/** The words of ◀ and ▶ for a screen reader: the marker or the end they go to, or that they are at it. */
 	const STEP_MESSAGES = {
-		previous: { toMarker: 'level-previous-marker', noMarker: 'level-no-previous-marker' },
-		next: { toMarker: 'level-next-marker', noMarker: 'level-no-next-marker' }
-	} satisfies Record<MarkerSide, { toMarker: string; noMarker: string }>;
+		previous: {
+			toMarker: 'level-previous-marker',
+			toEnd: 'level-lowest',
+			atEnd: 'level-at-lowest'
+		},
+		next: { toMarker: 'level-next-marker', toEnd: 'level-highest', atEnd: 'level-at-highest' }
+	} satisfies Record<StepSide, { toMarker: string; toEnd: string; atEnd: string }>;
+
+	/** The words of ◀ or ▶ for a screen reader. */
+	function stepWords(side: StepSide, step: LevelStep | undefined): string {
+		const messages = STEP_MESSAGES[side];
+		if (step === undefined) {
+			return t(messages.atEnd);
+		}
+		return t(step.isEnd ? messages.toEnd : messages.toMarker, { level: step.level });
+	}
 </script>
 
-{#snippet step(side: MarkerSide, marker: number | undefined)}
+{#snippet step(side: StepSide, goesTo: LevelStep | undefined)}
 	<button
 		type="button"
 		class="block step"
-		disabled={marker === undefined}
-		aria-label={marker === undefined
-			? t(STEP_MESSAGES[side].noMarker)
-			: t(STEP_MESSAGES[side].toMarker, { level: marker })}
+		disabled={goesTo === undefined}
+		aria-label={stepWords(side, goesTo)}
 		onclick={() => {
-			if (marker !== undefined) {
-				ongo(marker);
+			if (goesTo !== undefined) {
+				ongo(goesTo.level);
 			}
 		}}
 	>
 		<Icon name={side} size={16} />
-		<span class="goes-to">{marker ?? t('level-no-marker')}</span>
+		<span class="goes-to">{goesTo?.level ?? t('level-no-marker')}</span>
 	</button>
 {/snippet}
 

@@ -1,6 +1,6 @@
 import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
-import { OpenBuilds, type OpenBuild } from './open-builds.svelte.ts';
+import { OpenBuilds, type LevelStep, type OpenBuild } from './open-builds.svelte.ts';
 import { keptInTests } from './opened-build.test-helper.ts';
 
 /** A build as the core reads it, from level 1 to 100, with its markers. */
@@ -125,8 +125,8 @@ describe('showing no build, for the library', () => {
 		openBuilds.showLevel(30);
 		openBuilds.showNone();
 		openBuilds.showLevel(50);
-		openBuilds.showMarker('previous');
-		expect(openBuilds.markerBeside('previous')).toBeUndefined();
+		openBuilds.showStep('previous');
+		expect(openBuilds.stepBeside('previous')).toBeUndefined();
 		openBuilds.show('a');
 		expect(openBuilds.level).toBe(30);
 	});
@@ -236,47 +236,74 @@ describe('the level of the build shown', () => {
 	it('is asked of no build without a word', () => {
 		const openBuilds = new OpenBuilds();
 		openBuilds.showLevel(7);
-		openBuilds.showMarker('next');
+		openBuilds.showStep('next');
 		expect(openBuilds.current).toBeUndefined();
 		expect(openBuilds.level).toBeUndefined();
 	});
 });
 
-describe('the markers beside the level', () => {
+describe('where ◀ and ▶ go', () => {
 	const markers = [12, 34, 59];
 
-	/** The markers before and after a level of the build. */
-	function beside(level: number): (number | undefined)[] {
-		const openBuilds = opened(build('a', markers));
+	/** Where ◀ and ▶ go from a level of a build that covers 1 to 100 or 65 to 100. */
+	function beside(level: number, lowest = 1): (LevelStep | undefined)[] {
+		const covering = build('a', markers);
+		const openBuilds = opened({ ...covering, levels: { ...covering.levels, lowest } });
 		openBuilds.showLevel(level);
-		return [openBuilds.markerBeside('previous'), openBuilds.markerBeside('next')];
+		return [openBuilds.stepBeside('previous'), openBuilds.stepBeside('next')];
 	}
 
-	it('are the nearest on each side, the level itself left out', () => {
-		expect(beside(34)).toEqual([12, 59]);
-		expect(beside(40)).toEqual([34, 59]);
+	const marker = (level: number): LevelStep => ({ level, isEnd: false });
+	const end = (level: number): LevelStep => ({ level, isEnd: true });
+
+	it('are the nearest markers on each side, the level itself left out', () => {
+		expect(beside(34)).toEqual([marker(12), marker(59)]);
+		expect(beside(40)).toEqual([marker(34), marker(59)]);
 	});
 
-	it('are missing past the first and the last', () => {
-		expect(beside(12)).toEqual([undefined, 34]);
-		expect(beside(100)).toEqual([59, undefined]);
+	it('are the ends of the levels the build covers past the first and the last marker', () => {
+		expect(beside(12)).toEqual([end(1), marker(34)]);
+		expect(beside(60)).toEqual([marker(59), end(100)]);
+		expect(beside(5)).toEqual([end(1), marker(12)]);
+		expect(beside(5, 3)).toEqual([end(3), marker(12)]);
 	});
 
-	it('are missing for a snapshot, and while no build is open', () => {
-		const snapshot = opened(build('a'));
-		expect(snapshot.markerBeside('previous')).toBeUndefined();
-		expect(new OpenBuilds().markerBeside('next')).toBeUndefined();
+	it('are none at an end', () => {
+		expect(beside(1)).toEqual([undefined, marker(12)]);
+		expect(beside(100)).toEqual([marker(59), undefined]);
 	});
 
-	it('are where ◀ and ▶ go, the level staying without one', () => {
+	it('are the ends for a build without a marker that is no snapshot', () => {
+		const withoutMarker = opened(build('a'));
+		withoutMarker.showLevel(50);
+		expect([withoutMarker.stepBeside('previous'), withoutMarker.stepBeside('next')]).toEqual([
+			end(1),
+			end(100)
+		]);
+	});
+
+	it('are none for a snapshot, the same at every level, and while no build is open', () => {
+		const covering = build('a');
+		const snapshot = opened({ ...covering, levels: { ...covering.levels, isSnapshot: true } });
+		snapshot.showLevel(50);
+		expect([snapshot.stepBeside('previous'), snapshot.stepBeside('next')]).toEqual([
+			undefined,
+			undefined
+		]);
+		expect(new OpenBuilds().stepBeside('next')).toBeUndefined();
+	});
+
+	it('are where ◀ and ▶ go, the level staying at an end', () => {
 		const openBuilds = opened(build('a', markers));
-		openBuilds.showMarker('previous');
+		openBuilds.showStep('previous');
 		expect(openBuilds.level).toBe(59);
-		openBuilds.showMarker('previous');
+		openBuilds.showStep('previous');
 		expect(openBuilds.level).toBe(34);
-		openBuilds.showMarker('next');
-		openBuilds.showMarker('next');
-		expect(openBuilds.level).toBe(59);
+		openBuilds.showStep('next');
+		openBuilds.showStep('next');
+		expect(openBuilds.level).toBe(100);
+		openBuilds.showStep('next');
+		expect(openBuilds.level).toBe(100);
 	});
 });
 
