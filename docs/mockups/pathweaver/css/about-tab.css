@@ -4,7 +4,7 @@
    two the other way, cards, the warnings first on a band, a letter, the portrait large, contents, tiles, the
    file opened, a check-up, a table of properties. */
 .app-about-tab { height: var(--build-tab-height); overflow-y: auto; box-sizing: border-box; background: var(--side-column); scrollbar-width: thin; }
-.app-ab { box-sizing: border-box; min-height: 100%; font-size: 13px; line-height: 1.5; }
+.app-ab { box-sizing: border-box; min-height: 100%; font-size: var(--size-body); line-height: 1.5; }
 .app-ab ul { margin: 0; padding: 0; list-style: none; }
 
 .ab-colophon { display: flex; min-height: var(--build-tab-height); }
@@ -19,57 +19,57 @@
   mask-image: linear-gradient(#000 40%, transparent); }
 .ab-name, .ab-by { position: relative; }
 .ab-name { margin: 0; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
-.ab-by { margin: 2px 0 0; font-size: 12.5px; }
+.ab-by { margin: 2px 0 0; font-size: var(--size-note-up); }
 /* Each fact under its title, across the pane, a wider gap between two facts than between a title and its value
    (C of three, the owner, 2026-11-25). */
-.ab-facts { margin: 16px 0; font-size: 12.5px; }
-.ab-facts dt { color: var(--on-band-weak); font-size: 11px; }
+.ab-facts { margin: 16px 0; font-size: var(--size-note-up); }
+.ab-facts dt { color: var(--on-band-weak); font-size: var(--size-fine); }
 .ab-facts dd { margin: 3px 0 14px; }
 .ab-facts dd:last-child { margin-bottom: 0; }
 .ab-file { flex: none; padding-left: 0; }
 
 /* The description, the author's words, colours and styles; an address in it a link where it is, underlined
    on hover. */
-.ab-desc { font-size: 13.5px; line-height: 1.6; overflow-wrap: anywhere; }
-.ab-none { margin: 0; font-size: 12.5px; }
+.ab-desc { font-size: var(--size-body-up); line-height: 1.6; overflow-wrap: anywhere; }
+.ab-none { margin: 0; font-size: var(--size-note-up); }
 /* An address of the description as a chip of its site (4g3, the owner, 2026-11-24: no arrow, not bold): in the
    accent, on a tint of the accent, so that it reads apart from the words of the author whatever they are; the
    colour of the text on hover; never the author's bold, italic, underline nor size, never broken across two lines: past 40 characters, the end of
    its site only (js/about-tab.js). */
 .ab-chip { display: inline-block; margin: 0 1px; padding: 0 5px; border-radius: 3px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 13.5px; font-style: normal; font-weight: var(--text-weight);
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: var(--size-body-up); font-style: normal; font-weight: var(--text-weight);
   text-decoration: none; white-space: nowrap; transition: color var(--hover-fade); }
 .ab-chip:hover { color: var(--text); }
 
 /* A link of the guide, in the look of « Download .build » (css/build-header.css): its site in the accent, the
    colour of the text on hover, its site alone, its whole address in its tooltip. */
 .ab-guide { display: flex; flex-direction: column; gap: 3px; }
-.ab-link { color: var(--accent); font-size: 13px; font-weight: 600; line-height: 1.1; text-decoration: none; white-space: nowrap; transition: color var(--hover-fade); }
+.ab-link { color: var(--accent); font-size: var(--size-body); font-weight: 600; line-height: 1.1; text-decoration: none; white-space: nowrap; transition: color var(--hover-fade); }
 .ab-link:hover { color: var(--text); }
 .ab-link-text { overflow-wrap: anywhere; }
-.ab-from { font-size: 11px; line-height: 1.3; }
+.ab-from { font-size: var(--size-fine); line-height: 1.3; }
 
-.ab-where { margin: 14px 0 0; font-size: 11.5px; line-height: 1.45; }
-.ab-where code { color: var(--text); font-family: var(--font-code); font-size: 11px; }
+.ab-where { margin: 14px 0 0; font-size: var(--size-fine-up); line-height: 1.45; }
+.ab-where code { color: var(--text); font-family: var(--font-code); font-size: var(--size-fine); }
 
 /* The warnings by part. */
 /* Before the description at 960 px, a gap under them. */
 .ab-colophon-main > .ab-warnings-part { margin-bottom: 26px; }
-.ab-title { margin: 0 0 8px; font-size: 14px; }
+.ab-title { margin: 0 0 8px; font-size: var(--size-text); }
 /* « 18 warnings » in the yellow of the sticky note: how many a build has matters before starting it. */
 .ab-warned { color: var(--unknown-note); }
-.ab-intro { margin: 0 0 8px; font-size: 12px; }
+.ab-intro { margin: 0 0 8px; font-size: var(--size-note); }
 .ab-part { margin: 10px 0 4px; color: var(--on-band-weak); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.ab-warning { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 12.5px; white-space: nowrap; }
+.ab-warning { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: var(--size-note-up); white-space: nowrap; }
 .ab-warning > span:not(.app-unknown) { overflow: hidden; text-overflow: ellipsis; }
 .ab-warning .app-unknown { flex: none; }
 .ab-warning-name { font-weight: 600; }
-.ab-warning-levels-or-count { flex: none; margin-left: auto; font-size: 11.5px; }
+.ab-warning-levels-or-count { flex: none; margin-left: auto; font-size: var(--size-fine-up); }
 /* The warnings that aren't unknown ids (4i1): the start of an id too long, 5em at least, always 200 bytes,
    giving way before what follows it, which says what it is (4i3: in the column of a wide window, « a skill, 600
    supports » read « a … »); the reason of a line, at its end, empty for an unknown id. */
 .ab-cut { min-width: 5em; max-width: 16em; flex: 0 100 auto; }
-.ab-reason { flex: none; min-width: 8.2em; font-size: 11.5px; text-align: right; }
+.ab-reason { flex: none; min-width: 8.2em; font-size: var(--size-fine-up); text-align: right; }
 
 /* A wide window (the page of a build at 1,920 px, js/wide-page.js, 2k4; from 1,600 px, the owner, 2026-11-21): A3, the warnings in a column
    between the colophon and the description (js/about-tab.js, wide), on the pane of the colophon. */

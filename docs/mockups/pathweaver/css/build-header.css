@@ -2,7 +2,7 @@
 .app-header { display: flex; align-items: center; gap: 14px; height: 66px; padding: 0 16px 0 0; border-bottom: var(--border-width) solid var(--divider); }
 .app-header-text { flex: 1; min-width: 0; }
 .app-header-name { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--title-size); line-height: 1.25; }
-.app-header-by { margin: 2px 0 0; font-size: 13px; }
+.app-header-by { margin: 2px 0 0; font-size: var(--size-body); }
 /* The class, a grey a little darker than the rest of the line: the weak grey mixed with the page. */
 .app-header-class { color: color-mix(in srgb, var(--weak) 70%, var(--page)); }
 .app-header-actions { display: flex; align-items: center; gap: 8px; }
@@ -15,14 +15,14 @@
 .app-file:active { cursor: grabbing; }
 .app-file-icon { flex: none; display: block; }
 .app-file-text { display: flex; flex-direction: column; gap: 4px; }
-.app-file-label { color: var(--accent); font-size: 13px; font-weight: 600; line-height: 1.1; transition: color var(--hover-fade); }
+.app-file-label { color: var(--accent); font-size: var(--size-body); font-weight: 600; line-height: 1.1; transition: color var(--hover-fade); }
 .app-file:hover .app-file-label { color: var(--text); }
-.app-file small { color: var(--weak); font-size: 12px; line-height: 1.1; }
+.app-file small { color: var(--weak); font-size: var(--size-note); line-height: 1.1; }
 
 /* « 18 warnings », in words in the yellow of the sticky note « ? » of an unknown id (the owner, 2026-11-21: how many
    warnings a build has matters before starting it), on a pale shade of that yellow, a rectangle the full height of
    the header, a little apart from « Download .build » (2k5, the owner, 2026-11-21), its shade a little stronger on
    hover; no icon; a link to them in the About tab. */
 .app-header-actions:has(.app-header-warnings) { align-self: stretch; }
-.app-header-warnings { align-self: stretch; margin-right: 28px; padding: 0 20px; border: none; border-radius: 0; background: color-mix(in srgb, var(--unknown-note) 12%, transparent); color: var(--unknown-note); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color var(--hover-fade); }
+.app-header-warnings { align-self: stretch; margin-right: 28px; padding: 0 20px; border: none; border-radius: 0; background: color-mix(in srgb, var(--unknown-note) 12%, transparent); color: var(--unknown-note); font: inherit; font-size: var(--size-body); font-weight: 600; cursor: pointer; transition: background-color var(--hover-fade); }
 .app-header-warnings:hover { background: color-mix(in srgb, var(--unknown-note) 20%, transparent); }

@@ -26,7 +26,7 @@
    the parts: the head and the note in the deep shade of the bands; the body a step darker. */
 .app-hover { --hc-alpha: 90%; --hc-art: 48px; --hc-head: var(--shade-deep); --hc-body: var(--card-body); --hc-note: var(--hc-head);
   position: absolute; z-index: 4; width: 320px; overflow: hidden; border-radius: var(--popover-radius); pointer-events: none;
-  color: var(--on-band); box-shadow: var(--popover-shadow); font-size: 12px; line-height: 1.4;
+  color: var(--on-band); box-shadow: var(--popover-shadow); font-size: var(--size-note); line-height: 1.4;
   opacity: 0; visibility: hidden; transition: opacity var(--card-fade), visibility 0s var(--card-fade); }
 .app-hover.is-over-rows { --hc-alpha: 100%; }
 /* Shown, it fades in; hidden, it fades out, then leaves (visibility, once the fade is over). From one
@@ -39,8 +39,8 @@
    the body starts, 12 px from the edge. */
 .hc-head { display: flex; flex-direction: row-reverse; min-height: var(--hc-art); background: color-mix(in srgb, var(--hc-head) var(--hc-alpha), transparent); }
 .hc-title { flex: 1; align-self: center; min-width: 0; padding: 0 11px 0 12px; }
-.hc-title strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
-.hc-sub { overflow: hidden; color: var(--on-band-weak); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.hc-title strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--size-text); font-weight: 600; }
+.hc-sub { overflow: hidden; color: var(--on-band-weak); font-size: var(--size-fine); text-overflow: ellipsis; white-space: nowrap; }
 .hc-sub[title] { cursor: default; }
 .hc-art { position: relative; flex: none; width: var(--hc-art); height: var(--hc-art); overflow: hidden; }
 .hc-art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -56,14 +56,14 @@
 /* The title of the text of the author (js/hover-card.js, fromAuthor), in every card and in the box of the
    Inventory tab: A4, the bubble of the mark of a note before the words, in the weak grey (the owner,
    2026-11-21; small capitals, the words of a subtitle and a tag on the top edge of the part set aside). */
-.hc-from { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; color: var(--on-band-weak); font-size: 11px; line-height: 1.3; }
+.hc-from { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; color: var(--on-band-weak); font-size: var(--size-fine); line-height: 1.3; }
 .hc-from .app-icon { flex: none; translate: 0 -.5px; }   /* half a pixel up against the words (the owner, 2026-11-21, on a slider) */
 
 /* What the body of a card holds: stats one per line (how far under what is above them, --hover-stats-margin), the
    state at the level in the weak grey. */
 .app-hover-stats { margin: var(--hover-stats-margin, 6px 0 0); padding: 0; list-style: none; }
 .app-hover-stats li + li { margin-top: 3px; }
-.app-hover-state { margin-top: 6px; color: var(--on-band-weak); font-size: 11px; }
+.app-hover-state { margin-top: 6px; color: var(--on-band-weak); font-size: var(--size-fine); }
 /* What a card says of what the data lack (2j3b): in the weak grey, upright; of an id the game data don't
    know, in the yellow of its sticky note (--unknown-text, css/tokens.css; the owner, 2026-11-20: red
    would read as « gone », as in the window of what changes, and amber is close to the gold of the

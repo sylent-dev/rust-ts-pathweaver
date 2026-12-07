@@ -1,6 +1,6 @@
 /* The skills of the right column (js/side-skills.js): N2, the supports as their marks at the right. */
 .app-skills { margin: 0; padding: 0 0 0 4px; list-style: none; }
-.app-skill { display: flex; align-items: center; min-height: 22px; font-size: 13px; --gem-mark-margin: 0; }   /* the marks of its gems (css/gem-marks.css) */
+.app-skill { display: flex; align-items: center; min-height: 22px; font-size: var(--size-body); --gem-mark-margin: 0; }   /* the marks of its gems (css/gem-marks.css) */
 .app-skill-gem { display: inline-flex; }
 .app-skill > .app-skill-gem { margin-right: 8px; }
 /* The mark of a skill a quarter of a pixel down against its name (the owner, 2026-11-20, on their
@@ -10,8 +10,8 @@
 .app-skill { --note-mark-offset: 0; }   /* the mark of a note on the letters (css/note-hover.css) */
 .app-skill-supports { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding-left: 8px; }
 /* The skill a spirit gem triggers, indented under it. */
-.app-skill.is-triggered { padding-left: 4px; font-size: 12.5px; }
-.app-skill-hook { margin-right: 5px; font-size: 12px; }
+.app-skill.is-triggered { padding-left: 4px; font-size: var(--size-note-up); }
+.app-skill-hook { margin-right: 5px; font-size: var(--size-note); }
 
 /* A gem the game data don't know (2j3b, the owner, 2026-11-20): the yellow sticky note « ? » of an item
    (css/side-inventory.css), smaller, in place of its mark; a skill's 12 px over the 10 px box of the

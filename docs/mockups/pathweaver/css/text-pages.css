@@ -4,8 +4,8 @@
 
 .text-top { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 12px 0 28px; }
 .text-page { position: relative; z-index: 0; padding: 48px 28px 72px; }
-.text-article { max-width: 600px; margin: 0 auto; font-size: 14px; line-height: 1.6; }
-.text-title { margin: 0; color: var(--text); font-family: var(--brand-font); font-weight: 800; font-size: 28px; line-height: 1.1; letter-spacing: -.06em; }
+.text-article { max-width: 600px; margin: 0 auto; font-size: var(--size-text); line-height: 1.6; }
+.text-title { margin: 0; color: var(--text); font-family: var(--brand-font); font-weight: 800; font-size: var(--size-page-title); line-height: 1.1; letter-spacing: -.06em; }
 .text-lead { margin: 5px 0 0; color: var(--weak); }   /* 5 pixels under the title (the owner, 2026-12-01, on a slider) */
 .text-article a { color: var(--accent); text-decoration: none; font-weight: 600; transition: color var(--hover-fade); }
 .text-article a:is(:hover, :focus-visible) { color: var(--text); }
@@ -28,7 +28,7 @@
    « Copiée » on sylent.art, which centres it: it rises 16 pixels at one steady pace for
    0.9 s, fading in quickly, held long enough to be read, fading out on its way; in place when the system asks for less
    motion. « Copied » in the blue, « Copy failed » in the red of the errors. */
-.faq-copied { position: absolute; right: 0; bottom: 100%; color: var(--accent); font-family: var(--font-text); font-size: 12px;
+.faq-copied { position: absolute; right: 0; bottom: 100%; color: var(--accent); font-family: var(--font-text); font-size: var(--size-note);
   font-weight: 600; line-height: 1; white-space: nowrap; pointer-events: none; animation: faq-copied .9s linear forwards; }
 .faq-copied.is-failed { color: var(--error); }
 @keyframes faq-copied {

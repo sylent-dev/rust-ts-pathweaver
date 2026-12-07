@@ -33,7 +33,7 @@
   color: var(--text); cursor: pointer; transition: background-color .25s, box-shadow .3s; }
 .home-drop-zone > .app-icon { color: var(--accent); }
 .home-drop-zone strong { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
-.home-drop-zone span { color: var(--weak); font-size: 13.5px; }
+.home-drop-zone span { color: var(--weak); font-size: var(--size-body-up); }
 .home-drop-zone:is(:hover, .is-hover) { background: var(--drop-zone-hover); }
 /* The corners close in toward the + rather than the icon rising (the owner, 2026-11-18): each
    along its diagonal, in units of the icon (24 a side); a little on hover, firmly with a file. */
@@ -56,7 +56,7 @@
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent), 0 0 40px color-mix(in srgb, var(--accent) 40%, transparent); }
 .home-drop-zone.is-strip.is-drag .drop-mark-corner { transform: translate(2.4px, 2.4px); }
 
-.home-drop-sources { position: absolute; left: 0; right: 0; bottom: 22px; color: var(--weak); font-size: 12.5px; text-align: center; }
+.home-drop-sources { position: absolute; left: 0; right: 0; bottom: 22px; color: var(--weak); font-size: var(--size-note-up); text-align: center; }
 
 
 /* Paste JSON and « Open a sample build » beside it (6a), a dot between them in the weak grey. */
