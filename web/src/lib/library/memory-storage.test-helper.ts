@@ -30,6 +30,7 @@ export function memoryStorage({
 		builds: kept,
 		openBuildsWritten,
 		readBuild: (contentKey) => Promise.resolve(kept.get(contentKey)),
+		readBuilds: () => Promise.resolve([...kept.values()]),
 		writeBuild: (build) => {
 			kept.set(build.contentKey, build);
 			return Promise.resolve();

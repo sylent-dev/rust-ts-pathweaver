@@ -32,6 +32,8 @@ export interface KeptOpenBuilds {
 export interface LibraryStorage {
 	/** The build of the library of a content key, none when the library doesn't hold it. */
 	readBuild(contentKey: string): Promise<LibraryBuild | undefined>;
+	/** Every build of the library, in no order; a record that isn't a build left out. */
+	readBuilds(): Promise<LibraryBuild[]>;
 	/** Keeps a build in the library, in place of the one of its content key. */
 	writeBuild(build: LibraryBuild): Promise<void>;
 	/** The open builds kept last, none when none were. */
@@ -59,6 +61,11 @@ export async function openIndexedDbStorage(): Promise<LibraryStorage> {
 	return {
 		readBuild: async (contentKey) =>
 			libraryBuildFrom(await readRecord(database, BUILDS_STORE, contentKey)),
+		readBuilds: async () =>
+			(await readRecords(database, BUILDS_STORE)).flatMap((record) => {
+				const build = libraryBuildFrom(record);
+				return build === undefined ? [] : [build];
+			}),
 		writeBuild: (build) => writeRecord(database, BUILDS_STORE, build),
 		readOpenBuilds: async () =>
 			keptOpenBuildsFrom(await readRecord(database, OPEN_BUILDS_STORE, OPEN_BUILDS_KEY)),
@@ -121,6 +128,19 @@ function readRecord(database: IDBDatabase, store: string, key: string): Promise<
 		};
 		request.onerror = () => {
 			reject(request.error ?? new Error(`the record ${key} of ${store} could not be read`));
+		};
+	});
+}
+
+/** Every record of a store, as the browser gives them back. */
+function readRecords(database: IDBDatabase, store: string): Promise<unknown[]> {
+	return new Promise((resolve, reject) => {
+		const request = database.transaction(store, 'readonly').objectStore(store).getAll();
+		request.onsuccess = () => {
+			resolve(request.result);
+		};
+		request.onerror = () => {
+			reject(request.error ?? new Error(`the records of ${store} could not be read`));
 		};
 	});
 }

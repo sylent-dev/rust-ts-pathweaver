@@ -128,6 +128,12 @@ drop-zone-files-over =
 ## The library: the home page once a build was opened, every build opened in this browser.
 
 library-title = My library
+# Beside the title, in grey, once the library is read. $count (Number): the builds it lists, from 0.
+library-count =
+    { $count ->
+        [one] 1 build
+       *[other] { $count } builds
+    } · the last opened first
 # Under the builds of the library.
 library-kept-here = Your builds stay in this browser. Nothing is sent anywhere.
 

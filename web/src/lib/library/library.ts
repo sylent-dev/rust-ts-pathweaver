@@ -110,6 +110,25 @@ export class Library {
 		}
 	}
 
+	/**
+	 * Every build of the library, in no order, read once the writes asked for before are done;
+	 * none when the browser refuses the storage. A failure to read is written to the console, and
+	 * gives none: the page goes on with the builds it opens.
+	 */
+	async buildsKept(): Promise<LibraryBuild[]> {
+		await this.written();
+		const storage = await this.#opened();
+		if (storage === undefined) {
+			return [];
+		}
+		try {
+			return await storage.readBuilds();
+		} catch (error) {
+			console.error('library: the builds kept could not be read', error);
+			return [];
+		}
+	}
+
 	/** Settles once every write asked for so far, and those they asked for, is done. */
 	async written(): Promise<void> {
 		let writes: Promise<void>;

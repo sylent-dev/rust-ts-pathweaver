@@ -50,6 +50,15 @@ export async function readText(text: string): Promise<ReadBytes> {
 	return readBytes(new TextEncoder().encode(text));
 }
 
+/**
+ * Reads the bytes of a build of the library, once the core is loaded, by the rules of a file
+ * dropped. Rejects only when the core can't load.
+ */
+export async function readKeptBytes(bytes: Uint8Array): Promise<ReadBytes> {
+	await loadCore();
+	return readBytes(bytes);
+}
+
 /** Reads one file, the core loaded. */
 async function readFile(file: File): Promise<ReadFile> {
 	const tooLarge = refusedBySize(BigInt(file.size));

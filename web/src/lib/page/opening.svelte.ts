@@ -5,6 +5,7 @@
 
 import type { ReadBuild } from '#lib/core.ts';
 import { library, libraryBuildOf, type LastVisitOpenBuild } from '#lib/library/library.ts';
+import { libraryRowOf, libraryRows } from '#lib/library/library-rows.svelte.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { popup } from './popup.svelte.ts';
 import { readFiles, readText, type FileRefusal, type ReadFile } from './read-files.ts';
@@ -166,14 +167,18 @@ export class Opening {
 }
 
 /**
- * Keeps the builds opened in the library, at this time: before they open, which lets go the build
- * of a content already open, whose file the core then no longer gives.
+ * Keeps the builds opened in the library and gives each its row, at this time: before they open,
+ * which lets go the build of a content already open, whose file the core then no longer gives.
+ * The builds of one drop are opened a millisecond apart, in their order, so that the last opened,
+ * the one shown, is the first of the library, at this visit and the next.
  */
 function keepInLibrary(builds: readonly ReadBuild[]): void {
-	const openedAtMs = Date.now();
-	for (const build of builds) {
+	const now = Date.now();
+	builds.forEach((build, index) => {
+		const openedAtMs = now + index;
 		library.keepOpened(libraryBuildOf(build, openedAtMs));
-	}
+		libraryRows.keep(libraryRowOf(build, openedAtMs));
+	});
 }
 
 /** The files the page opens. */

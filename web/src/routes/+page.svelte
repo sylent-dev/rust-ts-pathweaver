@@ -12,6 +12,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { lastVisit } from '#lib/library/last-visit.svelte.ts';
 	import LibraryPage from '#lib/library/LibraryPage.svelte';
+	import { libraryRows } from '#lib/library/library-rows.svelte.ts';
 	import RefusedNotice from '#lib/notices/RefusedNotice.svelte';
 	import { homeView } from '#lib/page/home-view.ts';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
@@ -31,6 +32,14 @@
 			isReopening: lastVisit.isReopening
 		})
 	);
+
+	// The builds of the library read again once the page first shows it, and not before: a visit
+	// that only looks at its builds never pays for it.
+	$effect(() => {
+		if (view === 'library') {
+			void libraryRows.readOnce();
+		}
+	});
 
 	/**
 	 * Closes the notice of the files refused, the keyboard on the tab of the build shown, or on the

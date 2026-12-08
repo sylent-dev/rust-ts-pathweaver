@@ -76,6 +76,23 @@ describe('the builds of the library', () => {
 
 		expect(await storage.readBuild('first')).toBeUndefined();
 	});
+
+	it('are read all at once, those whose record isn’t one left out', async () => {
+		const storage = await openIndexedDbStorage();
+		const first = libraryBuild('first', 1_000);
+		const third = libraryBuild('third', 3_000);
+		await storage.writeBuild(first);
+		await writeByHand('builds', { ...libraryBuild('second', 2_000), bytes: 'text' });
+		await storage.writeBuild(third);
+
+		const builds = await storage.readBuilds();
+		builds.sort((one, other) => one.openedAtMs - other.openedAtMs);
+		expect(builds).toEqual([first, third]);
+	});
+
+	it('are none at once before any is kept', async () => {
+		expect(await (await openIndexedDbStorage()).readBuilds()).toEqual([]);
+	});
 });
 
 describe('the open builds', () => {

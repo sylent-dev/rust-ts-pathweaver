@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { library, type LastVisitOpenBuild } from '#lib/library/library.ts';
+import { libraryRows } from '#lib/library/library-rows.svelte.ts';
 import { type LibraryBuild, openIndexedDbStorage } from '#lib/library/library-storage.ts';
 import { resetPageState } from './page-state.test-helper.ts';
 import { openBuilds } from './open-builds.svelte.ts';
@@ -186,6 +187,18 @@ describe('the builds opened', () => {
 			fileName: 'A.build',
 			openedAtMs: 5_000
 		});
+	});
+
+	it('get their rows in the library, a millisecond apart, the last opened first', async () => {
+		vi.spyOn(Date, 'now').mockReturnValue(5_000);
+		const opening = new Opening();
+
+		await opening.open([buildA, NOT_TEXT_FILE, buildB]);
+
+		expect(libraryRows.rows.map((row) => [row.name, row.openedAtMs])).toEqual([
+			['B', 5_001],
+			['A', 5_000]
+		]);
 	});
 
 	it('pasted join the library too', async () => {

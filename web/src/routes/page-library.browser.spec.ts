@@ -10,6 +10,7 @@ import { page, userEvent } from 'vitest/browser';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { lastVisit } from '#lib/library/last-visit.svelte.ts';
+import { clearIndexedDbStorage } from '#lib/library/library-storage.ts';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
@@ -23,6 +24,7 @@ import Page from './+page.svelte';
 beforeEach(async () => {
 	await page.viewport(1280, 900);
 	// As the layout does, which isn't mounted here: the library is empty, nothing opens again.
+	await clearIndexedDbStorage();
 	await lastVisit.reopenOnce();
 	mountForTest(Page, { target: document.body });
 	await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
@@ -53,6 +55,13 @@ describe('the library', () => {
 		await expect
 			.element(page.getByText('Your builds stay in this browser. Nothing is sent anywhere.'))
 			.toBeVisible();
+	});
+
+	it('says beside its title how many builds it holds, once read', async () => {
+		await opening.open([new File(['{ "name": "Frost" }'], 'frost.build')]);
+		openBuilds.showNone();
+
+		await expect.element(page.getByText('2 builds · the last opened first')).toBeVisible();
 	});
 
 	it('draws the foot of the site under it, as under the first visit', async () => {
