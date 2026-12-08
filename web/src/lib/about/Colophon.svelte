@@ -2,18 +2,19 @@
      2k3 of the mock-up), on a pane as dark as a slot: the portrait of its ascendancy the width of
      the pane from its top, fading toward its foot; over its foot, the name and « by author ·
      ascendancy class »; the levels it covers, its entries, each thing once over every level, and
-     its guide. The file to download comes with its step (7). -->
+     its guide; then the file of the build, to download. -->
 <script lang="ts">
 	import BuildByline from '#lib/build/BuildByline.svelte';
 	import BuildName from '#lib/build/BuildName.svelte';
 	import { LARGE_PORTRAIT_SIDE, pageAscendancy, portraitOf } from '#lib/build/named-ascendancy.ts';
-	import type { ShownBuild } from '#lib/core.ts';
+	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
+	import BuildFile from '#lib/download/BuildFile.svelte';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import Guide from './Guide.svelte';
 
 	interface Props {
-		build: ShownBuild;
+		build: ReadBuild;
 	}
 
 	let { build }: Props = $props();
@@ -59,6 +60,7 @@
 		<dt>{t('about-guide')}</dt>
 		<dd><Guide guide={build.guide} /></dd>
 	</dl>
+	<BuildFile {build} --file-padding-left="0" />
 </div>
 
 <style>

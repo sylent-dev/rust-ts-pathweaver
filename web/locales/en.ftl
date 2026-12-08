@@ -167,7 +167,16 @@ builds-more =
 # Before the ascendancy, after a « · ». $author (String): as the file writes it.
 build-by = by { $author }
 # In the weak grey, in place of the name of a build that shows nothing (spaces, marks of direction).
+# Also the name of its file once downloaded, before « .build ».
 build-untitled = Untitled build
+# The file of the build, in the header and in the colophon of the About tab: a click downloads it.
+build-download = Download .build
+
+## A size in bytes, of the file of a build or of an id too long, in kilobytes from 1,024 bytes.
+## $bytes (Number), $kilobytes (Number).
+
+byte-count = { $bytes } bytes
+kilobyte-count = { $kilobytes } KB
 
 ## The tabs of the page of a build.
 
@@ -571,9 +580,6 @@ warnings-ignored-skill = { $count ->
 warnings-ignored-support-on = a support on { $skill }
 warnings-ignored-slot = a slot
 warnings-ignored-unique-on = a unique on { $slot }
-# The length of an id too long, at the right. $bytes (Number), $kilobytes (Number).
-warnings-id-bytes = { $bytes } bytes
-warnings-id-kilobytes = { $kilobytes } KB
 # The reason of a line, at its end, in the weak grey, and what follows from it in its tooltip.
 warnings-reason-unreadable = unreadable
 warnings-consequence-unreadable = Applies at no level: its levels can't be read.

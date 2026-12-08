@@ -106,6 +106,17 @@ describe('the About tab', () => {
 		]);
 	});
 
+	it('ends its colophon with the file of the build', () => {
+		const panel = aboutTab({ fileSizeInBytes: 630 });
+		const colophon = panel.querySelector('.colophon');
+		const file = colophon?.querySelector<HTMLButtonElement>('button.file');
+		expect([
+			colophon?.lastElementChild?.contains(file ?? null),
+			file?.querySelector('.words')?.textContent?.replaceAll(/\s+/g, ' ').trim(),
+			file?.title
+		]).toEqual([true, 'Download .build 630 bytes', 'A build of the tests.build']);
+	});
+
 	it('says a build that is the same at every level is a snapshot', () => {
 		const panel = aboutTab({
 			levels: { lowest: 1, highest: 100, markers: [], changeCounts: [], isSnapshot: true }

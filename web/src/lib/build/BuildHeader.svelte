@@ -4,11 +4,12 @@
      data don't know is its id, as the file writes it; a build without one has its square empty,
      since a .build file names no class. On its right, when the build has warnings, « N warnings »
      in the yellow of the sticky note « ? », the full height of the header, which shows the About
-     tab scrolled to them; the file to download (7) comes after it. -->
+     tab scrolled to them, 28 pixels before the file of the build, to download. -->
 <script lang="ts">
 	import { flushSync } from 'svelte';
 	import { ABOUT_TAB_ID } from '#lib/about/AboutTab.svelte';
 	import type { ReadBuild } from '#lib/core.ts';
+	import BuildFile from '#lib/download/BuildFile.svelte';
 	import { t } from '#lib/i18n.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
@@ -73,6 +74,7 @@
 			{t('warnings-title', { count: warningCount })}
 		</button>
 	{/if}
+	<BuildFile {build} />
 </header>
 
 <style>
@@ -102,10 +104,11 @@
 
 	/* « 18 warnings » in words in the yellow of the sticky note, on that yellow at 12 % (20 % on
 	   hover), the full height of the header, 20 pixels on each side of its words, without an icon
-	   (2k4, 2k5, the owner, 2026-11-21). */
+	   (2k4, 2k5, the owner, 2026-11-21), 28 pixels before the file. */
 	.warning-count {
 		flex: none;
 		align-self: stretch;
+		margin-right: 14px;
 		padding: 0 20px;
 		border: none;
 		border-radius: 0;
