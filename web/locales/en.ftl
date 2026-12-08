@@ -9,6 +9,8 @@ app-page-title = { app-name } · Build viewer and planner for Path of Exile 2
 
 # The name a screen reader gives the links of the band of the site.
 site-band = Site
+# Shows the library, the builds opened in this browser.
+site-my-library = My library
 # Opens the page of questions.
 site-faq = FAQ
 # Opens a new issue on GitHub.
@@ -122,6 +124,17 @@ drop-zone-files-over =
         [one] 1 file over the page
        *[other] { $count } files over the page
     }
+
+## The library: the home page once a build was opened, every build opened in this browser.
+
+library-title = My library
+# Under the builds of the library.
+library-kept-here = Your builds stay in this browser. Nothing is sent anywhere.
+
+## The strip of the library: the drop zone low and wide, over the builds of the library.
+
+drop-strip-title = Add a build
+drop-strip-call = Drop .build files here, or click to choose them
 
 ## The sample build: beside Paste JSON, a dot between them, opens the sample of Pathweaver as a file dropped.
 

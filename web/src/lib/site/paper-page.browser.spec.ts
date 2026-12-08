@@ -10,6 +10,9 @@ import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { followInPlace } from '#lib/page/followed-link.test-helper.ts';
+import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import PaperPage from './PaperPage.svelte';
@@ -88,12 +91,15 @@ describe('a page on the paper of the site', () => {
 		);
 	});
 
-	it('leads back to the home page from its brand', async () => {
+	it('leads back to the home page from its brand, the library while a build is open', async () => {
+		openBuilds.open(openedBuild('ember'));
 		mountPage('link-home');
+		const brand = main.getByRole('link', { name: 'Pathweaver' });
 
-		await expect
-			.element(main.getByRole('link', { name: 'Pathweaver' }))
-			.toHaveAttribute('href', '/');
+		await followInPlace(brand);
+
+		await expect.element(brand).toHaveAttribute('href', '/');
+		expect([openBuilds.current, openBuilds.all.length]).toEqual([undefined, 1]);
 	});
 
 	it('names the home page with its brand, without a link to itself', async () => {

@@ -5,13 +5,10 @@
      pasted in. -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
-	import { carriesFiles } from '#lib/page/file-drop.svelte.ts';
 	import SiteLink from '#lib/site/SiteLink.svelte';
-	import DropZone from './DropZone.svelte';
 	import FirstVisit from './FirstVisit.svelte';
-	import PasteField from './PasteField.svelte';
+	import PastableZone from './PastableZone.svelte';
 	import { openSampleBuild } from './sample-build.ts';
-	import ZoneBox from './ZoneBox.svelte';
 
 	interface Props {
 		/** The core, loading: the page says when it can't load. */
@@ -29,26 +26,11 @@
 		isPasting = false;
 		pasteSwitch?.focus();
 	}
-
-	/** Files dropped give the zone back, which says why when none of them opens. */
-	function hearDrop(event: DragEvent): void {
-		if (carriesFiles(event)) {
-			isPasting = false;
-		}
-	}
 </script>
-
-<svelte:window ondrop={hearDrop} />
 
 <FirstVisit>
 	{#snippet zone()}
-		<ZoneBox>
-			{#if isPasting}
-				<PasteField onback={backToFiles} />
-			{:else}
-				<DropZone />
-			{/if}
-		</ZoneBox>
+		<PastableZone shape="zone" bind:isPasting onback={backToFiles} />
 	{/snippet}
 	{#snippet below()}
 		<div class="links">

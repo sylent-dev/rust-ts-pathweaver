@@ -25,6 +25,11 @@
 	/** Why the text pasted last is refused. */
 	let refusal: FileRefusal | undefined = $state();
 
+	/** Gives the keyboard to the field. */
+	export function focus(): void {
+		field.focus();
+	}
+
 	// The caret in the field as it opens, where the paste of the keyboard goes.
 	$effect(() => {
 		field.focus();

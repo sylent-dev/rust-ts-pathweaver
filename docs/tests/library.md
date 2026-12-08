@@ -1,6 +1,6 @@
-# The library: the tests (8b)
+# The library: the tests (8b, 8c1)
 
-Since 8b, the page keeps in the browser every build opened, and the open builds as they change (their order in the band, the level of each, the one shown): at the next visit, they open again as they were left, the page showing nothing but its graph paper until they do. These tests check what only a real browser shows: the page loaded again, and the browser closed and started again. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+Since 8b, the page keeps in the browser every build opened, and the open builds as they change (their order in the band, the level of each, the one shown): at the next visit, they open again as they were left, the page showing nothing but its graph paper until they do. Since 8c1, the library has its page, reached by the brand and **My library** in the band of the site. These tests check what only a real browser shows: the page loaded again, the browser closed and started again, and the way to the library with the router of the website. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
@@ -18,7 +18,10 @@ Since 8b, the page keeps in the browser every build opened, and the open builds 
 2. **The browser closed and started again**: with the two builds of test 1 open, the sample shown, quit the browser, every window (Ctrl+Q), and start it again at the address. Then open a private window at the same address (Firefox: Ctrl+Shift+P; a Chromium: Ctrl+Shift+N). Last, in the normal window, close both tabs with their × and reload.
    ✅ The browser started again shows the two tabs in their order, the sample shown at 70, the campaign at 60 when its tab is clicked. The private window shows the first visit, no build open: it doesn't share the builds of the normal window. Both tabs closed, the reload shows the first visit.
 
-3. **Your own scenarios**: whatever else you want to try (a pasted build, the FAQ opened then left, a level dragged on the track then the page reloaded at once, two pages of Pathweaver side by side).
+3. **The way to the library**: open the sample build, then click **My library** in the band of the site. Drop `ggg-titan-warrior-sample.build` on the library. Click **My library** again, then **Paste JSON**, then press Esc. Click the tab of « Titan Warrior », then the brand « Pathweaver » at the left of the band. Click the tab of « Titan Warrior », then **FAQ**, then the brand at the top left of the FAQ. Last, click the tab of « Titan Warrior », then Ctrl+click **My library**.
+   ✅ My library shows the library under the two bands: « My library », the strip « Add a build » over « Drop .build files here, or click to choose them » with **Paste JSON** against its right, « Your builds stay in this browser. Nothing is sent anywhere. », the foot of the site at the bottom; My library in white, no tab the current one, the tab of the sample still in the band. The build dropped opens and is shown, in a second tab. Paste JSON turns the strip into a field, taller, the button saying **Drop a file instead**; Esc gives the strip back. The brand shows the library too, from the page of a build and from the FAQ, the two tabs still in the band. Ctrl+click opens the website in a new tab of the browser, and the first tab still shows « Titan Warrior ».
+
+4. **Your own scenarios**: whatever else you want to try (a pasted build, the FAQ opened then left, a level dragged on the track then the page reloaded at once, two pages of Pathweaver side by side).
 
 ## Results
 
@@ -26,4 +29,5 @@ Since 8b, the page keeps in the browser every build opened, and the open builds 
 |---|---|---|
 | 1. The page loaded again | | |
 | 2. The browser closed and started again | | |
-| 3. Your own scenarios | | |
+| 3. The way to the library | | |
+| 4. Your own scenarios | | |

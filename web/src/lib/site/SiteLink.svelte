@@ -3,12 +3,13 @@
      a line of 2 pixels sweeps under them, never left drawn: in the band of the site and at the top
      of the pages on the paper of the site (the FAQ, Report a bug), under the zone of the first visit
      (Paste JSON, Open a sample build). Its parent may set the colour of its words on hover,
-     `--site-link-hover` (the colour of the text by default). Given an address, it leads out of the website, in a new tab, so
-     that the builds open stay open, which its name says to a screen reader (WCAG G201); given a
-     page of the website (`pageHref`), it opens it in place, its words in the colour of the hover
-     while that page is shown; given an action of the page, it is a button, which may open a box,
-     its words then in the colour of the hover while it is open. Compact, 32 pixels high and its
-     words almost to its edges: under the zone of the first visit. -->
+     `--site-link-hover` (the colour of the text by default). Given an address, it leads out of the
+     website, in a new tab, so that the builds open stay open, which its name says to a screen
+     reader (WCAG G201); given a page of the website (`pageHref`), it opens it in place, its words
+     in the colour of the hover while that page is shown, and may do something more as it is
+     followed (`onclick`); given an action of the page, it is a button, which may open a box, its
+     words then in the colour of the hover while it is open. Compact, 32 pixels high and its words
+     almost to its edges: under the zone of the first visit. -->
 <script lang="ts">
 	import { outsideLink } from './outside-link.ts';
 
@@ -23,8 +24,9 @@
 				pageHref: string;
 				/** Whether that page is the one shown. */
 				isCurrent?: boolean;
+				/** What the page does besides, as it is clicked (My library shows no build). */
+				onclick?: (event: MouseEvent) => void;
 				href?: never;
-				onclick?: never;
 				isExpanded?: never;
 		  }
 		| {
@@ -58,6 +60,7 @@
 		class:is-compact={size === 'compact'}
 		href={pageHref}
 		aria-current={isCurrent === true ? 'page' : undefined}
+		{onclick}
 	>
 		<span class="label">{label}</span>
 	</a>

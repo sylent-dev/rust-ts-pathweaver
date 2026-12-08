@@ -24,7 +24,7 @@ beforeEach(async () => {
 	zoneBox.style.width = '560px';
 	zoneBox.style.height = '260px';
 	document.body.append(zoneBox);
-	mountForTest(DropZone, { target: zoneBox });
+	mountForTest(DropZone, { target: zoneBox, props: { shape: 'zone' } });
 	flushSync();
 });
 
@@ -98,7 +98,7 @@ describe('the drop zone', () => {
 	});
 
 	it('says only to let go when the browser tells no count of the files over the page', async () => {
-		const call = document.querySelector('.zone span');
+		const call = document.querySelector('.zone .call-words');
 		// A DataTransfer of Chromium always counts its files: a drag that doesn't, built by hand.
 		const dragWithoutCount = {
 			dataTransfer: { types: ['Files'], items: [] },
@@ -108,7 +108,7 @@ describe('the drop zone', () => {
 		fileDrop.enter(dragWithoutCount);
 
 		await expect.element(page.getByRole('button')).toHaveAccessibleName('Let go to open it');
-		expect([document.querySelector('.zone span'), call?.hasAttribute('hidden')]).toEqual([
+		expect([document.querySelector('.zone .call-words'), call?.hasAttribute('hidden')]).toEqual([
 			call,
 			true
 		]);
