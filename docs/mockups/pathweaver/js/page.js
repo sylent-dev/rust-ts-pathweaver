@@ -18,6 +18,9 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
+  // How the status bar of the viewer names the version of the game its data come from (8 bis, the owner, 2026-12-08),
+  // without being taken for the version of Pathweaver; from calm to wild (js/donations.js).
+  gameVersion: { label: "Game version", options: { plain: "1 · Calm", tree: "2 · Calm", patch: "3 · Warm", tag: "4 · Warm", blade: "5 · Hot", rune: "6 · Wild" }, fallback: "plain" },
 };
 
 const SECTIONS = [];
