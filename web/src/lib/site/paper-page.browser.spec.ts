@@ -1,4 +1,5 @@
-// A page on the paper of the site in a real browser: its top, the brand and the links of the site,
+// A page on the paper of the site in a real browser: the line « Pathweaver is free. » above
+// everything; its top, the brand and the links of the site,
 // the brand leading back to the home page but on the home page itself; the page under its top; the
 // foot under it, at the bottom of the window when the page is short; the paper lit around files
 // dragged over it, wherever the page is scrolled.
@@ -48,6 +49,31 @@ describe('a page on the paper of the site', () => {
 			)
 		).toEqual(['FAQ', 'Report a bug', "What's next"]);
 		await expect.element(page.getByRole('contentinfo')).toBeInTheDocument();
+	});
+
+	it('draws the line « Pathweaver is free. » above everything, its link to Ko-fi in a new tab', async () => {
+		mountPage('link-home');
+		const line = page.getByRole('complementary', { name: 'Support' });
+		const link = line.getByRole('link');
+
+		await expect.element(line).toBeVisible();
+		expect([
+			line.element().textContent.replace(/\s+/g, ' ').trim(),
+			line.element().parentElement?.firstElementChild === line.element(),
+			line.element().nextElementSibling === main.element(),
+			link.element().getAttribute('href'),
+			link.element().getAttribute('target'),
+			link.element().getAttribute('aria-label'),
+			getComputedStyle(link.element()).color
+		]).toEqual([
+			'Pathweaver is free. Support it on Ko-fi',
+			true,
+			true,
+			'https://ko-fi.com/sylentdev',
+			'_blank',
+			'Support it on Ko-fi (opens in a new tab)',
+			tokenColour('--accent')
+		]);
 	});
 
 	it('leads to the FAQ in place from its top, in the colour of the frame of the logo', async () => {

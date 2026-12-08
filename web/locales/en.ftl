@@ -20,6 +20,14 @@ site-whats-next = What's next
 # The name a screen reader gives a link of the site, which opens in a new tab. $label (String): its words.
 site-link-new-tab = { $label } (opens in a new tab)
 
+## The line above the pages of the site (the first visit and the pages of text): Pathweaver is
+## free, and the link to the page of its author on Ko-fi, where it takes gifts.
+
+# The name a screen reader gives the line.
+support-line = Support
+support-line-free = Pathweaver is free.
+support-line-link = Support it on Ko-fi
+
 ## The foot of the site, under the home page and the pages of text: its links under four headings,
 ## the notice of Grinding Gear Games and the name of the author.
 
