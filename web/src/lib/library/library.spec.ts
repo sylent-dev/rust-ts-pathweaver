@@ -62,6 +62,49 @@ describe('a build opened', () => {
 	});
 });
 
+describe('a build removed', () => {
+	it('leaves the library for good, after the writes asked for before', async () => {
+		const storage = countedStorage({ builds: [libraryBuild('a', 1_000)] });
+		const library = new Library(() => Promise.resolve(storage));
+		library.keepOpened(libraryBuild('b', 2_000));
+		library.remove('b');
+		library.remove('c');
+		await library.written();
+
+		expect([...storage.builds.values()]).toEqual([libraryBuild('a', 1_000)]);
+	});
+
+	it('is left out of the open builds of the next visit that still name it', async () => {
+		const storage = countedStorage({
+			builds: [libraryBuild('a', 1_000), libraryBuild('b', 2_000)]
+		});
+		const library = new Library(() => Promise.resolve(storage));
+		library.keepOpenBuilds(openBuildsOf('a', 'b'));
+		library.remove('b');
+
+		expect(await library.openBuildsKept()).toEqual([
+			{ file: libraryBuild('a', 1_000), level: 10, isShown: false }
+		]);
+	});
+
+	it('that fails is written to the console', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const library = new Library(() =>
+			Promise.resolve({
+				...countedStorage({ builds: [libraryBuild('a', 1_000)] }),
+				removeBuild: () => Promise.reject(new Error('disk gone'))
+			})
+		);
+		library.remove('a');
+		await library.written();
+
+		expect(error).toHaveBeenCalledExactlyOnceWith(
+			'library: the build a could not be removed',
+			new Error('disk gone')
+		);
+	});
+});
+
 describe('the open builds', () => {
 	it('are kept in place of those kept before', async () => {
 		const storage = countedStorage({ openBuilds: openBuildsOf('a') });

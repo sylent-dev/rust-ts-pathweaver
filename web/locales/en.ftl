@@ -149,6 +149,15 @@ library-snapshot = snapshot
 # Its ascendancy and its class, in its row. $ascendancy (String), $characterClass (String): their
 # names in the game data.
 library-ascendancy = { $ascendancy } ({ $characterClass })
+# The bin at the right of a row, read by a screen reader and shown on its hover.
+library-remove-label = Remove from the library
+# The row whose bin was clicked asks, in its place. $name (String): the name of the build, cut to
+# fit when it is long, never the words around it.
+library-remove-ask = Remove “{ $name }” from the library for good?
+# After the question, in grey, when the build is open in a tab.
+library-remove-tab-closes = Its tab closes too.
+library-remove = Remove
+library-remove-cancel = Cancel
 # Under the builds of the library.
 library-kept-here = Your builds stay in this browser. Nothing is sent anywhere.
 

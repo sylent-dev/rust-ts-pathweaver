@@ -4,6 +4,7 @@
      build shown, or the library, once no build is shown and it holds builds. Nothing but the page
      itself while the open builds of the last visit open again, or while the library is read. -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import OpenBuildsBand from '#lib/bands/OpenBuildsBand.svelte';
 	import SiteBand from '#lib/bands/SiteBand.svelte';
 	import BuildPage from '#lib/build/BuildPage.svelte';
@@ -24,6 +25,14 @@
 	let buildsBand: OpenBuildsBand | undefined = $state();
 
 	let libraryPage: LibraryPage | undefined = $state();
+
+	let firstVisitPage: FirstVisitPage | undefined = $state();
+
+	/** Gives the keyboard to the drop zone of the first visit, once it is drawn in place of the library. */
+	async function focusFirstVisit(): Promise<void> {
+		await tick();
+		firstVisitPage?.focusZone();
+	}
 
 	const view = $derived(
 		homeView({
@@ -74,13 +83,13 @@
 			<OpenBuildsBand bind:this={buildsBand} focusPage={() => libraryPage?.focusStrip()} />
 		{/if}
 		{#if view === 'library'}
-			<LibraryPage bind:this={libraryPage} />
+			<LibraryPage bind:this={libraryPage} focusFirstVisit={() => void focusFirstVisit()} />
 		{:else if openBuilds.current !== undefined}
 			<BuildPage build={openBuilds.current} />
 		{/if}
 	</div>
 {:else if view === 'first-visit'}
-	<FirstVisitPage {core} />
+	<FirstVisitPage bind:this={firstVisitPage} {core} />
 {/if}
 
 <style>

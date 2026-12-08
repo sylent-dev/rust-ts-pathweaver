@@ -175,6 +175,44 @@ describe('a build opened', () => {
 	});
 });
 
+describe('a build removed', () => {
+	it('loses its row, the others in their order', async () => {
+		const rows = rowsOf([libraryBuild('a', '{ "name": "A" }', 1_000)]);
+		await rows.readOnce();
+		rows.place(rowOf('b', 2_000));
+		rows.place(rowOf('c', 3_000));
+		rows.remove('b');
+
+		expect(rows.rows.map((row) => row.name)).toEqual(['c', 'A']);
+		expect(rows.count).toBe(2);
+	});
+
+	it('while the library is read gets no row back from it', async () => {
+		const json = '{ "name": "A" }';
+		const contentKey = await contentKeyOf(json);
+		const rows = rowsOf([libraryBuild(contentKey, json, 1_000)]);
+		rows.place({ ...rowOf(contentKey, 1_000), name: 'A' });
+		const read = rows.readOnce();
+		rows.remove(contentKey);
+		await read;
+
+		expect(rows.rows).toEqual([]);
+		expect(rows.count).toBe(0);
+	});
+
+	it('opened again gets its row back, the library read or not', async () => {
+		const json = '{ "name": "A" }';
+		const contentKey = await contentKeyOf(json);
+		const rows = rowsOf([libraryBuild(contentKey, json, 1_000)]);
+		const read = rows.readOnce();
+		rows.remove(contentKey);
+		rows.place({ ...rowOf(contentKey, 5_000), name: 'A' });
+		await read;
+
+		expect(rows.rows.map((row) => [row.name, row.openedAtMs])).toEqual([['A', 5_000]]);
+	});
+});
+
 /** The key of the content of a build of this JSON, as the core computes it. */
 async function contentKeyOf(json: string): Promise<string> {
 	const read = await readKeptBytes(new TextEncoder().encode(json));

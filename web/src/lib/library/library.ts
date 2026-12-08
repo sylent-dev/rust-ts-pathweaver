@@ -69,6 +69,17 @@ export class Library {
 	}
 
 	/**
+	 * Takes a build out of the library for good (specs.md, Library), after the writes asked for
+	 * before. The open builds kept may still name it until they are kept again: the next visit
+	 * leaves out an open build whose file the library no longer holds.
+	 */
+	remove(contentKey: string): void {
+		this.#write(`the build ${contentKey} could not be removed`, (storage) =>
+			storage.removeBuild(contentKey)
+		);
+	}
+
+	/**
 	 * Keeps the open builds, in place of those kept before, after the builds opened before them,
 	 * whose files they name. Asked for at each change (a level dragged changes them at each frame):
 	 * while a write is under way, only the last asked for waits, written once it is done.

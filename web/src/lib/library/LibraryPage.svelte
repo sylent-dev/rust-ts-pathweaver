@@ -2,19 +2,62 @@
      opened, under the bands of the page: a calm page on the graph paper of the blocks, without the
      fluid and the watermark of the first visit, its content 880 pixels wide at most: its title and
      the number of its builds once it is read, the strip to drop the files on, a row per build, the
-     last opened first, the line that says where the builds stay; then the foot of the site, which the paper of the page runs on over. -->
+     last opened first, one at a time asking whether to remove its build, the line that says where
+     the builds stay; then the foot of the site, which the paper of the page runs on over. -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
+	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 	import SiteFoot from '#lib/site/SiteFoot.svelte';
 	import DropStrip from './DropStrip.svelte';
 	import { libraryRows } from './library-rows.svelte.ts';
-	import LibraryRow from './LibraryRow.svelte';
+	import LibraryRowComponent from './LibraryRow.svelte';
+	import { removeFromLibrary } from './remove-from-library.ts';
+
+	interface Props {
+		/** Gives the keyboard to the first visit, once the last build is removed. */
+		focusFirstVisit: () => void;
+	}
+
+	let { focusFirstVisit }: Props = $props();
 
 	let strip: DropStrip;
+	/**
+	 * The rows drawn, by the key of their build; none once a row is gone. A `$state`, though only
+	 * the moves of the keyboard read it: Svelte warns when the page runs of a `bind:this` into a
+	 * plain object.
+	 */
+	const drawnRows: Record<string, LibraryRowComponent | null> = $state({});
+	/** The key of the build whose row asks whether to remove it, none when no row asks. */
+	let askingKey: string | undefined = $state();
+	/** The keys of the builds open in a tab. */
+	const openKeys = $derived(new Set(openBuilds.all.map((build) => build.contentKey)));
 
 	/** Gives the keyboard to the strip, the first thing the page offers to do. */
 	export function focusStrip(): void {
 		strip.focus();
+	}
+
+	/** Stops asking, the keyboard back on the bin of the row. */
+	function cancel(contentKey: string): void {
+		askingKey = undefined;
+		void drawnRows[contentKey]?.focusBin();
+	}
+
+	/**
+	 * Removes a build, the keyboard on the row that takes its place, or on the one before it when it
+	 * was the last; on the first visit, which comes back once the library holds none.
+	 */
+	function remove(contentKey: string): void {
+		const rows = libraryRows.rows;
+		const index = rows.findIndex((row) => row.contentKey === contentKey);
+		const nextKey = (rows[index + 1] ?? rows[index - 1])?.contentKey;
+		askingKey = undefined;
+		removeFromLibrary(contentKey);
+		if (nextKey === undefined) {
+			focusFirstVisit();
+		} else {
+			void drawnRows[nextKey]?.focusOpen();
+		}
 	}
 </script>
 
@@ -30,7 +73,19 @@
 		{#if libraryRows.rows.length > 0}
 			<ol class="rows">
 				{#each libraryRows.rows as row (row.contentKey)}
-					<LibraryRow {row} />
+					<LibraryRowComponent
+						bind:this={drawnRows[row.contentKey]}
+						{row}
+						isOpen={openKeys.has(row.contentKey)}
+						isAsking={askingKey === row.contentKey}
+						onask={() => (askingKey = row.contentKey)}
+						oncancel={() => {
+							cancel(row.contentKey);
+						}}
+						onremove={() => {
+							remove(row.contentKey);
+						}}
+					/>
 				{/each}
 			</ol>
 		{/if}

@@ -1,8 +1,8 @@
 // The library on the home page in a real browser (specs.md, Window layout): shown while builds are
 // open and none is, under the two bands, by the brand and My library of the band of the site; its
 // strip to drop the files on, which Paste JSON turns into a field; the files it refuses said by
-// the notice of the page; the keyboard on the strip once a close leaves no tab shown; the foot of
-// the site under it.
+// the notice of the page; the keyboard on the strip once a close leaves no tab shown; the bin of a
+// row, which asks, then removes the build for good; the foot of the site under it.
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import { page, userEvent } from 'vitest/browser';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { lastVisit } from '#lib/library/last-visit.svelte.ts';
+import { library } from '#lib/library/library.ts';
 import { libraryRows } from '#lib/library/library-rows.svelte.ts';
 import { clearIndexedDbStorage } from '#lib/library/library-storage.ts';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
@@ -150,6 +151,121 @@ describe('the rows of the library', () => {
 			['Frost', later],
 			['Ember', expect.any(Number)]
 		]);
+	});
+});
+
+describe('the bin of a row', () => {
+	/** The row of a build, by its name. */
+	const rowNamed = (name: string) => page.getByRole('listitem').filter({ hasText: name });
+	const bin = (name: string) =>
+		rowNamed(name).getByRole('button', { name: 'Remove from the library' });
+	/** The question a row that asks shows, then the words of its buttons. */
+	const askingWords = (name: string) => {
+		const row = rowNamed(name).element();
+		return [row.querySelector('.question'), ...row.querySelectorAll('button')].map((part) =>
+			part?.textContent.replaceAll(/\s+/g, ' ').trim()
+		);
+	};
+
+	/** Opens Frost, then closes it: Frost first in the library, not open; Ember open, not shown. */
+	async function withFrostClosed(): Promise<string> {
+		await opening.open([new File(['{ "name": "Frost" }'], 'frost.build')]);
+		const frostKey = openBuilds.current?.contentKey ?? '';
+		openBuilds.close(frostKey);
+		openBuilds.showNone();
+		flushSync();
+		return frostKey;
+	}
+
+	it('makes its row ask in its place, that the tab closes too when the build is open, the keyboard on Cancel', async () => {
+		await bin('Ember').click();
+
+		await expect
+			.poll(() => askingWords('Ember'))
+			.toEqual([
+				'Remove “Ember” from the library for good? Its tab closes too.',
+				'Remove',
+				'Cancel'
+			]);
+		await expect
+			.poll(() => document.activeElement)
+			.toBe(page.getByRole('button', { name: 'Cancel' }).element());
+	});
+
+	it('of a build not open asks without a word of its tab', async () => {
+		await withFrostClosed();
+
+		await bin('Frost').click();
+
+		await expect
+			.poll(() => askingWords('Frost'))
+			.toEqual(['Remove “Frost” from the library for good?', 'Remove', 'Cancel']);
+	});
+
+	it('asks one row at a time', async () => {
+		await withFrostClosed();
+
+		await bin('Frost').click();
+		await bin('Ember').click();
+
+		await expect.element(page.getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
+		await expect.element(bin('Frost')).toBeVisible();
+	});
+
+	it('stops asking on Cancel and on Esc, the keyboard back on the bin, the build kept', async () => {
+		await bin('Ember').click();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.poll(() => document.activeElement).toBe(bin('Ember').element());
+
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+
+		await expect.poll(() => document.activeElement).toBe(bin('Ember').element());
+		expect([libraryRows.rows.length, openBuilds.all.length]).toEqual([1, 1]);
+	});
+
+	it('removes the build for good on Remove, its tab closed, the keyboard on the row after it', async () => {
+		const frostKey = await withFrostClosed();
+		const emberKey = openBuilds.all[0]?.contentKey ?? '';
+		await opening.open([new File(['{ "name": "Dusk" }'], 'dusk.build')]);
+		openBuilds.close(openBuilds.current?.contentKey ?? '');
+		openBuilds.showNone();
+		flushSync();
+
+		await bin('Frost').click();
+		await page.getByRole('button', { name: 'Remove', exact: true }).click();
+
+		await expect
+			.poll(() => [...document.querySelectorAll('li .name')].map((name) => name.textContent))
+			.toEqual(['Dusk', 'Ember']);
+		await expect
+			.poll(() => document.activeElement)
+			.toBe(rowNamed('Ember').getByRole('button').first().element());
+		expect(await library.buildKept(frostKey)).toBeUndefined();
+
+		await bin('Ember').click();
+		await page.getByRole('button', { name: 'Remove', exact: true }).click();
+
+		await expect.element(page.getByText('1 build · the last opened first')).toBeVisible();
+		await expect
+			.poll(() => document.activeElement)
+			.toBe(rowNamed('Dusk').getByRole('button').first().element());
+		expect(await library.buildKept(emberKey)).toBeUndefined();
+		expect(openBuilds.all).toEqual([]);
+	});
+
+	it('gives the first visit back once the last build is removed, the keyboard on its drop zone', async () => {
+		await bin('Ember').click();
+		await page.getByRole('button', { name: 'Remove', exact: true }).click();
+
+		await expect.element(page.getByRole('button', { name: 'Open a sample build' })).toBeVisible();
+		await expect
+			.poll(() => document.activeElement)
+			.toBe(page.getByRole('button', { name: /Add your first build/ }).element());
+		await expect.element(page.getByRole('banner')).not.toBeInTheDocument();
+		expect(await library.buildsKept()).toEqual([]);
 	});
 });
 

@@ -1,11 +1,16 @@
 <!-- An icon of the interface, drawn in the colour of its text (docs/mockups/pathweaver/js/icons.js,
      where each was drawn): a line of 1.6 on a square of 16, its ends round but where an icon cuts
      them flat, or a shape filled. Hidden from a screen reader: the control it is on carries the
-     words. -->
+     words. An icon with a lid (the bin) lifts it by --icon-lid-rise (default 0), which its parent
+     sets on its hover; with a small overshoot, at once when the system asks for less motion. -->
 <script lang="ts" module>
-	/** How an icon is drawn: a line, its ends round unless cut flat, or a shape filled. */
+	/**
+	 * How an icon is drawn: a line, its ends round unless cut flat, with a lid drawn apart, or a
+	 * shape filled.
+	 */
 	type IconDrawing =
-		{ kind: 'line'; path: string; lineCap?: 'butt' } | { kind: 'filled'; path: string };
+		| { kind: 'line'; path: string; lineCap?: 'butt'; lid?: string }
+		| { kind: 'filled'; path: string };
 
 	/** The icons of the interface, each drawn: a name without its drawing stops the type check. */
 	const ICONS = {
@@ -26,6 +31,12 @@
 		copy: {
 			kind: 'line',
 			path: 'M6.7 5.5h5.6a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2H6.7a1.2 1.2 0 0 1-1.2-1.2V6.7a1.2 1.2 0 0 1 1.2-1.2zM10.5 5.5V3.7a1.2 1.2 0 0 0-1.2-1.2H3.7a1.2 1.2 0 0 0-1.2 1.2v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8'
+		},
+		// The bin of a row of the library, which removes its build; its lid apart, which lifts.
+		bin: {
+			kind: 'line',
+			path: 'M4 4.5l.8 8.7h6.4l.8-8.7',
+			lid: 'M2.5 4.5h11M6 4.5V2.8h4v1.7'
 		}
 	} satisfies Record<string, IconDrawing>;
 
@@ -60,5 +71,22 @@
 		<path d={drawing.path} fill="currentColor" stroke="none" />
 	{:else}
 		<path d={drawing.path} stroke-linecap={drawing.lineCap} />
+		{#if drawing.lid !== undefined}
+			<path class="lid" d={drawing.lid} />
+		{/if}
 	{/if}
 </svg>
+
+<style>
+	/* Level as it lifts, both its ends alike (the mock-up, css/library.css; the owner, 2026-11-18). */
+	.lid {
+		translate: 0 calc(-1 * var(--icon-lid-rise, 0px));
+		transition: translate 0.3s var(--ease-overshoot);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.lid {
+			transition: none;
+		}
+	}
+</style>
