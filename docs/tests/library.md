@@ -1,6 +1,6 @@
-# The library: the tests (8b, 8c1, 8c2, 8d1)
+# The library: the tests (8b, 8c1, 8c2, 8d1, 8d2)
 
-Since 8b, the page keeps in the browser every build opened, and the open builds as they change (their order in the band, the level of each, the one shown): at the next visit, they open again as they were left, the page showing nothing but its graph paper until they do. Since 8c1, the library has its page, reached by the brand and **My library** in the band of the site; since 8c2, a row per build, and the library is the home page once no build is open; since 8d1, the bin of a row, which asks, then removes the build for good. These tests check what only a real browser shows: the page loaded again, the browser closed and started again, the way to the library with the router of the website, its rows, and a build removed for good. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+Since 8b, the page keeps in the browser every build opened, and the open builds as they change (their order in the band, the level of each, the one shown): at the next visit, they open again as they were left, the page showing nothing but its graph paper until they do. Since 8c1, the library has its page, reached by the brand and **My library** in the band of the site; since 8c2, a row per build, and the library is the home page once no build is open; since 8d1, the bin of a row, which asks, then removes the build for good; since 8d2, a storage that doesn't open within 2 seconds is given up, the builds of the visit kept in the memory of the page, as in a browser that refuses to keep them. These tests check what only a real browser shows: the page loaded again, the browser closed and started again, the way to the library with the router of the website, its rows, a build removed for good, and the storage of the browser that never answers, forgets or refuses. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
@@ -30,7 +30,22 @@ Since 8b, the page keeps in the browser every build opened, and the open builds 
 6. **The last build removed**: in the library test 5 leaves, click the bin of « Sample · Ice Shot Deadeye », then **Remove**. Reload the page. Then click **Open a sample build**, and close its tab with its ×.
    ✅ Removed, the page shows the first visit at once: its drop zone, **Paste JSON** and **Open a sample build**, no band at the top. Reloaded, the first visit again. The sample opens as a new build: its tab closed, the library shows it alone, « 1 build · the last opened first », opened « today, » at the time of now.
 
-7. **Your own scenarios**: whatever else you want to try (a pasted build, a build removed then dropped again, the FAQ opened then left, a level dragged on the track then the page reloaded at once, two pages of Pathweaver side by side, a build opened yesterday).
+7. **A storage that never answers**: in the library test 6 leaves (the sample alone, no build open), open a second tab of the browser at the same address. In that second tab, open the console of the browser (F12, then the Console tab), type `allow pasting` and Enter if it asks, then paste this line and press Enter; it holds the storage of the website busy, without changing anything kept, until its tab closes:
+
+   ```js
+   const r = indexedDB.open('pathweaver', 2); r.onupgradeneeded = () => { const busy = () => { r.transaction.objectStore('builds').count().onsuccess = busy; }; busy(); };
+   ```
+
+   Go back to the first tab, open its console too, and reload it (F5), watching it. Then close the second tab, and reload the first one again.
+   ✅ Reloaded while the second tab holds the storage, the first tab shows its graph paper alone for about 2 seconds, then the first visit, never the library; its console then says « library: the browser keeps nothing, the builds are kept for this visit », with « the storage didn't open within 2000 ms ». The second tab closed, the reload shows the library again, the sample in it.
+
+8. **A private window**: open a private window at the address (Firefox: Ctrl+Shift+P; a Chromium: Ctrl+Shift+N). Click **Open a sample build**, drop `ggg-titan-warrior-sample.build`, then reload (F5). Click **My library**. Then close the private window, every private window, and open a new one at the address.
+   ✅ The private window first shows the first visit. Reloaded, its two tabs come back, the Titan Warrior shown; My library shows two rows, « Titan Warrior » and « Sample · Ice Shot Deadeye ». The new private window shows the first visit again, no build open: the builds were forgotten once it closed. Nothing on the page says that the window is private.
+
+9. **The data of the site blocked**: in a normal window, block the data of this site for the address of the development server (Firefox: Settings, Privacy & Security, Cookies and Site Data, **Manage Exceptions…**, the address, **Block**, **Save Changes**; a Chromium: Settings, Privacy and security, Site settings, **On-device site data**, **Not allowed to save data on your device**, **Add**, the address). Load the address, with its console open. Click **Open a sample build**, drop `ggg-titan-warrior-sample.build`, click **My library**, then close the tab of « Titan Warrior » with its ×. Reload the page. Last, remove the exception.
+   ✅ The page works as in a window that keeps the builds: the two builds open in two tabs; My library shows their two rows; « Titan Warrior » closed, its tab is gone and its row stays. Nothing on the page says that the builds aren't kept; the console says « library: the browser keeps nothing, the builds are kept for this visit » once, with an error of the browser. Reloaded, the first visit shows, no build open, never the library: nothing was kept.
+
+10. **Your own scenarios**: whatever else you want to try (a pasted build, a build removed then dropped again, the FAQ opened then left, a level dragged on the track then the page reloaded at once, two pages of Pathweaver side by side, a build opened yesterday).
 
 ## Results
 
@@ -42,4 +57,7 @@ Since 8b, the page keeps in the browser every build opened, and the open builds 
 | 4. The rows of the library | | |
 | 5. A build removed | | |
 | 6. The last build removed | | |
-| 7. Your own scenarios | | |
+| 7. A storage that never answers | | |
+| 8. A private window | | |
+| 9. The data of the site blocked | | |
+| 10. Your own scenarios | | |
