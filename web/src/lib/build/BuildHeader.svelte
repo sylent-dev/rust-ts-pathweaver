@@ -4,15 +4,19 @@
      data don't know is its id, as the file writes it; a build without one has its square empty,
      since a .build file names no class. On its right, when the build has warnings, « N warnings »
      in the yellow of the sticky note « ? », the full height of the header, which shows the About
-     tab scrolled to them; the file to download (7) comes after it. -->
+     tab scrolled to them, 28 pixels before the file of the build, to download, whose box opens
+     under it. -->
 <script lang="ts">
-	import { flushSync } from 'svelte';
+	import { flushSync, onDestroy } from 'svelte';
 	import { ABOUT_TAB_ID } from '#lib/about/AboutTab.svelte';
 	import type { ReadBuild } from '#lib/core.ts';
+	import BuildFile from '#lib/download/BuildFile.svelte';
+	import DownloadBox from '#lib/download/DownloadBox.svelte';
 	import { t } from '#lib/i18n.ts';
 	import { shownTab } from '#lib/page/build-tab.svelte.ts';
 	import { pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { asksForLessMotion } from '#lib/page/less-motion.svelte.ts';
+	import { popup } from '#lib/page/popup.svelte.ts';
 	import { pageWarningsPanelContent } from '#lib/warnings/warning-lines.ts';
 	import { WARNINGS_PANEL_ID } from '#lib/warnings/WarningsPanel.svelte';
 	import BuildByline from './BuildByline.svelte';
@@ -30,6 +34,9 @@
 	pageGameData.startLoad();
 
 	const ascendancy = $derived(pageAscendancy(build.ascendancy, SMALL_PORTRAIT_SIDE));
+	// The box of Download .build hangs from the header: it goes with it.
+	onDestroy(() => popup.closeIfOpen('download-box'));
+
 	// The count of the panel of the About tab, read from the same lines.
 	const warningCount = $derived(pageWarningsPanelContent(build).warningCount);
 
@@ -73,11 +80,19 @@
 			{t('warnings-title', { count: warningCount })}
 		</button>
 	{/if}
+	<BuildFile {build} />
+	{#if popup.isOpen('download-box')}
+		<DownloadBox />
+	{/if}
 </header>
 
 <style>
 	/* 66 pixels, on the graph paper of the page. */
+	/* The box of Download .build hangs from it, over the level band (4), whose shadow falls on the
+	   tabs. */
 	.header {
+		position: relative;
+		z-index: 5;
 		display: flex;
 		align-items: center;
 		gap: 14px;
@@ -102,10 +117,11 @@
 
 	/* « 18 warnings » in words in the yellow of the sticky note, on that yellow at 12 % (20 % on
 	   hover), the full height of the header, 20 pixels on each side of its words, without an icon
-	   (2k4, 2k5, the owner, 2026-11-21). */
+	   (2k4, 2k5, the owner, 2026-11-21), 28 pixels before the file. */
 	.warning-count {
 		flex: none;
 		align-self: stretch;
+		margin-right: 14px;
 		padding: 0 20px;
 		border: none;
 		border-radius: 0;

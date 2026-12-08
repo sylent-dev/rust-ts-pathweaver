@@ -50,20 +50,6 @@ faq-where-build-file-what = A .build file holds a build for the Build Planner of
 faq-where-build-file-sites = The sites of guides export them beside their builds: Mobalytics, Maxroll, poe.ninja. Some offer to copy its JSON instead.
 faq-build-in-game = How do I get a .build file into the game?
 faq-build-in-game-folder = Put it in the folder where Path of Exile 2 reads the builds of its Build Planner:
-# The names of the systems over their folders: never translated.
-faq-folder-windows = Windows
-faq-folder-linux = Linux
-faq-folder-other-library = Is the game in another Steam library? Start the same path from the folder of that library.
-# The icon that copies a folder: its tooltip, and its name for a screen reader.
-faq-folder-copy = Copy the folder
-# $system (String): faq-folder-windows or faq-folder-linux.
-faq-folder-copy-named = Copy the folder of { $system }
-# The word that rises from the icon once clicked.
-faq-folder-copied = Copied
-faq-folder-copy-failed = Copy failed
-# What a screen reader hears once a folder is copied.
-faq-folder-copied-heard = Folder copied
-faq-build-in-game-watched = The game watches this folder: a file put there shows in its Build Planner.
 faq-sent-anywhere = Is my build sent anywhere?
 # Two sentences, each on its line.
 faq-sent-anywhere-no = No. Pathweaver reads your files in your browser, and your builds stay there.
@@ -96,6 +82,23 @@ legal-credits-repoe = RePoE, © 2016 brather1ng, under the { $link }.
 legal-credits-path-of-building = Path of Building Community, © 2016 David Gowor, under the { $link }.
 legal-credits-mit = MIT License
 legal-credits-game = Path of Exile and its images belong to Grinding Gear Games.
+
+## The folders where the game reads the builds, in the FAQ and in the box of Download .build.
+
+# The names of the systems over their folders, and on the switch of the box: never translated.
+game-folder-windows = Windows
+game-folder-linux = Linux
+game-folder-other-library = Is the game in another Steam library? Start the same path from the folder of that library.
+# The icon that copies a folder: its tooltip, and its name for a screen reader.
+game-folder-copy = Copy the folder
+# $system (String): game-folder-windows or game-folder-linux.
+game-folder-copy-named = Copy the folder of { $system }
+# The word that rises from the icon once clicked.
+game-folder-copied = Copied
+game-folder-copy-failed = Copy failed
+# What a screen reader hears once a folder is copied.
+game-folder-copied-heard = Folder copied
+game-folder-watched = The game watches this folder: a file put there shows in its Build Planner.
 
 ## The home page at the first visit.
 
@@ -167,7 +170,20 @@ builds-more =
 # Before the ascendancy, after a « · ». $author (String): as the file writes it.
 build-by = by { $author }
 # In the weak grey, in place of the name of a build that shows nothing (spaces, marks of direction).
+# Also the name of its file once downloaded, before « .build ».
 build-untitled = Untitled build
+# The file of the build, in the header and in the colophon of the About tab: a click downloads it.
+build-download = Download .build
+# The box that opens under the header at each download: its title, in capitals by its style, and
+# its name for a screen reader. The folders and the sentence under them: game-folder-….
+download-box-title = Where the game reads it
+download-box-label = Where the game reads the file
+
+## A size in bytes, of the file of a build or of an id too long, in kilobytes from 1,024 bytes.
+## $bytes (Number), $kilobytes (Number).
+
+byte-count = { $bytes } bytes
+kilobyte-count = { $kilobytes } KB
 
 ## The tabs of the page of a build.
 
@@ -486,6 +502,10 @@ slot-name = { $slot ->
 
 # In the weak grey, in place of the description of a file that has none.
 about-no-description = The author wrote no description.
+# Under the description, small and grey: where the game reads the builds. $link (String):
+# about-where-builds-link, a link to the question of the FAQ that gives the folders.
+about-where-builds = The game reads the builds of its Build Planner in a folder of its own: { $link } says where.
+about-where-builds-link = the FAQ
 
 # The colophon, at the left of the About tab: the facts of the build, each under its title.
 about-levels = Levels
@@ -571,9 +591,6 @@ warnings-ignored-skill = { $count ->
 warnings-ignored-support-on = a support on { $skill }
 warnings-ignored-slot = a slot
 warnings-ignored-unique-on = a unique on { $slot }
-# The length of an id too long, at the right. $bytes (Number), $kilobytes (Number).
-warnings-id-bytes = { $bytes } bytes
-warnings-id-kilobytes = { $kilobytes } KB
 # The reason of a line, at its end, in the weak grey, and what follows from it in its tooltip.
 warnings-reason-unreadable = unreadable
 warnings-consequence-unreadable = Applies at no level: its levels can't be read.

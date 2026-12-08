@@ -17,8 +17,7 @@
 // on Steam), where the documentation names a folder compatdata/2315204395, not an app id; the user of the prefix is
 // always steamuser, whatever the name of the user of Linux (seen in the prefixes of the owner's games, 2026-12-01).
 // The prefix lies in the library of Steam where the game is installed: a note for another library (the owner's own
-// game is in a second one). The box of Download .build (step 7, js/download-box.js) still says Documents\… and Steam
-// Deck (docs/backlog.md).
+// game is in a second one). The box of Download .build shows the same folders (js/download-box.js).
 const FAQ_FOLDERS = [
   ["Windows", "%USERPROFILE%\\Documents\\My Games\\Path of Exile 2\\BuildPlanner"],
   ["Linux", "~/.local/share/Steam/steamapps/compatdata/2694490/pfx/drive_c/users/steamuser/Documents/My Games/Path of Exile 2/BuildPlanner",

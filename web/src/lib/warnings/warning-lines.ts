@@ -14,6 +14,7 @@ import type {
 	WarnedEntry,
 	WrittenInterval
 } from '#lib/core.ts';
+import { byteCountWords } from '#lib/byte-count-words.ts';
 import type { GameData } from '#lib/game-data/game-data.ts';
 import { gemName, idEnd } from '#lib/game-data/names-of-ids.ts';
 import { t, tAround } from '#lib/i18n.ts';
@@ -490,14 +491,6 @@ function crowdedLevelLine({ level, changeCount }: LevelChangeCount): NamedWarnin
 	};
 }
 
-/** The length of an id in bytes, in kilobytes from 1,024 bytes. */
-function idLengthWords(idLengthInBytes: number): string {
-	const bytesInAKilobyte = 1024;
-	return idLengthInBytes < bytesInAKilobyte
-		? t('warnings-id-bytes', { bytes: idLengthInBytes })
-		: t('warnings-id-kilobytes', { kilobytes: Math.round(idLengthInBytes / bytesInAKilobyte) });
-}
-
 /** What an entry ignored is, after the start of its id. */
 function whatAnIgnoredEntryIs(
 	entryKind: IgnoredEntryWarning['entryKind'],
@@ -526,7 +519,7 @@ function ignoredEntryLine(
 		kind: 'ignoredEntry',
 		idStart,
 		whatItIs: whatAnIgnoredEntryIs(entryKind, gameData),
-		idLengthWords: idLengthWords(idLengthInBytes),
+		idLengthWords: byteCountWords(idLengthInBytes),
 		...reasonAndMarkExplanationOf('id-too-long')
 	};
 }

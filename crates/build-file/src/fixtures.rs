@@ -20,9 +20,9 @@ pub fn build(fields: Value) -> Build {
     Build::read(&Value::Object(fields).to_string()).unwrap()
 }
 
-/// The builds of the corpus (`docs/build-files-in-the-wild.md`), kept out of Git in
+/// The texts of the files of the corpus (`docs/build-files-in-the-wild.md`), kept out of Git in
 /// `inputs/builds/`, by the name of their file.
-pub fn corpus() -> BTreeMap<String, Build> {
+pub fn corpus_texts() -> BTreeMap<String, String> {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../inputs/builds");
     let files = std::fs::read_dir(folder)
         .unwrap()
@@ -34,9 +34,16 @@ pub fn corpus() -> BTreeMap<String, Build> {
         })
         .map(|path| {
             let name = path.file_name().unwrap().to_str().unwrap().to_owned();
-            let build = Build::read(&std::fs::read_to_string(&path).unwrap()).unwrap();
-            (name, build)
+            (name, std::fs::read_to_string(&path).unwrap())
         })
+        .collect()
+}
+
+/// The builds of the corpus, by the name of their file.
+pub fn corpus() -> BTreeMap<String, Build> {
+    let texts = corpus_texts().into_iter();
+    texts
+        .map(|(name, text)| (name, Build::read(&text).unwrap()))
         .collect()
 }
 

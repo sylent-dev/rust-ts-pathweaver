@@ -118,6 +118,24 @@ describe('the header of a build', () => {
 		expect(headerElement.querySelector('.warning-count')?.textContent?.trim()).toBe('2 warnings');
 	});
 
+	it('ends with the file of the build, 28 pixels after « N warnings »', async () => {
+		const headerElement = await header({
+			warnings: {
+				...openedBuild('key').warnings,
+				crowdedLevels: [{ level: 2, changeCount: 1001 }]
+			},
+			fileSizeInBytes: 45_000
+		});
+		const file = headerElement.querySelector<HTMLButtonElement>('button.file');
+		const warningCount = headerElement.querySelector('.warning-count');
+		expect([
+			headerElement.lastElementChild,
+			file?.querySelector('.words')?.textContent?.replaceAll(/\s+/g, ' ').trim(),
+			file?.title,
+			(file?.getBoundingClientRect().left ?? 0) - (warningCount?.getBoundingClientRect().right ?? 0)
+		]).toEqual([file, 'Download .build 44 KB', 'A build of the tests.build', 28]);
+	});
+
 	/**
 	 * The header and the panel of the tabs of a build of an unknown ascendancy, an unknown unique
 	 * and a slot the game doesn't have, whose long description makes its About tab scroll, in a

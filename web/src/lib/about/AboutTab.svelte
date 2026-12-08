@@ -3,16 +3,19 @@
      on a pane as dark as a slot (Colophon.svelte), the description at the right at the width of
      a page of text, behind it the mark of a note of the author as a watermark; the warnings over
      the description, when the build has any or the game data couldn't load, in a column of
-     460 pixels of their own between the colophon and the description in a wide window. The file
-     to download and where the game reads the builds (7) come with their step. -->
+     460 pixels of their own between the colophon and the description in a wide window; under the
+     description, small and grey, where the game reads the builds: a link to the question of the
+     FAQ that gives the folders, opened (7b, the owner, 2026-12-08: two folders too long there). -->
 <script lang="ts" module>
 	/** The id of the box of the About tab that scrolls, which « N warnings » of the header scrolls. */
 	export const ABOUT_TAB_ID = 'about-tab';
 </script>
 
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { ReadBuild } from '#lib/core.ts';
-	import { t } from '#lib/i18n.ts';
+	import { FOLDERS_QUESTION_ID } from '#lib/game-folders/game-folders.ts';
+	import { t, tAround } from '#lib/i18n.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import AuthorText from '#lib/markup/AuthorText.svelte';
 	import { pageWarningsPanelContent } from '#lib/warnings/warning-lines.ts';
@@ -26,6 +29,7 @@
 	let { build }: Props = $props();
 
 	const warningsPanelContent = $derived(pageWarningsPanelContent(build));
+	const whereBuilds = tAround('about-where-builds', 'link');
 </script>
 
 <div id={ABOUT_TAB_ID} class="about-tab build-tab build-tab-scroller">
@@ -42,6 +46,11 @@
 				{:else}
 					<div class="description"><AuthorText text={build.description} /></div>
 				{/if}
+				<p class="where">
+					{whereBuilds.before}<a class="where-link" href={resolve(`/faq#${FOLDERS_QUESTION_ID}`)}>
+						{t('about-where-builds-link')}
+					</a>{whereBuilds.after}
+				</p>
 			</div>
 		</div>
 	</div>
@@ -109,6 +118,23 @@
 		margin: 0;
 		color: var(--weak);
 		font-size: var(--size-note-up);
+	}
+
+	.where {
+		margin: 14px 0 0;
+		color: var(--weak);
+		font-size: var(--size-fine-up);
+		line-height: 1.45;
+	}
+
+	.where-link {
+		color: var(--accent);
+		text-decoration: none;
+		transition: color var(--hover-fade);
+	}
+
+	.where-link:hover {
+		color: var(--text);
 	}
 
 	/* A wide window (2k4, from 1,600 pixels): the warnings in a column of their own between the

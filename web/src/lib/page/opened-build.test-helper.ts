@@ -27,6 +27,8 @@ export interface KeptInTests {
 	treeAt?: (tree: KeptTree, level: number) => TreeAtLevel;
 	passiveOnItsCard?: (tree: KeptTree, drawnPlace: number, level: number) => ShownPassiveOnItsCard;
 	passivesNotDrawn?: (tree: KeptTree) => PassivesNotDrawn;
+	fileName?: (untitledName: string) => string;
+	fileBytes?: () => Uint8Array;
 }
 
 /** A build that takes no passive at any level, with the eight points of ascendancy of the game. */
@@ -42,7 +44,8 @@ export function noPassiveAt(): TreeAtLevel {
  * the file) and counts of changes along the tree (by default, none), skills, inventory, upcoming
  * hints and passives at each level, the tree it draws (by default, what the tree draws without a
  * build), the card of a passive (by default, not taken) and the passives its tree doesn't draw
- * (by default, none), which throws as wasm-bindgen does once it is let go: a second `free`, or a
+ * (by default, none), the name and the bytes of its file (by default, `A build of the tests.build`
+ * and none), which throws as wasm-bindgen does once it is let go: a second `free`, or a
  * level asked for after the first.
  */
 export function keptInTests({
@@ -55,7 +58,9 @@ export function keptInTests({
 	drawnTree = (tree) => tree.drawnWithoutABuild(),
 	treeAt = noPassiveAt,
 	passiveOnItsCard = () => ({ kind: 'notTaken' }),
-	passivesNotDrawn = () => ({ passives: [] })
+	passivesNotDrawn = () => ({ passives: [] }),
+	fileName = () => 'A build of the tests.build',
+	fileBytes = () => new Uint8Array()
 }: KeptInTests = {}): ReadBuild['kept'] {
 	let isFreed = false;
 	const alive = (): void => {
@@ -104,6 +109,14 @@ export function keptInTests({
 			alive();
 			return passivesNotDrawn(tree);
 		},
+		fileName: (untitledName) => {
+			alive();
+			return fileName(untitledName);
+		},
+		fileBytes: () => {
+			alive();
+			return fileBytes();
+		},
 		free: () => {
 			alive();
 			isFreed = true;
@@ -127,6 +140,7 @@ export function openedBuild(contentKey: string, markers: number[] = []): ReadBui
 		totals: { passives: 0, skills: 0, supports: 0, hints: 0 },
 		gemEntries: [],
 		hintEntries: [],
+		fileSizeInBytes: 0,
 		warnings: {
 			invalidIntervals: [],
 			supportsOutsideTheirSkill: [],

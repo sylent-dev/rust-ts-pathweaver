@@ -26,6 +26,7 @@
 mod changes;
 mod content_key;
 mod entries;
+mod file_name;
 #[cfg(test)]
 mod fixtures;
 mod guide;
@@ -174,5 +175,7 @@ impl Build {
     }
 }
 
+#[cfg(test)]
+mod corpus;
 #[cfg(test)]
 mod tests;

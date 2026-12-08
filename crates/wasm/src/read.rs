@@ -46,6 +46,8 @@ pub struct ShownBuild {
     pub hint_entries: Vec<HintEntry>,
     /// What the file alone says is wrong in it; the page adds the ids the game data don't know.
     pub warnings: BuildWarnings,
+    /// The size of its file, which it downloads as, under « Download .build ».
+    pub file_size_in_bytes: usize,
 }
 
 /// How many things a build holds over its levels, each once, [`HeldTotals`] as the interface
@@ -147,8 +149,8 @@ pub fn refused_by_size_of_file(bytes: u64) -> Result<Option<Ts<RefusedFile>>, Js
 }
 
 impl ShownBuild {
-    /// What the page shows of a build.
-    pub(crate) fn of(build: &Build) -> Self {
+    /// What the page shows of a build, read from a file of this size.
+    pub(crate) fn of(build: &Build, file_size_in_bytes: usize) -> Self {
         let description = build.description_markup();
         let guide = Guide::of(build.link.as_deref(), description.as_ref()).map(BuildGuide::from);
         // Read with the file, before the tree of the game data, which may not have come.
@@ -165,6 +167,7 @@ impl ShownBuild {
             name: build.shown_name().map(Cow::into_owned),
             author: build.shown_author().map(Cow::into_owned),
             ascendancy: build.ascendancy.get().cloned(),
+            file_size_in_bytes,
         }
     }
 }
@@ -177,7 +180,7 @@ impl ShownBuild {
 /// Why the file is refused. Not an exception: a file of a stranger that isn't a build is
 /// expected.
 pub fn read_file(bytes: &[u8]) -> Result<KeptBuild, RefusedFile> {
-    Ok(KeptBuild::new(Build::read_bytes(bytes)?))
+    Ok(KeptBuild::new(Build::read_bytes(bytes)?, bytes.to_vec()))
 }
 
 /// The build of the bytes of a file, kept in the module of the core, or why it is refused: the

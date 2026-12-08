@@ -71,7 +71,9 @@ function abGuide(about) {
   return first ? `${abGuideLink(first)}<span class="ab-from app-weak">from the description</span>` : '<span class="app-weak">none</span>';
 }
 const abFile = about => `<button type="button" class="app-file ab-file" draggable="true" title="${escapeHtml(about.file)}">${fileIcon()}<span class="app-file-text"><span class="app-file-label">Download .build</span><small>${abByteCountWords(about.size)}</small></span></button>`;
-const abWhere = () => '<p class="ab-where app-weak">The game reads its builds in <code>Documents/My Games/Path of Exile 2/BuildPlanner</code>; on Steam Deck, in that folder of the Proton prefix.</p>';
+// Where the game reads the builds (7b): the folders are those of the FAQ, two systems too long for a line, hence a
+// link to its question, which opens it (/faq#build-in-game).
+const abWhere = () => '<p class="ab-where app-weak">The game reads the builds of its Build Planner in a folder of its own: <a class="ab-where-link" href="#">the FAQ</a> says where.</p>';
 
 // The warnings: « 18 warnings », as the button of the header, the whole title in the yellow of the sticky note
 // (the owner, 2026-11-21: how many warnings a build has matters before starting it; « Warnings 18 », the number

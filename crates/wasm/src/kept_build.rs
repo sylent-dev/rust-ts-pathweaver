@@ -30,6 +30,9 @@ use crate::tree_at_level::TreeAtLevel;
 #[derive(Debug)]
 pub struct KeptBuild {
     build: Build,
+    /// The bytes of its file as it was opened, which it downloads as (`specs.md`, Downloading a
+    /// build): the core would write its fields back in the order of its types.
+    file_bytes: Vec<u8>,
     shown: ShownBuild,
     /// How many changes each level has along the tree, once asked: the level band asks again
     /// each time the build is shown, and a file made to cost takes 0.5 s to read them in the
@@ -40,11 +43,12 @@ pub struct KeptBuild {
 }
 
 impl KeptBuild {
-    /// The build of a file and what the page shows of it.
-    pub(crate) fn new(build: Build) -> Self {
-        let shown = ShownBuild::of(&build);
+    /// The build of a file, the bytes of the file, and what the page shows of it.
+    pub(crate) fn new(build: Build, file_bytes: Vec<u8>) -> Self {
+        let shown = ShownBuild::of(&build, file_bytes.len());
         Self {
             build,
+            file_bytes,
             shown,
             change_counts_along_the_tree: OnceCell::new(),
         }
@@ -54,6 +58,18 @@ impl KeptBuild {
     #[must_use]
     pub fn shown_build(&self) -> &ShownBuild {
         &self.shown
+    }
+
+    /// The name of the file the build downloads as, in plain Rust for `cargo test`.
+    #[must_use]
+    pub fn downloaded_file_name(&self, untitled_name: &str) -> String {
+        self.build.file_name(untitled_name)
+    }
+
+    /// The bytes of the file the build downloads as, in plain Rust for `cargo test`.
+    #[must_use]
+    pub fn downloaded_file_bytes(&self) -> &[u8] {
+        &self.file_bytes
     }
 
     /// What the tree draws for the build, in plain Rust for `cargo test`.
@@ -141,6 +157,22 @@ impl KeptBuild {
     #[wasm_bindgen(getter)]
     pub fn shown(&self) -> Result<Ts<ShownBuild>, JsError> {
         Ok(Ts::from_rust(&self.shown)?)
+    }
+
+    /// The name of the file the build downloads as: its name made one a file can have, or
+    /// `untitledName`, the words the page shows for a build without a name, then `.build`.
+    #[wasm_bindgen(js_name = fileName)]
+    #[must_use]
+    pub fn file_name(&self, untitled_name: &str) -> String {
+        self.downloaded_file_name(untitled_name)
+    }
+
+    /// The bytes of the file the build downloads as: those of the file as it was opened, a copy
+    /// in JavaScript, asked for at each download.
+    #[wasm_bindgen(js_name = fileBytes)]
+    #[must_use]
+    pub fn file_bytes(&self) -> Vec<u8> {
+        self.downloaded_file_bytes().to_vec()
     }
 
     /// What the tree of the game draws for the build, whatever the level: the passives the game
