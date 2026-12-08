@@ -17,9 +17,10 @@ import { memoryStorage } from './memory-storage.ts';
 /**
  * How long the page waits for the storage to open before it keeps the builds in its memory, as
  * when the browser refuses it: an opening that never answers (a damaged profile, another page
- * holding the database) would leave the page empty for good. Twenty times the slowest opening and
- * reading measured (8d2, 2026-12-08, a throwaway probe in Firefox 161 and Chromium, each just
- * started: under 100 ms for a library of 310 builds, its processor slowed six times included).
+ * holding the database) would leave the page empty for good. The reads that follow aren't bounded:
+ * the slowest opening measured took 7 ms, and the slowest opening and reading of a whole library of
+ * 310 builds under 100 ms, twenty times less than this (8d2, 2026-12-08, a throwaway probe in
+ * Firefox 161 and Chromium, each just started, Chromium's processor slowed six times included).
  */
 export const STORAGE_WAIT_MS = 2_000;
 
