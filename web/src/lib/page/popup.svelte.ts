@@ -7,10 +7,17 @@
  * room for (« +N ▾ »), the window of what changes at the level (« N changes »), the box of What's
  * next, opened from the link at the top of the page or from the one of its foot: the link that
  * opened it draws it and takes the keyboard back once it is closed; the drawing of the inventory
- * of the Overview unrolled by a tap on a touch screen (a hover unrolls it without opening it).
+ * of the Overview unrolled by a tap on a touch screen (a hover unrolls it without opening it); the
+ * box of Download .build, under the header of the build, opened from its file there or in the
+ * colophon of the About tab.
  */
 export type PopupName =
-	'builds-menu' | 'level-changes' | 'whats-next' | 'whats-next-from-foot' | 'inventory-drawer';
+	| 'builds-menu'
+	| 'level-changes'
+	| 'whats-next'
+	| 'whats-next-from-foot'
+	| 'inventory-drawer'
+	| 'download-box';
 
 /**
  * Whether this one covers the page with a veil, under which the keys of the page don't reach: the
@@ -24,6 +31,7 @@ export function coversPage(name: PopupName): boolean {
 		case 'builds-menu':
 		case 'level-changes':
 		case 'inventory-drawer':
+		case 'download-box':
 			return false;
 	}
 }

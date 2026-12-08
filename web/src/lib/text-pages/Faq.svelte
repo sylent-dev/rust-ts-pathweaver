@@ -4,6 +4,7 @@
      the game in the answer that needs them; the way back to the home page under them. Its answers
      are static: nothing is sent anywhere. -->
 <script lang="ts">
+	import { FOLDERS_QUESTION_ID } from '#lib/game-folders/game-folders.ts';
 	import { t, tAround } from '#lib/i18n.ts';
 	import { outsideLink } from '#lib/site/outside-link.ts';
 	import { DISCORD_URL } from '#lib/site/site-links.ts';
@@ -25,10 +26,10 @@
 			<p>{t('faq-where-build-file-what')}</p>
 			<p>{t('faq-where-build-file-sites')}</p>
 		</FaqQuestion>
-		<FaqQuestion id="build-in-game" words={t('faq-build-in-game')}>
+		<FaqQuestion id={FOLDERS_QUESTION_ID} words={t('faq-build-in-game')}>
 			<p>{t('faq-build-in-game-folder')}</p>
 			<GameFolders />
-			<p>{t('faq-build-in-game-watched')}</p>
+			<p>{t('game-folder-watched')}</p>
 		</FaqQuestion>
 		<FaqQuestion id="sent-anywhere" words={t('faq-sent-anywhere')}>
 			<!-- The two sentences each on its line (the owner, 2026-12-01: easier to read). -->

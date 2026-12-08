@@ -1,7 +1,7 @@
 // The About tab in a real browser, shown in the panel of the tabs.
 
 import { flushSync } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
 import type { ShownBuild } from '#lib/core.ts';
 import { PLAIN_STYLE } from '#lib/markup/plain-text.test-helper.ts';
@@ -10,6 +10,7 @@ import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { popup } from '#lib/page/popup.svelte.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
@@ -18,6 +19,7 @@ import { heightsInRooms, tabRoom } from '#lib/build/tab-room.test-helper.ts';
 afterEach(async () => {
 	unmountEveryComponent();
 	await resetPageState();
+	vi.restoreAllMocks();
 });
 
 /** The panel of the tabs of a build, the About tab shown. */
@@ -115,6 +117,23 @@ describe('the About tab', () => {
 			file?.querySelector('.words')?.textContent?.replaceAll(/\s+/g, ' ').trim(),
 			file?.title
 		]).toEqual([true, 'Download .build 630 bytes', 'A build of the tests.build']);
+	});
+
+	it('downloads the file of its colophon and opens the box under the header', async () => {
+		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+		const panel = aboutTab({});
+		panel.querySelector<HTMLButtonElement>('.colophon button.file')?.click();
+
+		expect([click.mock.calls.length, popup.isOpen('download-box')]).toEqual([1, true]);
+	});
+
+	it('says under the description where the game reads the builds, the FAQ a link to its question', () => {
+		const panel = aboutTab({});
+		const where = panel.querySelector('.description-pane .where');
+		expect([where?.textContent?.trim(), where?.querySelector('a')?.getAttribute('href')]).toEqual([
+			'The game reads the builds of its Build Planner in a folder of its own: the FAQ says where.',
+			'/faq#build-in-game'
+		]);
 	});
 
 	it('says a build that is the same at every level is a snapshot', () => {

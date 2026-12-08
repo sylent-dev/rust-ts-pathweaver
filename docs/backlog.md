@@ -77,7 +77,6 @@ Set aside at the wireframes (2026-11-16, see `docs/wireframes/archive.excalidraw
 - **Icons of the gems and the uniques from the game** (noted 2026-11-16): the portraits of the ascendancies and the icons of the passives are the only images of the game so far; whether the gems and the uniques get theirs is decided when a step needs it.
 - **The art behind the groups of the passive tree** (noted 2026-11-18, with the icons of the passives at 2h2): `mastery-effect-active.webp` and `mastery-effect-disabled.webp` of the tree export, 640 KB, the large drawings of the 365 masteries; once the tree with its icons has been seen.
 
-
 ## Inventory
 
 - **Prefix or suffix, for each line of a hint** (an idea of the owner, 2026-11-20 at step 2j3; after the release of 1.0, whose modifiers may change; depends on: the inventory of step 6): the `.build` file doesn't say it (a hint has seven fields; 3 hints of 326 say « prefix » in their own words), but RePoE's `mods.json` gives each modifier its kind (2,767 prefixes, 2,458 suffixes), its text with its ranges (« +(10-19) to maximum Life ») and the kinds of items it can roll on: each line of the author (« +41 to maximum Life ») read against the modifiers of its base. A rule that reads the data: measured first on the 555 numbered lines of the corpus (a value out of every range, a craft or a corruption; a modifier of two lines; a line that isn't a stat; a free text), then its display drawn in the mock-up (a mark P or S, or two groups, as the game shows them with Alt). Craft of Exile isn't needed: it reads the same game data.
@@ -106,7 +105,6 @@ Set aside at the wireframes (2026-11-16, see `docs/wireframes/archive.excalidraw
 - **The card of a support over the mark of its note, in the Skills tab** (polish, noted on 2026-11-29 at the second review of 4j4; depends on: the mock-up first, then a try by hand): the card of a support opened by its name lies just right of the name, as the mock-up's `showGemBeside`, so it covers all but about 6 pixels of the mark of the note beside it (computed from the styles, not measured); the pointer that goes from the name to the mark reaches the card first, which stays open. Two leads: place the card from the end of the line, or after the mark when the gem has a note.
 
 - **A pasted build that leaves the window open** (an edge case, noted on 2026-11-29 at the review of the page for 4k; unreachable today; depends on: a field of a pasted JSON under a window): `Opening.#openNow` closes the window open when a build opens from files (`web/src/lib/page/opening.svelte.ts`), `#openTextNow` doesn't; the field is on the first visit, where only the box of What's next opens, which covers the page. When a pasted build can open under a window, the rule « a build opened without a click closes the window » lives in one `#show(builds)`.
-
 
 ## Styles
 
