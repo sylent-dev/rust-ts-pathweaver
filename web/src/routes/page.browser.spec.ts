@@ -1,7 +1,7 @@
 // The home page in a real browser: Paste JSON turns the drop zone into a field and back, the two
 // drawn alike, Open a sample build beside it, the library given once every build is closed, the
 // two bands of the page of a build and the notice of the files refused between them, the foot of
-// the site under the first visit only.
+// the site under the first visit only, the status bar under the page of a build.
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -33,6 +33,9 @@ afterEach(async () => {
 	unmountEveryComponent();
 	await resetPageState();
 });
+
+/** The status bar at the bottom of the page of a build and of the library. */
+const statusBar = page.getByRole('contentinfo', { name: 'Status bar' });
 
 /** Files dropped on the page, as the system drops them, opened as the layout opens them. */
 function drop(files: File[]): void {
@@ -205,13 +208,16 @@ describe('the bands of the page of a build', () => {
 			.not.toBeInTheDocument();
 	});
 
-	it('draws the foot of the site under the first visit, and none under the page of a build', async () => {
-		await expect.element(page.getByRole('contentinfo')).toBeInTheDocument();
+	it('draws the foot of the site under the first visit, and the status bar in its place under the page of a build', async () => {
+		const footHeading = page.getByRole('heading', { name: 'Help' });
+		await expect.element(footHeading).toBeInTheDocument();
+		await expect.element(statusBar).not.toBeInTheDocument();
 
 		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
 
 		await expect.element(page.getByRole('banner')).toBeVisible();
-		await expect.element(page.getByRole('contentinfo')).not.toBeInTheDocument();
+		await expect.element(footHeading).not.toBeInTheDocument();
+		await expect.element(statusBar).toBeVisible();
 	});
 
 	it('draws the band of the site over the band of the open builds once a build opens', async () => {
@@ -266,6 +272,29 @@ describe('the bands of the page of a build', () => {
 	});
 });
 
+describe('the status bar', () => {
+	it('names the version of the game on its left, Discord and Support on its right, each in a new tab', async () => {
+		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
+
+		const bar = statusBar.element();
+		expect([
+			bar.firstElementChild?.textContent,
+			[...bar.querySelectorAll('a')].map((link) => [
+				link.textContent.trim(),
+				link.href,
+				link.target,
+				link.getAttribute('aria-label')
+			])
+		]).toEqual([
+			'Path of Exile 2 · 0.5.5',
+			[
+				['Discord', 'https://discord.gg/Jau2K9Fu8C', '_blank', 'Discord (opens in a new tab)'],
+				['Support', 'https://ko-fi.com/sylentdev', '_blank', 'Support (opens in a new tab)']
+			]
+		]);
+	});
+});
+
 describe('the height of the page of a build', () => {
 	/** Where the Overview, its tree and the drawer of its inventory end, and how high the page is. */
 	function bottoms(): [overview: number, tree: number, drawer: number, page: number] {
@@ -279,15 +308,16 @@ describe('the height of the page of a build', () => {
 		];
 	}
 
-	it('gives the tab the whole height the bands leave, the drawer of the inventory at the bottom of the window', async () => {
+	it('gives the tab the whole height the bands and the status bar leave, the drawer of the inventory over the bar', async () => {
 		await page.viewport(1280, 1400);
 		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
 		flushSync();
 
-		expect(bottoms()).toEqual([1400, 1400, 1400, 1400]);
+		const bar = statusBar.element().getBoundingClientRect();
+		expect([...bottoms(), bar.top, bar.bottom]).toEqual([1372, 1372, 1372, 1400, 1372, 1400]);
 	});
 
-	it('gives the Skills tab the whole height too, its graph paper to the bottom of the window', async () => {
+	it('gives the Skills tab the whole height too, its graph paper down to the status bar', async () => {
 		await page.viewport(1280, 1400);
 		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
 		shownTab.show('skills');
@@ -295,7 +325,7 @@ describe('the height of the page of a build', () => {
 
 		const bottomOf = (selector: string) =>
 			Math.round(document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0);
-		expect([bottomOf('.skills-tab'), bottomOf('.skills-tab .cards')]).toEqual([1400, 1400]);
+		expect([bottomOf('.skills-tab'), bottomOf('.skills-tab .cards')]).toEqual([1372, 1372]);
 	});
 
 	it('keeps the least height of a tab in a low window, the page scrolling', async () => {
@@ -306,7 +336,7 @@ describe('the height of the page of a build', () => {
 		const overview = document.querySelector('.overview')?.getBoundingClientRect();
 		const [overviewBottom, treeBottom, drawerBottom, pageHeight] = bottoms();
 		expect([overview?.height, treeBottom, drawerBottom, pageHeight > 600]).toEqual([
-			668,
+			640,
 			overviewBottom,
 			overviewBottom,
 			true

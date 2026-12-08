@@ -1,12 +1,14 @@
 <!-- The home page: the first visit, where .build files are dropped or chosen, or the JSON of a
      build pasted, and read by the core in Rust; once one opens, the two bands, the site above the
      open builds, the notice of the files refused between them, and under them the page of the
-     build shown, or the library, once no build is shown and it holds builds. Nothing but the page
+     build shown, or the library, once no build is shown and it holds builds, the status bar at the
+     bottom of both. Nothing but the page
      itself while the open builds of the last visit open again, or while the library is read. -->
 <script lang="ts">
 	import { tick } from 'svelte';
 	import OpenBuildsBand from '#lib/bands/OpenBuildsBand.svelte';
 	import SiteBand from '#lib/bands/SiteBand.svelte';
+	import StatusBar from '#lib/bands/StatusBar.svelte';
 	import BuildPage from '#lib/build/BuildPage.svelte';
 	import { loadCore } from '#lib/core.ts';
 	import FirstVisitPage from '#lib/home/FirstVisitPage.svelte';
@@ -87,14 +89,15 @@
 		{:else if openBuilds.current !== undefined}
 			<BuildPage build={openBuilds.current} />
 		{/if}
+		<StatusBar />
 	</div>
 {:else if view === 'first-visit'}
 	<FirstVisitPage bind:this={firstVisitPage} {core} />
 {/if}
 
 <style>
-	/* The whole height of the window, the page under the bands taking what they leave; in a layer of
-	   its own, which the foot of the library lays its shade and its paper in (SiteFoot.svelte). */
+	/* The whole height of the window, the page between the bands and the status bar taking what they
+	   leave; in a layer of its own. */
 	.with-bands {
 		isolation: isolate;
 		display: flex;

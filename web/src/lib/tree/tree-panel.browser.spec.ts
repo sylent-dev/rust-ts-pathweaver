@@ -91,12 +91,15 @@ function marginsOf(canvas: HTMLCanvasElement): number[] | undefined {
 
 /**
  * Which side of its canvas the tree drawn is fitted by: its passives 40 pixels from two opposite
- * edges, give or take their radius, and farther from the two others; none when it is cut, off
- * its middle, or not drawn.
+ * edges, give or take their radius, and farther from the two others, or from all four when the
+ * room has the shape of the tree; none when it is cut, off its middle, or not drawn.
  */
-function fittedBy(canvas: HTMLCanvasElement): 'its width' | 'its height' | undefined {
+function fittedBy(canvas: HTMLCanvasElement): 'its width' | 'its height' | 'both' | undefined {
 	const [left = 0, top = 0, right = 0, bottom = 0] = marginsOf(canvas) ?? [];
 	const isFitted = (margin: number): boolean => margin >= 20 && margin <= 45;
+	if ([left, top, right, bottom].every(isFitted)) {
+		return 'both';
+	}
 	if (isFitted(left) && isFitted(right) && top > 45 && bottom > 45) {
 		return 'its width';
 	}
@@ -174,9 +177,9 @@ describe('the panel of the passive tree', () => {
 		const canvas = canvasIn(panel);
 
 		// 960 pixels less the 330 of the column: the line between the two has no width in the style.
-		await expect.poll(() => [canvas.clientWidth, canvas.clientHeight]).toEqual([630, 668]);
-		// The tree of 0.5.5, 24,535 units wide and 25,003 high, whole in a room higher than wide.
-		await expect.poll(() => fittedBy(canvas)).toBe('its width');
+		await expect.poll(() => [canvas.clientWidth, canvas.clientHeight]).toEqual([630, 640]);
+		// The tree of 0.5.5, 24,535 units wide and 25,003 high, whole in a room of nearly its shape.
+		await expect.poll(() => fittedBy(canvas)).toBe('both');
 	});
 
 	it('fits the whole tree alone on the Tree tab, in the whole window', async () => {
@@ -186,7 +189,7 @@ describe('the panel of the passive tree', () => {
 		flushSync();
 
 		const canvas = canvasIn(panel);
-		await expect.poll(() => [canvas.clientWidth, canvas.clientHeight]).toEqual([960, 668]);
+		await expect.poll(() => [canvas.clientWidth, canvas.clientHeight]).toEqual([960, 640]);
 		await expect.poll(() => fittedBy(canvas)).toBe('its height');
 	});
 
@@ -194,18 +197,18 @@ describe('the panel of the passive tree', () => {
 		await commands.setMotion('reduce');
 		const panel = await panelOf();
 		const canvas = canvasIn(panel);
-		await expect.poll(() => fittedBy(canvas)).toBe('its width');
+		await expect.poll(() => fittedBy(canvas)).toBe('both');
 
 		await page.getByRole('button', { name: 'Zoom out' }).click();
 		// Farther by 1.4: the tree narrower than its room.
 		await expect.poll(() => fittedBy(canvas)).toBe(undefined);
 		await page.getByRole('button', { name: 'Zoom in' }).click();
-		await expect.poll(() => fittedBy(canvas)).toBe('its width');
+		await expect.poll(() => fittedBy(canvas)).toBe('both');
 		await page.getByRole('button', { name: 'Zoom in' }).click();
 		await expect.poll(() => fittedBy(canvas)).toBe(undefined);
 		await page.getByRole('button', { name: 'Fit the build' }).click();
 
-		await expect.poll(() => fittedBy(canvas)).toBe('its width');
+		await expect.poll(() => fittedBy(canvas)).toBe('both');
 	});
 
 	it('draws the tree of the build shown, read once, at the level shown', async () => {
@@ -239,7 +242,7 @@ describe('the panel of the passive tree', () => {
 		const { passiveTree } = await pageGameData.load();
 		const canvas = canvasIn(panel);
 
-		const size = { widthPixels: 630, heightPixels: 668 };
+		const size = { widthPixels: 630, heightPixels: 640 };
 		const centre = placeOnCanvas(viewFitting(passiveTree.drawn.passives, size), size, {
 			x: 0,
 			y: 0

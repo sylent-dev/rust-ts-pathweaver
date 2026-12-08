@@ -48,7 +48,10 @@ import { strengthsShowing } from './tree-set-switch.ts';
 import { treeInkAt } from './tree-ink.ts';
 import { CLOSEST_PIXELS_PER_UNIT, type TreeView, viewFitting } from './tree-view.ts';
 
-/** The room of the tree in the Overview of a window of 960 pixels. */
+/**
+ * The room of the tree in the Overview of a window of 960 pixels when the times above were
+ * measured: 640 pixels high since the status bar of 8 bis, a difference these times don't feel.
+ */
 const size = { widthPixels: 630, heightPixels: 668 };
 
 /** How many drawings a time is the mean of. */
