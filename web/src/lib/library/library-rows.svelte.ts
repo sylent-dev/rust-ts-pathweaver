@@ -38,7 +38,7 @@ export class LibraryRows {
 	#rows = $state.raw<readonly LibraryRow[]>([]);
 	#isRead = $state(false);
 	/** The builds of the library being read again, none before the first call. */
-	#read: Promise<void> | undefined;
+	#reading: Promise<void> | undefined;
 
 	constructor(library: Library) {
 		this.#library = library;
@@ -72,15 +72,15 @@ export class LibraryRows {
 	 * the core can't load, which the page already says, the rows are those of the builds opened.
 	 */
 	readOnce(): Promise<void> {
-		this.#read ??= this.#readAll();
-		return this.#read;
+		this.#reading ??= this.#readAll();
+		return this.#reading;
 	}
 
 	/**
-	 * Gives a build its row, in place of the row of its content when it was opened later: a build
-	 * opened, the first of the library, or one opened again at the next visit, at its time.
+	 * Places the row of a build at its time, in place of the row of its content when it was opened
+	 * later: a build opened, the first of the library, or one opened again at the next visit.
 	 */
-	keep(row: LibraryRow): void {
+	place(row: LibraryRow): void {
 		this.#rows = withRow(this.#rows, row);
 	}
 
@@ -89,20 +89,20 @@ export class LibraryRows {
 	 * the library being read is read, which would give its rows after.
 	 */
 	async forget(): Promise<void> {
-		await this.#read;
+		await this.#reading;
 		this.#rows = [];
 		this.#isRead = false;
-		this.#read = undefined;
+		this.#reading = undefined;
 	}
 
 	async #readAll(): Promise<void> {
-		let read: LibraryRow[] = [];
+		let rowsRead: LibraryRow[] = [];
 		try {
-			read = await rowsOf(await this.#library.buildsKept());
+			rowsRead = await rowsOf(await this.#library.buildsKept());
 		} catch (error) {
 			console.error('library: the builds kept could not be read again', error);
 		}
-		this.#rows = read.reduce(withRow, this.#rows);
+		this.#rows = rowsRead.reduce(withRow, this.#rows);
 		this.#isRead = true;
 	}
 }
@@ -113,10 +113,10 @@ async function rowsOf(
 ): Promise<LibraryRow[]> {
 	const rows: LibraryRow[] = [];
 	for (const { bytes, openedAtMs } of builds) {
-		const read = await readKeptBytes(bytes);
-		if (read.kind === 'build') {
-			rows.push(libraryRowOf(read.build, openedAtMs));
-			read.build.kept.free();
+		const readBuild = await readKeptBytes(bytes);
+		if (readBuild.kind === 'build') {
+			rows.push(libraryRowOf(readBuild.build, openedAtMs));
+			readBuild.build.kept.free();
 		}
 	}
 	return rows;
@@ -127,8 +127,8 @@ async function rowsOf(
  * the last opened first, two opened at the same time in the order of their keys.
  */
 function withRow(rows: readonly LibraryRow[], row: LibraryRow): readonly LibraryRow[] {
-	const kept = rows.find((other) => other.contentKey === row.contentKey);
-	if (kept !== undefined && kept.openedAtMs >= row.openedAtMs) {
+	const rowOfSameContent = rows.find((other) => other.contentKey === row.contentKey);
+	if (rowOfSameContent !== undefined && rowOfSameContent.openedAtMs >= row.openedAtMs) {
 		return rows;
 	}
 	return [...rows.filter((other) => other.contentKey !== row.contentKey), row].sort(

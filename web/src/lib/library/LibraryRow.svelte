@@ -4,7 +4,7 @@
      colour; the name, cut to fit, in full in its title, over « by author · ascendancy (class) ·
      levels 1–100 »; when it was opened last. Its bin comes at 8d, in the room kept on its right. -->
 <script lang="ts">
-	import { BYLINE_SEPARATOR } from '#lib/build/BuildByline.svelte';
+	import { BYLINE_SEPARATOR } from '#lib/build/byline.ts';
 	import BuildName from '#lib/build/BuildName.svelte';
 	import BuildPortrait from '#lib/build/BuildPortrait.svelte';
 	import { plainName } from '#lib/build/build-name.ts';
@@ -33,15 +33,12 @@
 </script>
 
 <li class="row">
-	<button
-		type="button"
-		class="open"
-		title={plainName(row.name)}
-		onclick={() => void openFromLibrary(row.contentKey)}
-	>
+	<button type="button" class="open" onclick={() => void openFromLibrary(row.contentKey)}>
 		<BuildPortrait {ascendancy} sidePixels={PORTRAIT_SIDE_PIXELS} />
 		<span class="words">
-			<span class="name"><BuildName name={row.name} /></span>
+			<!-- Its title on the name it shows in full, not on the button, whose name a screen reader
+			     already reads from its words. -->
+			<span class="name" title={plainName(row.name)}><BuildName name={row.name} /></span>
 			<span class="meta">
 				{#if row.author !== undefined}
 					{by.before}<bdi>{row.author}</bdi>{by.after}{BYLINE_SEPARATOR}

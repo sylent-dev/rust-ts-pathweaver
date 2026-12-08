@@ -44,15 +44,12 @@
 
 	/**
 	 * Puts the keyboard on the tab of the build shown, once it is drawn, as when the notice over
-	 * the band is closed; on the page under the band when no build is shown; nowhere when the last
-	 * build was closed, which takes the band off the page.
+	 * the band is closed; on the page under the band when no build is shown, the last build closed
+	 * included, which takes the band off the page.
 	 */
 	export async function focusShownTab(): Promise<void> {
 		await tick();
-		if (band === null) {
-			return;
-		}
-		const shownTab = band.querySelector<HTMLButtonElement>('[aria-current="true"]');
+		const shownTab = band?.querySelector<HTMLButtonElement>('[aria-current="true"]') ?? null;
 		if (shownTab === null) {
 			focusPage?.();
 		} else {

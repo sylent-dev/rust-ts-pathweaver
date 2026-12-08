@@ -34,7 +34,7 @@ function isSameDay(one: Date, other: Date): boolean {
 	);
 }
 
-/** The same time of the day before, by the calendar: a day of 23 or 25 hours included. */
+/** The same time of the day before, by the calendar: after a day of 23 hours too. */
 function dayBefore(date: Date): Date {
 	const before = new Date(date);
 	before.setDate(date.getDate() - 1);

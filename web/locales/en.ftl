@@ -146,7 +146,8 @@ library-date-locale = en-GB
 library-levels = levels { $lowest }–{ $highest }
 # The levels of a build that is the same at every level, in its row.
 library-snapshot = snapshot
-# Its ascendancy and its class, in its row.
+# Its ascendancy and its class, in its row. $ascendancy (String), $characterClass (String): their
+# names in the game data.
 library-ascendancy = { $ascendancy } ({ $characterClass })
 # Under the builds of the library.
 library-kept-here = Your builds stay in this browser. Nothing is sent anywhere.

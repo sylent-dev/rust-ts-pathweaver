@@ -173,6 +173,28 @@ describe('the keyboard on the library', () => {
 		expect(openBuilds.all.length).toBe(1);
 	});
 
+	it('goes to the strip once the last tab is closed, the band of the open builds gone', async () => {
+		openBuilds.show(openBuilds.all[0]?.contentKey ?? '');
+		flushSync();
+
+		await page.getByRole('button', { name: 'Close Ember' }).click();
+
+		await expect.element(page.getByRole('heading', { name: 'My library', level: 1 })).toBeVisible();
+		await expect.poll(() => document.activeElement).toBe(strip().element());
+		await expect
+			.element(page.getByRole('navigation', { name: 'Open builds' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('goes to the strip once the notice is closed, no build open', async () => {
+		openBuilds.close(openBuilds.all[0]?.contentKey ?? '');
+		await opening.open([NOT_TEXT_FILE]);
+
+		await page.getByRole('alert').getByRole('button', { name: 'Close' }).click();
+
+		await expect.poll(() => document.activeElement).toBe(strip().element());
+	});
+
 	it('goes to the field when the strip is the field of Paste JSON', async () => {
 		await opening.open([NOT_TEXT_FILE]);
 		await page.getByRole('button', { name: 'Paste JSON' }).click();

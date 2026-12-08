@@ -10,7 +10,6 @@ import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { lastVisit } from '#lib/library/last-visit.svelte.ts';
 import { clearIndexedDbStorage } from '#lib/library/library-storage.ts';
-import { libraryRows } from '#lib/library/library-rows.svelte.ts';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
@@ -26,10 +25,8 @@ beforeEach(async () => {
 	await clearIndexedDbStorage();
 	await lastVisit.reopenOnce();
 	mountForTest(Page, { target: document.body });
-	flushSync();
 	// The first visit once the page has read the library, empty.
-	await libraryRows.readOnce();
-	flushSync();
+	await expect.element(page.getByRole('button', { name: /Add your first build/ })).toBeVisible();
 });
 
 afterEach(async () => {

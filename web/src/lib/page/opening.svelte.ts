@@ -138,7 +138,7 @@ export class Opening {
 		// Their rows given before they open, as their files are already read; at the time each was
 		// opened, which they don't change.
 		for (const { build, openedAtMs } of reopened) {
-			libraryRows.keep(libraryRowOf(build, openedAtMs));
+			libraryRows.place(libraryRowOf(build, openedAtMs));
 		}
 		this.#isOnFirstVisit = libraryRows.holdsBuilds !== true;
 		openBuilds.reopenAll(reopened);
@@ -182,7 +182,7 @@ function keepInLibrary(builds: readonly ReadBuild[]): void {
 	builds.forEach((build, index) => {
 		const openedAtMs = now + index;
 		library.keepOpened(libraryBuildOf(build, openedAtMs));
-		libraryRows.keep(libraryRowOf(build, openedAtMs));
+		libraryRows.place(libraryRowOf(build, openedAtMs));
 	});
 }
 

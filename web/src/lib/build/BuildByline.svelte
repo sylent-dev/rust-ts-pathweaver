@@ -3,16 +3,9 @@
      written by a stranger, each in an isolate of its direction; « by » without an author, and
      « · » without both, left out. Its parent sets the colour of the class (--class-colour, the
      colour of the line). -->
-<script lang="ts" module>
-	/**
-	 * What parts the author from the ascendancy, here and in a row of the library, written here
-	 * until French (docs/backlog.md).
-	 */
-	export const BYLINE_SEPARATOR = ' · ';
-</script>
-
 <script lang="ts">
 	import { tAround } from '#lib/i18n.ts';
+	import { BYLINE_SEPARATOR } from './byline.ts';
 	import type { NamedAscendancy } from './named-ascendancy.ts';
 
 	interface Props {

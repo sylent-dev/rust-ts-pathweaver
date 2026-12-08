@@ -4,7 +4,7 @@ import { readKeptBytes } from '#lib/page/read-files.ts';
 import { Library } from './library.ts';
 import { type LibraryRow, LibraryRows, libraryRowOf } from './library-rows.svelte.ts';
 import type { LibraryBuild } from './library-storage.ts';
-import { memoryStorage } from './memory-storage.test-helper.ts';
+import { countedStorage } from './memory-storage.test-helper.ts';
 
 /** A build of the library whose file is this JSON, opened at this time. */
 function libraryBuild(contentKey: string, json: string, openedAtMs: number): LibraryBuild {
@@ -18,7 +18,7 @@ function libraryBuild(contentKey: string, json: string, openedAtMs: number): Lib
 
 /** The rows of a library holding these builds, its storage in memory. */
 function rowsOf(builds: LibraryBuild[] = []): LibraryRows {
-	return new LibraryRows(new Library(() => Promise.resolve(memoryStorage({ builds }))));
+	return new LibraryRows(new Library(() => Promise.resolve(countedStorage({ builds }))));
 }
 
 /** A row of a build of the tests, named after its key, from level 1 to 100, opened at this time. */
@@ -107,7 +107,7 @@ describe('the rows of the library', () => {
 	});
 
 	it('are read once, whatever the number of calls', async () => {
-		const storage = memoryStorage({ builds: [libraryBuild('a', '{ "name": "A" }', 1_000)] });
+		const storage = countedStorage({ builds: [libraryBuild('a', '{ "name": "A" }', 1_000)] });
 		const readBuilds = vi.spyOn(storage, 'readBuilds');
 		const rows = new LibraryRows(new Library(() => Promise.resolve(storage)));
 		await Promise.all([rows.readOnce(), rows.readOnce()]);
@@ -126,9 +126,9 @@ describe('the rows of the library', () => {
 
 	it('of two builds opened at the same time are in the order of their keys', async () => {
 		const rows = rowsOf();
-		rows.keep(rowOf('b', 1_000));
-		rows.keep(rowOf('a', 1_000));
-		rows.keep(rowOf('c', 1_000));
+		rows.place(rowOf('b', 1_000));
+		rows.place(rowOf('a', 1_000));
+		rows.place(rowOf('c', 1_000));
 
 		expect(rows.rows.map((row) => row.contentKey)).toEqual(['a', 'b', 'c']);
 	});
@@ -137,8 +137,8 @@ describe('the rows of the library', () => {
 describe('a build opened', () => {
 	it('gets its row first, before the library is read', () => {
 		const rows = rowsOf();
-		rows.keep(rowOf('a', 1_000));
-		rows.keep(rowOf('b', 2_000));
+		rows.place(rowOf('a', 1_000));
+		rows.place(rowOf('b', 2_000));
 
 		expect(rows.rows).toEqual([rowOf('b', 2_000), rowOf('a', 1_000)]);
 		expect(rows.count).toBeUndefined();
@@ -146,9 +146,9 @@ describe('a build opened', () => {
 
 	it('again moves its row first, its time changed', () => {
 		const rows = rowsOf();
-		rows.keep(rowOf('a', 1_000));
-		rows.keep(rowOf('b', 2_000));
-		rows.keep(rowOf('a', 3_000));
+		rows.place(rowOf('a', 1_000));
+		rows.place(rowOf('b', 2_000));
+		rows.place(rowOf('a', 3_000));
 
 		expect(rows.rows).toEqual([rowOf('a', 3_000), rowOf('b', 2_000)]);
 	});
@@ -158,7 +158,7 @@ describe('a build opened', () => {
 		const contentKey = await contentKeyOf(json);
 		const rows = rowsOf([libraryBuild(contentKey, json, 1_000)]);
 		const read = rows.readOnce();
-		rows.keep({ ...rowOf(contentKey, 5_000), name: 'A' });
+		rows.place({ ...rowOf(contentKey, 5_000), name: 'A' });
 		await read;
 
 		expect(rows.rows.map((row) => [row.name, row.openedAtMs])).toEqual([['A', 5_000]]);
@@ -168,7 +168,7 @@ describe('a build opened', () => {
 	it('after the library is read counts among its rows', async () => {
 		const rows = rowsOf([libraryBuild('a', '{ "name": "A" }', 1_000)]);
 		await rows.readOnce();
-		rows.keep(rowOf('b', 2_000));
+		rows.place(rowOf('b', 2_000));
 
 		expect(rows.rows.map((row) => row.name)).toEqual(['b', 'A']);
 		expect(rows.count).toBe(2);

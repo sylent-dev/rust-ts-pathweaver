@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openedAtWords } from './opened-at-words.ts';
 
 /** A time of the calendar of the browser, its month counted from 1. */
@@ -33,5 +33,26 @@ describe('when a build was opened last', () => {
 
 	it('is « yesterday » on the first day of a month, the day before in the month before', () => {
 		expect(openedAtWords(at(2026, 2, 28, 20, 0), at(2026, 3, 1, 8, 0))).toBe('yesterday, 20:00');
+	});
+});
+
+describe('when a build was opened last, across a change of the clock', () => {
+	// Paris, where 29 March 2026 lasts 23 hours: the day before taken as 24 hours earlier would fall
+	// on the 28th. Each file of the tests runs in a process of its own (the forks of Vitest).
+	let zone: string | undefined;
+	beforeAll(() => {
+		zone = process.env.TZ;
+		process.env.TZ = 'Europe/Paris';
+	});
+	afterAll(() => {
+		if (zone === undefined) {
+			delete process.env.TZ;
+		} else {
+			process.env.TZ = zone;
+		}
+	});
+
+	it('is « yesterday » on the day after a day of 23 hours', () => {
+		expect(openedAtWords(at(2026, 3, 29, 0, 10), at(2026, 3, 30, 0, 30))).toBe('yesterday, 00:10');
 	});
 });

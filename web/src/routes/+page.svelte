@@ -47,7 +47,11 @@
 	 */
 	function closeRefusedNotice(): void {
 		opening.dismissRefused();
-		void buildsBand?.focusShownTab();
+		if (openBuilds.all.length > 0) {
+			void buildsBand?.focusShownTab();
+		} else {
+			libraryPage?.focusStrip();
+		}
 	}
 </script>
 
@@ -65,7 +69,10 @@
 				<RefusedNotice refused={opening.refused} onclose={closeRefusedNotice} />
 			{/key}
 		{/if}
-		<OpenBuildsBand bind:this={buildsBand} focusPage={() => libraryPage?.focusStrip()} />
+		<!-- While a build is open only: the library of a visit with none has the band of the site alone. -->
+		{#if openBuilds.all.length > 0}
+			<OpenBuildsBand bind:this={buildsBand} focusPage={() => libraryPage?.focusStrip()} />
+		{/if}
 		{#if view === 'library'}
 			<LibraryPage bind:this={libraryPage} />
 		{:else if openBuilds.current !== undefined}

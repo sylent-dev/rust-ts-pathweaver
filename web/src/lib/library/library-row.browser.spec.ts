@@ -64,7 +64,7 @@ describe('a row of the library', () => {
 			wordsOf(row, '.name'),
 			wordsOf(row, '.meta'),
 			wordsOf(row, '.opened-at'),
-			row.title,
+			row.querySelector<HTMLElement>('.name')?.title,
 			row.querySelector('img')?.getAttribute('src')
 		]).toEqual([
 			'Spark Stormweaver',
@@ -94,7 +94,10 @@ describe('a row of the library', () => {
 	it('names a build that shows no name « Untitled build », in its title too', async () => {
 		const row = await drawn(rowOf({ name: undefined }));
 
-		expect([wordsOf(row, '.name'), row.title]).toEqual(['Untitled build', 'Untitled build']);
+		expect([wordsOf(row, '.name'), row.querySelector<HTMLElement>('.name')?.title]).toEqual([
+			'Untitled build',
+			'Untitled build'
+		]);
 	});
 
 	it('is 56 pixels high, its portrait a square the full height, its name cut to fit', async () => {
