@@ -1,6 +1,6 @@
-# The library: the tests (8b, 8c1, 8c2)
+# The library: the tests (8b, 8c1, 8c2, 8d1)
 
-Since 8b, the page keeps in the browser every build opened, and the open builds as they change (their order in the band, the level of each, the one shown): at the next visit, they open again as they were left, the page showing nothing but its graph paper until they do. Since 8c1, the library has its page, reached by the brand and **My library** in the band of the site; since 8c2, a row per build, and the library is the home page once no build is open. These tests check what only a real browser shows: the page loaded again, the browser closed and started again, the way to the library with the router of the website, and its rows. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+Since 8b, the page keeps in the browser every build opened, and the open builds as they change (their order in the band, the level of each, the one shown): at the next visit, they open again as they were left, the page showing nothing but its graph paper until they do. Since 8c1, the library has its page, reached by the brand and **My library** in the band of the site; since 8c2, a row per build, and the library is the home page once no build is open; since 8d1, the bin of a row, which asks, then removes the build for good. These tests check what only a real browser shows: the page loaded again, the browser closed and started again, the way to the library with the router of the website, its rows, and a build removed for good. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
@@ -24,7 +24,13 @@ Since 8b, the page keeps in the browser every build opened, and the open builds 
 4. **The rows of the library**: in the first tab of the browser, the one test 3 opened with Ctrl+click closed, with the two builds of test 3 open, « Titan Warrior » shown, drop `poe2-tools-fubgun-ice-shot-campaign.build`, then click **My library**. Hover the rows one after the other. Click the row of the sample. Click **My library**, close the tab of « Titan Warrior » with its ×, then click its row. Last, close every tab with its ×.
    ✅ Beside « My library », « 3 builds · the last opened first » in grey. Under the strip, three rows touching, one in two a shade lighter, each lighter still under the pointer: « Ice Shot - Campaign », « Titan Warrior », « Sample · Ice Shot Deadeye », in that order; each with its portrait in colour on its left, the full height of the row, its name over « by Fubgun · Deadeye (Ranger) · levels 1–100 », « by Grinding Gear Games · Titan (Warrior) · snapshot », « by Pathweaver · Deadeye (Ranger) · levels 1–100 », and « today, » and the time on its right. The row of the sample shows its tab at the level it was left at, the order of the rows unchanged when My library is clicked again. The row of « Titan Warrior », its tab closed, opens it again, shown in a tab, and it is the first row of the library. Every tab closed, the library shows, its three rows still there.
 
-5. **Your own scenarios**: whatever else you want to try (a pasted build, the FAQ opened then left, a level dragged on the track then the page reloaded at once, two pages of Pathweaver side by side, a build opened yesterday).
+5. **A build removed**: in the library test 4 leaves (« Titan Warrior », « Ice Shot - Campaign », « Sample · Ice Shot Deadeye », none open), click the row of « Titan Warrior », then **My library**. Hover the bin at the right of its row, then click it. Click **Cancel**. Then, with the keyboard only (Cancel gave it back to that bin): press Enter, then Esc; press Tab twice, to the bin of « Ice Shot - Campaign », press Enter, then Shift+Tab, to **Remove**, and Enter. Click the bin of « Titan Warrior », then **Remove**. Last, reload the page.
+   ✅ Under the pointer, the bin turns red and its lid lifts a pixel. Clicked, the row asks in its place, in a red shade: « Remove “Titan Warrior” from the library for good? », then « Its tab closes too. » in grey, a red **Remove** and **Cancel**. Cancel gives the row back, the tab of « Titan Warrior » still in the band. Enter on the bin makes the row ask, the ring of the keyboard on **Cancel**; Esc gives the row back, the ring on the bin. The row of the campaign asks without « Its tab closes too. »; removed, its row is gone, the ring of the keyboard on the row after it, the sample's, and beside the title, « 2 builds · the last opened first ». « Titan Warrior » removed, its row and its tab are gone, with the band of the open builds, and beside the title, « 1 build · the last opened first ». Reloaded, the library shows the sample alone.
+
+6. **The last build removed**: in the library test 5 leaves, click the bin of « Sample · Ice Shot Deadeye », then **Remove**. Reload the page. Then click **Open a sample build**, and close its tab with its ×.
+   ✅ Removed, the page shows the first visit at once: its drop zone, **Paste JSON** and **Open a sample build**, no band at the top. Reloaded, the first visit again. The sample opens as a new build: its tab closed, the library shows it alone, « 1 build · the last opened first », opened « today, » at the time of now.
+
+7. **Your own scenarios**: whatever else you want to try (a pasted build, a build removed then dropped again, the FAQ opened then left, a level dragged on the track then the page reloaded at once, two pages of Pathweaver side by side, a build opened yesterday).
 
 ## Results
 
@@ -34,4 +40,6 @@ Since 8b, the page keeps in the browser every build opened, and the open builds 
 | 2. The browser closed and started again | | |
 | 3. The way to the library | | |
 | 4. The rows of the library | | |
-| 5. Your own scenarios | | |
+| 5. A build removed | | |
+| 6. The last build removed | | |
+| 7. Your own scenarios | | |
