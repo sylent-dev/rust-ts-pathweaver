@@ -1,7 +1,7 @@
 // The files the page opens, dropped or chosen, in a real browser, the core loaded.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { library } from '#lib/library/library.ts';
+import { library, type OpenBuildKept } from '#lib/library/library.ts';
 import { type LibraryBuild, openIndexedDbStorage } from '#lib/library/library-storage.ts';
 import { resetPageState } from './page-state.test-helper.ts';
 import { openBuilds } from './open-builds.svelte.ts';
@@ -217,5 +217,76 @@ describe('the builds opened', () => {
 			fileName: 'A.build',
 			openedAtMs: 9_000
 		});
+	});
+});
+
+describe('the open builds of the last visit', () => {
+	/** An open build kept, from the text of its file. */
+	function kept(name: string, text: string, level: number, isShown = false): OpenBuildKept {
+		const file = {
+			contentKey: name,
+			bytes: new TextEncoder().encode(text),
+			fileName: `${name}.build`,
+			openedAtMs: 1_000
+		};
+		return { file, level, isShown };
+	}
+
+	it('open again in their order, each at its level, the one shown last shown again', async () => {
+		const opening = new Opening();
+
+		await opening.reopen(
+			Promise.resolve([kept('A', '{ "name": "A" }', 12, true), kept('B', '{ "name": "B" }', 30)])
+		);
+
+		expect(openBuilds.all.map((build) => [build.name, openBuilds.levelOf(build)])).toEqual([
+			['A', 12],
+			['B', 30]
+		]);
+		expect(openBuilds.current?.name).toBe('A');
+	});
+
+	it('aren’t opened again: the library keeps their time', async () => {
+		const opening = new Opening();
+
+		await opening.reopen(Promise.resolve([kept('A', '{ "name": "A" }', 12, true)]));
+		await library.written();
+
+		expect(
+			await (await openIndexedDbStorage()).readBuild(openBuilds.current?.contentKey ?? '')
+		).toBeUndefined();
+	});
+
+	it('that can no longer be read stay closed, said by the notice of the files refused', async () => {
+		const opening = new Opening();
+
+		await opening.reopen(
+			Promise.resolve([kept('Old', '{ "name": 7 }', 12, true), kept('B', '{ "name": "B" }', 30)])
+		);
+
+		expect(openBuilds.all.map((build) => build.name)).toEqual(['B']);
+		expect(opening.refused).toEqual([
+			{
+				kind: 'refused',
+				fileName: 'Old.build',
+				refusal: { reason: 'wrongValue', field: 'name' }
+			}
+		]);
+	});
+
+	it('open before the files dropped while they are read', async () => {
+		const opening = new Opening();
+		let giveKept: (kept: OpenBuildKept[]) => void = () => {};
+		const reopened = opening.reopen(
+			new Promise((resolve) => {
+				giveKept = resolve;
+			})
+		);
+		const dropped = opening.open([buildB]);
+		giveKept([kept('A', '{ "name": "A" }', 12, true)]);
+		await Promise.all([reopened, dropped]);
+
+		expect(openBuilds.all.map((build) => build.name)).toEqual(['A', 'B']);
+		expect(openBuilds.current?.name).toBe('B');
 	});
 });

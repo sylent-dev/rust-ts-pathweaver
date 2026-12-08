@@ -122,6 +122,71 @@ describe('the open builds', () => {
 	});
 });
 
+describe('the open builds kept at the last visit', () => {
+	it('are read in their order, each with its file and its level, the one shown said', async () => {
+		const storage = memoryStorage({
+			builds: [libraryBuild('a', 1_000), libraryBuild('b', 2_000), libraryBuild('c', 3_000)],
+			openBuilds: {
+				builds: [
+					{ contentKey: 'c', level: 12 },
+					{ contentKey: 'a', level: 40 }
+				],
+				shownKey: 'a'
+			}
+		});
+		const library = new Library(() => Promise.resolve(storage));
+
+		expect(await library.openBuildsKept()).toEqual([
+			{ file: libraryBuild('c', 3_000), level: 12, isShown: false },
+			{ file: libraryBuild('a', 1_000), level: 40, isShown: true }
+		]);
+	});
+
+	it('leave out a build whose file the library doesn’t hold', async () => {
+		const storage = memoryStorage({
+			builds: [libraryBuild('a', 1_000)],
+			openBuilds: openBuildsOf('gone', 'a')
+		});
+		const library = new Library(() => Promise.resolve(storage));
+
+		expect(await library.openBuildsKept()).toEqual([
+			{ file: libraryBuild('a', 1_000), level: 10, isShown: true }
+		]);
+	});
+
+	it('are none when none were kept', async () => {
+		const library = new Library(() => Promise.resolve(memoryStorage()));
+
+		expect(await library.openBuildsKept()).toEqual([]);
+	});
+
+	it('are read once the writes asked for before are done', async () => {
+		const storage = memoryStorage({ builds: [libraryBuild('a', 1_000)] });
+		const library = new Library(() => Promise.resolve(storage));
+		library.keepOpenBuilds(openBuildsOf('a'));
+
+		expect(await library.openBuildsKept()).toEqual([
+			{ file: libraryBuild('a', 1_000), level: 10, isShown: true }
+		]);
+	});
+
+	it('are none, written to the console, when they can’t be read', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const library = new Library(() =>
+			Promise.resolve({
+				...memoryStorage(),
+				readOpenBuilds: () => Promise.reject(new Error('disk gone'))
+			})
+		);
+
+		expect(await library.openBuildsKept()).toEqual([]);
+		expect(error).toHaveBeenCalledExactlyOnceWith(
+			'library: the open builds kept could not be read',
+			new Error('disk gone')
+		);
+	});
+});
+
 describe('a write that fails', () => {
 	it('is written to the console, and the writes after it go on', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -154,8 +219,9 @@ describe('a browser that refuses the storage', () => {
 		const library = new Library(() => Promise.reject(refusal));
 		library.keepOpened(libraryBuild('a', 1_000));
 		library.keepOpenBuilds(openBuildsOf('a'));
-		await library.written();
+		const kept = await library.openBuildsKept();
 
+		expect(kept).toEqual([]);
 		expect(warn).toHaveBeenCalledExactlyOnceWith(
 			'library: the browser keeps nothing, the page goes on without a library',
 			refusal

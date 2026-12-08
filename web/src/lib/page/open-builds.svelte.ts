@@ -15,6 +15,19 @@ export type OpenBuild = Pick<ShownBuild, 'contentKey' | 'levels'> & {
 	readonly kept: Pick<KeptBuild, 'free'>;
 };
 
+/** A build open at the last visit, read again, with the level it was left at, and whether it was shown. */
+export interface ReopenedBuild<Build extends OpenBuild = OpenBuild> {
+	readonly build: Build;
+	readonly level: number;
+	readonly isShown: boolean;
+}
+
+/** A level brought to a whole level among those a build covers. */
+function levelAmong(build: Pick<OpenBuild, 'levels'>, level: number): number {
+	const { lowest, highest } = build.levels;
+	return Math.min(Math.max(Math.round(level), lowest), highest);
+}
+
 /** The side of the level ◀ or ▶ goes to. */
 export type StepSide = 'previous' | 'next';
 
@@ -96,22 +109,46 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	 * order, whether the band is measured or not.
 	 */
 	openAll(builds: readonly Build[]): void {
-		const added = [...this.#builds];
-		for (const build of builds) {
-			if (added.some((open) => open.contentKey === build.contentKey)) {
-				build.kept.free();
-			} else {
-				added.push(build);
-				this.#levels[build.contentKey] = build.levels.highest;
-			}
-		}
 		const last = builds.at(-1);
 		if (last === undefined) {
 			return;
 		}
-		this.#builds = added;
+		this.#add(builds.map((build) => ({ build, level: build.levels.highest })));
 		this.#currentKey = last.contentKey;
 		this.#keepCurrentInTabs();
+	}
+
+	/**
+	 * Opens again the builds open at the last visit (specs.md, Library), in their order, each at
+	 * the level it was left at, brought among those it covers, and shows the one shown then; the
+	 * last of them when that one can no longer be read. The same content already open isn't added
+	 * again, and the build given is let go in the core.
+	 */
+	reopenAll(builds: readonly ReopenedBuild<Build>[]): void {
+		const shown = builds.find((reopened) => reopened.isShown) ?? builds.at(-1);
+		if (shown === undefined) {
+			return;
+		}
+		this.#add(builds);
+		this.#currentKey = shown.build.contentKey;
+		this.#keepCurrentInTabs();
+	}
+
+	/**
+	 * Adds builds after the open builds, each at a level brought among those it covers; the same
+	 * content already open isn't added again, and the build given is let go in the core.
+	 */
+	#add(builds: readonly { build: Build; level: number }[]): void {
+		const added = [...this.#builds];
+		for (const { build, level } of builds) {
+			if (added.some((open) => open.contentKey === build.contentKey)) {
+				build.kept.free();
+			} else {
+				added.push(build);
+				this.#levels[build.contentKey] = levelAmong(build, level);
+			}
+		}
+		this.#builds = added;
 	}
 
 	/** Shows a build already open, at the level it was left at; a key of no open build changes nothing. */
@@ -189,8 +226,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 		if (build === undefined || !Number.isFinite(level)) {
 			return;
 		}
-		const { lowest, highest } = build.levels;
-		this.#levels[build.contentKey] = Math.min(Math.max(Math.round(level), lowest), highest);
+		this.#levels[build.contentKey] = levelAmong(build, level);
 	}
 
 	/**

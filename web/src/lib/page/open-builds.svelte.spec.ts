@@ -79,6 +79,58 @@ describe('opening a build', () => {
 	});
 });
 
+describe('opening again the builds of the last visit', () => {
+	it('adds them after the open builds, each at the level it was left at, the one shown then shown', () => {
+		const openBuilds = opened(build('a'));
+		openBuilds.reopenAll([
+			{ build: build('b'), level: 12, isShown: false },
+			{ build: build('c'), level: 40, isShown: true },
+			{ build: build('d'), level: 70, isShown: false }
+		]);
+		expect(keys(openBuilds)).toEqual(['a', 'b', 'c', 'd']);
+		expect([openBuilds.current?.contentKey, openBuilds.level]).toEqual(['c', 40]);
+		expect(openBuilds.all.map((open) => openBuilds.levelOf(open))).toEqual([100, 12, 40, 70]);
+	});
+
+	it('brings a level among those the build covers now, a whole level', () => {
+		const openBuilds = new OpenBuilds();
+		openBuilds.reopenAll([
+			{ build: mapsGuide(90), level: 95, isShown: false },
+			{ build: build('b'), level: 0, isShown: false },
+			{ build: build('c'), level: 20.4, isShown: true }
+		]);
+		expect(openBuilds.all.map((open) => openBuilds.levelOf(open))).toEqual([90, 1, 20]);
+	});
+
+	it('shows the last of them when the one shown can no longer be read', () => {
+		const openBuilds = new OpenBuilds();
+		openBuilds.reopenAll([
+			{ build: build('a'), level: 12, isShown: false },
+			{ build: build('b'), level: 40, isShown: false }
+		]);
+		expect(openBuilds.current?.contentKey).toBe('b');
+	});
+
+	it('shows the build already open of the same content, at its level, the one given let go', () => {
+		const freed: string[] = [];
+		const openBuilds = opened(build('a'), build('b'));
+		openBuilds.show('a');
+		openBuilds.showLevel(20);
+		openBuilds.show('b');
+		openBuilds.reopenAll([{ build: watched('a', 'again', freed), level: 60, isShown: true }]);
+		expect(keys(openBuilds)).toEqual(['a', 'b']);
+		expect([openBuilds.current?.contentKey, openBuilds.level, freed]).toEqual(['a', 20, ['again']]);
+	});
+
+	it('changes nothing when none is given', () => {
+		const openBuilds = opened(build('a'), build('b'));
+		openBuilds.show('a');
+		openBuilds.reopenAll([]);
+		expect(keys(openBuilds)).toEqual(['a', 'b']);
+		expect(openBuilds.current?.contentKey).toBe('a');
+	});
+});
+
 describe('showing an open build', () => {
 	it('gives the level of a build, the one it was left at, its highest when it is not open', () => {
 		const openBuilds = new OpenBuilds();

@@ -6,7 +6,7 @@ The Overview and the Tree tab draw the passive tree of the build in a canvas, wi
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
 2. Run every test in Firefox, then again in a Chromium (Chrome, Edge, Brave), in a window at least 960 pixels wide.
-3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
+3. Before each test, start from the first visit in a new private window, the private window of the test before closed (Firefox: Ctrl+Shift+P; a Chromium: Ctrl+Shift+N), at the address of step 1: since the library (8b), a reload opens again the builds left open, and a private window forgets them once closed.
 4. The sample build, opened by **Open a sample build** on the first visit (`web/static/sample.build`): a Deadeye, which takes a passive at each level from 2 to 88, gives ten back at its respec at 60, and takes two passives of set I at 70 and two of set II at 72; seven of its passives carry a note of its author.
 5. For tests 11 and 12, the Titan of `inputs/builds/ggg-titan-warrior-sample.build`, a snapshot.
 

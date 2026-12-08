@@ -12,6 +12,13 @@ import {
 	openIndexedDbStorage
 } from './library-storage.ts';
 
+/** An open build kept at the last visit: its file, the level it was left at, whether it was shown. */
+export interface OpenBuildKept {
+	readonly file: LibraryBuild;
+	readonly level: number;
+	readonly isShown: boolean;
+}
+
 /** A build opened, as the library keeps it: its file as it was opened, opened at that time. */
 export function libraryBuildOf(build: ReadBuild, openedAtMs: number): LibraryBuild {
 	// Copied out of the core, which keeps the bytes of the file (1 MB at most).
@@ -64,6 +71,34 @@ export class Library {
 				await storage.writeOpenBuilds(last);
 			}
 		});
+	}
+
+	/**
+	 * The open builds kept last, in their order, each with its file, read once the writes asked
+	 * for before are done; none when none were kept or the browser refuses the storage. A build
+	 * whose file the library doesn't hold is left out; a failure to read is written to the
+	 * console, and gives none.
+	 */
+	async openBuildsKept(): Promise<OpenBuildKept[]> {
+		await this.written();
+		const storage = await this.#opened();
+		try {
+			const openBuilds = await storage?.readOpenBuilds();
+			if (storage === undefined || openBuilds === undefined) {
+				return [];
+			}
+			const kept: OpenBuildKept[] = [];
+			for (const { contentKey, level } of openBuilds.builds) {
+				const file = await storage.readBuild(contentKey);
+				if (file !== undefined) {
+					kept.push({ file, level, isShown: contentKey === openBuilds.shownKey });
+				}
+			}
+			return kept;
+		} catch (error) {
+			console.error('library: the open builds kept could not be read', error);
+			return [];
+		}
 	}
 
 	/** Settles once every write asked for so far, and those they asked for, is done. */

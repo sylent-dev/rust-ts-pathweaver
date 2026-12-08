@@ -4,7 +4,7 @@
 // the drag (file-drop.svelte.ts): the files chosen and the text pasted open here too, with no drag.
 
 import type { ReadBuild } from '#lib/core.ts';
-import { library, libraryBuildOf } from '#lib/library/library.ts';
+import { library, libraryBuildOf, type OpenBuildKept } from '#lib/library/library.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { popup } from './popup.svelte.ts';
 import { readFiles, readText, type FileRefusal, type ReadFile } from './read-files.ts';
@@ -91,6 +91,38 @@ export class Opening {
 			}
 		);
 		return opened.catch(() => undefined);
+	}
+
+	/**
+	 * Opens again the open builds kept at the last visit (specs.md, Library), once a load gives
+	 * them, in their place among the files given: those dropped meanwhile open after them. Each
+	 * opens at the level it was left at, and the one shown last is shown again; not opened again,
+	 * the library keeps their time. A build that can no longer be read stays closed, and the
+	 * notice of the files refused says it, the name of the file it downloads as its name. A
+	 * failure (the core that can't load, which the page already says) is written to the console.
+	 */
+	reopen(load: Promise<readonly OpenBuildKept[]>): Promise<void> {
+		this.#pending = this.#pending
+			.then(() => load)
+			.then((kept) => (kept.length === 0 ? undefined : this.#reopenNow(kept)))
+			.catch((error: unknown) => {
+				console.error('opening: the open builds kept could not be opened again', error);
+			});
+		return this.#pending;
+	}
+
+	async #reopenNow(kept: readonly OpenBuildKept[]): Promise<void> {
+		// Read as the files they were, so that the rules of a file dropped hold, its size included.
+		const read = await readFiles(
+			kept.map(({ file }) => new File([new Uint8Array(file.bytes)], file.fileName))
+		);
+		const reopened = kept.flatMap(({ level, isShown }, index) => {
+			const file = read[index];
+			return file?.kind === 'build' ? [{ build: file.build, level, isShown }] : [];
+		});
+		this.#isOnFirstVisit = reopened.length === 0 && openBuilds.all.length === 0;
+		openBuilds.reopenAll(reopened);
+		this.#refused = read.filter((file) => file.kind === 'refused');
 	}
 
 	async #openTextNow(text: string): Promise<FileRefusal | undefined> {

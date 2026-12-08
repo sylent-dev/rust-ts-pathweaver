@@ -6,7 +6,7 @@ The header of a build and the colophon of its About tab show its file, « Downlo
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
 2. Run every test in Firefox, then the tests 1, 2 and 4 again in a Chromium (Chrome, Edge, Brave).
-3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
+3. Before each test, start from the first visit in a new private window, the private window of the test before closed (Firefox: Ctrl+Shift+P; a Chromium: Ctrl+Shift+N), at the address of step 1: since the library (8b), a reload opens again the builds left open, and a private window forgets them once closed.
 4. The sample build, opened by **Open a sample build** on the first visit, and the files of `inputs/builds/`: `companion-fixture-deadeye.build` (its fields in an order the core wouldn't write), `chatgpt-untether-gemling.build` (a « / » in its name).
 5. A terminal in the folder of the project, for `cmp`, and the folder where the browser saves its downloads (`~/Downloads` by default). Before the tests of each browser, delete from it the `.build` files of an earlier run: a browser saves a second file of the same name as `… (1).build`, and `cmp` would read the first.
 
