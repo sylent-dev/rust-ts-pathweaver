@@ -1,13 +1,14 @@
 <!-- The library (specs.md, Window layout; 2l2 of the mock-up), the home page once a build was
      opened, under the bands of the page: a calm page on the graph paper of the blocks, without the
      fluid and the watermark of the first visit, its content 880 pixels wide at most: its title and
-     the number of its builds once it is read, the strip to drop the files on, the line that says
-     where the builds stay; then the foot of the site, which the paper of the page runs on over. -->
+     the number of its builds once it is read, the strip to drop the files on, a row per build, the
+     last opened first, the line that says where the builds stay; then the foot of the site, which the paper of the page runs on over. -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import SiteFoot from '#lib/site/SiteFoot.svelte';
 	import DropStrip from './DropStrip.svelte';
 	import { libraryRows } from './library-rows.svelte.ts';
+	import LibraryRow from './LibraryRow.svelte';
 
 	let strip: DropStrip;
 
@@ -26,6 +27,13 @@
 			{/if}
 		</div>
 		<DropStrip bind:this={strip} />
+		{#if libraryRows.rows.length > 0}
+			<ol class="rows">
+				{#each libraryRows.rows as row (row.contentKey)}
+					<LibraryRow {row} />
+				{/each}
+			</ol>
+		{/if}
 		<p class="kept-here">{t('library-kept-here')}</p>
 	</div>
 </main>
@@ -90,6 +98,15 @@
 	.count {
 		color: var(--weak);
 		font-size: var(--size-body);
+	}
+
+	/* The rows touching, told apart by their shade (LibraryRow.svelte). */
+	.rows {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 
 	.kept-here {

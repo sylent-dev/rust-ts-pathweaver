@@ -4,7 +4,12 @@
 // the drag (file-drop.svelte.ts): the files chosen and the text pasted open here too, with no drag.
 
 import type { ReadBuild } from '#lib/core.ts';
-import { library, libraryBuildOf, type LastVisitOpenBuild } from '#lib/library/library.ts';
+import {
+	fileOfKept,
+	library,
+	libraryBuildOf,
+	type LastVisitOpenBuild
+} from '#lib/library/library.ts';
 import { libraryRowOf, libraryRows } from '#lib/library/library-rows.svelte.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { popup } from './popup.svelte.ts';
@@ -125,12 +130,7 @@ export class Opening {
 	}
 
 	async #reopenNow(kept: readonly LastVisitOpenBuild[]): Promise<void> {
-		// Read as the files they were, so that the rules of a file dropped hold, its size included;
-		// copied into an `ArrayBuffer` of their own, which `File` takes: the type of the bytes kept
-		// allows a shared one.
-		const read = await readFiles(
-			kept.map(({ file }) => new File([new Uint8Array(file.bytes)], file.fileName))
-		);
+		const read = await readFiles(kept.map(({ file }) => fileOfKept(file)));
 		const reopened = kept.flatMap(({ level, isShown }, index) => {
 			const file = read[index];
 			return file?.kind === 'build' ? [{ build: file.build, level, isShown }] : [];

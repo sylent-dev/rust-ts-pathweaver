@@ -134,6 +134,20 @@ library-count =
         [one] 1 build
        *[other] { $count } builds
     } · the last opened first
+# When a build of the library was opened last, at the right of its row. $time (String): the hour
+# and the minutes, written as library-date-locale writes them.
+library-opened-today = today, { $time }
+library-opened-yesterday = yesterday, { $time }
+# The language and region whose calendar writes the dates and the hours of the library, read by
+# the browser (Intl): « 18:02 », « 12 Nov », « 12 Nov 2025 » in another year.
+library-date-locale = en-GB
+# The levels of a build in its row, after who wrote it and its ascendancy. $lowest (Number),
+# $highest (Number): the levels its entries cover, the highest included.
+library-levels = levels { $lowest }–{ $highest }
+# The levels of a build that is the same at every level, in its row.
+library-snapshot = snapshot
+# Its ascendancy and its class, in its row.
+library-ascendancy = { $ascendancy } ({ $characterClass })
 # Under the builds of the library.
 library-kept-here = Your builds stay in this browser. Nothing is sent anywhere.
 

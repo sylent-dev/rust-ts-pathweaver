@@ -38,5 +38,5 @@ export async function resetPageState(): Promise<void> {
 	shownTab.show('overview');
 	shownWeaponSet.show(1);
 	chosenHint.forget();
-	libraryRows.forget();
+	await libraryRows.forget();
 }

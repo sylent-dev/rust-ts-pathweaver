@@ -26,6 +26,15 @@ export function libraryBuildOf(build: ReadBuild, openedAtMs: number): LibraryBui
 	return { contentKey: build.contentKey, bytes, fileName: buildFileName(build.kept), openedAtMs };
 }
 
+/**
+ * The file of a build of the library, as it was opened, read again by the rules of a file
+ * dropped, its size included; its bytes copied into an `ArrayBuffer` of their own, which `File`
+ * takes: the type of the bytes kept allows a shared one.
+ */
+export function fileOfKept({ bytes, fileName }: LibraryBuild): File {
+	return new File([new Uint8Array(bytes)], fileName);
+}
+
 /** The library, kept in the storage the page opens at its first write. */
 export class Library {
 	readonly #openStorage: () => Promise<LibraryStorage>;
@@ -106,6 +115,22 @@ export class Library {
 			return kept;
 		} catch (error) {
 			console.error('library: the open builds kept could not be read', error);
+			return undefined;
+		}
+	}
+
+	/**
+	 * The build of the library of a content key, read once the writes asked for before are done;
+	 * none when the library doesn't hold it, or the browser refuses the storage. A failure to read
+	 * is written to the console, and gives none.
+	 */
+	async buildKept(contentKey: string): Promise<LibraryBuild | undefined> {
+		await this.written();
+		const storage = await this.#opened();
+		try {
+			return await storage?.readBuild(contentKey);
+		} catch (error) {
+			console.error(`library: the build ${contentKey} could not be read`, error);
 			return undefined;
 		}
 	}

@@ -5,11 +5,12 @@
 // the site under it.
 
 import { flushSync } from 'svelte';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { lastVisit } from '#lib/library/last-visit.svelte.ts';
+import { libraryRows } from '#lib/library/library-rows.svelte.ts';
 import { clearIndexedDbStorage } from '#lib/library/library-storage.ts';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
@@ -109,6 +110,46 @@ describe('the library', () => {
 			.element(strip())
 			.toHaveTextContent(/^\s*Add a build\s+Drop \.build files here, or click to choose them\s*$/);
 		await expect.element(page.getByRole('heading', { name: 'My library' })).toBeVisible();
+	});
+});
+
+describe('the rows of the library', () => {
+	/** The row of a build, by its name. */
+	const row = (name: string) => page.getByRole('listitem').getByRole('button', { name });
+
+	it('list its builds, the last opened first', async () => {
+		await opening.open([new File(['{ "name": "Frost" }'], 'frost.build')]);
+		openBuilds.showNone();
+
+		await expect
+			.poll(() => [...document.querySelectorAll('li .name')].map((name) => name.textContent))
+			.toEqual(['Frost', 'Ember']);
+	});
+
+	it('show the tab of a build open, at once, without opening it again', async () => {
+		const [rowBefore] = libraryRows.rows;
+
+		await row('Ember').click();
+
+		await expect.element(page.getByRole('heading', { name: 'Ember', level: 1 })).toBeVisible();
+		expect([openBuilds.all.length, libraryRows.rows]).toEqual([1, [rowBefore]]);
+	});
+
+	it('open a build that isn’t open, which becomes the first of the library', async () => {
+		const later = Date.now() + 60_000;
+		await opening.open([new File(['{ "name": "Frost" }'], 'frost.build')]);
+		openBuilds.close(openBuilds.current?.contentKey ?? '');
+		openBuilds.showNone();
+		vi.spyOn(Date, 'now').mockReturnValue(later);
+
+		await row('Frost').click();
+		await opening.open([]);
+
+		await expect.element(page.getByRole('heading', { name: 'Frost', level: 1 })).toBeVisible();
+		expect(libraryRows.rows.map((kept) => [kept.name, kept.openedAtMs])).toEqual([
+			['Frost', later],
+			['Ember', expect.any(Number)]
+		]);
 	});
 });
 

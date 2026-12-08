@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
-import { Library, libraryBuildOf } from './library.ts';
+import { fileOfKept, Library, libraryBuildOf } from './library.ts';
 import type { KeptOpenBuilds, LibraryBuild } from './library-storage.ts';
 import { memoryStorage } from './memory-storage.test-helper.ts';
 
@@ -212,6 +212,41 @@ describe('the open builds kept at the last visit', () => {
 	});
 });
 
+describe('a build kept', () => {
+	it('is read by its key once the writes asked for before are done, none when not held', async () => {
+		const library = new Library(() => Promise.resolve(memoryStorage()));
+		library.keepOpened(libraryBuild('a', 1_000));
+
+		expect(await library.buildKept('a')).toEqual(libraryBuild('a', 1_000));
+		expect(await library.buildKept('b')).toBeUndefined();
+	});
+
+	it('is none, written to the console, when it can’t be read', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const library = new Library(() =>
+			Promise.resolve({
+				...memoryStorage({ builds: [libraryBuild('a', 1_000)] }),
+				readBuild: () => Promise.reject(new Error('disk gone'))
+			})
+		);
+
+		expect(await library.buildKept('a')).toBeUndefined();
+		expect(error).toHaveBeenCalledExactlyOnceWith(
+			'library: the build a could not be read',
+			new Error('disk gone')
+		);
+	});
+
+	it('gives its file as it was opened, under the name it downloads as', async () => {
+		const file = fileOfKept({ ...libraryBuild('a', 1_000), bytes: Uint8Array.of(123, 125) });
+
+		expect([file.name, new Uint8Array(await file.arrayBuffer())]).toEqual([
+			'a.build',
+			Uint8Array.of(123, 125)
+		]);
+	});
+});
+
 describe('the builds kept', () => {
 	it('are every build of the library, read once the writes asked for before are done', async () => {
 		const storage = memoryStorage({ builds: [libraryBuild('a', 1_000)] });
@@ -277,6 +312,7 @@ describe('a browser that refuses the storage', () => {
 
 		expect(kept).toEqual([]);
 		expect(await library.buildsKept()).toEqual([]);
+		expect(await library.buildKept('a')).toBeUndefined();
 		expect(warn).toHaveBeenCalledExactlyOnceWith(
 			'library: the browser keeps nothing, the page goes on without a library',
 			refusal

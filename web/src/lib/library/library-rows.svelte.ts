@@ -73,8 +73,12 @@ export class LibraryRows {
 		this.#rows = withRow(this.#rows, row);
 	}
 
-	/** Forgets the rows and that the library was read, as a fresh page, at the end of a test. */
-	forget(): void {
+	/**
+	 * Forgets the rows and that the library was read, as a fresh page, at the end of a test, once
+	 * the library being read is read, which would give its rows after.
+	 */
+	async forget(): Promise<void> {
+		await this.#read;
 		this.#rows = [];
 		this.#isRead = false;
 		this.#read = undefined;
