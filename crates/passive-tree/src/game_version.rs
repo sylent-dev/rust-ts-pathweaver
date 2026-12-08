@@ -1,6 +1,6 @@
 //! The tree of the version of the game the website shows, read from its file as it is
 //! committed: the tests to read again, and to record again, when a new version of the game is
-//! converted (the `update-game-data` skill). The numbers of the file itself are recorded by
+//! converted (the `update-poe2-data` skill). The numbers of the file itself are recorded by
 //! `web/src/lib/game-data/passive-tree.version.spec.ts`; here, what the core makes of it.
 
 use std::collections::BTreeSet;

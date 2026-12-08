@@ -100,7 +100,7 @@ export interface ConvertedItems {
 	sharedNames: string[];
 	/**
 	 * The item classes of the bases and uniques left out, by id, printed by the script: a new class
-	 * of equipment would be among them rather than stop it (the `update-game-data` skill).
+	 * of equipment would be among them rather than stop it (the `update-poe2-data` skill).
 	 */
 	classesLeftOut: ClassLeftOut[];
 }

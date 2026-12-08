@@ -1,5 +1,5 @@
 // Converts the game data of one version of the game into the files of the website (see
-// docs/game-data.md and the `update-game-data` skill), in `src/lib/game-data/<version>/`, the
+// docs/game-data.md and the `update-poe2-data` skill), in `src/lib/game-data/<version>/`, the
 // passive tree among them, and the icons of the gems and the images of the items in
 // `static/game-data/<version>/`:
 //

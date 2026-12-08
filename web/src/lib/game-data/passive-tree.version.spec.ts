@@ -1,7 +1,7 @@
 // The passive tree of the version of the page, as its files are committed (`tree.json`, the
 // texts of its passives, the index of its sheets): what holds between them, and the measures
 // `docs/game-data.md` quotes of them, with their numbers at 0.5.5. The test to run again, and to
-// look at, at each new version of the game data (the `update-game-data` skill): a number that
+// look at, at each new version of the game data (the `update-poe2-data` skill): a number that
 // changes there is a change of the game to read, recorded again once read.
 
 import { describe, expect, it } from 'vitest';

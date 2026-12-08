@@ -1,6 +1,6 @@
 // The items the hints of the sample build of the website name (`static/sample.build`), looked up
 // in the game data of the page through the core: the test to run again at each new version of the
-// game data (the `update-game-data` skill), which may rename an item the sample names.
+// game data (the `update-poe2-data` skill), which may rename an item the sample names.
 
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
