@@ -90,6 +90,17 @@ describe('the builds of the library', () => {
 		expect(builds).toEqual([first, third]);
 	});
 
+	it('are removed for good by their key, the others kept', async () => {
+		const storage = await openIndexedDbStorage();
+		const first = libraryBuild('first', 1_000);
+		await storage.writeBuild(first);
+		await storage.writeBuild(libraryBuild('second', 2_000));
+		await storage.removeBuild('second');
+		await storage.removeBuild('third');
+
+		expect(await (await openIndexedDbStorage()).readBuilds()).toEqual([first]);
+	});
+
 	it('are none at once before any is kept', async () => {
 		expect(await (await openIndexedDbStorage()).readBuilds()).toEqual([]);
 	});

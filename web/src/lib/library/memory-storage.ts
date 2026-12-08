@@ -14,6 +14,10 @@ export function memoryStorage(builds = new Map<string, LibraryBuild>()): Library
 			builds.set(build.contentKey, build);
 			return Promise.resolve();
 		},
+		removeBuild: (contentKey) => {
+			builds.delete(contentKey);
+			return Promise.resolve();
+		},
 		readOpenBuilds: () => Promise.resolve(openBuilds),
 		writeOpenBuilds: (written) => {
 			openBuilds = written;

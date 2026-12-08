@@ -36,6 +36,8 @@ export interface LibraryStorage {
 	readBuilds(): Promise<LibraryBuild[]>;
 	/** Keeps a build in the library, in place of the one of its content key. */
 	writeBuild(build: LibraryBuild): Promise<void>;
+	/** Takes the build of a content key out of the library, for good; nothing when it holds none. */
+	removeBuild(contentKey: string): Promise<void>;
 	/** The open builds kept last, none when none were. */
 	readOpenBuilds(): Promise<KeptOpenBuilds | undefined>;
 	/** Keeps the open builds, in place of those kept before. */
@@ -67,6 +69,7 @@ export async function openIndexedDbStorage(): Promise<LibraryStorage> {
 				return build === undefined ? [] : [build];
 			}),
 		writeBuild: (build) => writeRecord(database, BUILDS_STORE, build),
+		removeBuild: (contentKey) => removeRecord(database, BUILDS_STORE, contentKey),
 		readOpenBuilds: async () =>
 			keptOpenBuildsFrom(await readRecord(database, OPEN_BUILDS_STORE, OPEN_BUILDS_KEY)),
 		writeOpenBuilds: (openBuilds) =>
@@ -155,15 +158,40 @@ function writeRecord(
 	record: object,
 	key?: string
 ): Promise<void> {
+	return changeStore(database, store, `a record of ${store} could not be written`, (objectStore) =>
+		objectStore.put(record, key)
+	);
+}
+
+/** Removes the record of a key from a store; settles once the browser has removed it. */
+function removeRecord(database: IDBDatabase, store: string, key: string): Promise<void> {
+	return changeStore(
+		database,
+		store,
+		`the record ${key} of ${store} could not be removed`,
+		(objectStore) => objectStore.delete(key)
+	);
+}
+
+/**
+ * Changes a store in a transaction of its own; settles once the browser has written the change,
+ * rejects with its error, or this one when it gives none.
+ */
+function changeStore(
+	database: IDBDatabase,
+	store: string,
+	whatFails: string,
+	change: (objectStore: IDBObjectStore) => void
+): Promise<void> {
 	return new Promise((resolve, reject) => {
 		const transaction = database.transaction(store, 'readwrite');
-		transaction.objectStore(store).put(record, key);
+		change(transaction.objectStore(store));
 		transaction.oncomplete = () => {
 			resolve();
 		};
 		// An error of the request aborts its transaction: `onabort` hears both, the disk full too.
 		transaction.onabort = () => {
-			reject(transaction.error ?? new Error(`a record of ${store} could not be written`));
+			reject(transaction.error ?? new Error(whatFails));
 		};
 	});
 }

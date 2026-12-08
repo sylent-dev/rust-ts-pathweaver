@@ -39,6 +39,12 @@ export class LibraryRows {
 	#isRead = $state(false);
 	/** The builds of the library being read again, none before the first call. */
 	#reading: Promise<void> | undefined;
+	/**
+	 * The keys of the builds removed and not opened since, whose rows the library being read
+	 * would otherwise bring back.
+	 */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read by the rows' rules only, never drawn.
+	readonly #removedKeys = new Set<string>();
 
 	constructor(library: Library) {
 		this.#library = library;
@@ -68,8 +74,9 @@ export class LibraryRows {
 	/**
 	 * Reads the builds of the library again, at the first call of the page's lifetime, each by
 	 * the core, then let go: a build it can no longer read has no row, its file left in the
-	 * storage (specs.md, Library). The builds opened meanwhile keep their row. Never rejected: when
-	 * the core can't load, which the page already says, the rows are those of the builds opened.
+	 * storage (specs.md, Library). The builds opened meanwhile keep their row, and those removed
+	 * meanwhile get none. Never rejected: when the core can't load, which the page already says,
+	 * the rows are those of the builds opened.
 	 */
 	readOnce(): Promise<void> {
 		this.#reading ??= this.#readAll();
@@ -81,7 +88,14 @@ export class LibraryRows {
 	 * later: a build opened, the first of the library, or one opened again at the next visit.
 	 */
 	place(row: LibraryRow): void {
+		this.#removedKeys.delete(row.contentKey);
 		this.#rows = withRow(this.#rows, row);
+	}
+
+	/** Takes the row of a build removed from the library away, for good, the library read or not. */
+	remove(contentKey: string): void {
+		this.#removedKeys.add(contentKey);
+		this.#rows = this.#rows.filter((row) => row.contentKey !== contentKey);
 	}
 
 	/**
@@ -93,6 +107,7 @@ export class LibraryRows {
 		this.#rows = [];
 		this.#isRead = false;
 		this.#reading = undefined;
+		this.#removedKeys.clear();
 	}
 
 	async #readAll(): Promise<void> {
@@ -102,7 +117,9 @@ export class LibraryRows {
 		} catch (error) {
 			console.error('library: the builds kept could not be read again', error);
 		}
-		this.#rows = rowsRead.reduce(withRow, this.#rows);
+		this.#rows = rowsRead
+			.filter((row) => !this.#removedKeys.has(row.contentKey))
+			.reduce(withRow, this.#rows);
 		this.#isRead = true;
 	}
 }
