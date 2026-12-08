@@ -288,6 +288,41 @@ describe('the open builds of the last visit', () => {
 		);
 	});
 
+	it('open again with none shown when none was, the library then', async () => {
+		const opening = new Opening();
+
+		await opening.reopen(
+			Promise.resolve([kept('A', '{ "name": "A" }', 12), kept('B', '{ "name": "B" }', 30)])
+		);
+
+		expect([openBuilds.all.map((build) => build.name), openBuilds.current]).toEqual([
+			['A', 'B'],
+			undefined
+		]);
+	});
+
+	it('get their rows in the library, at the time each was opened, without reading it', async () => {
+		const opening = new Opening();
+
+		await opening.reopen(
+			Promise.resolve([kept('A', '{ "name": "A" }', 12, true), kept('B', '{ "name": "B" }', 30)])
+		);
+
+		expect(libraryRows.rows.map((row) => [row.name, row.openedAtMs]).sort()).toEqual([
+			['A', 1_000],
+			['B', 1_000]
+		]);
+		expect([libraryRows.holdsBuilds, libraryRows.count]).toEqual([true, undefined]);
+	});
+
+	it('that can no longer be read, all of them, are the first visit’s to say when the library lists none', async () => {
+		const opening = new Opening();
+
+		await opening.reopen(Promise.resolve([kept('Old', '{ "name": 7 }', 12, true)]));
+
+		expect(opening.refusedOnFirstVisit.map((refused) => refused.fileName)).toEqual(['Old.build']);
+	});
+
 	it('aren’t opened again: the library keeps their time', async () => {
 		const opening = new Opening();
 
@@ -306,7 +341,11 @@ describe('the open builds of the last visit', () => {
 			Promise.resolve([kept('Old', '{ "name": 7 }', 12, true), kept('B', '{ "name": "B" }', 30)])
 		);
 
-		expect(openBuilds.all.map((build) => build.name)).toEqual(['B']);
+		expect([openBuilds.all.map((build) => build.name), openBuilds.current]).toEqual([
+			['B'],
+			undefined
+		]);
+		expect(opening.refusedOnFirstVisit).toEqual([]);
 		expect(opening.refused).toEqual([
 			{
 				kind: 'refused',

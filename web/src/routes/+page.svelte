@@ -1,8 +1,8 @@
 <!-- The home page: the first visit, where .build files are dropped or chosen, or the JSON of a
      build pasted, and read by the core in Rust; once one opens, the two bands, the site above the
      open builds, the notice of the files refused between them, and under them the page of the
-     build shown, or the library, shown by My library while builds are open. Nothing but the page
-     itself while the open builds of the last visit open again. -->
+     build shown, or the library, once no build is shown and it holds builds. Nothing but the page
+     itself while the open builds of the last visit open again, or while the library is read. -->
 <script lang="ts">
 	import OpenBuildsBand from '#lib/bands/OpenBuildsBand.svelte';
 	import SiteBand from '#lib/bands/SiteBand.svelte';
@@ -28,15 +28,15 @@
 	const view = $derived(
 		homeView({
 			hasShownBuild: openBuilds.current !== undefined,
-			openBuildCount: openBuilds.all.length,
-			isReopening: lastVisit.isReopening
+			isReopening: lastVisit.isReopening,
+			libraryHoldsBuilds: libraryRows.holdsBuilds
 		})
 	);
 
-	// The builds of the library read again once the page first shows it, and not before: a visit
-	// that only looks at its builds never pays for it.
+	// The builds of the library read again once the page first shows it, or must know whether it
+	// holds any, and not before: a visit that only looks at its builds never pays for it.
 	$effect(() => {
-		if (view === 'library') {
+		if (view === 'library' || view === 'reading-library') {
 			void libraryRows.readOnce();
 		}
 	});

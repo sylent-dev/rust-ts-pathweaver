@@ -22,9 +22,9 @@ export type RefusedRead = Extract<ReadFile, { kind: 'refused' }>;
 export class Opening {
 	#refused = $state.raw<readonly RefusedRead[]>([]);
 	/**
-	 * Whether the files refused are the drop zone's to say: none of the files opened, and no build
-	 * was open, so that the first visit given back once the builds are closed says nothing of the
-	 * files dropped on the page of a build.
+	 * Whether the files refused are the drop zone's to say: none of the files opened, and the
+	 * library holds no build (none open then), so that a first visit given back later says nothing
+	 * of the files the page of a build or the library said.
 	 */
 	#isOnFirstVisit = $state(false);
 	/** The files opened last, or being opened: the next wait for them. Never rejected. */
@@ -37,8 +37,8 @@ export class Opening {
 
 	/**
 	 * The files refused of the last files dropped or chosen on the first visit when none of them
-	 * opened, which its drop zone says; none when one of them opened or a build was open, which the
-	 * notice of the page of a build says.
+	 * opened, which its drop zone says; none when one of them opened or the library held builds,
+	 * which the notice of the page of a build or of the library says.
 	 */
 	get refusedOnFirstVisit(): readonly RefusedRead[] {
 		return this.#isOnFirstVisit ? this.#refused : [];
@@ -131,11 +131,16 @@ export class Opening {
 
 	async #reopenNow(kept: readonly LastVisitOpenBuild[]): Promise<void> {
 		const read = await readFiles(kept.map(({ file }) => fileOfKept(file)));
-		const reopened = kept.flatMap(({ level, isShown }, index) => {
+		const reopened = kept.flatMap(({ file: { openedAtMs }, level, isShown }, index) => {
 			const file = read[index];
-			return file?.kind === 'build' ? [{ build: file.build, level, isShown }] : [];
+			return file?.kind === 'build' ? [{ build: file.build, level, isShown, openedAtMs }] : [];
 		});
-		this.#isOnFirstVisit = reopened.length === 0 && openBuilds.all.length === 0;
+		// Their rows given before they open, as their files are already read; at the time each was
+		// opened, which they don't change.
+		for (const { build, openedAtMs } of reopened) {
+			libraryRows.keep(libraryRowOf(build, openedAtMs));
+		}
+		this.#isOnFirstVisit = libraryRows.holdsBuilds !== true;
 		openBuilds.reopenAll(reopened);
 		this.#refused = read.filter((file) => file.kind === 'refused');
 	}
@@ -154,7 +159,7 @@ export class Opening {
 	async #openNow(files: readonly File[]): Promise<void> {
 		const read = await readFiles(files);
 		const builds = read.flatMap((file) => (file.kind === 'build' ? [file.build] : []));
-		this.#isOnFirstVisit = builds.length === 0 && openBuilds.all.length === 0;
+		this.#isOnFirstVisit = builds.length === 0 && libraryRows.holdsBuilds !== true;
 		keepInLibrary(builds);
 		openBuilds.openAll(builds);
 		this.#refused = read.filter((file) => file.kind === 'refused');

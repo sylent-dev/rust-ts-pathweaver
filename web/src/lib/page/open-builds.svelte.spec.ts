@@ -102,13 +102,19 @@ describe('opening again the builds of the last visit', () => {
 		expect(openBuilds.all.map((open) => openBuilds.levelOf(open))).toEqual([90, 1, 20]);
 	});
 
-	it('shows the last of them when the one shown can no longer be read', () => {
+	it('shows none when none was shown, or the one shown can no longer be read', () => {
 		const openBuilds = new OpenBuilds();
 		openBuilds.reopenAll([
 			{ build: build('a'), level: 12, isShown: false },
 			{ build: build('b'), level: 40, isShown: false }
 		]);
-		expect(openBuilds.current?.contentKey).toBe('b');
+		expect([keys(openBuilds), openBuilds.current]).toEqual([['a', 'b'], undefined]);
+	});
+
+	it('keeps the build shown when none of them was', () => {
+		const openBuilds = opened(build('a'));
+		openBuilds.reopenAll([{ build: build('b'), level: 40, isShown: false }]);
+		expect([keys(openBuilds), openBuilds.current?.contentKey]).toEqual([['a', 'b'], 'a']);
 	});
 
 	it('shows the build already open of the same content, at its level, the one given let go', () => {

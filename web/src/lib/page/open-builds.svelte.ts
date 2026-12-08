@@ -120,18 +120,18 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 
 	/**
 	 * Opens again the builds open at the last visit (specs.md, Library), in their order, each at
-	 * the level it was left at, brought among those it covers, and shows the one shown then; the
-	 * last of them when that one can no longer be read, or when none was shown. The same content already open isn't added
-	 * again, and the build given is let go in the core.
+	 * the level it was left at, brought among those it covers, and shows the one shown then. When
+	 * none was, or that one can no longer be read, which the notice of the files refused says, the
+	 * build shown stays: none at the start of a visit, the library then. The same content already
+	 * open isn't added again, and the build given is let go in the core.
 	 */
 	reopenAll(builds: readonly ReopenedBuild<Build>[]): void {
-		const shown = builds.find((reopened) => reopened.isShown) ?? builds.at(-1);
-		if (shown === undefined) {
-			return;
-		}
 		this.#add(builds);
-		this.#currentKey = shown.build.contentKey;
-		this.#keepCurrentInTabs();
+		const shown = builds.find((reopened) => reopened.isShown);
+		if (shown !== undefined) {
+			this.#currentKey = shown.build.contentKey;
+			this.#keepCurrentInTabs();
+		}
 	}
 
 	/**

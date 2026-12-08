@@ -58,6 +58,14 @@ export class LibraryRows {
 	}
 
 	/**
+	 * Whether the library holds builds: as soon as one has a row, a build opened or opened again;
+	 * none while it is unknown, until the library is read.
+	 */
+	get holdsBuilds(): boolean | undefined {
+		return this.#rows.length > 0 ? true : this.#isRead ? false : undefined;
+	}
+
+	/**
 	 * Reads the builds of the library again, at the first call of the page's lifetime, each by
 	 * the core, then let go: a build it can no longer read has no row, its file left in the
 	 * storage (specs.md, Library). The builds opened meanwhile keep their row. Never rejected: when
@@ -68,7 +76,10 @@ export class LibraryRows {
 		return this.#read;
 	}
 
-	/** Gives a build opened its row, first of the library, in place of the row of its content. */
+	/**
+	 * Gives a build its row, in place of the row of its content when it was opened later: a build
+	 * opened, the first of the library, or one opened again at the next visit, at its time.
+	 */
 	keep(row: LibraryRow): void {
 		this.#rows = withRow(this.#rows, row);
 	}
