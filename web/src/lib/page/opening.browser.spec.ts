@@ -1,6 +1,8 @@
 // The files the page opens, dropped or chosen, in a real browser, the core loaded.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { library } from '#lib/library/library.ts';
+import { type LibraryBuild, openIndexedDbStorage } from '#lib/library/library-storage.ts';
 import { resetPageState } from './page-state.test-helper.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { Opening } from './opening.svelte.ts';
@@ -160,5 +162,60 @@ describe('the files opened', () => {
 		await opening.open([buildB]);
 
 		expect(openBuilds.current?.name).toBe('B');
+	});
+});
+
+describe('the builds opened', () => {
+	/** The build of the library of the build shown, once the library has kept it. */
+	async function keptOfShown(): Promise<LibraryBuild | undefined> {
+		await library.written();
+		const contentKey = openBuilds.current?.contentKey ?? '';
+		return (await openIndexedDbStorage()).readBuild(contentKey);
+	}
+
+	it('join the library, their files as they were opened, at that time', async () => {
+		vi.spyOn(Date, 'now').mockReturnValue(5_000);
+		const opening = new Opening();
+		const text = '{\n\t"name": "A",\n\t"x_tool": 1\n}';
+
+		await opening.open([NOT_TEXT_FILE, fileOf('a.build', text)]);
+
+		expect(await keptOfShown()).toEqual({
+			contentKey: openBuilds.current?.contentKey,
+			bytes: new TextEncoder().encode(text),
+			fileName: 'A.build',
+			openedAtMs: 5_000
+		});
+	});
+
+	it('pasted join the library too', async () => {
+		vi.spyOn(Date, 'now').mockReturnValue(5_000);
+		const opening = new Opening();
+
+		await opening.openText('{"name":"Pasted"}');
+
+		expect(await keptOfShown()).toEqual({
+			contentKey: openBuilds.current?.contentKey,
+			bytes: new TextEncoder().encode('{"name":"Pasted"}'),
+			fileName: 'Pasted.build',
+			openedAtMs: 5_000
+		});
+	});
+
+	it('already open are kept opened again, their time changed, their file the one first kept', async () => {
+		const now = vi.spyOn(Date, 'now').mockReturnValue(5_000);
+		const opening = new Opening();
+		await opening.open([buildA]);
+		now.mockReturnValue(9_000);
+
+		await opening.open([fileOf('again.build', '{"name":"A"}'), buildB]);
+		openBuilds.show(openBuilds.all[0]?.contentKey ?? '');
+
+		expect(await keptOfShown()).toEqual({
+			contentKey: openBuilds.current?.contentKey,
+			bytes: new TextEncoder().encode('{ "name": "A" }'),
+			fileName: 'A.build',
+			openedAtMs: 9_000
+		});
 	});
 });

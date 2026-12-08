@@ -1,8 +1,10 @@
 // The files the page opens, dropped anywhere or chosen, and the JSON of a build pasted (specs.md,
-// Opening builds): each build opens and the last is shown, each file refused is kept with its
-// reason until the next files or until its notice is closed. Apart from the drag
-// (file-drop.svelte.ts): the files chosen and the text pasted open here too, with no drag.
+// Opening builds): each build opens and joins the library, and the last is shown, each file
+// refused is kept with its reason until the next files or until its notice is closed. Apart from
+// the drag (file-drop.svelte.ts): the files chosen and the text pasted open here too, with no drag.
 
+import type { ReadBuild } from '#lib/core.ts';
+import { library, libraryBuildOf } from '#lib/library/library.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { popup } from './popup.svelte.ts';
 import { readFiles, readText, type FileRefusal, type ReadFile } from './read-files.ts';
@@ -96,6 +98,7 @@ export class Opening {
 		if (read.kind === 'refused') {
 			return read.refusal;
 		}
+		keepInLibrary([read.build]);
 		openBuilds.open(read.build);
 		this.dismissRefused();
 		return undefined;
@@ -105,6 +108,7 @@ export class Opening {
 		const read = await readFiles(files);
 		const builds = read.flatMap((file) => (file.kind === 'build' ? [file.build] : []));
 		this.#isOnFirstVisit = builds.length === 0 && openBuilds.all.length === 0;
+		keepInLibrary(builds);
 		openBuilds.openAll(builds);
 		this.#refused = read.filter((file) => file.kind === 'refused');
 		// The build shown changed without a click, which would have closed the window or the menu
@@ -112,6 +116,17 @@ export class Opening {
 		if (builds.length > 0) {
 			popup.close();
 		}
+	}
+}
+
+/**
+ * Keeps the builds opened in the library, at this time: before they open, which lets go the build
+ * of a content already open, whose file the core then no longer gives.
+ */
+function keepInLibrary(builds: readonly ReadBuild[]): void {
+	const openedAtMs = Date.now();
+	for (const build of builds) {
+		library.keepOpened(libraryBuildOf(build, openedAtMs));
 	}
 }
 

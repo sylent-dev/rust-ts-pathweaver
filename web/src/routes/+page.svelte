@@ -2,12 +2,15 @@
      build pasted, and read by the core in Rust; once one opens, the two bands, the site above the
      open builds, the notice of the files refused between them, and the page of the build shown. -->
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import OpenBuildsBand from '#lib/bands/OpenBuildsBand.svelte';
 	import SiteBand from '#lib/bands/SiteBand.svelte';
 	import BuildPage from '#lib/build/BuildPage.svelte';
 	import { loadCore } from '#lib/core.ts';
 	import FirstVisitPage from '#lib/home/FirstVisitPage.svelte';
 	import { t } from '#lib/i18n.ts';
+	import { keepOpenBuildsAsTheyChange } from '#lib/library/kept-open-builds.svelte.ts';
+	import { library } from '#lib/library/library.ts';
 	import RefusedNotice from '#lib/notices/RefusedNotice.svelte';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 	import { opening } from '#lib/page/opening.svelte.ts';
@@ -16,6 +19,9 @@
 	const core = loadCore();
 
 	let buildsBand: OpenBuildsBand | undefined = $state();
+
+	// The open builds kept as they change, for the next visit (specs.md, Library).
+	onMount(() => keepOpenBuildsAsTheyChange(openBuilds, library));
 
 	/** Closes the notice of the files refused, the keyboard on the tab of the build shown. */
 	function closeRefusedNotice(): void {
