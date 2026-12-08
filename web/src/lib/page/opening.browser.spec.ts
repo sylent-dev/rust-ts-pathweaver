@@ -1,7 +1,7 @@
 // The files the page opens, dropped or chosen, in a real browser, the core loaded.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { library, type OpenBuildKept } from '#lib/library/library.ts';
+import { library, type LastVisitOpenBuild } from '#lib/library/library.ts';
 import { type LibraryBuild, openIndexedDbStorage } from '#lib/library/library-storage.ts';
 import { resetPageState } from './page-state.test-helper.ts';
 import { openBuilds } from './open-builds.svelte.ts';
@@ -222,7 +222,7 @@ describe('the builds opened', () => {
 
 describe('the open builds of the last visit', () => {
 	/** An open build kept, from the text of its file. */
-	function kept(name: string, text: string, level: number, isShown = false): OpenBuildKept {
+	function kept(name: string, text: string, level: number, isShown = false): LastVisitOpenBuild {
 		const file = {
 			contentKey: name,
 			bytes: new TextEncoder().encode(text),
@@ -235,7 +235,7 @@ describe('the open builds of the last visit', () => {
 	it('open again in their order, each at its level, the one shown last shown again', async () => {
 		const opening = new Opening();
 
-		await opening.reopen(
+		const isReopened = await opening.reopen(
 			Promise.resolve([kept('A', '{ "name": "A" }', 12, true), kept('B', '{ "name": "B" }', 30)])
 		);
 
@@ -243,7 +243,36 @@ describe('the open builds of the last visit', () => {
 			['A', 12],
 			['B', 30]
 		]);
-		expect(openBuilds.current?.name).toBe('A');
+		expect([isReopened, openBuilds.current?.name]).toEqual([true, 'A']);
+	});
+
+	it('are none to open again when none were kept', async () => {
+		const opening = new Opening();
+
+		expect([await opening.reopen(Promise.resolve([])), openBuilds.all]).toEqual([true, []]);
+	});
+
+	it('aren’t opened again when the library couldn’t be read', async () => {
+		const opening = new Opening();
+
+		expect([await opening.reopen(Promise.resolve(undefined)), openBuilds.all]).toEqual([false, []]);
+	});
+
+	it('say they aren’t opened again on a failure, written to the console', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const failure = new Error('no tab');
+		vi.spyOn(openBuilds, 'reopenAll').mockImplementation(() => {
+			throw failure;
+		});
+		const opening = new Opening();
+
+		expect(await opening.reopen(Promise.resolve([kept('A', '{ "name": "A" }', 12, true)]))).toBe(
+			false
+		);
+		expect(error).toHaveBeenCalledExactlyOnceWith(
+			'opening: the open builds kept could not be opened again',
+			failure
+		);
 	});
 
 	it('aren’t opened again: the library keeps their time', async () => {
@@ -276,7 +305,7 @@ describe('the open builds of the last visit', () => {
 
 	it('open before the files dropped while they are read', async () => {
 		const opening = new Opening();
-		let giveKept: (kept: OpenBuildKept[]) => void = () => {};
+		let giveKept: (kept: LastVisitOpenBuild[]) => void = () => {};
 		const reopened = opening.reopen(
 			new Promise((resolve) => {
 				giveKept = resolve;

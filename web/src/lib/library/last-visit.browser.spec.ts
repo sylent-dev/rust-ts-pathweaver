@@ -1,16 +1,22 @@
 // The open builds of the last visit opened again, in a real browser, read by the real core.
 
 import { flushSync } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { Opening } from '#lib/page/opening.svelte.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { LastVisit } from './last-visit.svelte.ts';
 import { Library } from './library.ts';
-import type { LibraryBuild } from './library-storage.ts';
-import { type MemoryStorage, memoryStorage } from './memory-storage.test-helper.ts';
+import type { LibraryBuild, LibraryStorage } from './library-storage.ts';
+import { memoryStorage } from './memory-storage.test-helper.ts';
+
+/** The last visits of the test, which stop keeping the open builds once it ends. */
+const lastVisits: LastVisit[] = [];
 
 afterEach(async () => {
+	for (const lastVisit of lastVisits.splice(0)) {
+		lastVisit.stopKeeping();
+	}
 	await resetPageState();
 });
 
@@ -25,9 +31,11 @@ function libraryBuild(contentKey: string, text: string): LibraryBuild {
 }
 
 /** The last visit of a page whose library is kept in this storage, and that library. */
-function lastVisitOf(storage: MemoryStorage): { lastVisit: LastVisit; library: Library } {
+function lastVisitOf(storage: LibraryStorage): { lastVisit: LastVisit; library: Library } {
 	const library = new Library(() => Promise.resolve(storage));
-	return { lastVisit: new LastVisit(library, new Opening(), openBuilds), library };
+	const lastVisit = new LastVisit(library, new Opening(), openBuilds);
+	lastVisits.push(lastVisit);
+	return { lastVisit, library };
 }
 
 describe('the next visit', () => {
@@ -64,15 +72,29 @@ describe('the next visit', () => {
 	});
 
 	it('keeps the open builds as they change once they are open again, not before', async () => {
+		let giveOpenBuilds: (() => void) | undefined;
 		const storage = memoryStorage({
 			builds: [libraryBuild('a', '{ "name": "A" }')],
 			openBuilds: { builds: [{ contentKey: 'a', level: 12 }], shownKey: 'a' }
 		});
-		const { lastVisit, library } = lastVisitOf(storage);
+		const { lastVisit, library } = lastVisitOf({
+			...storage,
+			readOpenBuilds: async () => {
+				await new Promise<void>((resolve) => {
+					giveOpenBuilds = resolve;
+				});
+				return storage.readOpenBuilds();
+			}
+		});
 
 		const reopened = lastVisit.reopenOnce();
 		flushSync();
+		await vi.waitFor(() => {
+			expect(giveOpenBuilds).toBeTypeOf('function');
+		});
+		await library.written();
 		const keptWhileReopening = [...storage.openBuildsWritten];
+		giveOpenBuilds?.();
 		await reopened;
 		flushSync();
 		await library.written();
@@ -87,6 +109,21 @@ describe('the next visit', () => {
 			{ builds: [{ contentKey, level: 12 }], shownKey: contentKey },
 			{ builds: [{ contentKey, level: 40 }], shownKey: contentKey }
 		]);
+	});
+
+	it('keeps nothing when the open builds kept couldn’t be read, which may still be there', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const storage = memoryStorage();
+		const { lastVisit, library } = lastVisitOf({
+			...storage,
+			readOpenBuilds: () => Promise.reject(new Error('disk gone'))
+		});
+
+		await lastVisit.reopenOnce();
+		flushSync();
+		await library.written();
+
+		expect([lastVisit.isReopening, storage.openBuildsWritten]).toEqual([false, []]);
 	});
 
 	it('opens them again once in the lifetime of the page', async () => {

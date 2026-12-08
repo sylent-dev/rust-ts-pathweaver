@@ -6,8 +6,9 @@ Since 8b, the page keeps in the browser every build opened, and the open builds 
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
 2. Run every test in Firefox, then again in a Chromium (Chrome, Edge, Brave), each in a normal window, not a private one: the tests need what the browser keeps.
-3. When a build of an earlier run opens with the page, close each tab of the band of the open builds with its ×, until the first visit shows.
-4. The sample build, opened by **Open a sample build** on the first visit, and the files of `inputs/builds/`: `poe2-tools-fubgun-ice-shot-campaign.build`, `ggg-titan-warrior-sample.build`.
+3. The browser keeps the data of sites when it closes (Firefox: Settings, Privacy & Security, Cookies and Site Data, « Delete cookies and site data when Firefox is closed » off; a Chromium: in the site settings of Privacy and security, the data of sites not deleted when every window closes): else test 2 fails whatever the code.
+4. When a build of an earlier run opens with the page, close each tab of the band of the open builds with its ×, until the first visit shows.
+5. The sample build, opened by **Open a sample build** on the first visit, and the files of `inputs/builds/`: `poe2-tools-fubgun-ice-shot-campaign.build`, `ggg-titan-warrior-sample.build`.
 
 ## The tests
 

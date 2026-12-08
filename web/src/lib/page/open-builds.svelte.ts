@@ -121,7 +121,7 @@ export class OpenBuilds<Build extends OpenBuild = OpenBuild> {
 	/**
 	 * Opens again the builds open at the last visit (specs.md, Library), in their order, each at
 	 * the level it was left at, brought among those it covers, and shows the one shown then; the
-	 * last of them when that one can no longer be read. The same content already open isn't added
+	 * last of them when that one can no longer be read, or when none was shown. The same content already open isn't added
 	 * again, and the build given is let go in the core.
 	 */
 	reopenAll(builds: readonly ReopenedBuild<Build>[]): void {

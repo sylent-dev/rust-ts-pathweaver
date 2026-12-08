@@ -16,6 +16,8 @@ export class LastVisit {
 	#isReopening = $state(true);
 	/** The builds of the last visit opening again, none before the first call. */
 	#reopened: Promise<void> | undefined;
+	/** Stops keeping the open builds as they change; none until they are kept. */
+	#stopKeeping: (() => void) | undefined;
 
 	constructor(library: Library, opening: Opening, openBuilds: OpenBuilds) {
 		this.#library = library;
@@ -31,17 +33,26 @@ export class LastVisit {
 	/**
 	 * Opens again the open builds of the last visit, at the first call of the page's lifetime;
 	 * then keeps the open builds as they change, never before, so that the page, empty until then,
-	 * never writes over those it opens again. Never rejected.
+	 * never writes over those it opens again; and never when they couldn't be read or opened
+	 * again, so that the next visit may still open them. Never rejected.
 	 */
 	reopenOnce(): Promise<void> {
 		this.#reopened ??= this.#reopen();
 		return this.#reopened;
 	}
 
+	/** Stops keeping the open builds as they change, as at the end of a test. */
+	stopKeeping(): void {
+		this.#stopKeeping?.();
+		this.#stopKeeping = undefined;
+	}
+
 	async #reopen(): Promise<void> {
-		await this.#opening.reopen(this.#library.openBuildsKept());
+		const isReopened = await this.#opening.reopen(this.#library.openBuildsKept());
 		this.#isReopening = false;
-		keepOpenBuildsAsTheyChange(this.#openBuilds, this.#library);
+		if (isReopened) {
+			this.#stopKeeping = keepOpenBuildsAsTheyChange(this.#openBuilds, this.#library);
+		}
 	}
 }
 

@@ -4,7 +4,7 @@
 // the drag (file-drop.svelte.ts): the files chosen and the text pasted open here too, with no drag.
 
 import type { ReadBuild } from '#lib/core.ts';
-import { library, libraryBuildOf, type OpenBuildKept } from '#lib/library/library.ts';
+import { library, libraryBuildOf, type LastVisitOpenBuild } from '#lib/library/library.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { popup } from './popup.svelte.ts';
 import { readFiles, readText, type FileRefusal, type ReadFile } from './read-files.ts';
@@ -98,21 +98,35 @@ export class Opening {
 	 * them, in their place among the files given: those dropped meanwhile open after them. Each
 	 * opens at the level it was left at, and the one shown last is shown again; not opened again,
 	 * the library keeps their time. A build that can no longer be read stays closed, and the
-	 * notice of the files refused says it, the name of the file it downloads as its name. A
-	 * failure (the core that can't load, which the page already says) is written to the console.
+	 * notice of the files refused says it, the name of the file it downloads as its name. Gives
+	 * whether they opened again, none to open included: not when the load gives none (the library
+	 * couldn't be read) nor on a failure (the core that can't load, which the page already says),
+	 * written to the console.
 	 */
-	reopen(load: Promise<readonly OpenBuildKept[]>): Promise<void> {
-		this.#pending = this.#pending
+	reopen(load: Promise<readonly LastVisitOpenBuild[] | undefined>): Promise<boolean> {
+		const reopened = this.#pending
 			.then(() => load)
-			.then((kept) => (kept.length === 0 ? undefined : this.#reopenNow(kept)))
+			.then(async (kept) => {
+				if (kept === undefined) {
+					return false;
+				}
+				if (kept.length > 0) {
+					await this.#reopenNow(kept);
+				}
+				return true;
+			})
 			.catch((error: unknown) => {
 				console.error('opening: the open builds kept could not be opened again', error);
+				return false;
 			});
-		return this.#pending;
+		this.#pending = reopened.then(() => {});
+		return reopened;
 	}
 
-	async #reopenNow(kept: readonly OpenBuildKept[]): Promise<void> {
-		// Read as the files they were, so that the rules of a file dropped hold, its size included.
+	async #reopenNow(kept: readonly LastVisitOpenBuild[]): Promise<void> {
+		// Read as the files they were, so that the rules of a file dropped hold, its size included;
+		// copied into an `ArrayBuffer` of their own, which `File` takes: the type of the bytes kept
+		// allows a shared one.
 		const read = await readFiles(
 			kept.map(({ file }) => new File([new Uint8Array(file.bytes)], file.fileName))
 		);

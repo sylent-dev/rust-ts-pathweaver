@@ -120,6 +120,31 @@ describe('the open builds', () => {
 
 		expect(written).toEqual(['build a', 'open builds', 'build b']);
 	});
+
+	it('naming a build opened while others wait are written after its file', async () => {
+		const written: string[] = [];
+		const storage = memoryStorage();
+		const library = new Library(() =>
+			Promise.resolve({
+				...storage,
+				writeBuild: async (build) => {
+					await storage.writeBuild(build);
+					written.push(`build ${build.contentKey}`);
+				},
+				writeOpenBuilds: async (openBuilds) => {
+					await storage.writeOpenBuilds(openBuilds);
+					written.push(`open builds ${openBuilds.builds.map((open) => open.contentKey).join(' ')}`);
+				}
+			})
+		);
+		library.keepOpened(libraryBuild('a', 1_000));
+		library.keepOpenBuilds(openBuildsOf('a'));
+		library.keepOpened(libraryBuild('b', 2_000));
+		library.keepOpenBuilds(openBuildsOf('a', 'b'));
+		await library.written();
+
+		expect(written).toEqual(['build a', 'open builds a', 'build b', 'open builds a b']);
+	});
 });
 
 describe('the open builds kept at the last visit', () => {
@@ -170,7 +195,7 @@ describe('the open builds kept at the last visit', () => {
 		]);
 	});
 
-	it('are none, written to the console, when they can’t be read', async () => {
+	it('are undefined, written to the console, when they can’t be read', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const library = new Library(() =>
 			Promise.resolve({
@@ -179,7 +204,7 @@ describe('the open builds kept at the last visit', () => {
 			})
 		);
 
-		expect(await library.openBuildsKept()).toEqual([]);
+		expect(await library.openBuildsKept()).toBeUndefined();
 		expect(error).toHaveBeenCalledExactlyOnceWith(
 			'library: the open builds kept could not be read',
 			new Error('disk gone')

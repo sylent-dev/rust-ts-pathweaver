@@ -99,7 +99,7 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 23. **A build dropped on the legal notice**: click **Legal notice** in the foot, then drop `pob-twobyul-deadeye.build` on it.
     ✅ The page of the build shows at once, at the address of the home page: « TwobyulDeadeye », its bands and its tab.
 
-24. **The sample build**: click **Open a sample build**, beside Paste JSON under the zone. In a new private window, click **Paste JSON**, then **Drop a file instead**.
+24. **The sample build**: click **Open a sample build**, beside Paste JSON under the zone. Close the private window, open a new one at the address, and click **Paste JSON**, then **Drop a file instead**.
     ✅ Paste JSON and Open a sample build on one line, in blue, a grey dot between them; the click shows at once the page of « Sample · Ice Shot Deadeye », by Pathweaver, its tab in the band, no warning in its header. While the zone is the field, only « Drop a file instead » is under it; Open a sample build comes back with the zone.
 
 25. **Your own scenarios**: whatever else you want to try.
