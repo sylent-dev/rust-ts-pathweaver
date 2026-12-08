@@ -64,7 +64,8 @@ describe('a page on the paper of the site', () => {
 			link.element().getAttribute('href'),
 			link.element().getAttribute('target'),
 			link.element().getAttribute('aria-label'),
-			getComputedStyle(link.element()).color
+			getComputedStyle(link.element()).color,
+			getComputedStyle(line.element()).backgroundColor
 		]).toEqual([
 			'Pathweaver is free. Support it on Ko-fi',
 			true,
@@ -72,7 +73,8 @@ describe('a page on the paper of the site', () => {
 			'https://ko-fi.com/sylentdev',
 			'_blank',
 			'Support it on Ko-fi (opens in a new tab)',
-			tokenColour('--accent')
+			tokenColour('--accent'),
+			tokenColour('--shade-deep')
 		]);
 	});
 

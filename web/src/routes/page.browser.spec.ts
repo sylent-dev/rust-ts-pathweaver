@@ -16,6 +16,7 @@ import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
 import { filesTransfer, NOT_TEXT_FILE, pasteEvent } from '#lib/page/dropped-files.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import Page from './+page.svelte';
 
@@ -292,6 +293,21 @@ describe('the status bar', () => {
 				['Support', 'https://ko-fi.com/sylentdev', '_blank', 'Support (opens in a new tab)']
 			]
 		]);
+	});
+
+	it('lies on the colour of the tree and the graph paper of the blocks', async () => {
+		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
+
+		const bar = statusBar.element();
+		const paper = getComputedStyle(bar, '::before');
+		const tile = getComputedStyle(document.documentElement)
+			.getPropertyValue('--texture-size')
+			.trim();
+		expect([
+			getComputedStyle(bar).backgroundColor,
+			paper.maskImage === 'none',
+			paper.maskSize
+		]).toEqual([tokenColour('--tree-surface'), false, `${tile} ${tile}`]);
 	});
 });
 

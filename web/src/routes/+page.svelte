@@ -97,9 +97,8 @@
 
 <style>
 	/* The whole height of the window, the page between the bands and the status bar taking what they
-	   leave; in a layer of its own. */
+	   leave. */
 	.with-bands {
-		isolation: isolate;
 		display: flex;
 		flex-direction: column;
 		min-height: 100vh;

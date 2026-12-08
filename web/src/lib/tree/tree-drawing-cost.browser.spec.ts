@@ -50,7 +50,7 @@ import { CLOSEST_PIXELS_PER_UNIT, type TreeView, viewFitting } from './tree-view
 
 /**
  * The room of the tree in the Overview of a window of 960 pixels when the times above were
- * measured: 640 pixels high since the status bar of 8 bis, a difference these times don't feel.
+ * measured, 668 pixels high; 640 since the status bar of 8 bis, not measured again.
  */
 const size = { widthPixels: 630, heightPixels: 668 };
 

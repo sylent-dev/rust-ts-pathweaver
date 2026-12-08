@@ -182,6 +182,16 @@ describe('the panel of the passive tree', () => {
 		await expect.poll(() => fittedBy(canvas)).toBe('both');
 	});
 
+	it('fits the whole tree by its width in a room higher than the shape of the tree', async () => {
+		const panel = await panelOf();
+		panel.style.setProperty('--build-tab-height', '760px');
+		flushSync();
+
+		const canvas = canvasIn(panel);
+		await expect.poll(() => [canvas.clientWidth, canvas.clientHeight]).toEqual([630, 760]);
+		await expect.poll(() => fittedBy(canvas)).toBe('its width');
+	});
+
 	it('fits the whole tree alone on the Tree tab, in the whole window', async () => {
 		const panel = await panelOf();
 
