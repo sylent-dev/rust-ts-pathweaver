@@ -1,7 +1,7 @@
 // The library of the page (specs.md, Library): every build opened in this browser, and the open
 // builds, kept as they change, in the storage of the browser. Its writes go one after the other,
-// in the order they were asked for; a browser that refuses the storage keeps nothing, and the page
-// goes on without a library.
+// in the order they were asked for; a browser that refuses the storage gets them kept in the
+// memory of the page, which works the same for the visit and forgets them once closed.
 
 import type { ReadBuild } from '#lib/core.ts';
 import { buildFileName } from '#lib/download/build-file.ts';
@@ -11,6 +11,7 @@ import {
 	type LibraryStorage,
 	openIndexedDbStorage
 } from './library-storage.ts';
+import { memoryStorage } from './memory-storage.ts';
 
 /** An open build of the last visit: its file, the level it was left at, whether it was shown. */
 export interface LastVisitOpenBuild {
@@ -26,11 +27,20 @@ export function libraryBuildOf(build: ReadBuild, openedAtMs: number): LibraryBui
 	return { contentKey: build.contentKey, bytes, fileName: buildFileName(build.kept), openedAtMs };
 }
 
+/**
+ * The file of a build of the library, as it was opened, read again by the rules of a file
+ * dropped, its size included; its bytes copied into an `ArrayBuffer` of their own, which `File`
+ * takes: the type of the bytes kept allows a shared one.
+ */
+export function fileOfKept({ bytes, fileName }: LibraryBuild): File {
+	return new File([new Uint8Array(bytes)], fileName);
+}
+
 /** The library, kept in the storage the page opens at its first write. */
 export class Library {
 	readonly #openStorage: () => Promise<LibraryStorage>;
-	/** The storage opened, none when the browser refused it; none before the first write. */
-	#storage: Promise<LibraryStorage | undefined> | undefined;
+	/** The storage opened, the memory of the page when the browser refused it; none before the first use. */
+	#storage: Promise<LibraryStorage> | undefined;
 	/** The writes asked for, one after the other. Never rejected. */
 	#writes: Promise<void> = Promise.resolve();
 	/**
@@ -80,7 +90,7 @@ export class Library {
 
 	/**
 	 * The open builds kept last, in their order, each with its file, read once the writes asked
-	 * for before are done; none when none were kept or the browser refuses the storage. A build
+	 * for before are done; none when none were kept. A build
 	 * whose file the library doesn't hold is left out. A failure to read is written to the
 	 * console, and gives undefined: the open builds may still be there, which must not be written
 	 * over.
@@ -88,9 +98,6 @@ export class Library {
 	async openBuildsKept(): Promise<LastVisitOpenBuild[] | undefined> {
 		await this.written();
 		const storage = await this.#opened();
-		if (storage === undefined) {
-			return [];
-		}
 		try {
 			const openBuilds = await storage.readOpenBuilds();
 			if (openBuilds === undefined) {
@@ -107,6 +114,38 @@ export class Library {
 		} catch (error) {
 			console.error('library: the open builds kept could not be read', error);
 			return undefined;
+		}
+	}
+
+	/**
+	 * The build of the library of a content key, read once the writes asked for before are done;
+	 * none when the library doesn't hold it. A failure to read is written to the console, and
+	 * gives none.
+	 */
+	async buildKept(contentKey: string): Promise<LibraryBuild | undefined> {
+		await this.written();
+		const storage = await this.#opened();
+		try {
+			return await storage.readBuild(contentKey);
+		} catch (error) {
+			console.error(`library: the build ${contentKey} could not be read`, error);
+			return undefined;
+		}
+	}
+
+	/**
+	 * Every build of the library, in no order, read once the writes asked for before are done. A
+	 * failure to read is written to the console, and gives none: the page goes on with the builds
+	 * it opens.
+	 */
+	async buildsKept(): Promise<LibraryBuild[]> {
+		await this.written();
+		const storage = await this.#opened();
+		try {
+			return await storage.readBuilds();
+		} catch (error) {
+			console.error('library: the builds kept could not be read', error);
+			return [];
 		}
 	}
 
@@ -127,20 +166,21 @@ export class Library {
 		this.#writes = this.#writes.then(async () => {
 			const storage = await this.#opened();
 			try {
-				if (storage !== undefined) {
-					await write(storage);
-				}
+				await write(storage);
 			} catch (error) {
 				console.error(`library: ${whatFails}`, error);
 			}
 		});
 	}
 
-	/** The storage, opened at the first call; none when the browser refuses it, said once. */
-	#opened(): Promise<LibraryStorage | undefined> {
+	/**
+	 * The storage, opened at the first call; the memory of the page when the browser refuses it,
+	 * said once.
+	 */
+	#opened(): Promise<LibraryStorage> {
 		this.#storage ??= this.#openStorage().catch((error: unknown) => {
-			console.warn('library: the browser keeps nothing, the page goes on without a library', error);
-			return undefined;
+			console.warn('library: the browser keeps nothing, the builds are kept for this visit', error);
+			return memoryStorage();
 		});
 		return this.#storage;
 	}

@@ -5,6 +5,7 @@
      colour of the line). -->
 <script lang="ts">
 	import { tAround } from '#lib/i18n.ts';
+	import { BYLINE_SEPARATOR } from './byline.ts';
 	import type { NamedAscendancy } from './named-ascendancy.ts';
 
 	interface Props {
@@ -14,14 +15,11 @@
 
 	let { author, ascendancy }: Props = $props();
 
-	/** What parts the author from the ascendancy, written here until French (docs/backlog.md). */
-	const SEPARATOR = ' · ';
-
 	const by = tAround('build-by', 'author');
 </script>
 
 {#if author !== undefined}
-	{by.before}<bdi>{author}</bdi>{by.after}{#if ascendancy !== undefined}{SEPARATOR}{/if}
+	{by.before}<bdi>{author}</bdi>{by.after}{#if ascendancy !== undefined}{BYLINE_SEPARATOR}{/if}
 {/if}
 {#if ascendancy?.kind === 'known'}
 	{ascendancy.name} <span class="class">{ascendancy.characterClass}</span>

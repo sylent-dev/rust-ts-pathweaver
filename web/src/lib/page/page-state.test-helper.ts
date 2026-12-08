@@ -1,6 +1,7 @@
 // The state of the page put back as a fresh page has it, for the browser tests: its modules are
 // singletons, which a test file shares across its tests.
 
+import { libraryRows } from '#lib/library/library-rows.svelte.ts';
 import { shownTab } from './build-tab.svelte.ts';
 import { chosenHint } from './chosen-hint.svelte.ts';
 import { filesTransfer } from './dropped-files.test-helper.ts';
@@ -18,7 +19,8 @@ function dragFromNowhere(type: 'dragenter' | 'dragleave'): DragEvent {
 /**
  * Puts the state of the page back as a fresh page has it, for the `afterEach` of a test file: no
  * file refused, no file over the page, no build open, no window open over the page, the Overview
- * the tab shown, the first weapon set, no hint chosen in the Inventory tab. Two values stay as the
+ * the tab shown, the first weapon set, no hint chosen in the Inventory tab, the library not read
+ * and no row in it (the tests empty its storage themselves). Two values stay as the
  * last test left them, which nothing reads before it writes them again: the count of the files
  * over the page and whether the files refused were the first visit's.
  */
@@ -36,4 +38,5 @@ export async function resetPageState(): Promise<void> {
 	shownTab.show('overview');
 	shownWeaponSet.show(1);
 	chosenHint.forget();
+	await libraryRows.forget();
 }

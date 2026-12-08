@@ -2,28 +2,37 @@
 // that its rule is tested without a browser.
 
 /** The views of the home page. */
-export type HomeView = 'build' | 'library' | 'reopening' | 'first-visit';
+export type HomeView = 'build' | 'library' | 'reopening' | 'reading-library' | 'first-visit';
 
 /** What the home page reads to choose its view. */
 export interface HomeState {
 	/** Whether a build is shown. */
 	readonly hasShownBuild: boolean;
-	readonly openBuildCount: number;
 	/** Whether the open builds of the last visit are still opening again. */
 	readonly isReopening: boolean;
+	/** Whether the library holds builds, none until it is known (`LibraryRows.holdsBuilds`). */
+	readonly libraryHoldsBuilds: boolean | undefined;
 }
 
 /**
- * The view of the home page: the build shown; the library while builds are open and none is
- * shown; nothing while the open builds of the last visit open again, so that the first visit
- * never flashes before them; the first visit otherwise.
+ * The view of the home page: the build shown; nothing while the open builds of the last visit
+ * open again, nor while the library is read, so that the first visit never flashes before the
+ * builds that come back or the library; then the library when it holds builds, the first visit
+ * otherwise.
  */
-export function homeView({ hasShownBuild, openBuildCount, isReopening }: HomeState): HomeView {
+export function homeView({ hasShownBuild, isReopening, libraryHoldsBuilds }: HomeState): HomeView {
 	if (hasShownBuild) {
 		return 'build';
 	}
-	if (openBuildCount > 0) {
-		return 'library';
+	if (isReopening) {
+		return 'reopening';
 	}
-	return isReopening ? 'reopening' : 'first-visit';
+	switch (libraryHoldsBuilds) {
+		case true:
+			return 'library';
+		case false:
+			return 'first-visit';
+		case undefined:
+			return 'reading-library';
+	}
 }

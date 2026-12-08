@@ -1,5 +1,5 @@
 // The home page in a real browser: Paste JSON turns the drop zone into a field and back, the two
-// drawn alike, Open a sample build beside it, the page given back once every build is closed, the
+// drawn alike, Open a sample build beside it, the library given once every build is closed, the
 // two bands of the page of a build and the notice of the files refused between them, the foot of
 // the site under the first visit only.
 
@@ -9,6 +9,7 @@ import { page, userEvent } from 'vitest/browser';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { lastVisit } from '#lib/library/last-visit.svelte.ts';
+import { clearIndexedDbStorage } from '#lib/library/library-storage.ts';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
@@ -21,9 +22,11 @@ import Page from './+page.svelte';
 beforeEach(async () => {
 	await page.viewport(1280, 900);
 	// As the layout does, which isn't mounted here: the library is empty, nothing opens again.
+	await clearIndexedDbStorage();
 	await lastVisit.reopenOnce();
 	mountForTest(Page, { target: document.body });
-	flushSync();
+	// The first visit once the page has read the library, empty.
+	await expect.element(page.getByRole('button', { name: /Add your first build/ })).toBeVisible();
 });
 
 afterEach(async () => {
@@ -105,14 +108,15 @@ describe('Paste JSON', () => {
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 	});
 
-	it('gives the zone back, not the field, once the build pasted is closed', async () => {
+	it('gives the library and its strip, not the field, once the build pasted is closed', async () => {
 		await page.getByRole('button', { name: 'Paste JSON' }).click();
 		page.getByRole('textbox').element().dispatchEvent(pasteEvent('{ "name": "Pasted" }'));
 		await opening.open([]);
 
 		await page.getByRole('button', { name: 'Close Pasted' }).click();
 
-		await expect.element(page.getByRole('button', { name: /Add your first build/ })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'My library', level: 1 })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /Add a build/ })).toBeVisible();
 		await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
 	});
 });
@@ -337,15 +341,27 @@ describe('the notice of the files refused', () => {
 			.toHaveTextContent("passive-tree.png isn't a text file");
 	});
 
-	it('leaves with the last build closed, the first visit refusing nothing', async () => {
+	it('stays over the library once the last build is closed, until it is closed itself', async () => {
 		await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
 		drop([NOT_TEXT_FILE]);
 		await opening.open([]);
 
 		await page.getByRole('button', { name: 'Close Ember' }).click();
 
-		await expect.element(page.getByRole('button', { name: /Add your first build/ })).toBeVisible();
-		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('heading', { name: 'My library', level: 1 })).toBeVisible();
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent("passive-tree.png isn't a text file");
+		expect(opening.refusedOnFirstVisit).toEqual([]);
+	});
+
+	it('is the zone’s to say on a first visit, the library holding no build', async () => {
+		drop([NOT_TEXT_FILE]);
+		await opening.open([]);
+
+		await expect.element(page.getByText("That isn't a .build file")).toBeVisible();
+		// No notice, which comes under the band of the site.
+		await expect.element(page.getByRole('banner')).not.toBeInTheDocument();
 	});
 
 	it('closes, the keyboard on the tab of the build shown', async () => {

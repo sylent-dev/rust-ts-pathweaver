@@ -5,11 +5,13 @@
 // the site under it.
 
 import { flushSync } from 'svelte';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { lastVisit } from '#lib/library/last-visit.svelte.ts';
+import { libraryRows } from '#lib/library/library-rows.svelte.ts';
+import { clearIndexedDbStorage } from '#lib/library/library-storage.ts';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
@@ -23,6 +25,7 @@ import Page from './+page.svelte';
 beforeEach(async () => {
 	await page.viewport(1280, 900);
 	// As the layout does, which isn't mounted here: the library is empty, nothing opens again.
+	await clearIndexedDbStorage();
 	await lastVisit.reopenOnce();
 	mountForTest(Page, { target: document.body });
 	await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
@@ -53,6 +56,13 @@ describe('the library', () => {
 		await expect
 			.element(page.getByText('Your builds stay in this browser. Nothing is sent anywhere.'))
 			.toBeVisible();
+	});
+
+	it('says beside its title how many builds it holds, once read', async () => {
+		await opening.open([new File(['{ "name": "Frost" }'], 'frost.build')]);
+		openBuilds.showNone();
+
+		await expect.element(page.getByText('2 builds · the last opened first')).toBeVisible();
 	});
 
 	it('draws the foot of the site under it, as under the first visit', async () => {
@@ -103,6 +113,46 @@ describe('the library', () => {
 	});
 });
 
+describe('the rows of the library', () => {
+	/** The row of a build, by its name. */
+	const row = (name: string) => page.getByRole('listitem').getByRole('button', { name });
+
+	it('list its builds, the last opened first', async () => {
+		await opening.open([new File(['{ "name": "Frost" }'], 'frost.build')]);
+		openBuilds.showNone();
+
+		await expect
+			.poll(() => [...document.querySelectorAll('li .name')].map((name) => name.textContent))
+			.toEqual(['Frost', 'Ember']);
+	});
+
+	it('show the tab of a build open, at once, without opening it again', async () => {
+		const [rowBefore] = libraryRows.rows;
+
+		await row('Ember').click();
+
+		await expect.element(page.getByRole('heading', { name: 'Ember', level: 1 })).toBeVisible();
+		expect([openBuilds.all.length, libraryRows.rows]).toEqual([1, [rowBefore]]);
+	});
+
+	it('open a build that isn’t open, which becomes the first of the library', async () => {
+		const later = Date.now() + 60_000;
+		await opening.open([new File(['{ "name": "Frost" }'], 'frost.build')]);
+		openBuilds.close(openBuilds.current?.contentKey ?? '');
+		openBuilds.showNone();
+		vi.spyOn(Date, 'now').mockReturnValue(later);
+
+		await row('Frost').click();
+		await opening.open([]);
+
+		await expect.element(page.getByRole('heading', { name: 'Frost', level: 1 })).toBeVisible();
+		expect(libraryRows.rows.map((kept) => [kept.name, kept.openedAtMs])).toEqual([
+			['Frost', later],
+			['Ember', expect.any(Number)]
+		]);
+	});
+});
+
 describe('the keyboard on the library', () => {
 	it('goes to the strip once the notice of the files refused is closed', async () => {
 		await opening.open([NOT_TEXT_FILE]);
@@ -121,6 +171,28 @@ describe('the keyboard on the library', () => {
 
 		await expect.poll(() => document.activeElement).toBe(strip().element());
 		expect(openBuilds.all.length).toBe(1);
+	});
+
+	it('goes to the strip once the last tab is closed, the band of the open builds gone', async () => {
+		openBuilds.show(openBuilds.all[0]?.contentKey ?? '');
+		flushSync();
+
+		await page.getByRole('button', { name: 'Close Ember' }).click();
+
+		await expect.element(page.getByRole('heading', { name: 'My library', level: 1 })).toBeVisible();
+		await expect.poll(() => document.activeElement).toBe(strip().element());
+		await expect
+			.element(page.getByRole('navigation', { name: 'Open builds' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('goes to the strip once the notice is closed, no build open', async () => {
+		openBuilds.close(openBuilds.all[0]?.contentKey ?? '');
+		await opening.open([NOT_TEXT_FILE]);
+
+		await page.getByRole('alert').getByRole('button', { name: 'Close' }).click();
+
+		await expect.poll(() => document.activeElement).toBe(strip().element());
 	});
 
 	it('goes to the field when the strip is the field of Paste JSON', async () => {

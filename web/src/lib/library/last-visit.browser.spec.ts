@@ -8,7 +8,7 @@ import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { LastVisit } from './last-visit.svelte.ts';
 import { Library } from './library.ts';
 import type { LibraryBuild, LibraryStorage } from './library-storage.ts';
-import { memoryStorage } from './memory-storage.test-helper.ts';
+import { countedStorage } from './memory-storage.test-helper.ts';
 
 /** The last visits of the test, which stop keeping the open builds once it ends. */
 const lastVisits: LastVisit[] = [];
@@ -40,7 +40,7 @@ function lastVisitOf(storage: LibraryStorage): { lastVisit: LastVisit; library: 
 
 describe('the next visit', () => {
 	it('opens again the open builds kept, the page waiting until they are open', async () => {
-		const storage = memoryStorage({
+		const storage = countedStorage({
 			builds: [libraryBuild('a', '{ "name": "A" }'), libraryBuild('b', '{ "name": "B" }')],
 			openBuilds: {
 				builds: [
@@ -64,7 +64,7 @@ describe('the next visit', () => {
 	});
 
 	it('waits for nothing when no build was open', async () => {
-		const { lastVisit } = lastVisitOf(memoryStorage());
+		const { lastVisit } = lastVisitOf(countedStorage());
 
 		await lastVisit.reopenOnce();
 
@@ -73,7 +73,7 @@ describe('the next visit', () => {
 
 	it('keeps the open builds as they change once they are open again, not before', async () => {
 		let giveOpenBuilds: (() => void) | undefined;
-		const storage = memoryStorage({
+		const storage = countedStorage({
 			builds: [libraryBuild('a', '{ "name": "A" }')],
 			openBuilds: { builds: [{ contentKey: 'a', level: 12 }], shownKey: 'a' }
 		});
@@ -113,7 +113,7 @@ describe('the next visit', () => {
 
 	it('keeps nothing when the open builds kept couldn’t be read, which may still be there', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const storage = memoryStorage();
+		const storage = countedStorage();
 		const { lastVisit, library } = lastVisitOf({
 			...storage,
 			readOpenBuilds: () => Promise.reject(new Error('disk gone'))
@@ -127,7 +127,7 @@ describe('the next visit', () => {
 	});
 
 	it('opens them again once in the lifetime of the page', async () => {
-		const storage = memoryStorage({
+		const storage = countedStorage({
 			builds: [libraryBuild('a', '{ "name": "A" }')],
 			openBuilds: { builds: [{ contentKey: 'a', level: 12 }], shownKey: 'a' }
 		});

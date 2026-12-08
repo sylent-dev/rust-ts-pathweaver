@@ -1,8 +1,8 @@
 <!-- The home page: the first visit, where .build files are dropped or chosen, or the JSON of a
      build pasted, and read by the core in Rust; once one opens, the two bands, the site above the
      open builds, the notice of the files refused between them, and under them the page of the
-     build shown, or the library, shown by My library while builds are open. Nothing but the page
-     itself while the open builds of the last visit open again. -->
+     build shown, or the library, once no build is shown and it holds builds. Nothing but the page
+     itself while the open builds of the last visit open again, or while the library is read. -->
 <script lang="ts">
 	import OpenBuildsBand from '#lib/bands/OpenBuildsBand.svelte';
 	import SiteBand from '#lib/bands/SiteBand.svelte';
@@ -12,6 +12,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { lastVisit } from '#lib/library/last-visit.svelte.ts';
 	import LibraryPage from '#lib/library/LibraryPage.svelte';
+	import { libraryRows } from '#lib/library/library-rows.svelte.ts';
 	import RefusedNotice from '#lib/notices/RefusedNotice.svelte';
 	import { homeView } from '#lib/page/home-view.ts';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
@@ -27,10 +28,18 @@
 	const view = $derived(
 		homeView({
 			hasShownBuild: openBuilds.current !== undefined,
-			openBuildCount: openBuilds.all.length,
-			isReopening: lastVisit.isReopening
+			isReopening: lastVisit.isReopening,
+			libraryHoldsBuilds: libraryRows.holdsBuilds
 		})
 	);
+
+	// The builds of the library read again once the page first shows it, or must know whether it
+	// holds any, and not before: a visit that only looks at its builds never pays for it.
+	$effect(() => {
+		if (view === 'library' || view === 'reading-library') {
+			void libraryRows.readOnce();
+		}
+	});
 
 	/**
 	 * Closes the notice of the files refused, the keyboard on the tab of the build shown, or on the
@@ -38,7 +47,11 @@
 	 */
 	function closeRefusedNotice(): void {
 		opening.dismissRefused();
-		void buildsBand?.focusShownTab();
+		if (openBuilds.all.length > 0) {
+			void buildsBand?.focusShownTab();
+		} else {
+			libraryPage?.focusStrip();
+		}
 	}
 </script>
 
@@ -56,7 +69,10 @@
 				<RefusedNotice refused={opening.refused} onclose={closeRefusedNotice} />
 			{/key}
 		{/if}
-		<OpenBuildsBand bind:this={buildsBand} focusPage={() => libraryPage?.focusStrip()} />
+		<!-- While a build is open only: the library of a visit with none has the band of the site alone. -->
+		{#if openBuilds.all.length > 0}
+			<OpenBuildsBand bind:this={buildsBand} focusPage={() => libraryPage?.focusStrip()} />
+		{/if}
 		{#if view === 'library'}
 			<LibraryPage bind:this={libraryPage} />
 		{:else if openBuilds.current !== undefined}

@@ -1,0 +1,141 @@
+// The rows of the library (specs.md, Library and Window layout): what the home page lists of each
+// build of the library, the last opened first. Its builds are read again by the core once, when
+// the page first needs them, each let go at once; then the rows follow the builds opened, without
+// reading them again.
+
+import type { ShownBuild } from '#lib/core.ts';
+import { readKeptBytes } from '#lib/page/read-files.ts';
+import { type Library, library } from './library.ts';
+
+/** What a row of the library shows of a build, and when it was opened last. */
+export interface LibraryRow extends Pick<
+	ShownBuild,
+	'contentKey' | 'name' | 'author' | 'ascendancy'
+> {
+	readonly levels: Pick<ShownBuild['levels'], 'lowest' | 'highest' | 'isSnapshot'>;
+	/** When it was opened last, in milliseconds since 1970 (`Date.now()`). */
+	readonly openedAtMs: number;
+}
+
+/** The row of a build the core has read, opened last at this time. */
+export function libraryRowOf(build: ShownBuild, openedAtMs: number): LibraryRow {
+	const { contentKey, name, author, ascendancy, levels } = build;
+	const { lowest, highest, isSnapshot } = levels;
+	return {
+		contentKey,
+		name,
+		author,
+		ascendancy,
+		levels: { lowest, highest, isSnapshot },
+		openedAtMs
+	};
+}
+
+/** The rows of the library, read once, then kept up to date as builds open. */
+export class LibraryRows {
+	readonly #library: Library;
+	/** The rows, the last opened first. */
+	#rows = $state.raw<readonly LibraryRow[]>([]);
+	#isRead = $state(false);
+	/** The builds of the library being read again, none before the first call. */
+	#reading: Promise<void> | undefined;
+
+	constructor(library: Library) {
+		this.#library = library;
+	}
+
+	/** The rows, the last opened first: those read and those of the builds opened since. */
+	get rows(): readonly LibraryRow[] {
+		return this.#rows;
+	}
+
+	/**
+	 * How many builds the library lists: none until it is read, so that the page never takes a
+	 * library it hasn't read for an empty one.
+	 */
+	get count(): number | undefined {
+		return this.#isRead ? this.#rows.length : undefined;
+	}
+
+	/**
+	 * Whether the library holds builds: as soon as one has a row, a build opened or opened again;
+	 * none while it is unknown, until the library is read.
+	 */
+	get holdsBuilds(): boolean | undefined {
+		return this.#rows.length > 0 ? true : this.#isRead ? false : undefined;
+	}
+
+	/**
+	 * Reads the builds of the library again, at the first call of the page's lifetime, each by
+	 * the core, then let go: a build it can no longer read has no row, its file left in the
+	 * storage (specs.md, Library). The builds opened meanwhile keep their row. Never rejected: when
+	 * the core can't load, which the page already says, the rows are those of the builds opened.
+	 */
+	readOnce(): Promise<void> {
+		this.#reading ??= this.#readAll();
+		return this.#reading;
+	}
+
+	/**
+	 * Places the row of a build at its time, in place of the row of its content when it was opened
+	 * later: a build opened, the first of the library, or one opened again at the next visit.
+	 */
+	place(row: LibraryRow): void {
+		this.#rows = withRow(this.#rows, row);
+	}
+
+	/**
+	 * Forgets the rows and that the library was read, as a fresh page, at the end of a test, once
+	 * the library being read is read, which would give its rows after.
+	 */
+	async forget(): Promise<void> {
+		await this.#reading;
+		this.#rows = [];
+		this.#isRead = false;
+		this.#reading = undefined;
+	}
+
+	async #readAll(): Promise<void> {
+		let rowsRead: LibraryRow[] = [];
+		try {
+			rowsRead = await rowsOf(await this.#library.buildsKept());
+		} catch (error) {
+			console.error('library: the builds kept could not be read again', error);
+		}
+		this.#rows = rowsRead.reduce(withRow, this.#rows);
+		this.#isRead = true;
+	}
+}
+
+/** The rows of the builds of the library the core reads, each build let go once its row is made. */
+async function rowsOf(
+	builds: readonly { bytes: Uint8Array; openedAtMs: number }[]
+): Promise<LibraryRow[]> {
+	const rows: LibraryRow[] = [];
+	for (const { bytes, openedAtMs } of builds) {
+		const readBuild = await readKeptBytes(bytes);
+		if (readBuild.kind === 'build') {
+			rows.push(libraryRowOf(readBuild.build, openedAtMs));
+			readBuild.build.kept.free();
+		}
+	}
+	return rows;
+}
+
+/**
+ * The rows with this one in place of the row of its content, the later opened of the two kept;
+ * the last opened first, two opened at the same time in the order of their keys.
+ */
+function withRow(rows: readonly LibraryRow[], row: LibraryRow): readonly LibraryRow[] {
+	const rowOfSameContent = rows.find((other) => other.contentKey === row.contentKey);
+	if (rowOfSameContent !== undefined && rowOfSameContent.openedAtMs >= row.openedAtMs) {
+		return rows;
+	}
+	return [...rows.filter((other) => other.contentKey !== row.contentKey), row].sort(
+		(one, other) =>
+			other.openedAtMs - one.openedAtMs || (one.contentKey < other.contentKey ? -1 : 1)
+	);
+}
+
+/** The rows of the library of the page. */
+export const libraryRows = new LibraryRows(library);

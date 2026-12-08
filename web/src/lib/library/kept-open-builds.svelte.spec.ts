@@ -4,7 +4,7 @@ import { OpenBuilds } from '#lib/page/open-builds.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { keepOpenBuildsAsTheyChange, keptOpenBuildsOf } from './kept-open-builds.svelte.ts';
 import { Library } from './library.ts';
-import { memoryStorage } from './memory-storage.test-helper.ts';
+import { countedStorage } from './memory-storage.test-helper.ts';
 
 /** The open builds, once each build of these keys is opened in turn. */
 function opened(...contentKeys: string[]): OpenBuilds {
@@ -50,7 +50,7 @@ describe('the open builds as they are kept', () => {
 
 describe('the open builds kept as they change', () => {
 	it('are kept at once, then at each change: a level, another shown, a build closed', async () => {
-		const storage = memoryStorage();
+		const storage = countedStorage();
 		const library = new Library(() => Promise.resolve(storage));
 		const openBuilds = opened('a', 'b');
 		const stop = keepOpenBuildsAsTheyChange(openBuilds, library);
@@ -91,7 +91,7 @@ describe('the open builds kept as they change', () => {
 	});
 
 	it('are no longer kept once stopped', async () => {
-		const storage = memoryStorage();
+		const storage = countedStorage();
 		const library = new Library(() => Promise.resolve(storage));
 		const openBuilds = opened('a');
 		const stop = keepOpenBuildsAsTheyChange(openBuilds, library);
