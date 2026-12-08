@@ -1,6 +1,6 @@
 // The sample build of Pathweaver (specs.md, Opening builds) in a real browser: the file the website serves,
 // read by the core with the game data of the page, opens without a warning, so that an update of the game
-// data (`update-game-data`) says when it needs mending, and keeps every part of the format the steps to come
+// data (`update-poe2-data`) says when it needs mending, and keeps every part of the format the steps to come
 // draw; openSampleBuild opens it in its place among the files given, and nothing when it can't load.
 
 import { asset } from '$app/paths';

@@ -1,7 +1,7 @@
 //! The passives of the sample build of the website (`web/static/sample.build`; `specs.md`,
 //! Opening builds) on the tree of the version: the tests to read again when a new version of
 //! the game renames or moves a passive, the sample mended along the new tree (the
-//! `update-game-data` skill).
+//! `update-poe2-data` skill).
 
 use std::collections::BTreeSet;
 

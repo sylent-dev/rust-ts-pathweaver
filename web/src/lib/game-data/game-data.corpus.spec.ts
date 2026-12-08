@@ -1,6 +1,6 @@
 // The ids of the builds of the corpus, `inputs/builds/` (local only, never committed), and the
 // items their hints name, read through the core, looked up in the game data of the page: the test
-// to run again, and to look at, at each new version of the game data (the `update-game-data`
+// to run again, and to look at, at each new version of the game data (the `update-poe2-data`
 // skill). Skipped where the corpus isn't, as in the CI.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

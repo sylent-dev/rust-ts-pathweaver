@@ -1,5 +1,5 @@
 ---
-name: update-game-data
+name: update-poe2-data
 description: Convert the game data of a new version of Path of Exile 2 (the tree export, RePoE) into the files of the website, check them on the corpus, and commit the new folder. Use it when a new version or patch of the game comes out, or when the owner asks to update the game data.
 ---
 

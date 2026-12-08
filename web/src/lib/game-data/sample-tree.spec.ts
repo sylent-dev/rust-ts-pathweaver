@@ -1,6 +1,6 @@
 // The passives of the sample build of the website (`static/sample.build`) read along the passive
 // tree of the game data of the page, through the core: the test to run again at each new version
-// of the game data (the `update-game-data` skill), whose tree may move or rename a passive the
+// of the game data (the `update-poe2-data` skill), whose tree may move or rename a passive the
 // sample takes.
 
 import { readFileSync } from 'node:fs';
