@@ -1,5 +1,5 @@
 // The library on the home page in a real browser (specs.md, Window layout): shown while builds are
-// open and none is, under the two bands; its strip to drop the files on, which Paste JSON turns
+// open and none is, under the two bands, by the brand and My library of the band of the site; its strip to drop the files on, which Paste JSON turns
 // into a field; the files it refuses said by the notice of the page; the foot of the site under it.
 
 import { flushSync } from 'svelte';
@@ -11,6 +11,7 @@ import { lastVisit } from '#lib/library/last-visit.svelte.ts';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
+import { followInPlace } from '#lib/page/followed-link.test-helper.ts';
 import { filesTransfer, NOT_TEXT_FILE, pasteEvent } from '#lib/page/dropped-files.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
@@ -141,4 +142,42 @@ describe('Paste JSON in the library', () => {
 		await expect.element(page.getByRole('heading', { name: 'Pasted' })).toBeVisible();
 		await expect.element(page.getByRole('heading', { name: 'My library' })).not.toBeInTheDocument();
 	});
+});
+
+describe('the way to the library', () => {
+	/** The band of the site. */
+	const band = () => page.getByRole('banner');
+
+	beforeEach(() => {
+		openBuilds.show(openBuilds.all[0]?.contentKey ?? '');
+		flushSync();
+	});
+
+	it('gives My library just after the brand, not the current page while a build is shown', async () => {
+		const links = [...band().element().querySelectorAll('a, button')].map((link) =>
+			link.textContent.trim()
+		);
+		expect(links.slice(0, 2)).toEqual(['Pathweaver', 'My library']);
+		await expect
+			.element(band().getByRole('link', { name: 'My library' }))
+			.not.toHaveAttribute('aria-current');
+	});
+
+	it.each(['My library', 'Pathweaver'])(
+		'shows the library from the page of a build by %s, My library then the current page',
+		async (name) => {
+			const link = band().getByRole('link', { name, exact: true });
+
+			await followInPlace(link);
+
+			await expect.element(link).toHaveAttribute('href', '/');
+			await expect
+				.element(page.getByRole('heading', { name: 'My library', level: 1 }))
+				.toBeVisible();
+			await expect
+				.element(band().getByRole('link', { name: 'My library' }))
+				.toHaveAttribute('aria-current', 'page');
+			expect(openBuilds.all.length).toBe(1);
+		}
+	);
 });

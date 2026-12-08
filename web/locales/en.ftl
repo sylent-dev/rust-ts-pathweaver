@@ -9,6 +9,8 @@ app-page-title = { app-name } · Build viewer and planner for Path of Exile 2
 
 # The name a screen reader gives the links of the band of the site.
 site-band = Site
+# Shows the library, the builds opened in this browser.
+site-my-library = My library
 # Opens the page of questions.
 site-faq = FAQ
 # Opens a new issue on GitHub.

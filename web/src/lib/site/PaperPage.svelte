@@ -6,7 +6,8 @@
      them; the foot of the site under the page, the page and its foot filling the window together
      (the foot at the bottom of the window when the page is short, at the bottom of its scroll when
      it is long), the paper and the fluid running on over its top as the page fades into it. The
-     brand leads to the home page, but on the home page itself (`brand`). -->
+     brand leads to the home page, the library while builds are open, but on the home page itself
+     (`brand`). -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -14,6 +15,7 @@
 	import GridFluid from './GridFluid.svelte';
 	import { t } from '#lib/i18n.ts';
 	import { fileDrop } from '#lib/page/file-drop.svelte.ts';
+	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 	import WhatsNext from '#lib/whats-next/WhatsNext.svelte';
 	import SiteFoot from './SiteFoot.svelte';
 	import SiteLink from './SiteLink.svelte';
@@ -56,7 +58,9 @@
 		<div class="top">
 			<!-- The name larger, a little further from the mark, on its middle (2l, the mock-up). -->
 			{#if brand === 'link-home'}
-				<a class="home" href={resolve('/')}>{@render brandOfPage()}</a>
+				<a class="home" href={resolve('/')} onclick={() => openBuilds.showNone()}>
+					{@render brandOfPage()}
+				</a>
 			{:else}
 				{@render brandOfPage()}
 			{/if}
