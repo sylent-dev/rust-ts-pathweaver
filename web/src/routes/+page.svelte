@@ -13,6 +13,7 @@
 	import { lastVisit } from '#lib/library/last-visit.svelte.ts';
 	import LibraryPage from '#lib/library/LibraryPage.svelte';
 	import RefusedNotice from '#lib/notices/RefusedNotice.svelte';
+	import { homeView } from '#lib/page/home-view.ts';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 	import { opening } from '#lib/page/opening.svelte.ts';
 
@@ -21,10 +22,20 @@
 
 	let buildsBand: OpenBuildsBand | undefined = $state();
 
-	/** The library, while builds are open and none is shown. */
-	const isLibraryShown = $derived(openBuilds.current === undefined && openBuilds.all.length > 0);
+	let libraryPage: LibraryPage | undefined = $state();
 
-	/** Closes the notice of the files refused, the keyboard on the tab of the build shown. */
+	const view = $derived(
+		homeView({
+			hasShownBuild: openBuilds.current !== undefined,
+			openBuildCount: openBuilds.all.length,
+			isReopening: lastVisit.isReopening
+		})
+	);
+
+	/**
+	 * Closes the notice of the files refused, the keyboard on the tab of the build shown, or on the
+	 * strip of the library when none is.
+	 */
 	function closeRefusedNotice(): void {
 		opening.dismissRefused();
 		void buildsBand?.focusShownTab();
@@ -35,7 +46,7 @@
 	<title>{t('app-page-title')}</title>
 </svelte:head>
 
-{#if openBuilds.current !== undefined || isLibraryShown}
+{#if view === 'build' || view === 'library'}
 	<div class="with-bands">
 		<SiteBand />
 		<!-- Drawn again for each drop that refuses files, so that a screen reader says it again; under the
@@ -45,14 +56,14 @@
 				<RefusedNotice refused={opening.refused} onclose={closeRefusedNotice} />
 			{/key}
 		{/if}
-		<OpenBuildsBand bind:this={buildsBand} />
-		{#if openBuilds.current === undefined}
-			<LibraryPage />
-		{:else}
+		<OpenBuildsBand bind:this={buildsBand} focusPage={() => libraryPage?.focusStrip()} />
+		{#if view === 'library'}
+			<LibraryPage bind:this={libraryPage} />
+		{:else if openBuilds.current !== undefined}
 			<BuildPage build={openBuilds.current} />
 		{/if}
 	</div>
-{:else if !lastVisit.isReopening}
+{:else if view === 'first-visit'}
 	<FirstVisitPage {core} />
 {/if}
 

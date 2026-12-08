@@ -1,6 +1,8 @@
 // The library on the home page in a real browser (specs.md, Window layout): shown while builds are
-// open and none is, under the two bands, by the brand and My library of the band of the site; its strip to drop the files on, which Paste JSON turns
-// into a field; the files it refuses said by the notice of the page; the foot of the site under it.
+// open and none is, under the two bands, by the brand and My library of the band of the site; its
+// strip to drop the files on, which Paste JSON turns into a field; the files it refuses said by
+// the notice of the page; the keyboard on the strip once a close leaves no tab shown; the foot of
+// the site under it.
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -101,6 +103,36 @@ describe('the library', () => {
 	});
 });
 
+describe('the keyboard on the library', () => {
+	it('goes to the strip once the notice of the files refused is closed', async () => {
+		await opening.open([NOT_TEXT_FILE]);
+
+		await page.getByRole('alert').getByRole('button', { name: 'Close' }).click();
+
+		await expect.poll(() => document.activeElement).toBe(strip().element());
+	});
+
+	it('goes to the strip once a tab is closed, no build shown', async () => {
+		await opening.open([new File(['{ "name": "Frost" }'], 'frost.build')]);
+		openBuilds.showNone();
+		flushSync();
+
+		await page.getByRole('button', { name: 'Close Frost' }).click();
+
+		await expect.poll(() => document.activeElement).toBe(strip().element());
+		expect(openBuilds.all.length).toBe(1);
+	});
+
+	it('goes to the field when the strip is the field of Paste JSON', async () => {
+		await opening.open([NOT_TEXT_FILE]);
+		await page.getByRole('button', { name: 'Paste JSON' }).click();
+
+		await page.getByRole('alert').getByRole('button', { name: 'Close' }).click();
+
+		await expect.poll(() => document.activeElement).toBe(page.getByRole('textbox').element());
+	});
+});
+
 describe('Paste JSON in the library', () => {
 	it('turns the strip into a field 200 pixels high, against Drop a file instead, which gives it back, the keyboard on it', async () => {
 		await page.getByRole('button', { name: 'Paste JSON' }).click();
@@ -133,6 +165,24 @@ describe('Paste JSON in the library', () => {
 		await expect.element(strip()).toBeVisible();
 	});
 
+	it('gives the strip back to files dropped, the notice saying those refused', async () => {
+		await page.getByRole('button', { name: 'Paste JSON' }).click();
+
+		const event = new DragEvent('drop', {
+			dataTransfer: filesTransfer([NOT_TEXT_FILE]),
+			cancelable: true
+		});
+		window.dispatchEvent(event);
+		fileDrop.drop(event);
+		await opening.open([]);
+
+		await expect.element(strip()).toBeVisible();
+		await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent("passive-tree.png isn't a text file");
+	});
+
 	it('opens a build pasted and shows it', async () => {
 		await page.getByRole('button', { name: 'Paste JSON' }).click();
 
@@ -149,7 +199,11 @@ describe('the way to the library', () => {
 	const band = () => page.getByRole('banner');
 
 	beforeEach(() => {
-		openBuilds.show(openBuilds.all[0]?.contentKey ?? '');
+		const [ember] = openBuilds.all;
+		if (ember === undefined) {
+			throw new Error('no build open');
+		}
+		openBuilds.show(ember.contentKey);
 		flushSync();
 	});
 
@@ -178,6 +232,19 @@ describe('the way to the library', () => {
 				.element(band().getByRole('link', { name: 'My library' }))
 				.toHaveAttribute('aria-current', 'page');
 			expect(openBuilds.all.length).toBe(1);
+		}
+	);
+
+	it.each(['Control', 'Shift'])(
+		'keeps the build shown when My library is opened elsewhere, %s held',
+		async (key) => {
+			const shown = openBuilds.current;
+
+			await followInPlace(band().getByRole('link', { name: 'My library' }), {
+				modifiers: [key as 'Control' | 'Shift']
+			});
+
+			expect(openBuilds.current).toBe(shown);
 		}
 	);
 });

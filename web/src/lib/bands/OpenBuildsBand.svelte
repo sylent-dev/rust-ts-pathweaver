@@ -13,6 +13,16 @@
 	import MoreBuilds from './MoreBuilds.svelte';
 	import OpenBuildTab from './OpenBuildTab.svelte';
 
+	interface Props {
+		/**
+		 * Gives the keyboard to the page under the band when no build is shown (the library), so
+		 * that a close never leaves it nowhere.
+		 */
+		focusPage?: () => void;
+	}
+
+	let { focusPage }: Props = $props();
+
 	let chooser: FileChooser;
 	/** None once the band leaves the page, its last build closed. */
 	let band: HTMLElement | null = $state(null);
@@ -34,14 +44,26 @@
 
 	/**
 	 * Puts the keyboard on the tab of the build shown, once it is drawn, as when the notice over
-	 * the band is closed; nowhere when the last build was closed, which takes the band off the page.
+	 * the band is closed; on the page under the band when no build is shown; nowhere when the last
+	 * build was closed, which takes the band off the page.
 	 */
 	export async function focusShownTab(): Promise<void> {
 		await tick();
-		band?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus();
+		if (band === null) {
+			return;
+		}
+		const shownTab = band.querySelector<HTMLButtonElement>('[aria-current="true"]');
+		if (shownTab === null) {
+			focusPage?.();
+		} else {
+			shownTab.focus();
+		}
 	}
 
-	/** Closes a build, the keyboard on the tab of the build shown then (the owner, 2026-11-24). */
+	/**
+	 * Closes a build, the keyboard on the tab of the build shown then (the owner, 2026-11-24), or
+	 * on the page under the band when none is.
+	 */
 	function close(contentKey: string): void {
 		openBuilds.close(contentKey);
 		void focusShownTab();

@@ -15,7 +15,7 @@
 	import GridFluid from './GridFluid.svelte';
 	import { t } from '#lib/i18n.ts';
 	import { fileDrop } from '#lib/page/file-drop.svelte.ts';
-	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+	import { showLibraryOnFollow } from '#lib/library/library-link.ts';
 	import WhatsNext from '#lib/whats-next/WhatsNext.svelte';
 	import SiteFoot from './SiteFoot.svelte';
 	import SiteLink from './SiteLink.svelte';
@@ -58,7 +58,7 @@
 		<div class="top">
 			<!-- The name larger, a little further from the mark, on its middle (2l, the mock-up). -->
 			{#if brand === 'link-home'}
-				<a class="home" href={resolve('/')} onclick={() => openBuilds.showNone()}>
+				<a class="home" href={resolve('/')} onclick={showLibraryOnFollow}>
 					{@render brandOfPage()}
 				</a>
 			{:else}

@@ -7,12 +7,19 @@
 	import { t } from '#lib/i18n.ts';
 	import SiteFoot from '#lib/site/SiteFoot.svelte';
 	import DropStrip from './DropStrip.svelte';
+
+	let strip: DropStrip;
+
+	/** Gives the keyboard to the strip, the first thing the page offers to do. */
+	export function focusStrip(): void {
+		strip.focus();
+	}
 </script>
 
 <main class="library">
 	<div class="content">
 		<h1>{t('library-title')}</h1>
-		<DropStrip />
+		<DropStrip bind:this={strip} />
 		<p class="kept-here">{t('library-kept-here')}</p>
 	</div>
 </main>

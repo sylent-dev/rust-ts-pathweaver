@@ -1,12 +1,12 @@
 <!-- The drop zone (specs.md, Window layout): a click chooses the files, the files dropped anywhere
      on the page open (the layout hears them). The zone of the first visit, or the strip of the
      library, low and wide, its icon on the left of its words, which never says the files refused:
-     the notice of the page does. Black at 50 % over the page,
-     its icon four corners around a +, which close in on it a little on hover and firmly while
-     files are over the page, the zone lit then and saying « Let go to open it ». When no file of
-     a drop opens, it says why, without its icon, a thin line in the red around it, its call at
-     its foot, until the next files. It fills its box (ZoneBox), which Paste JSON gives to a field
-     (PasteField), and reads from it, without a default, the looks of its title (--zone-title-size,
+     the notice of the page does. Black at 50 % over the page, its icon four corners around a +,
+     which close in on it a little on hover and firmly while files are over the page, the zone lit
+     then and saying « Let go to open it ». When no file of a drop opens, the zone of the first
+     visit says why, without its icon, a thin line in the red around it, its call at its foot, until
+     the next files. It fills its box (ZoneBox), which Paste JSON gives to a field (PasteField), and
+     reads from it, without a default, the looks of its title (--zone-title-size,
      --zone-title-weight, --zone-title-spacing), its call (--zone-call-size) and its refusal
      (--zone-refused-ring). -->
 <script lang="ts">
@@ -24,6 +24,12 @@
 	let { shape }: Props = $props();
 
 	let chooser: FileChooser;
+	let callButton: HTMLButtonElement;
+
+	/** Gives the keyboard to the zone. */
+	export function focus(): void {
+		callButton.focus();
+	}
 
 	/** Its title and its call while no file is over the page. */
 	const wordsAtRest = $derived(
@@ -53,6 +59,7 @@
 
 <div class="zone">
 	<button
+		bind:this={callButton}
 		type="button"
 		class="call"
 		class:is-strip={shape === 'strip'}

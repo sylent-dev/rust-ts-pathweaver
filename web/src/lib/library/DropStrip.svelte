@@ -4,40 +4,28 @@
      Paste JSON, taller, the button becoming **Drop a file instead**. Whether it is the field
      belongs to the strip alone, as on the first visit. -->
 <script lang="ts">
-	import DropZone from '#lib/home/DropZone.svelte';
-	import PasteField from '#lib/home/PasteField.svelte';
-	import ZoneBox from '#lib/home/ZoneBox.svelte';
+	import PastableZone from '#lib/home/PastableZone.svelte';
 	import { t } from '#lib/i18n.ts';
-	import { carriesFiles } from '#lib/page/file-drop.svelte.ts';
 
 	/** Whether the strip is the field of Paste JSON. */
 	let isPasting = $state(false);
 	let pasteSwitch: HTMLButtonElement;
+	let zone: PastableZone;
+
+	/** Gives the keyboard to the strip, or to the field it became. */
+	export function focus(): void {
+		zone.focus();
+	}
 
 	/** Gives the strip back, the keyboard on the button that turns it into the field again. */
 	function backToFiles(): void {
 		isPasting = false;
 		pasteSwitch.focus();
 	}
-
-	/** Files dropped give the strip back. */
-	function hearDrop(event: DragEvent): void {
-		if (carriesFiles(event)) {
-			isPasting = false;
-		}
-	}
 </script>
 
-<svelte:window ondrop={hearDrop} />
-
 <div class="strip" class:is-pasting={isPasting}>
-	<ZoneBox shape="strip">
-		{#if isPasting}
-			<PasteField onback={backToFiles} />
-		{:else}
-			<DropZone shape="strip" />
-		{/if}
-	</ZoneBox>
+	<PastableZone bind:this={zone} shape="strip" bind:isPasting onback={backToFiles} />
 	<button
 		bind:this={pasteSwitch}
 		type="button"

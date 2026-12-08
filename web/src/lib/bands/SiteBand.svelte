@@ -7,24 +7,20 @@
 	import { resolve } from '$app/paths';
 	import Brand from '#lib/brand/Brand.svelte';
 	import { t } from '#lib/i18n.ts';
+	import { showLibraryOnFollow } from '#lib/library/library-link.ts';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 	import { REPORT_BUG_URL } from '#lib/site/site-links.ts';
 	import SiteLink from '#lib/site/SiteLink.svelte';
 	import WhatsNext from '#lib/whats-next/WhatsNext.svelte';
-
-	/** The library is the home page with no build shown. */
-	const showLibrary = (): void => {
-		openBuilds.showNone();
-	};
 </script>
 
 <header class="band graph-paper">
-	<a class="home" href={resolve('/')} onclick={showLibrary}><Brand /></a>
+	<a class="home" href={resolve('/')} onclick={showLibraryOnFollow}><Brand /></a>
 	<nav class="links" aria-label={t('site-band')}>
 		<SiteLink
 			pageHref={resolve('/')}
 			isCurrent={openBuilds.current === undefined}
-			onclick={showLibrary}
+			onclick={showLibraryOnFollow}
 			label={t('site-my-library')}
 		/>
 		<div class="other-links">
