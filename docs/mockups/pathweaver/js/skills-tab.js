@@ -11,7 +11,7 @@
 // - a skill new at the level tagged « NEW » on the top edge of its card, just before its badge (T3 of
 //   three), its title swept by a light.
 // The card of a gem on hover of its badge, its mark or its name (js/gem-hover.js), the card of a note on
-// its mark. The tab is as high as the Overview (668 px) and scrolls inside when its skills don't fit.
+// its mark. The tab is as high as the Overview (640 px) and scrolls inside when its skills don't fit.
 
 // The skills at a level, of the build shown or of a case (`source`, a key of SKILL_SOURCES).
 const stSkills = (level, source) => (source ? SKILL_SOURCES[source] : skillsAt)(level).map(skill => skillRow(skill, level));

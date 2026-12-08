@@ -22,8 +22,9 @@ const withFreeLine = windowHtml => windowHtml.replace(/>/, `>${freeLine()}`);
 // that it isn't taken for the version of Pathweaver (1 · Calm of six ways from calm to wild, the owner, 2026-12-08;
 // the five others in the history of Git); Discord and Support on the right, both in the accent, the colour of the
 // text on hover. No line over it, no notice of Grinding Gear Games, which the foot of the pages of the site carries
-// (the owner, 2026-12-08).
-const statusBar = () => `<footer class="status-bar">
+// (the owner, 2026-12-08). In the colour of the tree and its graph paper, set apart from the dark bar of the tree and
+// the right column over it (the owner, 2026-12-08; in their shade, tried and set aside).
+const statusBar = () => `<footer class="status-bar graph-paper">
   <span class="status-bar-version">Path of Exile 2 · ${DATA_VERSION}</span>
   <nav class="status-bar-links">
     <a class="status-bar-link" href="${DISCORD_URL}" target="_blank" rel="noopener">Discord</a>

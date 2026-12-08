@@ -1,6 +1,6 @@
 // The page of a build at 1,920 px (2k4, the owner, 2026-11-21): how the views use a window twice as wide as the
 // 960 px they were drawn at, one way each, kept of three (the others in the history of Git). The height stays
-// that of the tabs at 960 px (668 px): a screen of 1,920 × 1,080. The side panel of the open builds waits in
+// that of the tabs at 960 px (640 px): a screen of 1,920 × 1,080. The side panel of the open builds waits in
 // docs/backlog.md.
 // - Overview, O1: the tree takes the width, the column stays 330 px with its drawer: the tree is what one zooms
 //   in, the column reads as at 960 (a column in two or three set aside).

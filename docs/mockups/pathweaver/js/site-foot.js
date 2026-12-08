@@ -1,5 +1,5 @@
-// The foot of the site (4bis2; the owner, 2026-11-30): under the home page (the first visit, the
-// library) and the pages of text, at the bottom of their scroll; none under the page of a build, a tool
+// The foot of the site (4bis2; the owner, 2026-11-30): under the first visit and the pages of text, at the
+// bottom of their scroll; none under the library (8 bis, its status bar) nor the page of a build, a tool
 // whose band holds its links (the owner, 2026-11-30: a thin line there, then none; the thin line whole
 // at commit fbdea00 and in the history of this branch); its links sorted under four headings, in the art direction
 // of the foot of Exile Market (the owner, 2026-11-30, from its screenshot: its blades, a shade darker
@@ -46,8 +46,8 @@ const siteFoot = ({ bleed = false } = {}) => `<footer class="site-foot graph-pap
 </footer>`;
 
 // The paper of the page over its foot goes on from where its lines stop. Its paper: the page itself (.home-drop,
-// .site-paper: a tile of --home-grid from its corner), or else the graph paper of its last block (the library: a tile
-// of --texture-size, shifted by an eighth, css/textures.css). Measured once drawn: a page of text only knows its
+// .site-paper: a tile of --home-grid from its corner), or else the graph paper of its last block (a tile of
+// --texture-size, shifted by an eighth, css/textures.css; the library until 8 bis). Measured once drawn: a page of text only knows its
 // height then.
 const modulo = (value, tile) => ((value % tile) + tile) % tile;
 function bleedPhases() {

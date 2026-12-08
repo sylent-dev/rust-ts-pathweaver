@@ -85,7 +85,7 @@
   --border-width: 0;   /* no borders: the blocks are told apart by their colours only (the owner, 2026-11-17) */
   --portrait-radius: 50%;
   --portrait-ring: none;
-  --build-tab-height: 668px;   /* a tab of a build, the window at 960 × 1,080 under its bands */
+  --build-tab-height: 640px;   /* a tab of a build, the window at 960 × 1,080 between its bands and its status bar (668 px before 8 bis) */
   --popover-radius: 3px;   /* the windows that hang under a control: the menu, the changes, Download, the cards (the owner, 2026-11-19) */
   --popover-gap: 3px;   /* how far under its control such a window hangs */
   --note-tilt: -8deg;   /* the sticky note « ? », tilted */

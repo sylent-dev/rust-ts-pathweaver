@@ -1,5 +1,5 @@
 // The overflow of the right column (2j4): E2, the inventory a drawer (js/side-overflow.js). In the Overview at the level of the band,
-// then on three columns alone at their real height, 668 px: the worst case of the corpus, 14 skills at
+// then on three columns alone at their real height, 640 px: the worst case of the corpus, 14 skills at
 // 53 where 20 things are new (a build of the corpus beside the inventory of the build shown); its
 // median, 9 skills, the build shown at 40; the build shown at 100, where nothing is new; and a case
 // past the corpus, so that « and N more skills » shows: the worst case with three skills of the build shown
