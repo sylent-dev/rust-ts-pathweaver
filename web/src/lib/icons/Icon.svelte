@@ -80,7 +80,7 @@
 <style>
 	/* Level as it lifts, both its ends alike (the mock-up, css/library.css; the owner, 2026-11-18). */
 	.lid {
-		translate: 0 var(--icon-lid-rise, 0);
+		translate: 0 calc(-1 * var(--icon-lid-rise, 0px));
 		transition: translate 0.3s var(--ease-overshoot);
 	}
 

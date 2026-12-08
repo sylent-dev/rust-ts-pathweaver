@@ -151,8 +151,8 @@ describe('a row that asks', () => {
 			isOpen: true,
 			isAsking: true
 		});
-		const name = row.querySelector<HTMLElement>('.ask-name');
-		const words = [...row.querySelectorAll<HTMLElement>('.ask > span')];
+		const name = row.querySelector<HTMLElement>('.question-name');
+		const words = [...row.querySelectorAll<HTMLElement>('.question > span')];
 
 		expect(words.map((part) => part.textContent)).toEqual([
 			'Remove “',
@@ -162,6 +162,22 @@ describe('a row that asks', () => {
 		expect((name?.scrollWidth ?? 0) > (name?.clientWidth ?? 0)).toBe(true);
 		expect(words.map((part) => part.scrollWidth <= part.clientWidth)).toEqual([true, true, true]);
 		expect(row.getBoundingClientRect().height).toBe(56);
+	});
+
+	it('describes Remove and Cancel by its question to a screen reader', async () => {
+		const row = await drawn(rowOf(), { isOpen: true, isAsking: true });
+		const [remove, cancel] = row.querySelectorAll('button');
+
+		await expect
+			.element(remove)
+			.toHaveAccessibleDescription(
+				'Remove “Spark Stormweaver” from the library for good? Its tab closes too.'
+			);
+		await expect
+			.element(cancel)
+			.toHaveAccessibleDescription(
+				'Remove “Spark Stormweaver” from the library for good? Its tab closes too.'
+			);
 	});
 
 	it('calls Remove and Cancel back, and Esc as Cancel', async () => {

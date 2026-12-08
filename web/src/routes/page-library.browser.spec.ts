@@ -159,6 +159,13 @@ describe('the bin of a row', () => {
 	const rowNamed = (name: string) => page.getByRole('listitem').filter({ hasText: name });
 	const bin = (name: string) =>
 		rowNamed(name).getByRole('button', { name: 'Remove from the library' });
+	/** The question a row that asks shows, then the words of its buttons. */
+	const askingWords = (name: string) => {
+		const row = rowNamed(name).element();
+		return [row.querySelector('.question'), ...row.querySelectorAll('button')].map((part) =>
+			part?.textContent.replaceAll(/\s+/g, ' ').trim()
+		);
+	};
 
 	/** Opens Frost, then closes it: Frost first in the library, not open; Ember open, not shown. */
 	async function withFrostClosed(): Promise<string> {
@@ -174,10 +181,12 @@ describe('the bin of a row', () => {
 		await bin('Ember').click();
 
 		await expect
-			.element(rowNamed('Ember'))
-			.toHaveTextContent(
-				/^\s*Remove “Ember” from the library for good\?\s*Its tab closes too\.\s*Remove\s*Cancel\s*$/
-			);
+			.poll(() => askingWords('Ember'))
+			.toEqual([
+				'Remove “Ember” from the library for good? Its tab closes too.',
+				'Remove',
+				'Cancel'
+			]);
 		await expect
 			.poll(() => document.activeElement)
 			.toBe(page.getByRole('button', { name: 'Cancel' }).element());
@@ -189,8 +198,8 @@ describe('the bin of a row', () => {
 		await bin('Frost').click();
 
 		await expect
-			.element(rowNamed('Frost'))
-			.toHaveTextContent(/^\s*Remove “Frost” from the library for good\?\s*Remove\s*Cancel\s*$/);
+			.poll(() => askingWords('Frost'))
+			.toEqual(['Remove “Frost” from the library for good?', 'Remove', 'Cancel']);
 	});
 
 	it('asks one row at a time', async () => {
@@ -247,11 +256,14 @@ describe('the bin of a row', () => {
 		expect(openBuilds.all).toEqual([]);
 	});
 
-	it('gives the first visit back once the last build is removed', async () => {
+	it('gives the first visit back once the last build is removed, the keyboard on its drop zone', async () => {
 		await bin('Ember').click();
 		await page.getByRole('button', { name: 'Remove', exact: true }).click();
 
 		await expect.element(page.getByRole('button', { name: 'Open a sample build' })).toBeVisible();
+		await expect
+			.poll(() => document.activeElement)
+			.toBe(page.getByRole('button', { name: /Add your first build/ }).element());
 		await expect.element(page.getByRole('banner')).not.toBeInTheDocument();
 		expect(await library.buildsKept()).toEqual([]);
 	});

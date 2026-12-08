@@ -45,7 +45,16 @@
 			: t('library-levels', { lowest: row.levels.lowest, highest: row.levels.highest })
 	);
 	const name = $derived(plainName(row.name));
-	const ask = tAround('library-remove-ask', 'name');
+	const question = tAround('library-remove-ask', 'name');
+	/**
+	 * Where the words that describe Remove and Cancel to a screen reader are: the question, and
+	 * that the tab closes too, each in one piece, which the parts the row cuts the name between
+	 * aren't.
+	 */
+	const descriptionId = $props.id();
+	const description = $derived(
+		isOpen ? `${descriptionId}-question ${descriptionId}-tab-closes` : `${descriptionId}-question`
+	);
 
 	let openButton: HTMLButtonElement | undefined = $state();
 	let bin: HTMLButtonElement | undefined = $state();
@@ -79,18 +88,29 @@
 {#if isAsking}
 	<li class="row is-asking">
 		<BuildPortrait {ascendancy} sidePixels={PORTRAIT_SIDE_PIXELS} />
-		<span class="ask">
-			<span>{ask.before}</span><bdi class="ask-name">{name}</bdi><span>{ask.after}</span>
+		<span hidden id="{descriptionId}-question">{t('library-remove-ask', { name })}</span>
+		<span hidden id="{descriptionId}-tab-closes">{t('library-remove-tab-closes')}</span>
+		<span class="question">
+			<span>{question.before}</span><bdi class="question-name">{name}</bdi><span>
+				{question.after}
+			</span>
 			{#if isOpen}
 				<span class="tab-closes">{t('library-remove-tab-closes')}</span>
 			{/if}
 		</span>
-		<button type="button" class="remove" onclick={onremove} onkeydown={cancelOnEscape}>
+		<button
+			type="button"
+			class="remove"
+			aria-describedby={description}
+			onclick={onremove}
+			onkeydown={cancelOnEscape}
+		>
 			{t('library-remove')}
 		</button>
 		<button
 			type="button"
 			class="cancel"
+			aria-describedby={description}
 			onclick={oncancel}
 			onkeydown={cancelOnEscape}
 			{@attach focusAtOnce}
@@ -227,7 +247,7 @@
 	}
 
 	.bin:hover {
-		--icon-lid-rise: -1px;
+		--icon-lid-rise: 1px;
 		color: var(--error);
 	}
 
@@ -238,18 +258,19 @@
 		background: color-mix(in srgb, var(--error) 12%, transparent);
 	}
 
-	.ask {
+	/* Its spaces kept, those a translation puts around the name too. */
+	.question {
 		flex: 1;
 		min-width: 0;
 		display: flex;
-		white-space: nowrap;
+		white-space: pre;
 	}
 
-	.ask > span {
+	.question > span {
 		flex: none;
 	}
 
-	.ask-name {
+	.question-name {
 		flex: 0 1 auto;
 		min-width: 0;
 		overflow: hidden;

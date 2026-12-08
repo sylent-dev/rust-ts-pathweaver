@@ -10,12 +10,23 @@
 	import SiteFoot from '#lib/site/SiteFoot.svelte';
 	import DropStrip from './DropStrip.svelte';
 	import { libraryRows } from './library-rows.svelte.ts';
-	import LibraryRow from './LibraryRow.svelte';
+	import LibraryRowComponent from './LibraryRow.svelte';
 	import { removeFromLibrary } from './remove-from-library.ts';
 
+	interface Props {
+		/** Gives the keyboard to the first visit, once the last build is removed. */
+		focusFirstVisit: () => void;
+	}
+
+	let { focusFirstVisit }: Props = $props();
+
 	let strip: DropStrip;
-	/** The rows drawn, by the key of their build; none once a row is gone. */
-	const drawnRows: Record<string, LibraryRow | null> = $state({});
+	/**
+	 * The rows drawn, by the key of their build; none once a row is gone. A `$state`, though only
+	 * the moves of the keyboard read it: Svelte warns when the page runs of a `bind:this` into a
+	 * plain object.
+	 */
+	const drawnRows: Record<string, LibraryRowComponent | null> = $state({});
 	/** The key of the build whose row asks whether to remove it, none when no row asks. */
 	let askingKey: string | undefined = $state();
 	/** The keys of the builds open in a tab. */
@@ -34,7 +45,7 @@
 
 	/**
 	 * Removes a build, the keyboard on the row that takes its place, or on the one before it when it
-	 * was the last; the first visit comes back once the library holds none.
+	 * was the last; on the first visit, which comes back once the library holds none.
 	 */
 	function remove(contentKey: string): void {
 		const rows = libraryRows.rows;
@@ -42,7 +53,9 @@
 		const nextKey = (rows[index + 1] ?? rows[index - 1])?.contentKey;
 		askingKey = undefined;
 		removeFromLibrary(contentKey);
-		if (nextKey !== undefined) {
+		if (nextKey === undefined) {
+			focusFirstVisit();
+		} else {
 			void drawnRows[nextKey]?.focusOpen();
 		}
 	}
@@ -60,7 +73,7 @@
 		{#if libraryRows.rows.length > 0}
 			<ol class="rows">
 				{#each libraryRows.rows as row (row.contentKey)}
-					<LibraryRow
+					<LibraryRowComponent
 						bind:this={drawnRows[row.contentKey]}
 						{row}
 						isOpen={openKeys.has(row.contentKey)}

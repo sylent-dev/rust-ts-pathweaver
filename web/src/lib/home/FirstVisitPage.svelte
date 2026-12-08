@@ -20,6 +20,12 @@
 	/** Whether the drop zone is the field of Paste JSON. */
 	let isPasting = $state(false);
 	let pasteSwitch: SiteLink | undefined = $state();
+	let pastableZone: PastableZone | undefined = $state();
+
+	/** Gives the keyboard to the drop zone, the first thing the page offers to do. */
+	export function focusZone(): void {
+		pastableZone?.focus();
+	}
 
 	/** Gives the zone back, the keyboard on the link that turns it into the field again. */
 	function backToFiles(): void {
@@ -30,7 +36,7 @@
 
 <FirstVisit>
 	{#snippet zone()}
-		<PastableZone shape="zone" bind:isPasting onback={backToFiles} />
+		<PastableZone bind:this={pastableZone} shape="zone" bind:isPasting onback={backToFiles} />
 	{/snippet}
 	{#snippet below()}
 		<div class="links">

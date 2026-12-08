@@ -40,8 +40,8 @@ export class LibraryRows {
 	/** The builds of the library being read again, none before the first call. */
 	#reading: Promise<void> | undefined;
 	/**
-	 * The keys of the builds removed and not opened since, whose rows the library being read
-	 * would otherwise bring back.
+	 * The keys of the builds removed, whose rows the library being read would otherwise bring back;
+	 * a row placed again is later than the one read, which can't take its place.
 	 */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read by the rows' rules only, never drawn.
 	readonly #removedKeys = new Set<string>();
@@ -88,7 +88,6 @@ export class LibraryRows {
 	 * later: a build opened, the first of the library, or one opened again at the next visit.
 	 */
 	place(row: LibraryRow): void {
-		this.#removedKeys.delete(row.contentKey);
 		this.#rows = withRow(this.#rows, row);
 	}
 
