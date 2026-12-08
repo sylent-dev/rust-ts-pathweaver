@@ -1,5 +1,6 @@
-<!-- The box of the drop zone of the first visit, which the field of Paste JSON takes in its place
-     and its size (specs.md, Window layout): what it holds fills it, and reads from it, without a
+<!-- The box of the drop zone, which the field of Paste JSON takes in its place and its size
+     (specs.md, Window layout): the zone of the first visit, or the strip of the library, low and
+     wide, which takes the height and the width its row gives it. What it holds fills it, and reads from it, without a
      default, the looks they share (docs/code-quality.md, TypeScript and Svelte): the size, the
      weight and the spacing of their title (--zone-title-size, --zone-title-weight,
      --zone-title-spacing), the size of their call (--zone-call-size), the thin line in the red
@@ -8,14 +9,16 @@
 	import type { Snippet } from 'svelte';
 
 	interface Props {
+		/** The zone of the first visit, or the strip of the library. */
+		shape: 'zone' | 'strip';
 		/** The drop zone, or the field of Paste JSON. */
 		children: Snippet;
 	}
 
-	let { children }: Props = $props();
+	let { shape, children }: Props = $props();
 </script>
 
-<div class="zone-box">
+<div class="zone-box" class:is-strip={shape === 'strip'}>
 	{@render children()}
 </div>
 
@@ -30,5 +33,13 @@
 		   at 960. */
 		width: min(560px, calc(100cqi - 400px));
 		height: 260px;
+	}
+
+	/* Its title smaller, the strip being low (2l2, the mock-up). */
+	.is-strip {
+		--zone-title-size: 16px;
+		flex: 1;
+		width: auto;
+		height: auto;
 	}
 </style>

@@ -123,6 +123,17 @@ drop-zone-files-over =
        *[other] { $count } files over the page
     }
 
+## The library: the home page once a build was opened, every build opened in this browser.
+
+library-title = My library
+# Under the builds of the library.
+library-kept-here = Your builds stay in this browser. Nothing is sent anywhere.
+
+## The strip of the library: the drop zone low and wide, over the builds of the library.
+
+drop-strip-title = Add a build
+drop-strip-call = Drop .build files here, or click to choose them
+
 ## The sample build: beside Paste JSON, a dot between them, opens the sample of Pathweaver as a file dropped.
 
 sample-open = Open a sample build

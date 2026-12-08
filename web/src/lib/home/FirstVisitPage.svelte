@@ -42,11 +42,11 @@
 
 <FirstVisit>
 	{#snippet zone()}
-		<ZoneBox>
+		<ZoneBox shape="zone">
 			{#if isPasting}
 				<PasteField onback={backToFiles} />
 			{:else}
-				<DropZone />
+				<DropZone shape="zone" />
 			{/if}
 		</ZoneBox>
 	{/snippet}

@@ -1,0 +1,144 @@
+// The library on the home page in a real browser (specs.md, Window layout): shown while builds are
+// open and none is, under the two bands; its strip to drop the files on, which Paste JSON turns
+// into a field; the files it refuses said by the notice of the page; the foot of the site under it.
+
+import { flushSync } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import '#lib/style/tokens.css';
+import '#lib/style/base.css';
+import { lastVisit } from '#lib/library/last-visit.svelte.ts';
+import { fileDrop } from '#lib/page/file-drop.svelte.ts';
+import { openBuilds } from '#lib/page/open-builds.svelte.ts';
+import { opening } from '#lib/page/opening.svelte.ts';
+import { filesTransfer, NOT_TEXT_FILE, pasteEvent } from '#lib/page/dropped-files.test-helper.ts';
+import { resetPageState } from '#lib/page/page-state.test-helper.ts';
+import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import Page from './+page.svelte';
+
+/** The library shown, a build open in its tab. */
+beforeEach(async () => {
+	await page.viewport(1280, 900);
+	// As the layout does, which isn't mounted here: the library is empty, nothing opens again.
+	await lastVisit.reopenOnce();
+	mountForTest(Page, { target: document.body });
+	await opening.open([new File(['{ "name": "Ember" }'], 'ember.build')]);
+	openBuilds.showNone();
+	flushSync();
+});
+
+afterEach(async () => {
+	unmountEveryComponent();
+	await resetPageState();
+});
+
+/** The strip to drop the files on, by the words it shows at rest. */
+const strip = () => page.getByRole('button', { name: /Add a build/ });
+
+describe('the library', () => {
+	it('is shown under the two bands, the build open kept in its tab, none the current one', async () => {
+		await expect.element(page.getByRole('heading', { name: 'My library', level: 1 })).toBeVisible();
+		await expect
+			.element(strip())
+			.toHaveTextContent(/^\s*Add a build\s+Drop \.build files here, or click to choose them\s*$/);
+		await expect.element(page.getByRole('heading', { name: 'Ember' })).not.toBeInTheDocument();
+		const tab = page
+			.getByRole('navigation', { name: 'Open builds' })
+			.getByRole('button', { name: /Ember/ })
+			.first();
+		await expect.element(tab).toHaveAttribute('aria-current', 'false');
+		await expect
+			.element(page.getByText('Your builds stay in this browser. Nothing is sent anywhere.'))
+			.toBeVisible();
+	});
+
+	it('draws the foot of the site under it, as under the first visit', async () => {
+		const library = page.getByRole('main').element();
+		const foot = page.getByRole('contentinfo').element();
+
+		expect(Math.round(foot.getBoundingClientRect().top)).toBe(
+			Math.round(library.getBoundingClientRect().bottom)
+		);
+		expect(Math.round(foot.getBoundingClientRect().bottom)).toBe(900);
+	});
+
+	it('lays the strip 84 pixels high and the button of Paste JSON against its right, the full height', async () => {
+		const stripBox = strip().element().getBoundingClientRect();
+		const pasteBox = page
+			.getByRole('button', { name: 'Paste JSON' })
+			.element()
+			.getBoundingClientRect();
+
+		expect([stripBox.height, pasteBox.left, pasteBox.top, pasteBox.height]).toEqual([
+			84,
+			stripBox.right,
+			stripBox.top,
+			84
+		]);
+	});
+
+	it('says « Let go to open it » in the strip while files are over the page', async () => {
+		fileDrop.enter(
+			new DragEvent('dragenter', { dataTransfer: filesTransfer([new File([''], 'a.build')]) })
+		);
+
+		await expect
+			.element(page.getByRole('button', { name: /Let go to open it/ }))
+			.toHaveTextContent(/^\s*Let go to open it\s+1 file over the page\s*$/);
+	});
+
+	it('says the files it refuses in the notice of the page, never in the strip', async () => {
+		await opening.open([NOT_TEXT_FILE]);
+
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent("passive-tree.png isn't a text file");
+		await expect
+			.element(strip())
+			.toHaveTextContent(/^\s*Add a build\s+Drop \.build files here, or click to choose them\s*$/);
+		await expect.element(page.getByRole('heading', { name: 'My library' })).toBeVisible();
+	});
+});
+
+describe('Paste JSON in the library', () => {
+	it('turns the strip into a field 200 pixels high, against Drop a file instead, which gives it back, the keyboard on it', async () => {
+		await page.getByRole('button', { name: 'Paste JSON' }).click();
+
+		const fieldBox = page.getByRole('textbox', { name: 'The JSON of a build' }).element();
+		const backBox = page
+			.getByRole('button', { name: 'Drop a file instead' })
+			.element()
+			.getBoundingClientRect();
+		expect([
+			fieldBox.getBoundingClientRect().right,
+			fieldBox.getBoundingClientRect().height,
+			backBox.height
+		]).toEqual([backBox.left, 200, 200]);
+		expect(document.activeElement).toBe(fieldBox);
+
+		await page.getByRole('button', { name: 'Drop a file instead' }).click();
+
+		await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
+		await expect.element(strip()).toBeVisible();
+		expect(document.activeElement).toBe(page.getByRole('button', { name: 'Paste JSON' }).element());
+	});
+
+	it('gives the strip back on Esc', async () => {
+		await page.getByRole('button', { name: 'Paste JSON' }).click();
+
+		await userEvent.keyboard('{Escape}');
+
+		await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
+		await expect.element(strip()).toBeVisible();
+	});
+
+	it('opens a build pasted and shows it', async () => {
+		await page.getByRole('button', { name: 'Paste JSON' }).click();
+
+		page.getByRole('textbox').element().dispatchEvent(pasteEvent('{ "name": "Pasted" }'));
+		await opening.open([]);
+
+		await expect.element(page.getByRole('heading', { name: 'Pasted' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'My library' })).not.toBeInTheDocument();
+	});
+});
