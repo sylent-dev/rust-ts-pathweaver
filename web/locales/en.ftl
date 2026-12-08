@@ -20,7 +20,27 @@ site-whats-next = What's next
 # The name a screen reader gives a link of the site, which opens in a new tab. $label (String): its words.
 site-link-new-tab = { $label } (opens in a new tab)
 
-## The foot of the site, under the home page and the pages of text: its links under four headings,
+## The line above the pages of the site (the first visit and the pages of text): Pathweaver is
+## free, and the link to the page of its author on Ko-fi, where it takes gifts.
+
+# The name a screen reader gives the line.
+support-line = Support
+support-line-free = Pathweaver is free.
+support-line-link = Support it on Ko-fi
+
+## The status bar, at the bottom of the page of a build and of the library: the version of the game
+## whose data the website reads, then its links.
+
+# The name a screen reader gives the bar.
+status-bar = Status bar
+# The game named, so that the version isn't taken for that of Pathweaver. $version (String): the
+# version of the game, « 0.5.5 ».
+status-bar-game-version = Path of Exile 2 · { $version }
+status-bar-discord = Discord
+# Opens the page of the author on Ko-fi, where Pathweaver takes gifts.
+status-bar-support = Support
+
+## The foot of the site, under the first visit and the pages of text: its links under four headings,
 ## the notice of Grinding Gear Games and the name of the author.
 
 foot-help = Help

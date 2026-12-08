@@ -48,7 +48,7 @@
   mask-position: 12px 0, 0 0; mask-composite: intersect;
 }
 
-/* The paper of the page above running on over the top of the foot (bleed: the first visit, the library, the pages of
+/* The paper of the page above running on over the top of the foot (bleed: the first visit and the pages of
    text), at its tile and in its phase, so that its lines go on, fading out over the fade of the background (the owner, 2026-11-30: two papers there, a softer edge);
    and the fluid of the page over it (js/grid-fluid.js, continuationOf), fading out with it, under the links. */
 .foot-bleed { position: absolute; inset: 0 0 auto; z-index: -2; height: var(--foot-fade); pointer-events: none;

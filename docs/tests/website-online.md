@@ -1,11 +1,11 @@
-# The website online: the tests (step 3, 6a, the favicon)
+# The website online: the tests (step 3, 6a, the favicon, 8bis-b)
 
-The website is published to Cloudflare at each merge into `main`, at its own domain; these tests check that the address answers, that the core in WebAssembly loads there as it does on the owner's machine, and that Cloudflare sends the headers of `web/static/_headers`. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
+The website is published to Cloudflare at each merge into `main`, at its own domain; these tests check that the address answers, that the core in WebAssembly loads there as it does on the owner's machine, that Cloudflare sends the headers of `web/static/_headers`, and that the links to Ko-fi open its page in a new tab without the page loading anything from it before. Run the tests in a row. A ✅ is enough when it works; detail only what goes wrong.
 
 ## Before
 
 1. The pull request merged and the workflow **Deploy** green on `main` (the tab Actions of the repository).
-2. Run the tests 1 to 6 in Firefox, then in a Chromium (Chrome, Edge, Brave), each in a private window, so that no copy of the website kept by the browser answers in its place; run the test 1 on the phone as well.
+2. Run the tests 1 to 7 in Firefox, then in a Chromium (Chrome, Edge, Brave), each in a private window, so that no copy of the website kept by the browser answers in its place; run the test 1 on the phone as well.
 3. The file `inputs/builds/maxroll-aer0-ice-shot-amazon.build`, the largest of the corpus (71 KB).
 
 ## The tests
@@ -28,7 +28,10 @@ The website is published to Cloudflare at each merge into `main`, at its own dom
 6. **The favicon**: look at the tab of the page with the system in its light scheme, then in its dark scheme (the setting of the desktop), the page reloaded each time; then open `pathweaver.sylent.tools/favicon.svg` in a tab of its own. A theme of the browser that forces its own colours (a dark theme of Firefox on a light system) may draw a dark tab over a light system: judge the P by the colour of the tab.
    ✅ The tab shows the mark of Pathweaver beside the title, its three bars in blue, its P dark on a light tab and light on a dark tab, never the grey globe of a page without an icon; `/favicon.svg` opens as the mark alone, not a page « Not found ».
 
-7. **Your own scenarios**: whatever else you want to try.
+7. **The links to Ko-fi**: reload the page, the tab Network open and empty, and look at the top of the first visit; click **Support it on Ko-fi**. Back on the tab of Pathweaver, click **Open a sample build**, scroll to the bottom of the page if the bar there isn't in view, and click **Support** at the right of the bar there, then **Discord** beside it.
+   ✅ At the very top of the page, above the brand, a dark line: « Pathweaver is free. » in grey and « Support it on Ko-fi » in blue, bold; before the click, no request of the tab Network goes to `ko-fi.com` (filter on `ko-fi`: nothing). The click opens `https://ko-fi.com/sylentdev` in a new tab, the first visit still in its own. Under the page of the sample, a bar of the colour of the tree: « Path of Exile 2 · 0.5.5 » on its left, **Discord** and **Support** in blue on its right; Support opens the same page of Ko-fi in a new tab, Discord the invitation to the server of Sylent in another, the page of the build still in its own.
+
+8. **Your own scenarios**: whatever else you want to try.
 
 ## Results
 
@@ -40,4 +43,5 @@ The website is published to Cloudflare at each merge into `main`, at its own dom
 | 4. Nothing from elsewhere | | |
 | 5. The sample build online | | |
 | 6. The favicon (light, dark) | | |
-| 7. Your own scenarios | | |
+| 7. The links to Ko-fi | | |
+| 8. Your own scenarios | | |

@@ -1,4 +1,4 @@
-/* The controls over the tree (js/tree-controls.js): the legend at the top, the bottom bar T14 · Ghost.
+/* The controls over the tree (js/tree-controls.js): the bottom bar T14 · Ghost, the legend at the top taken out (2026-12-08).
    Only the controls catch the pointer; the tree under them is dragged and zoomed everywhere else. */
 .tc { position: absolute; inset: 0; pointer-events: none; font-size: var(--size-body); }
 
@@ -22,22 +22,12 @@
 .tc-group { display: inline-flex; align-items: center; gap: 4px; }
 .tc-end { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
 
-/* The legend at the top: one line of small words over a short gradient, the mirror of the bar. */
-.tc-shade { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; padding: 8px 12px 14px; background: linear-gradient(to bottom, color-mix(in srgb, var(--shade-deep) 90%, transparent) 0%, transparent 100%); }
-.tc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: var(--size-note); }
-/* Each mark on the middle of the lowercase letters beside it (vertical-align: middle), not on the box of
-   the line. */
-.tc-legend span { white-space: nowrap; }
-.tc-legend i { display: inline-block; margin-right: 6px; vertical-align: middle; }
-.tc-line { width: 16px; height: 0; border-top: 2px solid var(--tree-edge-taken); }
-/* The ring of what is new is drawn outside its dot: room for it on both sides. */
-.tc-legend .app-dot.is-new { margin: 0 10px 0 4px; }
-.tc-line.is-set1 { border-color: var(--tree-set-1); }
-.tc-line.is-set2 { border-color: var(--tree-set-2); }
-
-/* The bottom bar: no border, a gradient of the shade of the tree, dark at the bottom, clear upward. */
-.tc-bb { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 12px 8px; background: linear-gradient(to top, color-mix(in srgb, var(--shade-deep) 94%, transparent) 0%, color-mix(in srgb, var(--shade-deep) 70%, transparent) 45%, transparent 100%); }
-.tc-row { position: relative; display: flex; align-items: center; gap: 14px; }
+/* The bottom bar: no border, a band of 36 px in the shade of the right column at 90 %, the tree faint under it, its
+   graph paper behind it (the owner, 2026-12-08, in place of a gradient of the shade of the tree, dark at the bottom,
+   clear upward; at 100 %, 50 to 95 %, 28 to 48 px, tried on sliders). */
+.tc-bb { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; height: 36px; padding: 0 12px;
+  background: color-mix(in srgb, var(--side-column) 90%, transparent); }
+.tc-row { flex: 1; position: relative; display: flex; align-items: center; gap: 14px; }
 .tc-row > * { pointer-events: auto; }
 /* The counts in the middle of the bar, whatever the width of its ends (the owner, 2026-11-19). */
 .tc-counts { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: var(--size-note); }

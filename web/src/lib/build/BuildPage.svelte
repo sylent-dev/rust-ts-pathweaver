@@ -26,7 +26,7 @@
 </main>
 
 <style>
-	/* What the bands leave of the height of the window, the panel of the tab taking what the
+	/* What the bands and the status bar leave of the height of the window, the panel of the tab taking what the
 	   header and the row of the tabs leave. */
 	.build-page {
 		flex: 1;

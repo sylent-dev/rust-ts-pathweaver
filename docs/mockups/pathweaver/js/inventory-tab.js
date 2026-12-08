@@ -3,7 +3,7 @@
 // temperatures (the others in the history of Git), cut in two: the drawing on the left, a click on a slot
 // shows its hint on the right, written out: its item, its levels and its weapon set, its stats, its note
 // (js/inventory-detail.js); the hints to come under the drawing, by the level they come at. No card on hover
-// in the tab. The tab is as high as the Overview (668 px) and scrolls inside.
+// in the tab. The tab is as high as the Overview (640 px) and scrolls inside.
 
 // The hints of the build shown, or of a case of the corpus (`source`, a key of BUILDS.inventories).
 const itHints = source => (source ? BUILDS.inventories[source] : SHOWN.slots);

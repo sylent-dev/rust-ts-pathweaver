@@ -171,7 +171,7 @@ describe('the Skills tab', () => {
 			throw new Error('no .skills-tab');
 		}
 		expect([...heightsInRooms(room, scroller), getComputedStyle(scroller).backgroundColor]).toEqual(
-			[668, 120, true, 2000, tokenColour('--side-column')]
+			[640, 120, true, 2000, tokenColour('--side-column')]
 		);
 	});
 });

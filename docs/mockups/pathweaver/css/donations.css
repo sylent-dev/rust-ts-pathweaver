@@ -12,12 +12,11 @@
 .free-line-link { color: var(--accent); font-weight: 700; text-decoration: none; transition: color var(--hover-fade); }
 .free-line-link:hover { color: var(--text); }
 
-/* The status bar: 28 px at the bottom of the page of a build, in the deep shade, without a line over it (the owner,
-   2026-12-08); the version of the game on the left, Discord and Support on the right in the accent, the colour of the
-   text on hover. */
+/* The status bar: 28 px at the bottom of the page of a build, in the colour of the tree and its graph paper, set apart
+   from the dark bar of the tree and the right column over it, without a line over it (the owner, 2026-12-08); the
+   version of the game on the left, Discord and Support on the right in the accent, the colour of the text on hover. */
 .status-bar { flex: none; display: flex; align-items: center; gap: 16px; height: 28px; padding: 0 14px;
-  background: var(--shade-deep); color: var(--weak); font-size: var(--size-note); white-space: nowrap; }
+  background: var(--tree-surface); color: var(--weak); font-size: var(--size-note); white-space: nowrap; }
 .status-bar-links { display: flex; gap: 18px; margin-left: auto; }
 .status-bar-link { color: var(--accent); font-weight: 600; text-decoration: none; transition: color var(--hover-fade); }
 .status-bar-link:hover { color: var(--text); }
-

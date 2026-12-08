@@ -2,10 +2,10 @@
 
 /**
  * A column the tab of a build takes the whole height of, never less than --build-tab-height
- * (specs.md, Window layout, Sizes), in a window of this width, as high as the bands leave it in a
- * window of 960 × 1,080 by default.
+ * (specs.md, Window layout, Sizes), in a window of this width, as high as the bands and the status
+ * bar leave it in a window of 960 × 1,080 by default.
  */
-export function tabRoom({ width = 960, height = 668 } = {}): HTMLElement {
+export function tabRoom({ width = 960, height = 640 } = {}): HTMLElement {
 	const room = document.createElement('div');
 	room.style.container = 'window / inline-size';
 	room.style.width = `${width}px`;

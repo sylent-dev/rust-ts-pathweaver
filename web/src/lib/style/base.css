@@ -55,9 +55,9 @@
 	mask-position: calc(var(--texture-size) / 8) calc(var(--texture-size) / 8);
 }
 
-/* A tab of a build: the whole height the bands leave in the window, never less than
-   --build-tab-height, below which the page scrolls (specs.md, Window layout, Sizes), as a flexible
-   item of the panel of the tabs (BuildTabPanel.svelte). Every tab takes the class on its root. */
+/* A tab of a build: the whole height the bands and the status bar leave in the window, never less
+   than --build-tab-height, below which the page scrolls (specs.md, Window layout, Sizes), as a
+   flexible item of the panel of the tabs (BuildTabPanel.svelte). Every tab takes the class on its root. */
 :where(.build-tab) {
 	flex: 1 1 0;
 	min-height: var(--build-tab-height);

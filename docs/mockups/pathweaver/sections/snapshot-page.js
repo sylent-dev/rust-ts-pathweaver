@@ -1,6 +1,6 @@
 // A snapshot in the page of a build at 1,920 px (2k5): the snapshot of the band (2g2), a character of Path
-// of Building, the same at every level; its band as decided at 2g2, the tree without a ring nor « new at N »
-// in its legend; the column without « New at N » (N1 of two, the owner, 2026-11-21: one knows what one opens, and
+// of Building, the same at every level; its band as decided at 2g2, the tree without a ring (its legend taken
+// out, 2026-12-08); the column without « New at N » (N1 of two, the owner, 2026-11-21: one knows what one opens, and
 // the track says it already; « A snapshot: nothing changes » in its place set aside); and the inventory of a file that names no
 // gear, as the three snapshots of the corpus (and 6 files of 32 in all), its drawer kept (the owner,
 // 2026-11-20: the main lines of the layout stay the same), its bar saying so and unrolling nothing.

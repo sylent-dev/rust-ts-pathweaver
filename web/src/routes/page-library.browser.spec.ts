@@ -2,7 +2,8 @@
 // open and none is, under the two bands, by the brand and My library of the band of the site; its
 // strip to drop the files on, which Paste JSON turns into a field; the files it refuses said by
 // the notice of the page; the keyboard on the strip once a close leaves no tab shown; the bin of a
-// row, which asks, then removes the build for good; the foot of the site under it.
+// row, which asks, then removes the build for good; the status bar under it, in place of the foot
+// of the site.
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -66,14 +67,15 @@ describe('the library', () => {
 		await expect.element(page.getByText('2 builds · the last opened first')).toBeVisible();
 	});
 
-	it('draws the foot of the site under it, as under the first visit', async () => {
+	it('draws the status bar under it at the bottom of the window, without the foot of the site', async () => {
 		const library = page.getByRole('main').element();
-		const foot = page.getByRole('contentinfo').element();
+		const bar = page.getByRole('contentinfo', { name: 'Status bar' }).element();
 
-		expect(Math.round(foot.getBoundingClientRect().top)).toBe(
-			Math.round(library.getBoundingClientRect().bottom)
-		);
-		expect(Math.round(foot.getBoundingClientRect().bottom)).toBe(900);
+		expect([
+			Math.round(bar.getBoundingClientRect().top),
+			Math.round(bar.getBoundingClientRect().bottom),
+			document.querySelectorAll('footer').length
+		]).toEqual([Math.round(library.getBoundingClientRect().bottom), 900, 1]);
 	});
 
 	it('lays the strip 84 pixels high and the button of Paste JSON against its right, the full height', async () => {

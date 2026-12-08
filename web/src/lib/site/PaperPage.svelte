@@ -1,8 +1,8 @@
 <!-- A page of the site on the graph paper of the first visit (specs.md, Window layout: the home page
      at the first visit and the pages of text, one paper for the pages of the site): over the whole
-     window, without the band of the site, the brand floating at its top left, FAQ, Report a bug and
-     What's next at its top right, FAQ in the colour of the text while it is shown (`current`); over
-     the paper, a fluid under the pointer; while files are over the page, the whole paper lit around
+     window, without the band of the site, under the line « Pathweaver is free. » (The donations),
+     the brand floating at its top left, FAQ, Report a bug and What's next at its top right, FAQ in
+     the colour of the text while it is shown (`current`); over the paper, a fluid under the pointer; while files are over the page, the whole paper lit around
      them; the foot of the site under the page, the page and its foot filling the window together
      (the foot at the bottom of the window when the page is short, at the bottom of its scroll when
      it is long), the paper and the fluid running on over its top as the page fades into it. The
@@ -19,6 +19,7 @@
 	import WhatsNext from '#lib/whats-next/WhatsNext.svelte';
 	import SiteFoot from './SiteFoot.svelte';
 	import SiteLink from './SiteLink.svelte';
+	import SupportLine from './SupportLine.svelte';
 	import { REPORT_BUG_URL } from './site-links.ts';
 
 	interface Props {
@@ -48,6 +49,7 @@
 <!-- One layer for the page and its foot, so that the paper and the fluid of the page lie over the
      shade of the foot (SiteFoot.svelte). -->
 <div class="paper-page">
+	<SupportLine />
 	<main
 		class="page"
 		class:is-over={fileDrop.isOver}
@@ -83,8 +85,8 @@
 {/snippet}
 
 <style>
-	/* The page takes the height its foot leaves it in the window, its foot at the bottom of the
-	   window when the page is short (4bis6, the owner, 2026-12-01: « comme un sticky footer »). */
+	/* The page takes the height the line above it and its foot leave it in the window, its foot at
+	   the bottom of the window when the page is short (4bis6, the owner, 2026-12-01: « comme un sticky footer »). */
 	.paper-page {
 		isolation: isolate;
 		display: flex;

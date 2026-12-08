@@ -2,9 +2,6 @@
 .app-tree { position: relative; flex: 1; min-width: 0; background: var(--tree-surface); border-right: var(--border-width) solid var(--divider); }
 .app-tree-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .app-tree-canvas:active { cursor: grabbing; }
-/* The mark of a passive new at the level, in the legend: the ring of the accent around it. */
-.app-dot { display: inline-block; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; }
-.app-dot.is-new { border: 1px solid var(--tree-taken); background: var(--tree-taken); box-shadow: 0 0 0 2px var(--shade-deep), 0 0 0 3.5px var(--accent); }
 /* The Tree tab: the tree alone, the height of the Overview. */
 .app-tree-tab { display: flex; height: var(--build-tab-height); }
 .app-tree-tab .app-tree { border-right: none; }

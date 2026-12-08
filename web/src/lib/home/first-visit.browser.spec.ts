@@ -85,11 +85,13 @@ describe('the first visit', () => {
 		if (!first || !last) {
 			throw new Error('the first visit has no title and zone');
 		}
+		const pageBox = main.element().getBoundingClientRect();
 		const blockMiddle =
-			(first.getBoundingClientRect().top + last.getBoundingClientRect().bottom) / 2;
+			(first.getBoundingClientRect().top + last.getBoundingClientRect().bottom) / 2 - pageBox.top;
 
-		// Between its top, 64 pixels, and the gap of 64 pixels over its foot: the middle of the page.
-		expect(blockMiddle).toBeCloseTo(main.element().getBoundingClientRect().height / 2, 0);
+		// Between its top, 64 pixels, and the gap of 64 pixels over its foot: the middle of the page,
+		// from its own top, under the line « Pathweaver is free. ».
+		expect(blockMiddle).toBeCloseTo(pageBox.height / 2, 0);
 	});
 
 	it('runs its paper and its fluid on over the fade at the top of the foot', () => {

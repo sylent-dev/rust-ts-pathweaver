@@ -216,7 +216,7 @@ describe('the About tab', () => {
 			throw new Error('no .about-tab in its room');
 		}
 		expect([...heightsInRooms(room, scroller), getComputedStyle(scroller).backgroundColor]).toEqual(
-			[668, 120, true, 2000, tokenColour('--side-column')]
+			[640, 120, true, 2000, tokenColour('--side-column')]
 		);
 	});
 

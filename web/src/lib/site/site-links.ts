@@ -19,6 +19,13 @@ export const LICENSE_URL = `${REPOSITORY_URL}#license`;
 /** The Discord server of Sylent, whose channel #pw-help answers about Pathweaver. */
 export const DISCORD_URL = 'https://discord.gg/Jau2K9Fu8C';
 
+/**
+ * The page of the author on Ko-fi, where Pathweaver takes gifts (specs.md, The donations): a plain
+ * link, never the button nor the widget of Ko-fi, which load a script of its site into the page
+ * (docs/ko-fi-usage.md).
+ */
+export const KO_FI_URL = 'https://ko-fi.com/sylentdev';
+
 /** Exile Market, the other tool for Path of Exile 2 by the same author. */
 export const EXILE_MARKET_URL = 'https://exile-market.sylent.tools/';
 

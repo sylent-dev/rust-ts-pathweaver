@@ -54,6 +54,8 @@ const libraryRow = (build, state = "") => {
 // The page: the bands, the band of the open builds while one is open; `rows` the states of the rows
 // by index; `drag` a file over the page; `paste` the strip become a field; `notices` under the band
 // of the site (sections/notices.js).
+// The library, in the frame of the viewer: the bands at its top, the status bar at its bottom, without the foot of the
+// site nor the line « Pathweaver is free. » (the owner, 2026-12-08: no double, the library a page of the tool).
 const libraryHome = ({ builds = LIBRARY, rows = {}, drag = false, paste = false, notices = "" } = {}) => {
   const open = builds.filter(build => build.open);
   return `<div class="app-window home-window home-library ${drag ? "is-drag" : ""}" ${drag ? "data-held" : ""} style="width:${homeWidth()}px;height:${HOME_HEIGHT}px">
@@ -66,6 +68,7 @@ const libraryHome = ({ builds = LIBRARY, rows = {}, drag = false, paste = false,
         <p class="library-foot">${HOME_TEXT.local}</p>
       </div>
     </div>
+    ${statusBar()}
   </div>`;
 };
 

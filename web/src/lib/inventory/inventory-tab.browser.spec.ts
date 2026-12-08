@@ -116,7 +116,7 @@ describe('the Inventory tab', () => {
 			0,
 			460,
 			true,
-			668
+			640
 		]);
 	});
 
@@ -233,7 +233,7 @@ describe('the Inventory tab', () => {
 		const room = await tabOf([BOW, UNKNOWN_SLOT]);
 		const scroller = partOf(room, '.inventory-tab');
 		expect([...heightsInRooms(room, scroller), getComputedStyle(scroller).backgroundColor]).toEqual(
-			[668, 120, true, 2000, tokenColour('--side-column')]
+			[640, 120, true, 2000, tokenColour('--side-column')]
 		);
 	});
 });
