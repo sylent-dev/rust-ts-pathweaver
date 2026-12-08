@@ -152,7 +152,7 @@ Step 6 of the roadmap.
 
 Step 7 of the roadmap.
 
-- Any open build downloads as a `.build` file, named after the build.
+- Any open build downloads as a `.build` file, named after the build (7a, the owner, 2026-12-08): its name as the page shows it (The header of a build), each character a file name can't hold on Windows (`< > : " / \ | ? *` and the control characters) replaced by a space, the spaces that follow one another made one, cut to its first 100 characters and never past 200 bytes, the spaces at its start and the spaces and the dots at its end taken off (Windows drops them), then `.build`: « Gemling Legionnaire — Untether Physical/Bleed Mana — 123 Passives » downloads as `Gemling Legionnaire — Untether Physical Bleed Mana — 123 Passives.build` (the one name of 32 in the corpus that writes such a character). A name that leaves nothing downloads as `Untitled build.build`, the words the page shows for it.
 - The file is written as it was read: the fields Pathweaver doesn't know and the form of each entry are kept; only the indentation may change.
 - With the download, a box says where the game reads the files (2k6, D2 of three, the owner, 2026-11-21; both folders one under the other, and two steps « Saved » then « Move it », set aside):
   - a click on « Download .build », in the header or in the colophon of the About tab, downloads the file and opens the box under it, at every download: 3 pixels under the header, against its right edge, 440 pixels wide, in the shade and the construction of the window of « N changes », opening as it does;
