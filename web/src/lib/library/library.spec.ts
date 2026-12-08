@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
-import { fileOfKept, Library, libraryBuildOf } from './library.ts';
+import { fileOfKept, Library, libraryBuildOf, STORAGE_WAIT_MS } from './library.ts';
 import type { KeptOpenBuilds, LibraryBuild } from './library-storage.ts';
 import { countedStorage } from './memory-storage.test-helper.ts';
 
@@ -361,5 +361,74 @@ describe('a browser that refuses the storage', () => {
 			'library: the browser keeps nothing, the builds are kept for this visit',
 			refusal
 		);
+	});
+});
+
+describe('a storage that opens slowly', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('is used when it opens just within the wait', async () => {
+		vi.useFakeTimers();
+		const storage = countedStorage({ builds: [libraryBuild('a', 1_000)] });
+		const library = new Library(
+			() =>
+				new Promise((resolve) => {
+					setTimeout(() => {
+						resolve(storage);
+					}, STORAGE_WAIT_MS - 1);
+				})
+		);
+		const builds = library.buildsKept();
+
+		await vi.advanceTimersByTimeAsync(STORAGE_WAIT_MS);
+
+		expect(await builds).toEqual([libraryBuild('a', 1_000)]);
+	});
+
+	it('that never opens is given up after the wait, the builds kept in the memory of the page, said once', async () => {
+		vi.useFakeTimers();
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const library = new Library(() => new Promise(() => {}));
+		library.keepOpened(libraryBuild('a', 1_000));
+		let builds: LibraryBuild[] | undefined;
+		void library.buildsKept().then((kept) => {
+			builds = kept;
+		});
+
+		await vi.advanceTimersByTimeAsync(STORAGE_WAIT_MS - 1);
+		expect(builds).toBeUndefined();
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(builds).toEqual([libraryBuild('a', 1_000)]);
+		expect(await library.openBuildsKept()).toEqual([]);
+		expect(warn).toHaveBeenCalledExactlyOnceWith(
+			'library: the browser keeps nothing, the builds are kept for this visit',
+			new Error(`the storage didn't open within ${String(STORAGE_WAIT_MS)} ms`)
+		);
+	});
+
+	it('that opens after the wait is left aside, never written to', async () => {
+		vi.useFakeTimers();
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const late = countedStorage();
+		const library = new Library(
+			() =>
+				new Promise((resolve) => {
+					setTimeout(() => {
+						resolve(late);
+					}, STORAGE_WAIT_MS + 1);
+				})
+		);
+		library.keepOpened(libraryBuild('a', 1_000));
+		library.keepOpenBuilds(openBuildsOf('a'));
+
+		await vi.advanceTimersByTimeAsync(STORAGE_WAIT_MS + 1);
+		await library.written();
+
+		expect([...late.builds.values()]).toEqual([]);
+		expect(late.openBuildsWritten).toEqual([]);
+		expect(await library.buildsKept()).toEqual([libraryBuild('a', 1_000)]);
 	});
 });

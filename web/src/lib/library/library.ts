@@ -1,7 +1,8 @@
 // The library of the page (specs.md, Library): every build opened in this browser, and the open
 // builds, kept as they change, in the storage of the browser. Its writes go one after the other,
-// in the order they were asked for; a browser that refuses the storage gets them kept in the
-// memory of the page, which works the same for the visit and forgets them once closed.
+// in the order they were asked for; a browser that refuses the storage, or doesn't open it in
+// time, gets them kept in the memory of the page, which works the same for the visit and forgets
+// them once closed.
 
 import type { ReadBuild } from '#lib/core.ts';
 import { buildFileName } from '#lib/download/build-file.ts';
@@ -12,6 +13,16 @@ import {
 	openIndexedDbStorage
 } from './library-storage.ts';
 import { memoryStorage } from './memory-storage.ts';
+
+/**
+ * How long the page waits for the storage to open before it keeps the builds in its memory, as
+ * when the browser refuses it: an opening that never answers (a damaged profile, another page
+ * holding the database) would leave the page empty for good. The reads that follow aren't bounded:
+ * the slowest opening measured took 7 ms, and the slowest opening and reading of a whole library of
+ * 310 builds under 100 ms, twenty times less than this (8d2, 2026-12-08, a throwaway probe in
+ * Firefox 161 and Chromium, each just started, Chromium's processor slowed six times included).
+ */
+export const STORAGE_WAIT_MS = 2_000;
 
 /** An open build of the last visit: its file, the level it was left at, whether it was shown. */
 export interface LastVisitOpenBuild {
@@ -185,16 +196,33 @@ export class Library {
 	}
 
 	/**
-	 * The storage, opened at the first call; the memory of the page when the browser refuses it,
-	 * said once.
+	 * The storage, opened at the first call; the memory of the page when the browser refuses it or
+	 * doesn't open it within `STORAGE_WAIT_MS`, said once.
 	 */
 	#opened(): Promise<LibraryStorage> {
-		this.#storage ??= this.#openStorage().catch((error: unknown) => {
+		this.#storage ??= openedInTime(this.#openStorage()).catch((error: unknown) => {
 			console.warn('library: the browser keeps nothing, the builds are kept for this visit', error);
 			return memoryStorage();
 		});
 		return this.#storage;
 	}
+}
+
+/**
+ * The storage opening, or a rejection once `STORAGE_WAIT_MS` have passed without it. A storage
+ * that opens later is left aside, never written to: the builds the page keeps in its memory
+ * meanwhile would otherwise write over those it couldn't read.
+ */
+function openedInTime(opening: Promise<LibraryStorage>): Promise<LibraryStorage> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(() => {
+			reject(new Error(`the storage didn't open within ${String(STORAGE_WAIT_MS)} ms`));
+		}, STORAGE_WAIT_MS);
+	});
+	return Promise.race([opening, timeout]).finally(() => {
+		clearTimeout(timer);
+	});
 }
 
 /** The library of the page, in the IndexedDB of the browser. */
