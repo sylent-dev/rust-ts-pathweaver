@@ -6,7 +6,7 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 
 1. In the folder of the project, on the branch of the step: `cd web && npm run dev`, then open the address it prints.
 2. Run every test in Firefox, then the tests 1, 4, 8, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21 and 23 again in a Chromium (Chrome, Edge, Brave).
-3. Reload the page (F5) before each test: until the library (step 8), a reload closes the builds open and gives the first visit back.
+3. Before each test, start from the first visit in a new private window, the private window of the test before closed (Firefox: Ctrl+Shift+P; a Chromium: Ctrl+Shift+N), at the address of step 1: since the library (8b), a reload opens again the builds left open, and a private window forgets them once closed.
 4. The files of `inputs/builds/`: `ggg-titan-warrior-sample.build`, `pob-twobyul-deadeye.build`, `utkarshbehre-spark-comet.build`, `maxroll-aer0-ice-shot-amazon.build`, `mobalytics-animeprincess-coc-comet-annotated.build`, `poe2-tools-fubgun-ice-shot-campaign.build`, `maxroll-cptn-garbage-flameblast-gemling-mapping.build`, `ferox-shield-wall-leveling.build`; any image of the desktop, named `passive-tree.png` here; and a file `broken.build` made in a text editor, of these three lines:
 
    ```
@@ -96,10 +96,10 @@ The home page of the first visit opens builds three ways: files dropped anywhere
 22. **A folder of the game copied**: on the FAQ, open « How do I get a .build file into the game? ». Make the window 900 pixels wide. Click the icon at the right of the folder of Linux, then, at once, the one of Windows; then click the one of Linux again. Open the file manager (Files on GNOME or Dolphin: Ctrl+L), paste in its address bar and press Enter. On a Windows computer, if one is at hand, copy the folder of Windows the same way and paste it in the address bar of the explorer.
     ✅ « Windows » and « Linux » in white, semi-bold, each over its folder on a dark block, in a monospace font; at 900 pixels the folder of Linux breaks after a « / », never inside a name; under it, in grey, « Is the game in another Steam library? Start the same path from the folder of that library. ». The icon turns white on hover; the click makes « Copied » rise in blue from it and fade within a second; the click on Windows takes the word of Linux away at once and makes it rise from Windows. Pasted, the folder of Linux opens `BuildPlanner` of the game when it is installed in the first Steam library; the folder of Windows opens `C:\Users\<name>\Documents\My Games\Path of Exile 2\BuildPlanner` in the explorer.
 
-23. **A build dropped on the legal notice**: reload the page; click **Legal notice** in the foot, then drop `pob-twobyul-deadeye.build` on it.
+23. **A build dropped on the legal notice**: click **Legal notice** in the foot, then drop `pob-twobyul-deadeye.build` on it.
     ✅ The page of the build shows at once, at the address of the home page: « TwobyulDeadeye », its bands and its tab.
 
-24. **The sample build**: reload the page; click **Open a sample build**, beside Paste JSON under the zone. Reload, click **Paste JSON**, then **Drop a file instead**.
+24. **The sample build**: click **Open a sample build**, beside Paste JSON under the zone. Close the private window, open a new one at the address, and click **Paste JSON**, then **Drop a file instead**.
     ✅ Paste JSON and Open a sample build on one line, in blue, a grey dot between them; the click shows at once the page of « Sample · Ice Shot Deadeye », by Pathweaver, its tab in the band, no warning in its header. While the zone is the field, only « Drop a file instead » is under it; Open a sample build comes back with the zone.
 
 25. **Your own scenarios**: whatever else you want to try.

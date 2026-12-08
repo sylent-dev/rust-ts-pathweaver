@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
+import { lastVisit } from '#lib/library/last-visit.svelte.ts';
 import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
@@ -19,6 +20,8 @@ import Page from './+page.svelte';
 
 beforeEach(async () => {
 	await page.viewport(1280, 900);
+	// As the layout does, which isn't mounted here: the library is empty, nothing opens again.
+	await lastVisit.reopenOnce();
 	mountForTest(Page, { target: document.body });
 	flushSync();
 });

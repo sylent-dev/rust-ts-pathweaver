@@ -1,6 +1,7 @@
 <!-- The home page: the first visit, where .build files are dropped or chosen, or the JSON of a
      build pasted, and read by the core in Rust; once one opens, the two bands, the site above the
-     open builds, the notice of the files refused between them, and the page of the build shown. -->
+     open builds, the notice of the files refused between them, and the page of the build shown.
+     Nothing but the page itself while the open builds of the last visit open again. -->
 <script lang="ts">
 	import OpenBuildsBand from '#lib/bands/OpenBuildsBand.svelte';
 	import SiteBand from '#lib/bands/SiteBand.svelte';
@@ -8,6 +9,7 @@
 	import { loadCore } from '#lib/core.ts';
 	import FirstVisitPage from '#lib/home/FirstVisitPage.svelte';
 	import { t } from '#lib/i18n.ts';
+	import { lastVisit } from '#lib/library/last-visit.svelte.ts';
 	import RefusedNotice from '#lib/notices/RefusedNotice.svelte';
 	import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 	import { opening } from '#lib/page/opening.svelte.ts';
@@ -41,7 +43,7 @@
 		<OpenBuildsBand bind:this={buildsBand} />
 		<BuildPage build={openBuilds.current} />
 	</div>
-{:else}
+{:else if !lastVisit.isReopening}
 	<FirstVisitPage {core} />
 {/if}
 

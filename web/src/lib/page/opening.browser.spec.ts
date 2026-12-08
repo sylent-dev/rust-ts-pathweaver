@@ -1,6 +1,8 @@
 // The files the page opens, dropped or chosen, in a real browser, the core loaded.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { library, type LastVisitOpenBuild } from '#lib/library/library.ts';
+import { type LibraryBuild, openIndexedDbStorage } from '#lib/library/library-storage.ts';
 import { resetPageState } from './page-state.test-helper.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { Opening } from './opening.svelte.ts';
@@ -159,6 +161,161 @@ describe('the files opened', () => {
 		await opening.open([buildA]);
 		await opening.open([buildB]);
 
+		expect(openBuilds.current?.name).toBe('B');
+	});
+});
+
+describe('the builds opened', () => {
+	/** The build of the library of the build shown, once the library has kept it. */
+	async function keptOfShown(): Promise<LibraryBuild | undefined> {
+		await library.written();
+		const contentKey = openBuilds.current?.contentKey ?? '';
+		return (await openIndexedDbStorage()).readBuild(contentKey);
+	}
+
+	it('join the library, their files as they were opened, at that time', async () => {
+		vi.spyOn(Date, 'now').mockReturnValue(5_000);
+		const opening = new Opening();
+		const text = '{\n\t"name": "A",\n\t"x_tool": 1\n}';
+
+		await opening.open([NOT_TEXT_FILE, fileOf('a.build', text)]);
+
+		expect(await keptOfShown()).toEqual({
+			contentKey: openBuilds.current?.contentKey,
+			bytes: new TextEncoder().encode(text),
+			fileName: 'A.build',
+			openedAtMs: 5_000
+		});
+	});
+
+	it('pasted join the library too', async () => {
+		vi.spyOn(Date, 'now').mockReturnValue(5_000);
+		const opening = new Opening();
+
+		await opening.openText('{"name":"Pasted"}');
+
+		expect(await keptOfShown()).toEqual({
+			contentKey: openBuilds.current?.contentKey,
+			bytes: new TextEncoder().encode('{"name":"Pasted"}'),
+			fileName: 'Pasted.build',
+			openedAtMs: 5_000
+		});
+	});
+
+	it('already open are kept opened again, their time changed, their file the one first kept', async () => {
+		const now = vi.spyOn(Date, 'now').mockReturnValue(5_000);
+		const opening = new Opening();
+		await opening.open([buildA]);
+		now.mockReturnValue(9_000);
+
+		await opening.open([fileOf('again.build', '{"name":"A"}'), buildB]);
+		openBuilds.show(openBuilds.all[0]?.contentKey ?? '');
+
+		expect(await keptOfShown()).toEqual({
+			contentKey: openBuilds.current?.contentKey,
+			bytes: new TextEncoder().encode('{ "name": "A" }'),
+			fileName: 'A.build',
+			openedAtMs: 9_000
+		});
+	});
+});
+
+describe('the open builds of the last visit', () => {
+	/** An open build kept, from the text of its file. */
+	function kept(name: string, text: string, level: number, isShown = false): LastVisitOpenBuild {
+		const file = {
+			contentKey: name,
+			bytes: new TextEncoder().encode(text),
+			fileName: `${name}.build`,
+			openedAtMs: 1_000
+		};
+		return { file, level, isShown };
+	}
+
+	it('open again in their order, each at its level, the one shown last shown again', async () => {
+		const opening = new Opening();
+
+		const isReopened = await opening.reopen(
+			Promise.resolve([kept('A', '{ "name": "A" }', 12, true), kept('B', '{ "name": "B" }', 30)])
+		);
+
+		expect(openBuilds.all.map((build) => [build.name, openBuilds.levelOf(build)])).toEqual([
+			['A', 12],
+			['B', 30]
+		]);
+		expect([isReopened, openBuilds.current?.name]).toEqual([true, 'A']);
+	});
+
+	it('are none to open again when none were kept', async () => {
+		const opening = new Opening();
+
+		expect([await opening.reopen(Promise.resolve([])), openBuilds.all]).toEqual([true, []]);
+	});
+
+	it('aren’t opened again when the library couldn’t be read', async () => {
+		const opening = new Opening();
+
+		expect([await opening.reopen(Promise.resolve(undefined)), openBuilds.all]).toEqual([false, []]);
+	});
+
+	it('say they aren’t opened again on a failure, written to the console', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const failure = new Error('no tab');
+		vi.spyOn(openBuilds, 'reopenAll').mockImplementation(() => {
+			throw failure;
+		});
+		const opening = new Opening();
+
+		expect(await opening.reopen(Promise.resolve([kept('A', '{ "name": "A" }', 12, true)]))).toBe(
+			false
+		);
+		expect(error).toHaveBeenCalledExactlyOnceWith(
+			'opening: the open builds kept could not be opened again',
+			failure
+		);
+	});
+
+	it('aren’t opened again: the library keeps their time', async () => {
+		const opening = new Opening();
+
+		await opening.reopen(Promise.resolve([kept('A', '{ "name": "A" }', 12, true)]));
+		await library.written();
+
+		expect(
+			await (await openIndexedDbStorage()).readBuild(openBuilds.current?.contentKey ?? '')
+		).toBeUndefined();
+	});
+
+	it('that can no longer be read stay closed, said by the notice of the files refused', async () => {
+		const opening = new Opening();
+
+		await opening.reopen(
+			Promise.resolve([kept('Old', '{ "name": 7 }', 12, true), kept('B', '{ "name": "B" }', 30)])
+		);
+
+		expect(openBuilds.all.map((build) => build.name)).toEqual(['B']);
+		expect(opening.refused).toEqual([
+			{
+				kind: 'refused',
+				fileName: 'Old.build',
+				refusal: { reason: 'wrongValue', field: 'name' }
+			}
+		]);
+	});
+
+	it('open before the files dropped while they are read', async () => {
+		const opening = new Opening();
+		let giveKept: (kept: LastVisitOpenBuild[]) => void = () => {};
+		const reopened = opening.reopen(
+			new Promise((resolve) => {
+				giveKept = resolve;
+			})
+		);
+		const dropped = opening.open([buildB]);
+		giveKept([kept('A', '{ "name": "A" }', 12, true)]);
+		await Promise.all([reopened, dropped]);
+
+		expect(openBuilds.all.map((build) => build.name)).toEqual(['A', 'B']);
 		expect(openBuilds.current?.name).toBe('B');
 	});
 });

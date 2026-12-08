@@ -1,0 +1,150 @@
+// The library of the page (specs.md, Library): every build opened in this browser, and the open
+// builds, kept as they change, in the storage of the browser. Its writes go one after the other,
+// in the order they were asked for; a browser that refuses the storage keeps nothing, and the page
+// goes on without a library.
+
+import type { ReadBuild } from '#lib/core.ts';
+import { buildFileName } from '#lib/download/build-file.ts';
+import {
+	type KeptOpenBuilds,
+	type LibraryBuild,
+	type LibraryStorage,
+	openIndexedDbStorage
+} from './library-storage.ts';
+
+/** An open build of the last visit: its file, the level it was left at, whether it was shown. */
+export interface LastVisitOpenBuild {
+	readonly file: LibraryBuild;
+	readonly level: number;
+	readonly isShown: boolean;
+}
+
+/** A build opened, as the library keeps it: its file as it was opened, opened at that time. */
+export function libraryBuildOf(build: ReadBuild, openedAtMs: number): LibraryBuild {
+	// A copy the bridge makes, out of the memory of the core (1 MB at most).
+	const bytes = build.kept.fileBytes();
+	return { contentKey: build.contentKey, bytes, fileName: buildFileName(build.kept), openedAtMs };
+}
+
+/** The library, kept in the storage the page opens at its first write. */
+export class Library {
+	readonly #openStorage: () => Promise<LibraryStorage>;
+	/** The storage opened, none when the browser refused it; none before the first write. */
+	#storage: Promise<LibraryStorage | undefined> | undefined;
+	/** The writes asked for, one after the other. Never rejected. */
+	#writes: Promise<void> = Promise.resolve();
+	/**
+	 * The write of the open builds last in the queue, not started: the open builds asked for
+	 * after it take its place, rather than waiting in a write of their own. None once it starts,
+	 * or once a build opened is queued after it, which they must be written after.
+	 */
+	#openBuildsWaiting: { openBuilds: KeptOpenBuilds } | undefined;
+
+	constructor(openStorage: () => Promise<LibraryStorage>) {
+		this.#openStorage = openStorage;
+	}
+
+	/**
+	 * Keeps a build opened (specs.md, Library): a new one with its file; the same content already
+	 * kept, its time changed only, its file the one first kept.
+	 */
+	keepOpened(build: LibraryBuild): void {
+		this.#openBuildsWaiting = undefined;
+		this.#write('a build opened could not be kept', async (storage) => {
+			const kept = await storage.readBuild(build.contentKey);
+			await storage.writeBuild(
+				kept === undefined ? build : { ...kept, openedAtMs: build.openedAtMs }
+			);
+		});
+	}
+
+	/**
+	 * Keeps the open builds, in place of those kept before, after the builds opened before them,
+	 * whose files they name. Asked for at each change (a level dragged changes them at each frame):
+	 * while a write is under way, only the last asked for waits, written once it is done.
+	 */
+	keepOpenBuilds(openBuilds: KeptOpenBuilds): void {
+		if (this.#openBuildsWaiting !== undefined) {
+			this.#openBuildsWaiting.openBuilds = openBuilds;
+			return;
+		}
+		const waiting = { openBuilds };
+		this.#openBuildsWaiting = waiting;
+		this.#write('the open builds could not be kept', async (storage) => {
+			if (this.#openBuildsWaiting === waiting) {
+				this.#openBuildsWaiting = undefined;
+			}
+			await storage.writeOpenBuilds(waiting.openBuilds);
+		});
+	}
+
+	/**
+	 * The open builds kept last, in their order, each with its file, read once the writes asked
+	 * for before are done; none when none were kept or the browser refuses the storage. A build
+	 * whose file the library doesn't hold is left out. A failure to read is written to the
+	 * console, and gives undefined: the open builds may still be there, which must not be written
+	 * over.
+	 */
+	async openBuildsKept(): Promise<LastVisitOpenBuild[] | undefined> {
+		await this.written();
+		const storage = await this.#opened();
+		if (storage === undefined) {
+			return [];
+		}
+		try {
+			const openBuilds = await storage.readOpenBuilds();
+			if (openBuilds === undefined) {
+				return [];
+			}
+			const kept: LastVisitOpenBuild[] = [];
+			for (const { contentKey, level } of openBuilds.builds) {
+				const file = await storage.readBuild(contentKey);
+				if (file !== undefined) {
+					kept.push({ file, level, isShown: contentKey === openBuilds.shownKey });
+				}
+			}
+			return kept;
+		} catch (error) {
+			console.error('library: the open builds kept could not be read', error);
+			return undefined;
+		}
+	}
+
+	/** Settles once every write asked for so far, and those they asked for, is done. */
+	async written(): Promise<void> {
+		let writes: Promise<void>;
+		do {
+			writes = this.#writes;
+			await writes;
+		} while (writes !== this.#writes);
+	}
+
+	/**
+	 * Writes after the writes asked for before, in the storage, once opened; a failure is written
+	 * to the console with what was being kept, and the writes after it go on.
+	 */
+	#write(whatFails: string, write: (storage: LibraryStorage) => Promise<void>): void {
+		this.#writes = this.#writes.then(async () => {
+			const storage = await this.#opened();
+			try {
+				if (storage !== undefined) {
+					await write(storage);
+				}
+			} catch (error) {
+				console.error(`library: ${whatFails}`, error);
+			}
+		});
+	}
+
+	/** The storage, opened at the first call; none when the browser refuses it, said once. */
+	#opened(): Promise<LibraryStorage | undefined> {
+		this.#storage ??= this.#openStorage().catch((error: unknown) => {
+			console.warn('library: the browser keeps nothing, the page goes on without a library', error);
+			return undefined;
+		});
+		return this.#storage;
+	}
+}
+
+/** The library of the page, in the IndexedDB of the browser. */
+export const library = new Library(openIndexedDbStorage);

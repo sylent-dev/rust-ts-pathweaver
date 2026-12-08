@@ -2,7 +2,9 @@
 	import '#lib/style/fonts.css';
 	import '#lib/style/tokens.css';
 	import '#lib/style/base.css';
+	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { lastVisit } from '#lib/library/last-visit.svelte.ts';
 	import { fileDrop } from '#lib/page/file-drop.svelte.ts';
 	import { hearClick, hearKey } from '#lib/page/page-events.ts';
 	import PhonePage from '#lib/phone/PhonePage.svelte';
@@ -15,6 +17,13 @@
 	 * syntax (`width < 600px`), which Safari reads from iOS 16.4 only.
 	 */
 	const isPhone = new MediaQuery('not (min-width: 600px)');
+
+	// The open builds of the last visit opened again, then kept as they change (specs.md,
+	// Library), whatever the page the visit starts on: a file dropped on the FAQ then opens after
+	// them, and is the one shown.
+	onMount(() => {
+		void lastVisit.reopenOnce();
+	});
 </script>
 
 <svelte:document onkeydown={hearKey} onclick={hearClick} />

@@ -1,8 +1,10 @@
 // The files the page opens, dropped anywhere or chosen, and the JSON of a build pasted (specs.md,
-// Opening builds): each build opens and the last is shown, each file refused is kept with its
-// reason until the next files or until its notice is closed. Apart from the drag
-// (file-drop.svelte.ts): the files chosen and the text pasted open here too, with no drag.
+// Opening builds): each build opens and joins the library, and the last is shown, each file
+// refused is kept with its reason until the next files or until its notice is closed. Apart from
+// the drag (file-drop.svelte.ts): the files chosen and the text pasted open here too, with no drag.
 
+import type { ReadBuild } from '#lib/core.ts';
+import { library, libraryBuildOf, type LastVisitOpenBuild } from '#lib/library/library.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { popup } from './popup.svelte.ts';
 import { readFiles, readText, type FileRefusal, type ReadFile } from './read-files.ts';
@@ -91,11 +93,58 @@ export class Opening {
 		return opened.catch(() => undefined);
 	}
 
+	/**
+	 * Opens again the open builds kept at the last visit (specs.md, Library), once a load gives
+	 * them, in their place among the files given: those dropped meanwhile open after them. Each
+	 * opens at the level it was left at, and the one shown last is shown again; not opened again,
+	 * the library keeps their time. A build that can no longer be read stays closed, and the
+	 * notice of the files refused says it, the name of the file it downloads as its name. Gives
+	 * whether they opened again, none to open included: not when the load gives none (the library
+	 * couldn't be read) nor on a failure (the core that can't load, which the page already says),
+	 * written to the console.
+	 */
+	reopen(load: Promise<readonly LastVisitOpenBuild[] | undefined>): Promise<boolean> {
+		const reopened = this.#pending
+			.then(() => load)
+			.then(async (kept) => {
+				if (kept === undefined) {
+					return false;
+				}
+				if (kept.length > 0) {
+					await this.#reopenNow(kept);
+				}
+				return true;
+			})
+			.catch((error: unknown) => {
+				console.error('opening: the open builds kept could not be opened again', error);
+				return false;
+			});
+		this.#pending = reopened.then(() => {});
+		return reopened;
+	}
+
+	async #reopenNow(kept: readonly LastVisitOpenBuild[]): Promise<void> {
+		// Read as the files they were, so that the rules of a file dropped hold, its size included;
+		// copied into an `ArrayBuffer` of their own, which `File` takes: the type of the bytes kept
+		// allows a shared one.
+		const read = await readFiles(
+			kept.map(({ file }) => new File([new Uint8Array(file.bytes)], file.fileName))
+		);
+		const reopened = kept.flatMap(({ level, isShown }, index) => {
+			const file = read[index];
+			return file?.kind === 'build' ? [{ build: file.build, level, isShown }] : [];
+		});
+		this.#isOnFirstVisit = reopened.length === 0 && openBuilds.all.length === 0;
+		openBuilds.reopenAll(reopened);
+		this.#refused = read.filter((file) => file.kind === 'refused');
+	}
+
 	async #openTextNow(text: string): Promise<FileRefusal | undefined> {
 		const read = await readText(text);
 		if (read.kind === 'refused') {
 			return read.refusal;
 		}
+		keepInLibrary([read.build]);
 		openBuilds.open(read.build);
 		this.dismissRefused();
 		return undefined;
@@ -105,6 +154,7 @@ export class Opening {
 		const read = await readFiles(files);
 		const builds = read.flatMap((file) => (file.kind === 'build' ? [file.build] : []));
 		this.#isOnFirstVisit = builds.length === 0 && openBuilds.all.length === 0;
+		keepInLibrary(builds);
 		openBuilds.openAll(builds);
 		this.#refused = read.filter((file) => file.kind === 'refused');
 		// The build shown changed without a click, which would have closed the window or the menu
@@ -112,6 +162,17 @@ export class Opening {
 		if (builds.length > 0) {
 			popup.close();
 		}
+	}
+}
+
+/**
+ * Keeps the builds opened in the library, at this time: before they open, which lets go the build
+ * of a content already open, whose file the core then no longer gives.
+ */
+function keepInLibrary(builds: readonly ReadBuild[]): void {
+	const openedAtMs = Date.now();
+	for (const build of builds) {
+		library.keepOpened(libraryBuildOf(build, openedAtMs));
 	}
 }
 
