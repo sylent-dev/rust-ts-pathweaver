@@ -99,6 +99,8 @@ export type ReadBuild = ShownBuild & {
 		| 'treeAt'
 		| 'passiveOnItsCard'
 		| 'passivesNotDrawn'
+		| 'fileName'
+		| 'fileBytes'
 		| 'free'
 	>;
 };

@@ -60,6 +60,7 @@ fn a_build_gives_its_key_and_what_the_page_shows_of_it() {
             guide: Some(BuildGuide::Link {
                 address: "https://example.com/guides/every-field".to_owned(),
             }),
+            file_size_in_bytes: text.len(),
             levels: BuildLevels {
                 lowest: 1,
                 highest: 100,
@@ -413,5 +414,35 @@ fn a_size_is_refused_by_the_rule_of_the_core_with_its_limit() {
             bytes: larger,
             limit
         })
+    );
+}
+
+#[test]
+fn a_build_downloads_as_the_bytes_of_its_file_under_its_name() {
+    // A byte order mark, fields in an order of their own, one the format doesn't name, an
+    // indentation of tabs: what the core would write otherwise.
+    let bytes = "\u{feff}{\n\t\"x_tool\": 1,\n\t\"link\": \"https://example.com\",\n\t\"name\": \"Ice Shot: Campaign\"\n}"
+        .as_bytes();
+    let Ok(build) = read_file(bytes) else {
+        panic!("the bytes are a build");
+    };
+
+    assert_eq!(build.downloaded_file_bytes(), bytes);
+    assert_eq!(build.shown_build().file_size_in_bytes, bytes.len());
+    assert_eq!(
+        build.downloaded_file_name("Untitled build"),
+        "Ice Shot Campaign.build"
+    );
+}
+
+#[test]
+fn a_build_without_a_name_downloads_under_the_words_of_the_page() {
+    let Ok(build) = read_file(br#"{ "name": " " }"#) else {
+        panic!("the bytes are a build");
+    };
+
+    assert_eq!(
+        build.downloaded_file_name("Build sans nom"),
+        "Build sans nom.build"
     );
 }
