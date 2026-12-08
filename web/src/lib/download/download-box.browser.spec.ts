@@ -90,7 +90,8 @@ describe('the box of Download .build', () => {
 			box()?.offsetWidth,
 			box()?.querySelector('.head > span')?.textContent,
 			box()?.querySelector('.foot')?.textContent,
-			file.element().getAttribute('aria-expanded')
+			file.element().getAttribute('aria-expanded'),
+			file.element().getAttribute('aria-controls') === box()?.id
 		]).toEqual([
 			['A build of the tests.build'],
 			3,
@@ -98,7 +99,8 @@ describe('the box of Download .build', () => {
 			440,
 			'Where the game reads it',
 			'The game watches this folder: a file put there shows in its Build Planner.',
-			'true'
+			'true',
+			true
 		]);
 	});
 

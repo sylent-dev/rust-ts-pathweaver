@@ -3,14 +3,20 @@
      .build » in the accent over the size of the file in the weak grey, on no field, its words
      turning to the colour of the text on hover; a click downloads it and opens the box of where
      the game reads it under the header, a second click closes the box without downloading it
-     again; a drag takes it where the browser allows it; the name of the file in its tooltip. Its parent may set
-     `--file-padding-left` (10 pixels by default), the room before the page. -->
+     again; a drag takes it where the browser allows it; the name of the file in its tooltip. Its
+     parent may set `--file-padding-left` (10 pixels by default), the room before the page. -->
 <script lang="ts">
 	import { byteCountWords } from '#lib/byte-count-words.ts';
 	import type { ReadBuild } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import { popup, popupArea } from '#lib/page/popup.svelte.ts';
-	import { downloadBuildFile, dragBuildFile } from './build-file.ts';
+	import {
+		buildFileName,
+		downloadBuildFile,
+		dragBuildFile,
+		letAddressGoLater
+	} from './build-file.ts';
+	import { DOWNLOAD_BOX_ID } from './DownloadBox.svelte';
 
 	interface Props {
 		build: ReadBuild;
@@ -18,7 +24,9 @@
 
 	let { build }: Props = $props();
 
-	const fileName = $derived(build.kept.fileName(t('build-untitled')));
+	const fileName = $derived(buildFileName(build.kept));
+	/** The address of the file dragged, let go once the drag ends. */
+	let draggedAddress: string | undefined;
 
 	/** Downloads the file and opens its box, or closes the box open. */
 	function downloadOrClose(): void {
@@ -32,7 +40,14 @@
 
 	function dragFile(event: DragEvent): void {
 		if (event.dataTransfer !== null) {
-			dragBuildFile(build.kept, event.dataTransfer);
+			draggedAddress = dragBuildFile(build.kept, event.dataTransfer);
+		}
+	}
+
+	function endDrag(): void {
+		if (draggedAddress !== undefined) {
+			letAddressGoLater(draggedAddress);
+			draggedAddress = undefined;
 		}
 	}
 </script>
@@ -43,9 +58,11 @@
 	draggable="true"
 	title={fileName}
 	aria-expanded={popup.isOpen('download-box')}
+	aria-controls={DOWNLOAD_BOX_ID}
 	{...popupArea('download-box')}
 	onclick={downloadOrClose}
 	ondragstart={dragFile}
+	ondragend={endDrag}
 >
 	<!-- A page with a corner folded at 45°, « .build » written on it, in the colours of the band. -->
 	<svg class="icon" width="26" height="32" viewBox="0 0 26 32" aria-hidden="true">

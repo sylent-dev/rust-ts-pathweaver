@@ -119,7 +119,7 @@ describe('the About tab', () => {
 		]).toEqual([true, 'Download .build 630 bytes', 'A build of the tests.build']);
 	});
 
-	it('downloads the file of its colophon and opens the box under the header', async () => {
+	it('downloads the file of its colophon and opens the box of where the game reads it', async () => {
 		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 		const panel = aboutTab({});
 		panel.querySelector<HTMLButtonElement>('.colophon button.file')?.click();

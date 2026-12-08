@@ -6,6 +6,11 @@
      that of the browser first; the folder of that system as the FAQ gives it (GameFolder.svelte);
      what the game does with it. A second click on the file, Esc or a click outside closes it
      (popup.svelte.ts). -->
+<script lang="ts" module>
+	/** The id of the box, which the files that open it name (`aria-controls`). */
+	export const DOWNLOAD_BOX_ID = 'download-box';
+</script>
+
 <script lang="ts">
 	import { folderCopy } from '#lib/game-folders/folder-copy.svelte.ts';
 	import GameFolder from '#lib/game-folders/GameFolder.svelte';
@@ -18,6 +23,7 @@
 </script>
 
 <div
+	id={DOWNLOAD_BOX_ID}
 	class="box popover"
 	role="dialog"
 	aria-label={t('download-box-label')}
