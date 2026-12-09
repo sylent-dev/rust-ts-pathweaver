@@ -109,6 +109,24 @@ function fittedBy(canvas: HTMLCanvasElement): 'its width' | 'its height' | 'both
 	return undefined;
 }
 
+/**
+ * The red, green and blue of a colour the browser computed from a mix (`color(srgb r g b / a)`),
+ * from 0 to 255, and its opacity from 0 to 1; none for another form.
+ */
+function channelsOf(computedColour: string): number[] | undefined {
+	const channels = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+) \/ ([\d.]+)\)$/.exec(computedColour);
+	if (channels === null) {
+		return undefined;
+	}
+	const [red, green, blue, opacity] = channels.slice(1).map(Number);
+	return [...[red, green, blue].map((channel) => Math.round((channel ?? 0) * 255)), opacity];
+}
+
+/** The red, green and blue of a colour written `#rrggbb`, from 0 to 255. */
+function channelsOfHex(hexColour: string): number[] {
+	return [1, 3, 5].map((start) => Number.parseInt(hexColour.trim().slice(start, start + 2), 16));
+}
+
 /** The card of a passive pinned beside it, open or closed. */
 function pinnedCard(): HTMLElement | null {
 	return document.querySelector<HTMLElement>('.pinned-card');
@@ -370,15 +388,48 @@ describe('the panel of the passive tree', () => {
 		expect(pinnedCard()?.classList).not.toContain('is-open');
 	});
 
-	it('leaves the pointer to the tree under the gradient of its bar', async () => {
+	it('lays the bar under the tree on a band of 36 pixels, lower than the room of the fitted tree', async () => {
+		const panel = await panelOf();
+		const canvas = canvasIn(panel);
+		const bar = panel.querySelector<HTMLElement>('.bottom-bar');
+		await expect.poll(() => fittedBy(canvas)).toBe('both');
+
+		const { left, right, bottom } = canvas.getBoundingClientRect();
+		const band = bar?.getBoundingClientRect();
+		expect([band?.left, band?.right, band?.bottom, band?.height]).toEqual([
+			left,
+			right,
+			bottom,
+			36
+		]);
+		// The tree fitted whole is drawn above the band, its last frame clear of it.
+		expect(marginsOf(canvas)?.[3]).toBeGreaterThan(36);
+		const sideColumn = getComputedStyle(document.documentElement).getPropertyValue('--side-column');
+		expect(bar === null ? undefined : channelsOf(getComputedStyle(bar).backgroundColor)).toEqual([
+			...channelsOfHex(sideColumn),
+			0.9
+		]);
+		expect(bar?.classList).toContain('graph-paper');
+	});
+
+	it('leaves the pointer to the tree under its bar, but for its buttons', async () => {
 		const panel = await panelOf();
 		const canvas = canvasIn(panel);
 		const { left, right, bottom } = canvas.getBoundingClientRect();
+		const secondSetButton = page.getByRole('button', { name: 'Set II' }).element();
+		const secondSet = secondSetButton.getBoundingClientRect();
+		const counts = page
+			.getByText(/· Ascendancy/)
+			.element()
+			.getBoundingClientRect();
+		const inTheBand = bottom - 18;
 
-		// On the counts in the middle of the bar.
-		expect(document.elementFromPoint((left + right) / 2, bottom - 21)).toBe(canvas);
-		// On the gradient of the bar, above its buttons.
-		expect(document.elementFromPoint(left + 20, bottom - 50)).toBe(canvas);
+		// On the counts in the middle of the band, and on the band between Set II and the counts.
+		expect(document.elementFromPoint((left + right) / 2, inTheBand)).toBe(canvas);
+		expect(document.elementFromPoint((secondSet.right + counts.left) / 2, inTheBand)).toBe(canvas);
+		expect(document.elementFromPoint(secondSet.left + 4, inTheBand)?.closest('button')).toBe(
+			secondSetButton
+		);
 	});
 
 	it('writes the points the build has spent at the level in the middle of the bar under the tree', async () => {

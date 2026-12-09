@@ -1,9 +1,11 @@
 <!-- The bar under the passive tree (specs.md, Window layout, the tree; js/tree-controls.js of the
-     mock-up, T14 · Ghost): without a border, on a gradient of the dark shade clear upward, Set I and
-     Set II on its left, the set shown in its colour, the same set as the inventory's
+     mock-up, T14 · Ghost): without a border, a band of 36 pixels across the bottom of the tree, in
+     the shade of the right column at 90 %, the tree faint under it, its graph paper behind it (the
+     owner, 2026-12-08), lower than the room a fitted tree leaves under it; Set I and Set II on its
+     left, the set shown in its colour, the same set as the inventory's
      (weapon-set.svelte.ts), the points spent at the level in its middle, whatever the width of its
      ends, and − + and the button that fits the build again on its right, buttons without a box.
-     Only its buttons catch the pointer: the tree under the gradient is dragged and zoomed too. -->
+     Only its buttons catch the pointer: the tree under the band is dragged and zoomed too. -->
 <script lang="ts">
 	import type { PointsSpent } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
@@ -21,7 +23,7 @@
 	let { pointsSpent, onzoomout, onzoomin, onfit }: Props = $props();
 </script>
 
-<div class="bottom-bar">
+<div class="bottom-bar graph-paper">
 	<span class="buttons" role="group" aria-label={t('weapon-set')}>
 		{#each WEAPON_SETS as weaponSet (weaponSet)}
 			{@const isShown = shownWeaponSet.current === weaponSet}
@@ -58,14 +60,11 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		height: 36px;
+		box-sizing: border-box;
+		padding: 0 12px;
 		font-size: var(--size-body);
-		padding: 28px 12px 8px;
-		background: linear-gradient(
-			to top,
-			color-mix(in srgb, var(--shade-deep) 94%, transparent) 0%,
-			color-mix(in srgb, var(--shade-deep) 70%, transparent) 45%,
-			transparent 100%
-		);
+		background: color-mix(in srgb, var(--side-column) 90%, transparent);
 		pointer-events: none;
 	}
 
