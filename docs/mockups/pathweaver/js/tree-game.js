@@ -224,7 +224,7 @@ function drawGameCase(canvas) {
   const sets = level === undefined ? new Uint8Array(passives.length).fill(3) : setMasks(sample.taken, passives.length);
   if (!STATE.gameViews[key]) {
     const points = passives.filter((passive, index) => frames(passive, index, taken)).map(({ x, y }) => [x, y]);
-    const view = fitView(points, canvas.clientWidth, canvas.clientHeight, 80);
+    const view = fitView(points, canvas.clientWidth, canvas.clientHeight, 80, 0);
     STATE.gameViews[key] = { ...view, scale: Math.min(view.scale, maxScale) };
   }
   drawGameTree(canvas, scene, states, sets, STATE.gameViews[key], restingLook(STATE.set));

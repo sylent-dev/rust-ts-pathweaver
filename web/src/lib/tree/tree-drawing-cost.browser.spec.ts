@@ -93,7 +93,7 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 			ink: treeInkAt(canvas),
 			setStrengths: strengthsShowing(1)
 		};
-		const whole = viewFitting(drawn.passives, size);
+		const whole = viewFitting(drawn.passives, size, 0);
 		const views: Record<string, TreeView> = {
 			'the whole tree': whole,
 			'from as close as the zoom goes': { ...whole, pixelsPerUnit: CLOSEST_PIXELS_PER_UNIT }
