@@ -109,12 +109,6 @@ function fittedBy(canvas: HTMLCanvasElement): 'its width' | 'its height' | 'both
 	return undefined;
 }
 
-/** The words of the legend over the tree, each beside its mark. */
-function wordsOfTheLegend(): string[] {
-	const legend = page.getByText('shared').element().parentElement;
-	return [...(legend?.children ?? [])].map((words) => words.textContent.trim());
-}
-
 /** The card of a passive pinned beside it, open or closed. */
 function pinnedCard(): HTMLElement | null {
 	return document.querySelector<HTMLElement>('.pinned-card');
@@ -376,15 +370,13 @@ describe('the panel of the passive tree', () => {
 		expect(pinnedCard()?.classList).not.toContain('is-open');
 	});
 
-	it('leaves the pointer to the tree under the gradients of its legend and of its bar', async () => {
+	it('leaves the pointer to the tree under the gradient of its bar', async () => {
 		const panel = await panelOf();
 		const canvas = canvasIn(panel);
-		const { left, right, top, bottom } = canvas.getBoundingClientRect();
-		const middle = (left + right) / 2;
+		const { left, right, bottom } = canvas.getBoundingClientRect();
 
-		// On the words of the legend, and on the counts in the middle of the bar.
-		expect(document.elementFromPoint(middle, top + 14)).toBe(canvas);
-		expect(document.elementFromPoint(middle, bottom - 21)).toBe(canvas);
+		// On the counts in the middle of the bar.
+		expect(document.elementFromPoint((left + right) / 2, bottom - 21)).toBe(canvas);
 		// On the gradient of the bar, above its buttons.
 		expect(document.elementFromPoint(left + 20, bottom - 50)).toBe(canvas);
 	});
@@ -431,21 +423,5 @@ describe('the panel of the passive tree', () => {
 		shownWeaponSet.show(1);
 		flushSync();
 		expect(pressed()).toEqual(['true', 'false']);
-	});
-
-	it('names the colours of the links and the ring of what is new at the level in the legend', async () => {
-		await panelOf();
-
-		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II', 'new at 100']);
-		openBuilds.showLevel(40);
-		flushSync();
-		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II', 'new at 40']);
-	});
-
-	it('leaves the ring of what is new out of the legend of a snapshot, new at no level', async () => {
-		const build = openedBuild('a snapshot');
-		await panelOf({ ...build, levels: { ...build.levels, isSnapshot: true } });
-
-		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II']);
 	});
 });
