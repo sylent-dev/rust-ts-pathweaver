@@ -1,10 +1,10 @@
 <!-- The panel of the passive tree (specs.md, Window layout, the tree; js/overview.js of the
      mock-up, treePanel): the tree in the shade of the level band, on the graph paper of the
      blocks, in the whole room its parent gives it, beside the right column of the Overview and
-     alone on the Tree tab, its controls over it: the tree of the build shown, at its level, over
-     the portrait of its ascendancy, its legend at the top; on hover, the card of a passive beside
-     it, the same card from one passive to the next, closed at once when the pointer leaves the
-     passive, the pointer going through it to the passives it covers (5c8, the owner,
+     alone on the Tree tab, its controls over it, the build fitted above their bar: the tree of the
+     build shown, at its level, over the portrait of its ascendancy; on hover, the card of a passive
+     beside it, the same card from one passive to the next, closed at once when the pointer leaves
+     the passive, the pointer going through it to the passives it covers (5c8, the owner,
      2026-12-07), and once the tree moves under the pointer or the level or the build changes.
      Empty while the game data load, and when they couldn't.
      Its parent may draw its right edge (--tree-panel-edge, none by default): the line between the
@@ -22,11 +22,10 @@
 	import type { PlacedPassiveCard } from './passive-on-hover.ts';
 	import type { PassiveOnThePage } from './tree-hover.ts';
 	import TreeCanvas from './TreeCanvas.svelte';
-	import TreeControls from './TreeControls.svelte';
-	import TreeLegend from './TreeLegend.svelte';
+	import TreeControls, { BOTTOM_BAR_PIXELS } from './TreeControls.svelte';
 
 	interface Props {
-		build: Pick<ReadBuild, 'kept' | 'ascendancy' | 'levels'>;
+		build: Pick<ReadBuild, 'kept' | 'ascendancy'>;
 		/** The level shown. */
 		level: number;
 	}
@@ -109,11 +108,11 @@
 			{takenAtLevel}
 			{portraitAddress}
 			shownSet={shownWeaponSet.current}
+			coveredBottomPixels={BOTTOM_BAR_PIXELS}
 			onpassivehover={showPassiveCard}
 			ontreemoved={() => passiveCard.close()}
 			bind:this={treeCanvas}
 		/>
-		<TreeLegend {level} isSnapshot={build.levels.isSnapshot} />
 		<TreeControls
 			pointsSpent={atLevel.pointsSpent}
 			onzoomout={() => treeCanvas?.zoomByAClick('out')}

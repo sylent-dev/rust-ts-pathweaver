@@ -53,7 +53,7 @@ export const CLOSEST_PIXELS_PER_UNIT = 0.5;
 
 /**
  * The room left around the passives a view fits, in pixels, both sides together, so that their
- * frames don't touch the edges of the canvas (js/tree.js of the mock-up).
+ * frames don't touch the edges of the room (js/tree.js of the mock-up).
  */
 const FITTED_MARGIN_PIXELS = 80;
 
@@ -99,10 +99,15 @@ export function placeInTree(view: TreeView, size: CanvasSize, place: CanvasPlace
 }
 
 /**
- * The view that fits places of the tree in the canvas, their middle at its middle, with room
- * around them, as close as the bounds of the zoom allow. Without a place, the centre of the tree.
+ * The view that fits places of the tree in the room of the canvas above what covers its bottom
+ * (the bar under the tree), their middle at the middle of that room, with room around them, as
+ * close as the bounds of the zoom allow. Without a place, the centre of the tree.
  */
-export function viewFitting(places: readonly TreePlace[], size: CanvasSize): TreeView {
+export function viewFitting(
+	places: readonly TreePlace[],
+	size: CanvasSize,
+	coveredBottomPixels: number
+): TreeView {
 	if (places.length === 0) {
 		return { centre: { x: 0, y: 0 }, pixelsPerUnit: CLOSEST_PIXELS_PER_UNIT };
 	}
@@ -113,13 +118,20 @@ export function viewFitting(places: readonly TreePlace[], size: CanvasSize): Tre
 		top = Math.min(top, y);
 		bottom = Math.max(bottom, y);
 	}
-	const pixelsPerUnit = Math.min(
-		scaleFitting(right - left, size.widthPixels - FITTED_MARGIN_PIXELS),
-		scaleFitting(bottom - top, size.heightPixels - FITTED_MARGIN_PIXELS)
+	const pixelsPerUnit = scaleInBounds(
+		Math.min(
+			scaleFitting(right - left, size.widthPixels - FITTED_MARGIN_PIXELS),
+			scaleFitting(bottom - top, size.heightPixels - coveredBottomPixels - FITTED_MARGIN_PIXELS)
+		)
 	);
+	// The middle of the room above what covers the bottom is half of it higher than the middle of
+	// the canvas.
 	return {
-		centre: { x: (left + right) / 2, y: (top + bottom) / 2 },
-		pixelsPerUnit: scaleInBounds(pixelsPerUnit)
+		centre: {
+			x: (left + right) / 2,
+			y: (top + bottom) / 2 + coveredBottomPixels / 2 / pixelsPerUnit
+		},
+		pixelsPerUnit
 	};
 }
 

@@ -264,12 +264,6 @@ tree-label = Passive tree
 tree-zoom-out = Zoom out
 tree-zoom-in = Zoom in
 tree-fit = Fit the build
-# The legend, at the top of the tree, in small words: the colours of the links, and the ring of
-# the passives new at the level. $level (Number): the level shown.
-tree-legend-shared = shared
-tree-legend-first-set = set I
-tree-legend-second-set = set II
-tree-legend-new = new at { $level }
 # In the middle of the bar under the tree: the points the build has spent at the level, those of
 # the passives shared by both weapon sets, of set I, of set II, then those of the ascendancy out of
 # those a character can spend (more for a file that takes more). Every value a Number.

@@ -15,6 +15,7 @@ import { keptInTests, noPassiveAt, openedBuild } from '#lib/page/opened-build.te
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import { pixelAt } from './tree.test-helper.ts';
+import { BOTTOM_BAR_PIXELS } from './TreeControls.svelte';
 import { type CanvasPlace, placeOnCanvas, viewFitting } from './tree-view.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
@@ -90,16 +91,14 @@ function marginsOf(canvas: HTMLCanvasElement): number[] | undefined {
 }
 
 /**
- * Which side of its canvas the tree drawn is fitted by: its passives 40 pixels from two opposite
- * edges, give or take their radius, and farther from the two others, or from all four when the
- * room has the shape of the tree; none when it is cut, off its middle, or not drawn.
+ * Which side of the room above the bar of its canvas the tree drawn is fitted by: its passives 40
+ * pixels from two opposite edges of the room, give or take their radius, and farther from the two
+ * others; none when it is cut, off the middle of the room, or not drawn.
  */
-function fittedBy(canvas: HTMLCanvasElement): 'its width' | 'its height' | 'both' | undefined {
-	const [left = 0, top = 0, right = 0, bottom = 0] = marginsOf(canvas) ?? [];
+function fittedBy(canvas: HTMLCanvasElement): 'its width' | 'its height' | undefined {
+	const [left = 0, top = 0, right = 0, bottomOfTheCanvas = 0] = marginsOf(canvas) ?? [];
+	const bottom = bottomOfTheCanvas - BOTTOM_BAR_PIXELS;
 	const isFitted = (margin: number): boolean => margin >= 20 && margin <= 45;
-	if ([left, top, right, bottom].every(isFitted)) {
-		return 'both';
-	}
 	if (isFitted(left) && isFitted(right) && top > 45 && bottom > 45) {
 		return 'its width';
 	}
@@ -109,10 +108,22 @@ function fittedBy(canvas: HTMLCanvasElement): 'its width' | 'its height' | 'both
 	return undefined;
 }
 
-/** The words of the legend over the tree, each beside its mark. */
-function wordsOfTheLegend(): string[] {
-	const legend = page.getByText('shared').element().parentElement;
-	return [...(legend?.children ?? [])].map((words) => words.textContent.trim());
+/**
+ * The red, green and blue of a colour the browser computed from a mix (`color(srgb r g b / a)`),
+ * from 0 to 255, and its opacity from 0 to 1; none for another form.
+ */
+function channelsOf(computedColour: string): number[] | undefined {
+	const channels = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+) \/ ([\d.]+)\)$/.exec(computedColour);
+	if (channels === null) {
+		return undefined;
+	}
+	const [red, green, blue, opacity] = channels.slice(1).map(Number);
+	return [...[red, green, blue].map((channel) => Math.round((channel ?? 0) * 255)), opacity];
+}
+
+/** The red, green and blue of a colour written `#rrggbb`, from 0 to 255. */
+function channelsOfHex(hexColour: string): number[] {
+	return [1, 3, 5].map((start) => Number.parseInt(hexColour.trim().slice(start, start + 2), 16));
 }
 
 /** The card of a passive pinned beside it, open or closed. */
@@ -146,7 +157,7 @@ async function treeWithPassiveCards() {
 	await expect.poll(() => canvas.width).toBeGreaterThan(300);
 	const { passives } = (await pageGameData.load()).passiveTree.drawn;
 	const size = { widthPixels: canvas.clientWidth, heightPixels: canvas.clientHeight };
-	const view = viewFitting(passives, size);
+	const view = viewFitting(passives, size, BOTTOM_BAR_PIXELS);
 	const box = canvas.getBoundingClientRect();
 	/** The place among those drawn of the passive of these texts, and where it is on the canvas. */
 	const placeOf = (textsId: string): CanvasPlace & { drawnPlace: number } => {
@@ -178,8 +189,9 @@ describe('the panel of the passive tree', () => {
 
 		// 960 pixels less the 330 of the column: the line between the two has no width in the style.
 		await expect.poll(() => [canvas.clientWidth, canvas.clientHeight]).toEqual([630, 640]);
-		// The tree of 0.5.5, 24,535 units wide and 25,003 high, whole in a room of nearly its shape.
-		await expect.poll(() => fittedBy(canvas)).toBe('both');
+		// The tree of 0.5.5, 24,535 units wide and 25,003 high, whole in the 630 by 604 pixels above
+		// the bar.
+		await expect.poll(() => fittedBy(canvas)).toBe('its height');
 	});
 
 	it('fits the whole tree by its width in a room higher than the shape of the tree', async () => {
@@ -207,18 +219,18 @@ describe('the panel of the passive tree', () => {
 		await commands.setMotion('reduce');
 		const panel = await panelOf();
 		const canvas = canvasIn(panel);
-		await expect.poll(() => fittedBy(canvas)).toBe('both');
+		await expect.poll(() => fittedBy(canvas)).toBe('its height');
 
 		await page.getByRole('button', { name: 'Zoom out' }).click();
 		// Farther by 1.4: the tree narrower than its room.
 		await expect.poll(() => fittedBy(canvas)).toBe(undefined);
 		await page.getByRole('button', { name: 'Zoom in' }).click();
-		await expect.poll(() => fittedBy(canvas)).toBe('both');
+		await expect.poll(() => fittedBy(canvas)).toBe('its height');
 		await page.getByRole('button', { name: 'Zoom in' }).click();
 		await expect.poll(() => fittedBy(canvas)).toBe(undefined);
 		await page.getByRole('button', { name: 'Fit the build' }).click();
 
-		await expect.poll(() => fittedBy(canvas)).toBe('both');
+		await expect.poll(() => fittedBy(canvas)).toBe('its height');
 	});
 
 	it('draws the tree of the build shown, read once, at the level shown', async () => {
@@ -253,10 +265,14 @@ describe('the panel of the passive tree', () => {
 		const canvas = canvasIn(panel);
 
 		const size = { widthPixels: 630, heightPixels: 640 };
-		const centre = placeOnCanvas(viewFitting(passiveTree.drawn.passives, size), size, {
-			x: 0,
-			y: 0
-		});
+		const centre = placeOnCanvas(
+			viewFitting(passiveTree.drawn.passives, size, BOTTOM_BAR_PIXELS),
+			size,
+			{
+				x: 0,
+				y: 0
+			}
+		);
 		await expect
 			.poll(() => pixelAt(canvas, Math.round(centre.xPixels), Math.round(centre.yPixels))[3])
 			.toBe(102);
@@ -376,17 +392,46 @@ describe('the panel of the passive tree', () => {
 		expect(pinnedCard()?.classList).not.toContain('is-open');
 	});
 
-	it('leaves the pointer to the tree under the gradients of its legend and of its bar', async () => {
+	it('lays the bar under the tree on a band of 36 pixels, the tree fitted above it', async () => {
 		const panel = await panelOf();
 		const canvas = canvasIn(panel);
-		const { left, right, top, bottom } = canvas.getBoundingClientRect();
-		const middle = (left + right) / 2;
+		const bar = panel.querySelector<HTMLElement>('.bottom-bar');
+		await expect.poll(() => fittedBy(canvas)).toBe('its height');
 
-		// On the words of the legend, and on the counts in the middle of the bar.
-		expect(document.elementFromPoint(middle, top + 14)).toBe(canvas);
-		expect(document.elementFromPoint(middle, bottom - 21)).toBe(canvas);
-		// On the gradient of the bar, above its buttons.
-		expect(document.elementFromPoint(left + 20, bottom - 50)).toBe(canvas);
+		const { left, right, bottom } = canvas.getBoundingClientRect();
+		const band = bar?.getBoundingClientRect();
+		expect([band?.left, band?.right, band?.bottom, band?.height]).toEqual([
+			left,
+			right,
+			bottom,
+			36
+		]);
+		const sideColumn = getComputedStyle(document.documentElement).getPropertyValue('--side-column');
+		expect(bar === null ? undefined : channelsOf(getComputedStyle(bar).backgroundColor)).toEqual([
+			...channelsOfHex(sideColumn),
+			0.9
+		]);
+		expect(bar?.classList).toContain('graph-paper');
+	});
+
+	it('leaves the pointer to the tree under its bar, but for its buttons', async () => {
+		const panel = await panelOf();
+		const canvas = canvasIn(panel);
+		const { left, right, bottom } = canvas.getBoundingClientRect();
+		const secondSetButton = page.getByRole('button', { name: 'Set II' }).element();
+		const secondSet = secondSetButton.getBoundingClientRect();
+		const counts = page
+			.getByText(/· Ascendancy/)
+			.element()
+			.getBoundingClientRect();
+		const inTheBand = bottom - 18;
+
+		// On the counts in the middle of the band, and on the band between Set II and the counts.
+		expect(document.elementFromPoint((left + right) / 2, inTheBand)).toBe(canvas);
+		expect(document.elementFromPoint((secondSet.right + counts.left) / 2, inTheBand)).toBe(canvas);
+		expect(document.elementFromPoint(secondSet.left + 4, inTheBand)?.closest('button')).toBe(
+			secondSetButton
+		);
 	});
 
 	it('writes the points the build has spent at the level in the middle of the bar under the tree', async () => {
@@ -431,21 +476,5 @@ describe('the panel of the passive tree', () => {
 		shownWeaponSet.show(1);
 		flushSync();
 		expect(pressed()).toEqual(['true', 'false']);
-	});
-
-	it('names the colours of the links and the ring of what is new at the level in the legend', async () => {
-		await panelOf();
-
-		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II', 'new at 100']);
-		openBuilds.showLevel(40);
-		flushSync();
-		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II', 'new at 40']);
-	});
-
-	it('leaves the ring of what is new out of the legend of a snapshot, new at no level', async () => {
-		const build = openedBuild('a snapshot');
-		await panelOf({ ...build, levels: { ...build.levels, isSnapshot: true } });
-
-		expect(wordsOfTheLegend()).toEqual(['shared', 'set I', 'set II']);
 	});
 });

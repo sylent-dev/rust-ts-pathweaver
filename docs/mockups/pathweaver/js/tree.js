@@ -36,11 +36,13 @@ function setMasks(taken, count) {
   return sets;
 }
 
-// Fits the passives of the build (every set, every level, the ascendancy too) in the canvas.
-function fitView(points, width, height, margin) {
+// Fits the passives of the build (every set, every level, the ascendancy too) in the canvas, in the
+// room above what covers its bottom (the bar of the controls, 8bis-c): their middle half of it higher.
+function fitView(points, width, height, margin, coveredBottom) {
   const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, scale: Math.min((width - margin) / (x1 - x0 || 1), (height - margin) / (y1 - y0 || 1)) };
+  const scale = Math.min((width - margin) / (x1 - x0 || 1), (height - coveredBottom - margin) / (y1 - y0 || 1));
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + coveredBottom / 2 / scale, scale };
 }
 
 function token(element, name) {
@@ -269,7 +271,9 @@ STATE.treeViews = {};
 const viewOf = canvas => STATE.treeViews[canvas.dataset.view];
 // Every passive of the build (every set, every level, the ascendancy too), which the view fits.
 const buildPoints = () => [...TREE.taken.map(([i]) => TREE.nodes[i]), ...TREE.ascendancyTaken.map(([i]) => TREE.ascendancy.nodes[i])];
-const fittedView = canvas => fitView(buildPoints(), canvas.clientWidth, canvas.clientHeight, 80);
+// The bar of the controls over the bottom of the tree (.tc-bb, css/tree-controls.css).
+const BOTTOM_BAR = 36;
+const fittedView = canvas => fitView(buildPoints(), canvas.clientWidth, canvas.clientHeight, 80, BOTTOM_BAR);
 
 // Draws every canvas of the tree on the page, and lets the main ones move and zoom; a canvas with a
 // data-scale is a fixed view of the centre of the tree, at its data-level.

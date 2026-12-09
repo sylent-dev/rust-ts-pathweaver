@@ -53,6 +53,11 @@
 		/** The weapon set whose links are drawn strong. */
 		shownSet: WeaponSet;
 		/**
+		 * The height of what its parent lays over the bottom of the canvas (the bar of the
+		 * controls), which the view fitted to the build leaves clear; none by default.
+		 */
+		coveredBottomPixels?: number;
+		/**
 		 * Told the passive under the pointer as it moves over the canvas, none once it is off
 		 * every passive or off the canvas.
 		 */
@@ -61,8 +66,16 @@
 		ontreemoved: () => void;
 	}
 
-	let { tree, drawn, takenAtLevel, portraitAddress, shownSet, onpassivehover, ontreemoved }: Props =
-		$props();
+	let {
+		tree,
+		drawn,
+		takenAtLevel,
+		portraitAddress,
+		shownSet,
+		coveredBottomPixels = 0,
+		onpassivehover,
+		ontreemoved
+	}: Props = $props();
 
 	/** The canvas, null while it isn't drawn: Svelte sets it back to null when it is taken away. */
 	let canvas = $state<HTMLCanvasElement | null>(null);
@@ -125,7 +138,7 @@
 
 	/** The view that fits the passives of the build in the canvas. */
 	function viewOfTheBuild(size: CanvasSize): TreeView {
-		return viewFitting(placesOfTheBuild(drawn, takenAtLevel), size);
+		return viewFitting(placesOfTheBuild(drawn, takenAtLevel), size, coveredBottomPixels);
 	}
 
 	/** Zooms by a click of − (`out`) or + (`in`), around the middle of the canvas. */
