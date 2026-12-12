@@ -7,7 +7,10 @@
 // Measured on 2026-12-12 (9b), on the owner's machine, in three runs:
 //
 //     the first search: 12.6 to 14.8 ms
-//     a key typed next: 1.8 to 1.9 ms (6.2 to 6.4 ms when each search read the texts again)
+//     a key typed next: 1.8 to 1.9 ms
+//
+// A first version of the rule, never committed, read the words of every text again at each
+// search: 6.2 to 6.4 ms a key typed, measured the same way the same day.
 //
 // Beside the 2.5 to 6 ms of a drawing with a search (`specs.md`, Passive tree), under a frame of
 // the screen.

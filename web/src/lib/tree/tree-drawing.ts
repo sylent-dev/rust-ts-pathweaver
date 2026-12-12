@@ -7,7 +7,7 @@
 // passives, in the colour of its weapon set, a link taken of one set alone at the strength of its
 // set (tree-set-switch.ts); each look read from passive-looks.ts. Under it all, the portrait of
 // the ascendancy of the build at the centre, around its passives. While the page searches the
-// tree, a veil of its shade over it, and the passives found drawn again over the veil; the rings
+// tree, a veil of its shade over the rest, and the passives found drawn over the veil; the rings
 // of those the build takes on a canvas of their own (drawFoundRings), which pulses.
 
 import type { DrawnTree, PassiveKind } from '#lib/core.ts';
@@ -23,6 +23,7 @@ import {
 	LOOKS,
 	radiusInFrame
 } from './passive-looks.ts';
+import { foundInTheBuild } from './passive-search.ts';
 import type { TakenAtLevel } from './taken-at-level.ts';
 import type { SheetImages } from './tree-images.ts';
 import type {
@@ -256,7 +257,7 @@ function shapeColours(ink: PassiveInk): Record<Look, { fill: string; line: strin
 }
 
 /**
- * Draws the passives inside the canvas or just past its edges, every one or those of `only`: its
+ * Draws the passives inside the canvas or just past its edges, those whose place `isDrawn`: its
  * icon under its frame for each one the art is drawn for, in colour when taken, greyed otherwise;
  * one path of the shapes of the others for each look, filled then lined; and the rings of those
  * new at the level.
@@ -265,7 +266,7 @@ function drawPassives(
 	context: CanvasRenderingContext2D,
 	{ drawn, takenAtLevel, sheets, art, ink }: TreeScene,
 	{ view, size }: ViewOnCanvas,
-	only?: ReadonlySet<number>
+	isDrawn: (place: number) => boolean
 ): void {
 	const artAt = artAtView(sheets, art !== undefined, view);
 	const { pixelsPerSheetPixel } = artAt;
@@ -279,7 +280,7 @@ function drawPassives(
 
 	context.imageSmoothingQuality = 'high';
 	for (const [place, passive] of drawn.passives.entries()) {
-		if (only !== undefined && !only.has(place)) {
+		if (!isDrawn(place)) {
 			continue;
 		}
 		const centre = placeOnCanvas(view, size, passive);
@@ -360,8 +361,8 @@ function drawVeil(
 /**
  * Draws the tree of a build at a level in a canvas, in place of what it held: the portrait of its
  * ascendancy, the links over it, then the passives and their rings; while the page searches the
- * tree, the veil over it all, then the passives found again over the veil, in their state at the
- * level, without their links. The context counts in the pixels of the page: its canvas scales it
+ * tree, the passives found are drawn over a veil laid on the rest, in their state at the level,
+ * without their links. The context counts in the pixels of the page: its canvas scales it
  * to those of the screen.
  */
 export function drawTree(
@@ -375,11 +376,16 @@ export function drawTree(
 		drawPortrait(context, scene.portrait, { view, size });
 	}
 	drawLinks(context, scene, { view, size });
-	drawPassives(context, scene, { view, size });
-	if (scene.found !== undefined) {
-		drawVeil(context, scene.ink.found, size);
-		drawPassives(context, scene, { view, size }, scene.found);
+	const { found } = scene;
+	if (found === undefined) {
+		drawPassives(context, scene, { view, size }, () => true);
+		return;
 	}
+	// Each passive drawn once, those found over the veil alone: drawn under it too, a search of a
+	// word as wide as « increased » took a third more time (tree-drawing-cost.browser.spec.ts).
+	drawPassives(context, scene, { view, size }, (place) => !found.has(place));
+	drawVeil(context, scene.ink.found, size);
+	drawPassives(context, scene, { view, size }, (place) => found.has(place));
 }
 
 /**
@@ -401,17 +407,16 @@ export function drawFoundRings(
 	const artAt = artAtView(sheets, art !== undefined, view);
 	const { ring, ringWidthPixels, ringGlowPixels } = ink.found;
 	const rings = new Path2D();
-	for (const place of found) {
+	for (const place of foundInTheBuild(found, takenAtLevel)) {
 		const passive = drawn.passives[place];
-		const taken = takenAtLevel[place];
-		if (passive === undefined || taken === undefined) {
+		if (passive === undefined) {
 			continue;
 		}
 		const centre = placeOnCanvas(view, size, passive);
 		if (isFarPastTheEdges(centre, size)) {
 			continue;
 		}
-		const frame = drawnFrame(passive, taken, artAt);
+		const frame = drawnFrame(passive, takenAtLevel[place], artAt);
 		const radiusPixels = radiusInFrame(frame, passive.kind, { art: artAt, view });
 		addShape(rings, 'circle', centre, radiusPixels + FOUND_RING_GAP_PIXELS + ringWidthPixels);
 	}

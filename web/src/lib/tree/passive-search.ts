@@ -4,7 +4,7 @@
 // rather than of the core, which never reads the texts of the passives (docs/technical-choices.md,
 // Search in the tree).
 
-import type { DrawnPassive } from '#lib/core.ts';
+import type { DrawnPassive, PassiveKind } from '#lib/core.ts';
 import type { PassiveText } from '#lib/game-data/format.ts';
 import { gameWords } from '#lib/game-data/game-words.ts';
 import type { TakenAtLevel } from './taken-at-level.ts';
@@ -31,8 +31,27 @@ function startsWordsInARow(typed: readonly string[], line: readonly string[]): b
 	return false;
 }
 
-/** The kinds of the starts, of a class or of an ascendancy, which a search never finds (9a). */
-const STARTS: ReadonlySet<DrawnPassive['kind']> = new Set(['classStart', 'ascendancyStart']);
+/**
+ * Whether a search may find a passive of this kind: never a start, of a class or of an ascendancy,
+ * whose name alone is the class or the ascendancy (9a).
+ */
+function isSearched(kind: PassiveKind): boolean {
+	switch (kind) {
+		case 'small':
+		case 'attribute':
+		case 'notable':
+		case 'keystone':
+		case 'jewelSocket':
+			return true;
+		case 'classStart':
+		case 'ascendancyStart':
+			return false;
+		default:
+			// A kind added to `PassiveKind` and not sorted here stops the type check.
+			kind satisfies never;
+			return false;
+	}
+}
 
 /** The lines of a passive as words, by its texts: read once for every search of the page. */
 const LINES_READ = new WeakMap<PassiveText, readonly (readonly string[])[]>();
@@ -65,7 +84,7 @@ export function passivesFound(
 	}
 	const found = new Set<number>();
 	for (const [place, passive] of passives.entries()) {
-		const text = STARTS.has(passive.kind) ? undefined : passiveText(passive.textsId);
+		const text = isSearched(passive.kind) ? passiveText(passive.textsId) : undefined;
 		if (text !== undefined && linesOf(text).some((line) => startsWordsInARow(words, line))) {
 			found.add(place);
 		}
@@ -82,15 +101,20 @@ export interface FoundCounts {
 }
 
 /**
+ * The places of the passives found that the build takes, now or later: those ringed, and counted
+ * in the build.
+ */
+export function foundInTheBuild(
+	found: ReadonlySet<number>,
+	takenAtLevel: TakenAtLevel
+): readonly number[] {
+	return [...found].filter((place) => takenAtLevel[place] !== undefined);
+}
+
+/**
  * How many of the passives found the build takes, now or later, and how many the tree draws:
  * « 18 in the build · 249 in the tree ».
  */
 export function foundCounts(found: ReadonlySet<number>, takenAtLevel: TakenAtLevel): FoundCounts {
-	let inTheBuild = 0;
-	for (const place of found) {
-		if (takenAtLevel[place] !== undefined) {
-			inTheBuild += 1;
-		}
-	}
-	return { inTheBuild, inTheTree: found.size };
+	return { inTheBuild: foundInTheBuild(found, takenAtLevel).length, inTheTree: found.size };
 }

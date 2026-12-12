@@ -100,9 +100,9 @@ describe('the field of the search in the tree', () => {
 
 		await expect.element(field).toHaveAttribute('placeholder', 'Search passives');
 		await expect.element(field).toHaveAccessibleName('Search the passives of the tree');
-		const label = fieldIn(panel).closest('label')?.getBoundingClientRect();
+		const box = fieldIn(panel).closest('div')?.getBoundingClientRect();
 		const canvas = panel.querySelector('canvas')?.getBoundingClientRect();
-		expect([label?.left, label?.top]).toEqual([(canvas?.left ?? 0) + 10, (canvas?.top ?? 0) + 10]);
+		expect([box?.left, box?.top]).toEqual([(canvas?.left ?? 0) + 10, (canvas?.top ?? 0) + 10]);
 		expect(countIn(panel)).toBeUndefined();
 	});
 

@@ -25,6 +25,7 @@ const texts: Readonly<Record<string, PassiveText>> = {
 		stats: ['Hits against you have 20% reduced [Critical|Critical] Damage Bonus']
 	},
 	marked: { name: 'Mirage', stats: ['Grants Skill: <underline>{Mirage Deadeye}'] },
+	named: { name: 'Honed Instincts', stats: ['8% increased Accuracy Rating'] },
 	classStart: { name: 'RANGER', stats: [] },
 	ascendancyStart: { name: 'Deadeye', stats: [] }
 };
@@ -35,6 +36,7 @@ const passives: readonly SearchedPassive[] = [
 	{ kind: 'small', textsId: 'bow' },
 	{ kind: 'small', textsId: 'againstYou' },
 	{ kind: 'notable', textsId: 'marked' },
+	{ kind: 'notable', textsId: 'named' },
 	{ kind: 'classStart', textsId: 'classStart' },
 	{ kind: 'ascendancyStart', textsId: 'ascendancyStart' },
 	{ kind: 'small', textsId: 'unknown' }
@@ -84,6 +86,11 @@ describe('the passives a search finds', () => {
 	it("doesn't find the words typed apart on a line, nor across its name and a stat", () => {
 		expect(found('crit chance')).toEqual([]);
 		expect(found('edge critical')).toEqual([]);
+	});
+
+	it('finds a passive by its name alone, as by one of its stats', () => {
+		expect(found('honed inst')).toEqual(['named']);
+		expect(found('accuracy')).toEqual(['named']);
 	});
 
 	it('reads a word of the game inside its markup', () => {

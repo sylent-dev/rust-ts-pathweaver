@@ -37,12 +37,13 @@
 //
 //     the whole tree: 13.9 to 16.9 ms before, 14.0 to 14.8 ms after
 //
-// Measured again on 2026-12-12 (9c), with « energy shield » searched besides: the veil, the
-// passives found drawn again and their rings with their glow on a canvas of their own, in three
-// runs:
+// Measured again on 2026-12-12 (9c, its review), with « damage » searched besides (1,557 passives
+// found, 36 of them ringed at 69) and « increased » (3,015 found, 56 ringed): the veil, the
+// passives found over it and their rings with their glow on a canvas of their own, in three runs:
 //
-//     the whole tree: 15.2 to 15.6 ms, 15.1 to 16.1 ms searched
-//     from as close as the zoom goes: 0.7 ms, 0.7 ms searched
+//     the whole tree: 16.3 to 16.9 ms; searched, 23.3 to 25.3 ms while the passives found were
+//         drawn under the veil and again over it, 16.5 to 17.0 ms once each passive is drawn once
+//     from as close as the zoom goes: 0.7 ms; searched, 0.7 to 0.8 ms
 
 import { describe, expect, it } from 'vitest';
 import { KeptBuild, readBuildFile } from '#lib/core.ts';
@@ -69,10 +70,10 @@ const DRAWING_COUNT = 30;
 const LEVEL_OF_EVERY_LOOK = 69;
 
 /**
- * A text the search finds many passives of the sample with, as the mock-up measured it (9a,
- * « energy shield »): its veil, the passives found drawn again and their rings with their glow.
+ * Texts the search finds many passives with, some of them the sample takes at the level, ringed
+ * with their glow: « damage », and « increased », which finds most of the tree.
  */
-const TEXT_SEARCHED = 'energy shield';
+const TEXTS_SEARCHED = ['damage', 'increased'];
 
 describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree of the game', () => {
 	it('takes a time measured', { timeout: 60_000 }, async ({ annotate }) => {
@@ -112,13 +113,18 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 			setStrengths: strengthsShowing(1),
 			found: undefined
 		};
-		const scenes: Record<string, TreeScene> = {
-			'': scene,
-			[`, « ${TEXT_SEARCHED} » searched`]: {
+		const takenAtLevel = takenAtLevelOf(drawn, atLevel);
+		const scenes: Record<string, TreeScene> = { '': scene };
+		for (const typed of TEXTS_SEARCHED) {
+			const found = passivesFound(drawn.passives, gameData.passiveText, typed) ?? new Set();
+			const ringed = [...found].filter((place) => takenAtLevel[place] !== undefined).length;
+			// A search that rings nothing would measure the veil alone.
+			expect(ringed).toBeGreaterThan(0);
+			scenes[`, « ${typed} » searched (${found.size} found, ${ringed} ringed)`] = {
 				...scene,
-				found: passivesFound(drawn.passives, gameData.passiveText, TEXT_SEARCHED)
-			}
-		};
+				found
+			};
+		}
 		const draw = (drawnScene: TreeScene, view: TreeView) => {
 			drawTree(context, drawnScene, view, size);
 			drawFoundRings(ringsContext, drawnScene, view, size);

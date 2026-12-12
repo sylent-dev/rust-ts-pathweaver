@@ -803,6 +803,21 @@ describe('the passives a search finds', () => {
 		]);
 	});
 
+	it('draws each passive once, found or not, from as many pieces of the sheets as without a search', () => {
+		const scene = sceneOf([passive('small', -100, 0, 0), passive('small', 100, 0, 0)], {
+			loadedArt: art
+		});
+
+		const [without, searched] = [undefined, new Set([0])].map((found) => {
+			const context = emptyCanvas();
+			return drawnPieces(context, () => drawTree(context, { ...scene, found }, fromClose, size))
+				.length;
+		});
+
+		// An icon and a frame for each of the two passives.
+		expect([without, searched]).toEqual([4, 4]);
+	});
+
 	it('draws a passive found in its state at the level, ringed when new there', () => {
 		const context = emptyCanvas();
 		// Small passives of 13 pixels here, at 50 and 150 pixels of the canvas.

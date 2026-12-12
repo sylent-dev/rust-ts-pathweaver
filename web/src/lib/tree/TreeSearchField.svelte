@@ -33,19 +33,22 @@
 	}
 </script>
 
-<label class={['field', counts !== undefined && 'is-typed']}>
-	<Icon name="loupe" size={14} />
-	<input
-		type="search"
-		bind:this={input}
-		value={treeSearch.typed}
-		oninput={(event) => treeSearch.search(event.currentTarget.value)}
-		onkeydown={emptyOnEscape}
-		placeholder={t('tree-search-placeholder')}
-		aria-label={t('tree-search-label')}
-		autocomplete="off"
-		spellcheck="false"
-	/>
+<!-- A label holds no other control than its own: the count and the cross sit beside it. -->
+<div class="field">
+	<label class="typed">
+		<Icon name="loupe" size={14} />
+		<input
+			type="search"
+			bind:this={input}
+			value={treeSearch.typed}
+			oninput={(event) => treeSearch.search(event.currentTarget.value)}
+			onkeydown={emptyOnEscape}
+			placeholder={t('tree-search-placeholder')}
+			aria-label={t('tree-search-label')}
+			autocomplete="off"
+			spellcheck="false"
+		/>
+	</label>
 	{#if counts !== undefined}
 		<output class={['count', counts.inTheTree === 0 && 'is-none']}>
 			{counts.inTheTree === 0 ? t('tree-search-none') : t('tree-search-count', { ...counts })}
@@ -54,7 +57,7 @@
 			<Icon name="close" size={12} />
 		</button>
 	{/if}
-</label>
+</div>
 
 <style>
 	/* Over the top left of the tree, the tree under it still dragged around it. */
@@ -72,6 +75,13 @@
 		background: color-mix(in srgb, var(--side-column) 90%, transparent);
 		color: var(--weak);
 		font-size: var(--size-body);
+	}
+
+	/* The loupe and the text: a click on the loupe reaches the text. */
+	.typed {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		cursor: text;
 	}
 
