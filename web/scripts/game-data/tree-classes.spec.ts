@@ -6,7 +6,7 @@ import {
 	type PartsOfTheRanger,
 	treeExportOfTheRanger
 } from './tree-export.test-helper.ts';
-import { readPassiveNodes } from './tree-nodes.ts';
+import { readPassiveNodes, variantKeyByEffectKeyOf } from './tree-nodes.ts';
 
 /** An entry of `skillOverrides`, a passive in place of another. */
 const ATTACK_DAMAGE = { id: 'attack_damage1', name: 'Attack Damage', stats: [] };
@@ -25,7 +25,11 @@ const ATTACK_DAMAGE_FOR_PROJECTILES = {
 /** The classes of a `data.json` read with its nodes, as the converter of the tree reads them. */
 function readClassesOf(tree: JsonObject) {
 	const nodes = objectAt(tree.nodes, 'tree.nodes');
-	return readClasses(tree, { nodes, passiveNodes: readPassiveNodes(nodes).passiveNodes });
+	return readClasses(tree, {
+		nodes,
+		passiveNodes: readPassiveNodes(nodes).passiveNodes,
+		variantKeyByEffectKey: variantKeyByEffectKeyOf(nodes)
+	});
 }
 
 /**
@@ -131,11 +135,35 @@ describe('readClasses', () => {
 		});
 	});
 
-	it('leaves aside the entries of the attribute a player chooses, which no pair names', () => {
+	it('leaves aside the entries of the attribute a player chooses and the starts of the Marauder, which no pair names', () => {
 		const tree = treeOfTheRanger({
 			skillOverrides: {
 				1: { id: 'generic_attribute_strength', name: 'Strength', stats: [] },
-				5: { id: 'pathfinder_alternate_generic_attribute_damage', name: 'Damage', stats: [] }
+				5: { id: 'pathfinder_alternate_generic_attribute_damage', name: 'Damage', stats: [] },
+				41370: { id: 'marauder_class_start1_', name: 'Armour', stats: [] },
+				20796: { id: 'marauder_class_start32', name: 'Armour', stats: [] }
+			}
+		});
+		expect(readClassesOf(tree).classes[0]?.replacements).toEqual([]);
+	});
+
+	it('leaves aside the entries a passive names: the effects of its variants, or itself written again', () => {
+		const tree = treeOfTheRanger({
+			moreNodes: {
+				7: exportNode('AscendancyRanger1Notable2', {
+					ascendancyId: 'Ranger1',
+					isMultipleChoiceVariant: true,
+					variantEffects: [
+						{ effect: 59542, stats: ['Projectiles Pierce'] },
+						{ effect: 41875, stats: ['Projectiles Chain'] }
+					]
+				}),
+				37: exportNode('AscendancyRanger1Choice2', { isMultipleChoiceOption: true })
+			},
+			skillOverrides: {
+				59542: { id: 'AscendancyRanger1Notable2_1', name: 'Pierce', stats: [] },
+				41875: { id: 'AscendancyRanger1Notable2_2', name: 'Chain', stats: [] },
+				37: { id: 'AscendancyRanger1Choice2', name: 'Maraketh Artefacts', stats: [] }
 			}
 		});
 		expect(readClassesOf(tree).classes[0]?.replacements).toEqual([]);
@@ -207,6 +235,30 @@ describe('readClasses', () => {
 			new ShapeError(
 				'tree.skillOverrides.71',
 				'a passive a class or an ascendancy of a build has in place of another, attack_damage1'
+			)
+		],
+		[
+			'an entry at the key of a node, of another id',
+			treeOfTheRanger({ skillOverrides: { 6: ATTACK_DAMAGE } }),
+			new ShapeError(
+				'tree.skillOverrides.6',
+				'a passive a class or an ascendancy of a build has in place of another, attack_damage1'
+			)
+		],
+		[
+			'an entry next to the effects of a passive of variants, which it names not',
+			treeOfTheRanger({
+				moreNodes: {
+					7: exportNode('AscendancyRanger1Notable2', { variantEffects: [{ effect: 59542 }] })
+				},
+				skillOverrides: {
+					59542: { id: 'AscendancyRanger1Notable2_1', name: 'Pierce', stats: [] },
+					41875: { id: 'AscendancyRanger1Notable2_2', name: 'Chain', stats: [] }
+				}
+			}),
+			new ShapeError(
+				'tree.skillOverrides.41875',
+				'a passive a class or an ascendancy of a build has in place of another, AscendancyRanger1Notable2_2'
 			)
 		],
 		[

@@ -17,9 +17,9 @@ import {
 import { type ExportEntry, type ExportNodes, nodeKeyAt, type PassiveNode } from './tree-nodes.ts';
 
 /**
- * The ids of the entries of `skillOverrides` that no class and no ascendancy has in place of a
- * passive (0.5.5): the attribute a player chooses on an attribute passive, which a build file
- * has no field for, and what the Pathfinder has in its place. Another entry no pair names stops
+ * The ids of the entries of `skillOverrides` that no class, no ascendancy and no passive names
+ * (0.5.5 and 1.0.0): the attribute a player chooses on an attribute passive, which a build file
+ * has no field for, and what the Pathfinder has in its place. Another entry nothing names stops
  * the script: a new way of the export to say who has it, which the tree would miss.
  */
 const UNPAIRED_OVERRIDE_IDS: ReadonlySet<string> = new Set([
@@ -30,6 +30,27 @@ const UNPAIRED_OVERRIDE_IDS: ReadonlySet<string> = new Set([
 	'pathfinder_alternate_generic_attribute_defences',
 	'pathfinder_alternate_generic_attribute_cost_efficiency'
 ]);
+
+/**
+ * The start of the ids of the entries of `skillOverrides` a class of no build has in place of
+ * passives, which the export writes without their pairs: the 32 of the Marauder at 1.0.0
+ * (`marauder_class_start1_` to `marauder_class_start32`), a class without an ascendancy. Its pairs
+ * will come with its ascendancies, and name them as those of the other classes.
+ */
+const UNPAIRED_OVERRIDE_ID_START = 'marauder_class_start';
+
+/**
+ * Whether an entry of `skillOverrides` writes again the node of its key, as the export of 1.0.0
+ * does for the three options of the choice of the Master at Arms (« Traditions of Combat »): the
+ * same passive, its node read with the others.
+ */
+function isOverrideOfItsNode(overrideKey: string, id: string, nodes: JsonObject): boolean {
+	if (!Object.hasOwn(nodes, overrideKey)) {
+		return false;
+	}
+	const place = `tree.nodes.${overrideKey}`;
+	return optionalStringAt(objectAt(nodes[overrideKey], place).id, `${place}.id`) === id;
+}
 
 /** A passive a class or an ascendancy has in place of another. */
 export interface Replacement {
@@ -234,17 +255,26 @@ function ascendancyIdOfItsPassives(
 }
 
 /**
- * Stops the script at an entry of `skillOverrides` no pair names, but those of
- * {@link UNPAIRED_OVERRIDE_IDS}.
+ * Stops the script at an entry of `skillOverrides` no pair names, nor a passive of variants as one
+ * of its effects (`variantKeyByEffectKeyOf`), and
+ * that doesn't write its node again, but those of {@link UNPAIRED_OVERRIDE_IDS} and
+ * {@link UNPAIRED_OVERRIDE_ID_START}.
  */
 function checkEachOverrideIsNamed(
 	overrides: JsonObject,
-	namedOverrideKeys: ReadonlySet<string>
+	namedOverrideKeys: ReadonlySet<string>,
+	{ nodes, variantKeyByEffectKey }: ExportNodes
 ): void {
 	for (const [overrideKey, overrideEntry] of Object.entries(overrides)) {
 		const place = `tree.skillOverrides.${overrideKey}`;
 		const id = stringAt(objectAt(overrideEntry, place).id, `${place}.id`);
-		if (!namedOverrideKeys.has(overrideKey) && !UNPAIRED_OVERRIDE_IDS.has(id)) {
+		const isNamed =
+			namedOverrideKeys.has(overrideKey) ||
+			variantKeyByEffectKey.has(overrideKey) ||
+			isOverrideOfItsNode(overrideKey, id, nodes) ||
+			UNPAIRED_OVERRIDE_IDS.has(id) ||
+			id.startsWith(UNPAIRED_OVERRIDE_ID_START);
+		if (!isNamed) {
 			throw new ShapeError(
 				place,
 				`a passive a class or an ascendancy of a build has in place of another, ${id}`
@@ -256,7 +286,7 @@ function checkEachOverrideIsNamed(
 /**
  * The classes of the export a build can be of, those with an ascendancy that has a name, in the
  * order of the export: a build file names its ascendancy alone, so a class without one (the
- * Marauder, the Duelist, the Shadow and the Templar at 0.5.5) is the class of no build.
+ * Marauder and the Templar at 1.0.0) is the class of no build.
  */
 export function readClasses(tree: JsonObject, exportNodes: ExportNodes): ClassesOfTheExport {
 	const classEntries = arrayAt(tree.classes, 'tree.classes');
@@ -316,6 +346,6 @@ export function readClasses(tree: JsonObject, exportNodes: ExportNodes): Classes
 			)
 		});
 	});
-	checkEachOverrideIsNamed(sources.overrides, notes.namedOverrideKeys);
+	checkEachOverrideIsNamed(sources.overrides, notes.namedOverrideKeys, exportNodes);
 	return { classes, replacementOfNoNodeCount: notes.replacementOfNoNodeCount };
 }

@@ -65,6 +65,8 @@ export function toHundredths(coordinate: number): number {
 interface PassiveSources {
 	/** The nodes a build can name, by their key, for those a condition names. */
 	passiveNodes: ReadonlyMap<string, PassiveNode>;
+	/** The passive of variants of each effect a condition may name in its place. */
+	variantKeyByEffectKey: ReadonlyMap<string, string>;
 	/** The ids of the ascendancies a build can have. */
 	ascendancyIds: ReadonlySet<string>;
 	/** The index of each icon of the sheets by its key (`convertPassiveSheets`). */
@@ -91,12 +93,14 @@ function ascendancyIdAt(
 
 /**
  * The condition of a node (`unlockConstraint`: the keys of the nodes to take first, and the
- * ascendancy of the build when it must be one), by the ids of its passives.
+ * ascendancy of the build when it must be one), by the ids of its passives. A key of an effect of
+ * a passive of variants is written as that passive, which the tree reads as a plain passive: the
+ * twelve passives of the Master at Arms behind an effect of « Lessons in War » at 1.0.0.
  */
 function conditionAt(
 	value: unknown,
 	place: string,
-	{ passiveNodes, ascendancyIds }: PassiveSources
+	{ passiveNodes, variantKeyByEffectKey, ascendancyIds }: PassiveSources
 ): PassiveCondition {
 	const constraint = objectAt(value, place);
 	const condition: PassiveCondition = { passives: [] };
@@ -106,7 +110,8 @@ function conditionAt(
 	}
 	arrayAt(constraint.nodes, `${place}.nodes`).forEach((nodeKey, index) => {
 		const keyPlace = `${place}.nodes[${index}]`;
-		const requiredNode = passiveNodes.get(nodeKeyAt(nodeKey, keyPlace));
+		const requiredKey = nodeKeyAt(nodeKey, keyPlace);
+		const requiredNode = passiveNodes.get(variantKeyByEffectKey.get(requiredKey) ?? requiredKey);
 		if (requiredNode === undefined) {
 			throw new ShapeError(keyPlace, 'the key of a node a build can name');
 		}
@@ -366,6 +371,7 @@ export function convertPassiveTree(
 	const { passiveNodes } = exportNodes;
 	const sources: PassiveSources = {
 		passiveNodes,
+		variantKeyByEffectKey: exportNodes.variantKeyByEffectKey,
 		ascendancyIds: new Set(
 			exportClasses.flatMap((exportClass) =>
 				exportClass.ascendancies.map((ascendancy) => ascendancy.id)

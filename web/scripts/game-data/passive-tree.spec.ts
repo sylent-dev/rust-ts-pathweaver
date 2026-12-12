@@ -355,6 +355,25 @@ describe('convertPassiveTree', () => {
 		});
 	});
 
+	it('names the passive of variants in place of one of its effects in a condition', () => {
+		const { tree } = convert(
+			treeExportOfTheRangerWith({
+				2: exportNode('AscendancyRanger1LessonsInWar', {
+					ascendancyId: 'Ranger1',
+					isMultipleChoiceVariant: true,
+					variantEffects: [{ effect: 19007 }, { effect: 19993 }]
+				}),
+				3: exportNode('AscendancyRanger1HeatMirage', {
+					ascendancyId: 'Ranger1',
+					unlockConstraint: { nodes: [19993] }
+				})
+			})
+		);
+		expect(tree.passives.AscendancyRanger1HeatMirage?.unlockedBy).toEqual({
+			passives: ['AscendancyRanger1LessonsInWar']
+		});
+	});
+
 	it.each([
 		[
 			'a node with a name and no id',
@@ -413,6 +432,25 @@ describe('convertPassiveTree', () => {
 				{ from: 7, to: 8, connection: { orbitX: 3 } }
 			]),
 			new ShapeError('tree.nodes.7.connections[0].orbitY', 'a number')
+		],
+		[
+			'an effect two passives of variants name',
+			treeExport({
+				7: exportNode('a', { variantEffects: [{ effect: 19007 }] }),
+				8: exportNode('b', { variantEffects: [{ effect: 19993 }, { effect: 19007 }] })
+			}),
+			new ShapeError(
+				'tree.nodes.8.variantEffects[1].effect',
+				'an effect of no other passive, not 19007'
+			)
+		],
+		[
+			'a condition on a key neither a node nor an effect of a variant',
+			treeExport({
+				7: exportNode('a', { variantEffects: [{ effect: 19007 }] }),
+				8: exportNode('b', { unlockConstraint: { nodes: [19993] } })
+			}),
+			new ShapeError('tree.nodes.8.unlockConstraint.nodes[0]', 'the key of a node a build can name')
 		],
 		[
 			'a condition on a node left out',
