@@ -4,6 +4,7 @@
 // `skillOverrides`, another passive at the place of the first); the node of a start lists the
 // classes it starts.
 
+import { isDeepStrictEqual } from 'node:util';
 import { type NamedAscendancy, namedAscendanciesAt } from './ascendancies.ts';
 import {
 	arrayAt,
@@ -32,24 +33,49 @@ const UNPAIRED_OVERRIDE_IDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The start of the ids of the entries of `skillOverrides` a class of no build has in place of
- * passives, which the export writes without their pairs: the 32 of the Marauder at 1.0.0
- * (`marauder_class_start1_` to `marauder_class_start32`), a class without an ascendancy. Its pairs
- * will come with its ascendancies, and name them as those of the other classes.
+ * Whether the id of an entry of `skillOverrides` is that of a passive a class without an
+ * ascendancy has in place of another, which the export writes without its pair: the 32 of the
+ * Marauder at 1.0.0 (`marauder_class_start1_` to `marauder_class_start32`). Its pairs will come
+ * with its ascendancies and name these entries, as those of the other classes: until then, the
+ * class is that of no build. The same id of a class with an ascendancy stops the script.
  */
-const UNPAIRED_OVERRIDE_ID_START = 'marauder_class_start';
+function isOverrideOfAClassWithoutAscendancy(
+	id: string,
+	classNamesWithoutAscendancy: readonly string[]
+): boolean {
+	return classNamesWithoutAscendancy.some((name) =>
+		id.startsWith(`${name.toLowerCase()}_class_start`)
+	);
+}
+
+/** The fields of a node an entry of `skillOverrides` that writes it again writes the same. */
+const FIELDS_OF_A_NODE_WRITTEN_AGAIN = ['name', 'stats', 'icon'] as const;
 
 /**
  * Whether an entry of `skillOverrides` writes again the node of its key, as the export of 1.0.0
  * does for the three options of the choice of the Master at Arms (« Traditions of Combat »): the
- * same passive, its node read with the others.
+ * same passive, its node read with the others. The same id with another text stops the script:
+ * the node would keep the text the entry changes.
  */
-function isOverrideOfItsNode(overrideKey: string, id: string, nodes: JsonObject): boolean {
+function isOverrideOfItsNode(
+	overrideKey: string,
+	{ id, entry, place }: ExportEntry,
+	nodes: JsonObject
+): boolean {
 	if (!Object.hasOwn(nodes, overrideKey)) {
 		return false;
 	}
-	const place = `tree.nodes.${overrideKey}`;
-	return optionalStringAt(objectAt(nodes[overrideKey], place).id, `${place}.id`) === id;
+	const nodePlace = `tree.nodes.${overrideKey}`;
+	const node = objectAt(nodes[overrideKey], nodePlace);
+	if (optionalStringAt(node.id, `${nodePlace}.id`) !== id) {
+		return false;
+	}
+	for (const field of FIELDS_OF_A_NODE_WRITTEN_AGAIN) {
+		if (!isDeepStrictEqual(entry[field], node[field])) {
+			throw new ShapeError(`${place}.${field}`, `the ${field} of ${nodePlace}, of its id`);
+		}
+	}
+	return true;
 }
 
 /** A passive a class or an ascendancy has in place of another. */
@@ -254,26 +280,34 @@ function ascendancyIdOfItsPassives(
 	return otherAscendancyId;
 }
 
+/** What tells who has the entries of `skillOverrides`, read with the classes. */
+interface OverrideOwners {
+	/** The keys of the entries a pair of a class or of an ascendancy names. */
+	namedOverrideKeys: ReadonlySet<string>;
+	/** The names of the classes without an ascendancy that has a name. */
+	classNamesWithoutAscendancy: readonly string[];
+}
+
 /**
- * Stops the script at an entry of `skillOverrides` no pair names, nor a passive of variants as one
- * of its effects (`variantKeyByEffectKeyOf`), and
- * that doesn't write its node again, but those of {@link UNPAIRED_OVERRIDE_IDS} and
- * {@link UNPAIRED_OVERRIDE_ID_START}.
+ * Stops the script at an entry of `skillOverrides` that nothing names: not a pair, not a passive
+ * of variants among its effects (`variantKeyByEffectKeyOf`), not its own node written again, not
+ * one of {@link UNPAIRED_OVERRIDE_IDS}, and not a passive of a class without an ascendancy.
  */
 function checkEachOverrideIsNamed(
 	overrides: JsonObject,
-	namedOverrideKeys: ReadonlySet<string>,
+	{ namedOverrideKeys, classNamesWithoutAscendancy }: OverrideOwners,
 	{ nodes, variantKeyByEffectKey }: ExportNodes
 ): void {
 	for (const [overrideKey, overrideEntry] of Object.entries(overrides)) {
 		const place = `tree.skillOverrides.${overrideKey}`;
-		const id = stringAt(objectAt(overrideEntry, place).id, `${place}.id`);
+		const entry = objectAt(overrideEntry, place);
+		const id = stringAt(entry.id, `${place}.id`);
 		const isNamed =
 			namedOverrideKeys.has(overrideKey) ||
 			variantKeyByEffectKey.has(overrideKey) ||
-			isOverrideOfItsNode(overrideKey, id, nodes) ||
+			isOverrideOfItsNode(overrideKey, { id, entry, place }, nodes) ||
 			UNPAIRED_OVERRIDE_IDS.has(id) ||
-			id.startsWith(UNPAIRED_OVERRIDE_ID_START);
+			isOverrideOfAClassWithoutAscendancy(id, classNamesWithoutAscendancy);
 		if (!isNamed) {
 			throw new ShapeError(
 				place,
@@ -309,12 +343,14 @@ export function readClasses(tree: JsonObject, exportNodes: ExportNodes): Classes
 		replacementOfNoNodeCount: 0
 	};
 	const classes: ExportClass[] = [];
+	const classNamesWithoutAscendancy: string[] = [];
 	classEntries.forEach((classEntry, classIndex) => {
 		const place = `tree.classes[${classIndex}]`;
 		const characterClass = objectAt(classEntry, place);
 		const name = stringAt(characterClass.name, `${place}.name`);
 		const namedAscendancies = namedAscendanciesAt(characterClass, place);
 		if (namedAscendancies.length === 0) {
+			classNamesWithoutAscendancy.push(name);
 			return;
 		}
 		const startId = startIds.get(classIndex);
@@ -346,6 +382,10 @@ export function readClasses(tree: JsonObject, exportNodes: ExportNodes): Classes
 			)
 		});
 	});
-	checkEachOverrideIsNamed(sources.overrides, notes.namedOverrideKeys, exportNodes);
+	checkEachOverrideIsNamed(
+		sources.overrides,
+		{ namedOverrideKeys: notes.namedOverrideKeys, classNamesWithoutAscendancy },
+		exportNodes
+	);
 	return { classes, replacementOfNoNodeCount: notes.replacementOfNoNodeCount };
 }

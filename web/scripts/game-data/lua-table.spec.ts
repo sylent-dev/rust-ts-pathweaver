@@ -106,6 +106,11 @@ describe('readLuaTable', () => {
 			'return {\n a=1,\n a=2 }',
 			'tree.lua, line 3: expected a key written once in its table, a'
 		],
+		[
+			'a key written as a number and as a string',
+			'return { [1]="a", ["1"]="b" }',
+			'tree.lua, line 1: expected a key written once in its table, 1'
+		],
 		['no return', '{ a=1 }', 'tree.lua, line 1: expected return'],
 		[
 			'a text after the table',

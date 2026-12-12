@@ -25,6 +25,7 @@ import {
 } from './json-shape.ts';
 import { curveWayOf, type PobTurnWays } from './link-turns.ts';
 import { iconIndexOf, iconIndexOfReplacement } from './passive-sheets.ts';
+import { checkNoPassivesStacked, STACKED_PASSIVE_IDS } from './stacked-passives.ts';
 import { tableJson } from './table-json.ts';
 import type { ExportClass, Replacement } from './tree-classes.ts';
 import { type ExportEdge, exportEdges } from './tree-edges.ts';
@@ -42,6 +43,10 @@ import {
 export interface ConvertedPassiveTree {
 	tree: PassiveTree;
 	nodesLeftOut: NodesLeftOut;
+	/** The edges of the export (`tree-edges.ts`). */
+	exportEdgeCount: number;
+	/** The edges of the export with a connection, curved or not. */
+	connectionCount: number;
 	/** The edges from a node to itself (`crossbow9` at 0.5.5), which link nothing. */
 	edgeToItselfCount: number;
 	/**
@@ -164,16 +169,21 @@ function passiveOf(node: PassiveNode, sources: PassiveSources): TreePassive {
 
 /**
  * The centre of the curve of an edge (`orbitX` and `orbitY` of its connection, written together),
- * or `undefined` for a straight edge, with or without a connection.
+ * or `undefined` for a straight edge, with or without a connection. A connection with an orbit
+ * (`orbit`, 0 or missing for a straight edge) and without a centre stops the script: it would be
+ * drawn straight.
  */
 function curveCentreAt({ connection }: ExportEdge): TreePosition | undefined {
-	if (
-		connection === undefined ||
-		(connection.entry.orbitX === undefined && connection.entry.orbitY === undefined)
-	) {
+	if (connection === undefined) {
 		return undefined;
 	}
 	const { entry, place } = connection;
+	if (entry.orbitX === undefined && entry.orbitY === undefined) {
+		if (entry.orbit !== undefined && numberAt(entry.orbit, `${place}.orbit`) !== 0) {
+			throw new ShapeError(`${place}.orbitX`, 'a number, for a connection with an orbit');
+		}
+		return undefined;
+	}
 	return {
 		x: toHundredths(numberAt(entry.orbitX, `${place}.orbitX`)),
 		y: toHundredths(numberAt(entry.orbitY, `${place}.orbitY`))
@@ -383,14 +393,18 @@ export function convertPassiveTree(
 	for (const node of passiveNodes.values()) {
 		passives[node.id] = passiveOf(node, sources);
 	}
+	checkNoPassivesStacked(passives, STACKED_PASSIVE_IDS);
+	const edges = exportEdges(exportNodes.nodes);
 	const { links, edgeToItselfCount, shortWayConfirmedByPobCount } = linksBetween(
-		exportEdges(exportNodes.nodes),
+		edges,
 		exportNodes,
 		pobTurnWays
 	);
 	return {
 		tree: { passives, links, classes },
 		nodesLeftOut,
+		exportEdgeCount: edges.length,
+		connectionCount: edges.filter((edge) => edge.connection !== undefined).length,
 		edgeToItselfCount,
 		shortWayConfirmedByPobCount,
 		replacementOfNoNodeCount

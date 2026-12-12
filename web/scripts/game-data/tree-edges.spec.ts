@@ -24,6 +24,12 @@ describe('exportEdges', () => {
 		]);
 	});
 
+	it('takes an in that names the nodes whose out names its node', () => {
+		expect(
+			exportEdges({ 2: { out: ['3'] }, 3: { out: [], in: [2] }, 4: { out: [], in: [] } })
+		).toEqual([{ fromKey: '2', toKey: '3', place: 'tree.nodes.2.out[0]', connection: undefined }]);
+	});
+
 	it('reads the key of a node written as a number', () => {
 		expect(
 			exportEdges({ 2: { out: [3], connections: [{ to: 3, orbit: 0 }] }, 3: { out: [] } })
@@ -60,6 +66,11 @@ describe('exportEdges', () => {
 				}
 			},
 			new ShapeError('tree.nodes.2.connections[1].to', 'the only connection of its node to 3')
+		],
+		[
+			'an in that names a node whose out names not its node',
+			{ 2: { out: [] }, 3: { out: [], in: ['2'] } },
+			new ShapeError('tree.nodes.3.in[0]', 'the key of a node whose out names 3, not 2')
 		],
 		[
 			'a connection without the node it links to',

@@ -56,6 +56,8 @@ describe('convertPassiveTree', () => {
 				classes: {}
 			},
 			nodesLeftOut: { masteryCount: 1, withoutIdCount: 2 },
+			exportEdgeCount: 1,
+			connectionCount: 0,
 			edgeToItselfCount: 0,
 			shortWayConfirmedByPobCount: 0,
 			replacementOfNoNodeCount: 0
@@ -113,12 +115,16 @@ describe('convertPassiveTree', () => {
 	it('names the ascendancy of a passive, and writes its class with its start', () => {
 		const { tree } = convert(
 			treeExportOfTheRangerWith({
-				2: exportNode('AscendancyRanger1Notable1', { isNotable: true, ascendancyId: 'Ranger1' })
+				2: exportNode('AscendancyRanger1Notable1', {
+					isNotable: true,
+					ascendancyId: 'Ranger1',
+					y: 100
+				})
 			})
 		);
 		expect(tree.passives.AscendancyRanger1Notable1).toEqual({
 			x: 0,
-			y: 0,
+			y: 100,
 			kind: 'notable',
 			iconIndex: 1,
 			ascendancy: 'Ranger1'
@@ -162,7 +168,7 @@ describe('convertPassiveTree', () => {
 	});
 
 	it('links two passives by their ids, sorted by their characters, with the centre of a curved link', () => {
-		const { tree } = convert(
+		const converted = convert(
 			treeExport(
 				{
 					root: {},
@@ -184,12 +190,14 @@ describe('convertPassiveTree', () => {
 		);
 		// A capital before the underscore, before the small letters, and `a10` before `a9`: the
 		// order of a language would write `_c` first and `B` last.
-		expect(tree.links).toEqual([
+		expect(converted.tree.links).toEqual([
 			{ from: 'B', to: '_c' },
 			{ from: 'a10', to: 'B' },
 			{ from: 'a9', to: 'B', curveCentre: { x: 10.13, y: -4 } },
 			{ from: 'a9', to: '_c' }
 		]);
+		// Every edge of the export counted, those to the root and to a mastery too.
+		expect([converted.exportEdgeCount, converted.connectionCount]).toEqual([6, 2]);
 	});
 
 	it('writes the way of a link along half a circle, and counts the others Path of Building turns the same way', () => {
@@ -270,7 +278,11 @@ describe('convertPassiveTree', () => {
 			],
 			nodes: withEdges({
 				1: exportNode('ranger596', { classStartIndex: [0] }),
-				2: exportNode('AscendancyRanger1Notable1', { isNotable: true, ascendancyId: 'Ranger1' }),
+				2: exportNode('AscendancyRanger1Notable1', {
+					isNotable: true,
+					ascendancyId: 'Ranger1',
+					y: 100
+				}),
 				9: DEADEYE_START
 			}),
 			skillOverrides: { 71: exportNode('AscendancyAltRanger1Notable1', { isNotable: true }) }
@@ -339,7 +351,7 @@ describe('convertPassiveTree', () => {
 	it('names the passives of a condition by their ids, with its ascendancy when it has one', () => {
 		const { tree } = convert(
 			treeExportOfTheRangerWith({
-				2: exportNode('AscendancyRanger1Notable2', { ascendancyId: 'Ranger1' }),
+				2: exportNode('AscendancyRanger1Notable2', { ascendancyId: 'Ranger1', y: 100 }),
 				3: exportNode('behind_an_ascendancy', {
 					unlockConstraint: { nodes: [2], ascendancy: 'Ranger1' }
 				}),
@@ -361,10 +373,12 @@ describe('convertPassiveTree', () => {
 				2: exportNode('AscendancyRanger1LessonsInWar', {
 					ascendancyId: 'Ranger1',
 					isMultipleChoiceVariant: true,
-					variantEffects: [{ effect: 19007 }, { effect: 19993 }]
+					variantEffects: [{ effect: 19007 }, { effect: 19993 }],
+					y: 100
 				}),
 				3: exportNode('AscendancyRanger1HeatMirage', {
 					ascendancyId: 'Ranger1',
+					y: 200,
 					unlockConstraint: { nodes: [19993] }
 				})
 			})
@@ -432,6 +446,35 @@ describe('convertPassiveTree', () => {
 				{ from: 7, to: 8, connection: { orbitX: 3 } }
 			]),
 			new ShapeError('tree.nodes.7.connections[0].orbitY', 'a number')
+		],
+		[
+			'two passives of one ascendancy drawn over each other',
+			treeExportOfTheRangerWith({
+				2: exportNode('AscendancyRanger1Notable1', { ascendancyId: 'Ranger1', x: 300 }),
+				3: exportNode('AscendancyRanger1Notable2', { ascendancyId: 'Ranger1', x: 300.5 })
+			}),
+			new ShapeError(
+				'the passives AscendancyRanger1Notable1 and AscendancyRanger1Notable2 of Ranger1',
+				'passives 80 units apart at least, not 0.5'
+			)
+		],
+		[
+			'a curve with an orbit and without its centre',
+			treeExport({ 7: exportNode('a'), 8: exportNode('b') }, [
+				{ from: 7, to: 8, connection: { orbit: 3 } }
+			]),
+			new ShapeError(
+				'tree.nodes.7.connections[0].orbitX',
+				'a number, for a connection with an orbit'
+			)
+		],
+		[
+			'an effect of a passive of variants at the key of a node',
+			treeExport({
+				7: exportNode('a', { variantEffects: [{ effect: 8 }] }),
+				8: exportNode('b')
+			}),
+			new ShapeError('tree.nodes.7.variantEffects[0].effect', 'the key of no node, not 8')
 		],
 		[
 			'an effect two passives of variants name',

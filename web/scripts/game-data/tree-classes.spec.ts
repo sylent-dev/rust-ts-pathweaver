@@ -52,6 +52,18 @@ function treeOfTheRanger(parts: PartsOfTheRanger = {}): JsonObject {
 	});
 }
 
+/** A `data.json` whose Marauder, its first class, has an ascendancy, the Titan. */
+function marauderWithAnAscendancy(tree: JsonObject): JsonObject {
+	const [, ...otherClasses] = tree.classes as unknown[];
+	return {
+		...tree,
+		classes: [
+			{ name: 'Marauder', ascendancies: [{ id: 'Marauder1', name: 'Titan' }] },
+			...otherClasses
+		]
+	};
+}
+
 describe('readClasses', () => {
 	it('gives each class with an ascendancy that has a name its start and those ascendancies', () => {
 		expect(readClassesOf(treeOfTheRanger())).toEqual({
@@ -163,7 +175,7 @@ describe('readClasses', () => {
 			skillOverrides: {
 				59542: { id: 'AscendancyRanger1Notable2_1', name: 'Pierce', stats: [] },
 				41875: { id: 'AscendancyRanger1Notable2_2', name: 'Chain', stats: [] },
-				37: { id: 'AscendancyRanger1Choice2', name: 'Maraketh Artefacts', stats: [] }
+				37: exportNode('AscendancyRanger1Choice2')
 			}
 		});
 		expect(readClassesOf(tree).classes[0]?.replacements).toEqual([]);
@@ -243,6 +255,31 @@ describe('readClasses', () => {
 			new ShapeError(
 				'tree.skillOverrides.6',
 				'a passive a class or an ascendancy of a build has in place of another, attack_damage1'
+			)
+		],
+		[
+			'an entry that writes its node again with another text',
+			treeOfTheRanger({
+				moreNodes: { 37: exportNode('AscendancyRanger1Choice2', { stats: ['10% Pierce'] }) },
+				skillOverrides: { 37: exportNode('AscendancyRanger1Choice2', { stats: ['20% Pierce'] }) }
+			}),
+			new ShapeError('tree.skillOverrides.37.stats', 'the stats of tree.nodes.37, of its id')
+		],
+		[
+			'a passive of the Marauder no pair names, once it has an ascendancy',
+			marauderWithAnAscendancy(
+				treeOfTheRanger({
+					moreNodes: {
+						7: exportNode('AscendancyMarauder1Start', { ascendancyId: 'Marauder1' })
+					},
+					skillOverrides: {
+						41370: { id: 'marauder_class_start1_', name: 'Armour', stats: [] }
+					}
+				})
+			),
+			new ShapeError(
+				'tree.skillOverrides.41370',
+				'a passive a class or an ascendancy of a build has in place of another, marauder_class_start1_'
 			)
 		],
 		[

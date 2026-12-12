@@ -56,13 +56,16 @@ class LuaReader {
 	private readTable(): unknown {
 		this.expectCharacter('{');
 		const entries = new Map<LuaKey, unknown>();
+		// The keys as JSON writes them, where `[1]` and `["1"]`, two keys of Lua, are one.
+		const keyTexts = new Set<string>();
 		this.skipWhiteSpace();
 		while (this.position < this.text.length && this.text[this.position] !== '}') {
 			const keyPosition = this.position;
 			const key = this.readKey();
-			if (entries.has(key)) {
+			if (keyTexts.has(String(key))) {
 				throw new ShapeError(this.place(keyPosition), `a key written once in its table, ${key}`);
 			}
+			keyTexts.add(String(key));
 			entries.set(key, this.readValue());
 			this.skipWhiteSpace();
 			if (this.text[this.position] !== ',') {

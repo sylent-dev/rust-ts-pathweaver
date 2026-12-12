@@ -54,9 +54,10 @@ export interface ExportNodes {
 
 /**
  * The key of the passive of variants each effect belongs to, by the key of the effect, an entry
- * of `skillOverrides` (`variantEffects` of the node, an id and its stats each: 47 effects for 16
+ * of `skillOverrides` (`variantEffects` of the node, an id and its stats each: 47 effects for 15
  * passives at 1.0.0, which the tree reads as plain passives with their own text,
- * docs/backlog.md, The variants of a passive). An effect two passives name stops the script.
+ * docs/backlog.md, The variants of a passive). An effect two passives name stops the script, and
+ * so does one at the key of a node: a condition on that node would be read as one on the passive.
  */
 export function variantKeyByEffectKeyOf(nodes: JsonObject): Map<string, string> {
 	const variantKeyByEffectKey = new Map<string, string>();
@@ -72,6 +73,9 @@ export function variantKeyByEffectKeyOf(nodes: JsonObject): Map<string, string> 
 				objectAt(effectEntry, effectPlace).effect,
 				`${effectPlace}.effect`
 			);
+			if (Object.hasOwn(nodes, effectKey)) {
+				throw new ShapeError(`${effectPlace}.effect`, `the key of no node, not ${effectKey}`);
+			}
 			if (variantKeyByEffectKey.has(effectKey)) {
 				throw new ShapeError(
 					`${effectPlace}.effect`,
