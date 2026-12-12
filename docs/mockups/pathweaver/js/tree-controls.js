@@ -26,14 +26,14 @@ const zoomButton = way => way === "fit"
 const zoomButtons = () => `<span class="tc-group">${zoomButton("out")}${zoomButton("in")}${zoomButton("fit")}</span>`;
 
 // The bottom bar: the sets on the left, the counts in the middle, the zoom on the right, « Stats » before it
-// where the stats of the passives are tried (js/passive-stats.js, 10b).
+// (js/passive-stats.js, 10b).
 const bottomBar = (c, view) => `<div class="tc-bb graph-paper"><span class="tc-row">
     <span class="tc-group">${setButton(1, "Set I")}${setButton(2, "Set II")}</span>
     <span class="tc-counts app-number app-weak">${allCounts(c)}</span>
     <span class="tc-end">${statsButton(view)}${zoomButtons()}</span></span></div>`;
 
 // The bar at the bottom, the field of the search over the top left of the tree (js/tree-search.js, 9a), and the
-// panel of the stats of the passives when it is open (js/passive-stats.js, 10b).
+// panel of the stats of the passives when it is open (js/passive-stats.js, 10b, the owner, 2026-12-13).
 function treeControls(level, view) {
   return `<div class="tc${STATE.setMoved ? " is-moved" : ""}">${bottomBar(treeCounts(level), view)}${searchField(view)}${statsPanel(level, view)}</div>`;
 }

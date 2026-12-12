@@ -1,6 +1,6 @@
-/* The stats of the passives (js/passive-stats.js; 10b, open): a panel opened from the bar of the tree, or a block
-   always shown at the right of the Tree tab; the lines in the size of the side column, their numbers in the white of
-   the text, the words in the weak grey, as the game data give them. */
+/* The stats of the passives (js/passive-stats.js; 10b, the owner, 2026-12-13): a panel opened from the bar of the
+   tree; the lines in the size of the side column, their numbers in the white of the text, the words in the weak
+   grey, as the game data give them. */
 .ps-head { position: relative; padding: 0 0 10px 4px; }
 .ps-head .app-side-title { margin-left: 0; }
 .ps-sub { margin: 0; font-size: var(--size-note); }
@@ -20,9 +20,6 @@
 .tc .ps-close { position: absolute; top: -4px; right: 0; width: 26px; min-width: 0; padding: 0; }
 .tc button.tc-stats { gap: 6px; }
 .tc button.tc-stats[aria-pressed="true"] { color: var(--text); background: var(--hover-tile); }
-
-/* The block always shown: a column at the right of the Tree tab, as the right column of the Overview. */
-.ps-column { flex: none; width: 300px; box-sizing: border-box; display: flex; flex-direction: column; padding: 12px 10px 12px 14px; background: var(--side-column); }
 
 /* The stats alone, in a window of their own (the case without a passive). */
 .ps-alone { display: flex; flex-direction: column; width: 300px; height: 160px; box-sizing: border-box; padding: 12px 10px 12px 14px; background: var(--side-column); }

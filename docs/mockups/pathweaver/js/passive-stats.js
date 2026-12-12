@@ -1,9 +1,9 @@
 // The stats of the passives (step 10, specs.md, Passive tree): the lines of the passives the build has taken at
 // the level, the shared ones and those of the weapon set chosen, added up by the rule measured at 10a (the owner,
 // 2026-12-12), on the passives of the mock-up (the tree of 0.5, so its lines differ a little from the website's).
-// Where they go is open (10b): a panel opened from the bar of the tree, or a block always shown beside the tree
-// of the Tree tab (VARIANTS.statsPlace); and the order of the lines and the mark of those changed at the level.
-// Its styles are in css/passive-stats.css.
+// In a panel opened on demand from the bar of the tree, the lines changed at the level first and in the accent
+// (10b, the owner, 2026-12-13, of a block always shown beside the tree of the Tree tab, and of the lines as taken or
+// from A to Z, without a mark). Its styles are in css/passive-stats.css.
 
 // A list, the icon of « Stats » in the bar of the tree.
 ICONS.statsList = '<path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.5 4h.01M2.5 8h.01M2.5 12h.01" stroke-width="2.2"/>';
@@ -67,9 +67,9 @@ function statLine(line) {
   return template.split("#").flatMap((part, i) => i ? [{ number: statNumber(numbers[i - 1]) }, part] : [part]);
 }
 
-// The lines of the passives taken at the level in the set, added up: in the order they are first taken (by the
-// level of the passive that first gives them, then the order of the tree), or from A to Z by their words; « Changed
-// first » sorts them again in statsLines, which knows the level before.
+// The lines of the passives taken at the level in the set, added up, in the order they are first taken (by the
+// level of the passive that first gives them, then the order of the tree); statsLines puts those changed at the
+// level first, as it knows the level before.
 function passiveStats(level, set = STATE.set) {
   const passives = [...passivesTakenAt(TREE, TREE.taken, level, set), ...passivesTakenAt(TREE.ascendancy, TREE.ascendancyTaken, level, set)]
     .sort((a, b) => a.low - b.low);
@@ -81,11 +81,7 @@ function passiveStats(level, set = STATE.set) {
       for (let i = 0; i < line.added; i++) line.sums[i] += key.sign * key.numbers[i];
     }
   });
-  const shown = [...lines.values()].map(line => ({ key: line.key, words: line.template, parts: statLine(line) })).filter(line => line.parts);
-  if (chosen.statsOrder === "az") {
-    const wordsOf = text => text.replace(/[#%+\-]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
-    shown.sort((a, b) => wordsOf(a.words).localeCompare(wordsOf(b.words), "en"));
-  }
+  const shown = [...lines.values()].map(line => ({ key: line.key, parts: statLine(line) })).filter(line => line.parts);
   return { passives: passives.length, lines: shown };
 }
 
@@ -93,17 +89,16 @@ const statText = parts => parts.map(part => typeof part === "string" ? part : pa
 const statHtmlOf = parts => parts.map(part => typeof part === "string"
   ? escapeHtml(part).replace(/\r?\n/g, "<br>") : `<span class="ps-number app-number">${escapeHtml(part.number)}</span>`).join("");
 
-// The lines at the level, those new or changed since the level before marked (none at the first level, which
-// nothing comes before); « No passive taken at N » when there are none.
+// The lines at the level, those new or changed since the level before first, their numbers in the accent (none at
+// the first level, which nothing comes before), the others as taken under them; « No passive taken at N » when
+// there are none.
 function statsLines(level, set = STATE.set) {
   const { passives, lines } = passiveStats(level, set);
   if (lines.length === 0) return `<p class="ps-empty app-weak">${passives ? `No stats on the passives taken at ${level}` : `No passive taken at ${level}`}</p>`;
   const before = level > 1 ? new Map(passiveStats(level - 1, set).lines.map(line => [line.key, statText(line.parts)])) : null;
   const isChanged = line => Boolean(before) && before.get(line.key) !== statText(line.parts);
-  // « Changed first »: the lines new or changed at the level at the top, the others as taken under them.
-  if (chosen.statsOrder === "changed") lines.sort((a, b) => isChanged(b) - isChanged(a));
-  const marked = line => chosen.statsChanged === "accent" && isChanged(line);
-  return `<ul class="ps-lines">${lines.map(line => `<li${marked(line) ? ' class="is-changed"' : ""}>${statHtmlOf(line.parts)}</li>`).join("")}</ul>`;
+  lines.sort((a, b) => isChanged(b) - isChanged(a));
+  return `<ul class="ps-lines">${lines.map(line => `<li${isChanged(line) ? ' class="is-changed"' : ""}>${statHtmlOf(line.parts)}</li>`).join("")}</ul>`;
 }
 
 // The head of the stats: their title, the level and the set they add up, and what they leave out (the counts of the
@@ -115,14 +110,13 @@ function statsHead(level, set, close = "") {
   </div>`;
 }
 
-// A panel opened on demand (VARIANTS.statsPlace « panel »): « Stats » in the bar of the tree, the panel over the
-// right of the tree, above the bar, its lines scrolled inside it; the cross, Esc or « Stats » again closes it.
-// Open by view (the windows of the section), so that a click opens it in the window clicked only.
+// A panel opened on demand: « Stats » in the bar of the tree, the panel over the right of the tree, above the bar,
+// its lines scrolled inside it; the cross, Esc or « Stats » again closes it. Open by view of the tree, as the
+// search: the windows of the mock-up that share a view open it together; closed until then.
 STATE.statsOpen = {};
-const statsShownIn = view => view in STATE.statsOpen;
-const statsButton = view => chosen.statsPlace === "panel" && statsShownIn(view)
-  ? `<button type="button" class="tc-stats" data-action="stats-toggle" data-view="${view}" aria-pressed="${STATE.statsOpen[view]}">${icon(14, ICONS.statsList)}<span>Stats</span></button>` : "";
-const statsPanel = (level, view) => chosen.statsPlace === "panel" && STATE.statsOpen[view]
+const statsButton = view =>
+  `<button type="button" class="tc-stats" data-action="stats-toggle" data-view="${view}" aria-pressed="${Boolean(STATE.statsOpen[view])}">${icon(14, ICONS.statsList)}<span>Stats</span></button>`;
+const statsPanel = (level, view) => STATE.statsOpen[view]
   ? `<div class="ps-panel">${statsHead(level, STATE.set, `<button type="button" class="ps-close" data-action="stats-toggle" data-view="${view}" aria-label="Close the stats">${icon(14, ICONS.close)}</button>`)}
       <div class="ps-scroll">${statsLines(level)}</div></div>` : "";
 ACTIONS["stats-toggle"] = element => {
@@ -131,13 +125,9 @@ ACTIONS["stats-toggle"] = element => {
   return true;
 };
 document.addEventListener("keydown", event => {
-  if (event.key !== "Escape" || chosen.statsPlace !== "panel") return;
+  if (event.key !== "Escape") return;
   const panel = event.target.closest?.(".app-tree")?.querySelector(".ps-panel");
   const view = panel?.closest(".app-tree")?.querySelector("canvas[data-view]")?.dataset.view;
   if (view && STATE.statsOpen[view]) { STATE.statsOpen[view] = false; renderSheet(); }
 });
 
-// A block always shown (VARIANTS.statsPlace « block »): a column at the right of the Tree tab, in the shade of the
-// right column of the Overview, whose own column has no room left for it.
-const statsColumn = (level, view) => chosen.statsPlace === "block" && statsShownIn(view)
-  ? `<aside class="ps-column graph-paper">${statsHead(level, STATE.set)}<div class="ps-scroll">${statsLines(level)}</div></aside>` : "";
