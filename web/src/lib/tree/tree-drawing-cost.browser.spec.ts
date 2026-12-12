@@ -51,7 +51,7 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/tokens.css';
 import { loadedImage, loadSheetImages } from './tree-images.ts';
 import { takenAtLevelOf } from './taken-at-level.ts';
-import { passivesFound } from './passive-search.ts';
+import { foundInTheBuild, passivesFound } from './passive-search.ts';
 import { drawFoundRings, drawTree, type TreeScene } from './tree-drawing.ts';
 import { strengthsShowing } from './tree-set-switch.ts';
 import { treeInkAt } from './tree-ink.ts';
@@ -117,7 +117,7 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 		const scenes: Record<string, TreeScene> = { '': scene };
 		for (const typed of TEXTS_SEARCHED) {
 			const found = passivesFound(drawn.passives, gameData.passiveText, typed) ?? new Set();
-			const ringed = [...found].filter((place) => takenAtLevel[place] !== undefined).length;
+			const ringed = foundInTheBuild(found, takenAtLevel).length;
 			// A search that rings nothing would measure the veil alone.
 			expect(ringed).toBeGreaterThan(0);
 			scenes[`, « ${typed} » searched (${found.size} found, ${ringed} ringed)`] = {

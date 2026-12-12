@@ -785,7 +785,7 @@ describe('the passives a search finds', () => {
 		expect(findingNothing).toEqual(['the veil', 'the veil']);
 	});
 
-	it('draws the passives found again over the veil, without their links, the others under it', () => {
+	it('draws the passives found over the veil, without their links, the others under it', () => {
 		const context = emptyCanvas();
 
 		drawTree(

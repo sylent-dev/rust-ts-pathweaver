@@ -382,7 +382,7 @@ export function drawTree(
 		return;
 	}
 	// Each passive drawn once, those found over the veil alone: drawn under it too, a search of a
-	// word as wide as « increased » took a third more time (tree-drawing-cost.browser.spec.ts).
+	// word as wide as « increased » took nearly half as much time again (tree-drawing-cost.browser.spec.ts).
 	drawPassives(context, scene, { view, size }, (place) => !found.has(place));
 	drawVeil(context, scene.ink.found, size);
 	drawPassives(context, scene, { view, size }, (place) => found.has(place));
