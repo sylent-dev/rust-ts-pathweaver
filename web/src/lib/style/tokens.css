@@ -238,6 +238,15 @@
 	/* The opacity of a link taken later of one weapon set alone, in its colour (5c3, the owner,
      2026-12-06). */
 	--tree-later-set-strength: 0.6;
+	/* A passive found by the search that the build takes, now or later (9a, the owner, 2026-12-12): a
+     thin ring of the white of a flash hugging it, with a light glow, that pulses slowly, from whole
+     to half, 1 s each way; a veil of the shade of the tree over the rest. */
+	--tree-found: var(--highlight);
+	--tree-found-ring: 1.5px;
+	--tree-found-glow: 6px;
+	--tree-found-pulse: 1s;
+	--tree-found-faintest: 50%;
+	--tree-found-veil: 0.6;
 	--tree-glow: 0;
 	--tree-glow-colour: transparent;
 	--tree-shape-small: circle;
