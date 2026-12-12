@@ -7,6 +7,7 @@ const ITEM_CLASSES = {
 	'One Hand Sword': { category: '[Sword|One Hand Sword]', name: 'One Hand Swords' },
 	Sceptre: { category: '[Sceptre]', name: 'Sceptres' },
 	Helmet: { category: 'Helmet', name: 'Helmets' },
+	Targe: { category: '[Targe]', name: 'Targes' },
 	UtilityFlask: { category: 'Charm', name: 'Charms' },
 	StackableCurrency: { category: 'Currency', name: 'Stackable Currency' },
 	Jewel: { category: '[Jewel]', name: 'Jewels' }
@@ -48,6 +49,7 @@ describe('convertItems', () => {
 			{
 				'Metadata/Sword1': base('Short Sword', 'One Hand Sword', 'Swords/Sword1'),
 				'Metadata/Charm1': base('Thawing Charm', 'UtilityFlask', 'Charms/Thawing'),
+				'Metadata/Targe1': base('Hardwood Targe', 'Targe', 'Shields/Targe1'),
 				'Metadata/Currency': base('Orb of Transmutation', 'StackableCurrency', 'Currency/Trans'),
 				'Metadata/Jewel': base('Ruby', 'Jewel', 'Jewels/Ruby'),
 				'Metadata/Helmet9': base('Veiled Mask', 'Helmet', 'Helmets/Veiled', 'unreleased')
@@ -67,10 +69,17 @@ describe('convertItems', () => {
 				widthInCells: 2,
 				heightInCells: 3,
 				image: 'charms-thawing.webp'
+			},
+			'Hardwood Targe': {
+				itemClass: 'Targe',
+				widthInCells: 2,
+				heightInCells: 3,
+				image: 'shields-targe1.webp'
 			}
 		});
 		expect(images.entries()).toEqual([
 			['charms-thawing.webp', 'Art/2DItems/Charms/Thawing.webp'],
+			['shields-targe1.webp', 'Art/2DItems/Shields/Targe1.webp'],
 			['swords-sword1.webp', 'Art/2DItems/Swords/Sword1.webp']
 		]);
 	});
@@ -111,6 +120,8 @@ describe('convertItems', () => {
 				'101': unique('The Black Crest', 'Helmet', 'Helmets/BlackCrest'),
 				'102': unique('The Black Crest', 'Helmet', 'Helmets/BlackCrestAlt', true),
 				'103': unique("Atziri's Disdain", 'Focii', 'Foci/AtzirisDisdain'),
+				// A shield of 1.0, whose class `item_classes.json` no longer has.
+				'105': unique("Arvil's Wheel", 'Shield', 'Shields/ArvilsWheel'),
 				'104': unique('Grand Spectrum', 'Jewel', 'Jewels/GrandSpectrum')
 			},
 			ITEM_CLASSES
@@ -133,6 +144,12 @@ describe('convertItems', () => {
 				widthInCells: 1,
 				heightInCells: 1,
 				image: 'foci-atzirisdisdain.webp'
+			},
+			"Arvil's Wheel": {
+				itemClass: 'Shield',
+				widthInCells: 1,
+				heightInCells: 1,
+				image: 'shields-arvilswheel.webp'
 			}
 		});
 		expect(sharedNames).toEqual(['Guiding Palm']);

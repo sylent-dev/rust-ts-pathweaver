@@ -29,6 +29,7 @@ export const EQUIPMENT_CLASS_IDS: ReadonlySet<string> = new Set([
 	'Bow',
 	'Buckler',
 	'Claw',
+	'CrestShield',
 	'Crossbow',
 	'Dagger',
 	'Flail',
@@ -43,10 +44,12 @@ export const EQUIPMENT_CLASS_IDS: ReadonlySet<string> = new Set([
 	'Quiver',
 	'Ring',
 	'Sceptre',
-	'Shield',
 	'Spear',
 	'Staff',
 	'Talisman',
+	'Targe',
+	'TowerShield',
+	'TrapTool',
 	'Trinket',
 	'Two Hand Axe',
 	'Two Hand Mace',
@@ -58,14 +61,18 @@ export const EQUIPMENT_CLASS_IDS: ReadonlySet<string> = new Set([
 
 /**
  * The item classes `uniques.json` writes in words of its own rather than as an id of
- * `item_classes.json` (RePoE at 0.5.5.10), each with the words of the game: « Focii » for the foci,
- * « Mace » for the maces of one hand and of two.
+ * `item_classes.json` (RePoE at 1.0.0.2.4), each with the words of the game: « Focii » for the foci,
+ * « Mace » and « Sword » for the maces and the swords of one hand and of two, « Shield » for the
+ * three classes of shields of 1.0 (`TowerShield`, `Targe`, `CrestShield`), one class `Shield`
+ * until 0.5.
  */
 const UNIQUE_ITEM_CLASSES: Readonly<Record<string, string>> = {
 	Charm: 'Charm',
 	Flask: 'Flask',
 	Focii: 'Focus',
-	Mace: 'Mace'
+	Mace: 'Mace',
+	Shield: 'Shield',
+	Sword: 'Sword'
 };
 
 /**
