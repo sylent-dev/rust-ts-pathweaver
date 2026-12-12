@@ -237,8 +237,8 @@ function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = 
     context.stroke();
   }
 
-  // The passives found, ringed, as their centre and radius on the screen.
-  ring?.(context, graph.nodes.filter((_, index) => shown(index)).map(node => [...screen(node), radiusOf(node)]));
+  // The passives found, ringed, as their centre and radius on the screen, and their index.
+  ring?.(context, graph.nodes.flatMap((node, index) => (shown(index) ? [[...screen(node), radiusOf(node), index]] : [])));
   // What is new at this level: a ring of the accent; how many, the box « New at N » says (2i).
   const fresh = graph.nodes.filter((_, index) => states[index] === 3 && shown(index));
   if (fresh.length === 0) return;
