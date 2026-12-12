@@ -33,12 +33,68 @@ fn corpus() -> BTreeMap<String, Build> {
         .collect()
 }
 
+/// The ids the files of the corpus write that the version doesn't have: the made-up id of a
+/// fixture, and 27 ids of 0.5 that 1.0 removed.
+const IDS_THE_VERSION_DOES_NOT_HAVE: [&str; 28] = [
+    "AscendancyMercenary3Notable2_3_",
+    "AscendancyRanger1Notable2_2",
+    "AscendancyRanger3Notable8_1",
+    "criticals21",
+    "criticals22",
+    "criticals24",
+    "criticals30",
+    "criticals52",
+    "criticals53",
+    "criticals54_",
+    "criticals55_",
+    "criticals56",
+    "criticals57_",
+    "criticals58",
+    "criticals59",
+    "criticals84",
+    "criticals85",
+    "criticals86",
+    "not_a_real_passive_123",
+    "slow_mitigation1",
+    "slow_mitigation2",
+    "slow_mitigation4_",
+    "slow_mitigation7_",
+    "spell_criticals12_",
+    "spell_criticals15",
+    "spell_criticals16",
+    "weapon_swapping1",
+    "weapon_swapping9",
+];
+
+/// The files of the corpus that write one of them.
+const FILES_WITH_IDS_THE_VERSION_DOES_NOT_HAVE: [&str; 19] = [
+    "companion-fixture-deadeye.build",
+    "fubgun-ice-shot-deadeye-leveling-lvl-01-14.build",
+    "fubgun-ice-shot-deadeye-leveling-lvl-31-41.build",
+    "fubgun-ice-shot-deadeye-leveling-lvl-60.build",
+    "maxroll-aer0-ice-shot-amazon.build",
+    "maxroll-cptn-garbage-flameblast-gemling-mapping.build",
+    "mobalytics-animeprincess-coc-comet-annotated.build",
+    "mobalytics-animeprincess-coc-comet-basic.build",
+    "mobalytics-animeprincess-coc-comet-endgame-mageblood.build",
+    "mobalytics-fubgun-flameblast-endgame.build",
+    "mobalytics-fubgun-flameblast-lvl-33-51.build",
+    "mobalytics-fubgun-flameblast-lvl-52-swap.build",
+    "mobalytics-fubgun-flameblast-lvl-53-68.build",
+    "mobalytics-fubgun-flameblast-lvl-85.build",
+    "mobalytics-fubgun-ice-shot-deadeye-early.build",
+    "mobalytics-fubgun-ice-shot-deadeye-live-gear.build",
+    "mobalytics-fubgun-ice-shot-deadeye-uber-endgame.build",
+    "pob-twobyul-deadeye.build",
+    "poe2-tools-fubgun-ice-shot-campaign.build",
+];
+
 /// Measured on 2026-12-12 at 1.0.0, on the 32 files of 2026-11-16, written for 0.5: the tree
 /// draws for each build every passive its file writes that the version has, but nine passives
 /// of the Pathfinder (`Ranger3`) a file of Mobalytics writes in a build it names a Deadeye
 /// (`Ranger1`), which the game doesn't offer to the ascendancy the file names. The version
-/// doesn't have the made-up id of a fixture, nor 27 ids of 0.5 that 1.0 removed, written by 18
-/// files: an option of a choice that became a passive of variants (« Point Blank » of the
+/// doesn't have the made-up id of a fixture, nor 27 ids of 0.5 that 1.0 removed, written by 19
+/// files, the fixture among them: an option of a choice that became a passive of variants (« Point Blank » of the
 /// Deadeye, an option of the Pathfinder and one of the Gemling Legionnaire), and passives of
 /// clusters the tree drew again.
 #[test]
@@ -90,40 +146,11 @@ fn the_tree_draws_for_each_build_of_the_corpus_the_passives_of_the_version_it_wr
             ]
         )])
     );
-    assert_eq!(files_with_unknown_ids.len(), 19);
     assert_eq!(
-        unknown_ids.into_iter().collect::<Vec<_>>(),
-        [
-            "AscendancyMercenary3Notable2_3_",
-            "AscendancyRanger1Notable2_2",
-            "AscendancyRanger3Notable8_1",
-            "criticals21",
-            "criticals22",
-            "criticals24",
-            "criticals30",
-            "criticals52",
-            "criticals53",
-            "criticals54_",
-            "criticals55_",
-            "criticals56",
-            "criticals57_",
-            "criticals58",
-            "criticals59",
-            "criticals84",
-            "criticals85",
-            "criticals86",
-            "not_a_real_passive_123",
-            "slow_mitigation1",
-            "slow_mitigation2",
-            "slow_mitigation4_",
-            "slow_mitigation7_",
-            "spell_criticals12_",
-            "spell_criticals15",
-            "spell_criticals16",
-            "weapon_swapping1",
-            "weapon_swapping9",
-        ]
+        files_with_unknown_ids,
+        BTreeSet::from(FILES_WITH_IDS_THE_VERSION_DOES_NOT_HAVE)
     );
+    assert_eq!(unknown_ids, BTreeSet::from(IDS_THE_VERSION_DOES_NOT_HAVE));
 }
 
 /// The ids of the passives a build holds at a level that the tree draws for it, each with the
@@ -351,13 +378,15 @@ fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() 
 /// Measured on 2026-12-12 at 1.0.0, on the 32 files of 2026-11-16, written for 0.5: the passives
 /// the tree doesn't draw for a build, listed in its warnings, are those the drawing leaves out,
 /// an entry each: nine passives of the Pathfinder a Deadeye of Mobalytics writes without levels,
-/// and the 94 entries of the ids the version doesn't have (the test above).
+/// and the 94 entries of the ids the version doesn't have (the test above), 93 of them of the ids
+/// 1.0 removed.
 #[test]
 #[ignore = "reads the corpus of inputs/builds"]
 fn the_passives_not_drawn_of_the_corpus_are_those_the_drawing_leaves_out() {
     let tree = tree_of_the_version();
 
     let mut known_not_drawn_by_file = BTreeMap::new();
+    let mut unknown_ids = BTreeSet::new();
     let mut unknown_entry_count = 0;
     let corpus = corpus();
     for (file_name, build) in &corpus {
@@ -367,6 +396,7 @@ fn the_passives_not_drawn_of_the_corpus_are_those_the_drawing_leaves_out() {
             .iter()
             .partition(|passive| passive.reason == NotDrawnReason::Unknown);
         unknown_entry_count += unknown.len();
+        unknown_ids.extend(unknown.iter().map(|passive| passive.id));
         if !known.is_empty() {
             let reasons_and_levels: Vec<_> = known
                 .iter()
@@ -386,6 +416,7 @@ fn the_passives_not_drawn_of_the_corpus_are_those_the_drawing_leaves_out() {
             vec![of_the_pathfinder; 9]
         )])
     );
+    assert_eq!(unknown_ids, BTreeSet::from(IDS_THE_VERSION_DOES_NOT_HAVE));
     assert_eq!(unknown_entry_count, 94);
 }
 
