@@ -18,6 +18,11 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
+  // The stats of the passives (10b, js/passive-stats.js): where they go, the order of their lines, and the mark of
+  // the lines new or changed at the level.
+  statsPlace: { label: "Stats", options: { panel: "A panel on demand", block: "A block always shown" }, fallback: "panel" },
+  statsOrder: { label: "Order", options: { taken: "As taken", changed: "Changed first", az: "A to Z" }, fallback: "taken" },
+  statsChanged: { label: "Changed at the level", options: { accent: "In the accent", plain: "Plain" }, fallback: "accent" },
 };
 
 const SECTIONS = [];
