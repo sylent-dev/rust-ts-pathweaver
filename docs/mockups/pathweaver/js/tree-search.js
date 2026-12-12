@@ -94,11 +94,11 @@ function drawFound(canvas, view, states, ascendancyStates) {
   layer.classList.toggle("is-pulsing", searching(text));
   if (!searching(text)) return;
   const context = canvas.getContext("2d");
-  context.globalAlpha = Number.parseFloat(token(canvas, "--tree-found-veil")) || 0;
+  context.globalAlpha = Number.parseFloat(token(canvas, "--tree-found-veil-strength")) || 0;
   context.fillStyle = token(canvas, "--tree-surface");
   context.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
   context.globalAlpha = 1;
-  const width = Number.parseFloat(token(canvas, "--tree-found-ring")) || 1;
+  const width = Number.parseFloat(token(canvas, "--tree-found-ring-width")) || 1;
   const ringOf = graphStates => (_tree, passives) => {
     rings.beginPath();
     for (const [x, y, radius, index] of passives) {
@@ -106,9 +106,9 @@ function drawFound(canvas, view, states, ascendancyStates) {
       rings.moveTo(x + radius + 1.5 + width, y);
       rings.arc(x, y, radius + 1.5 + width, 0, Math.PI * 2);
     }
-    rings.strokeStyle = rings.shadowColor = token(canvas, "--tree-found");
+    rings.strokeStyle = rings.shadowColor = token(canvas, "--tree-found-ring");
     rings.lineWidth = width;
-    rings.shadowBlur = Number.parseFloat(token(canvas, "--tree-found-glow")) || 0;
+    rings.shadowBlur = Number.parseFloat(token(canvas, "--tree-found-ring-glow")) || 0;
     rings.stroke();
     rings.shadowBlur = 0;
   };
