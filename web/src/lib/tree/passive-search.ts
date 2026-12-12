@@ -7,6 +7,7 @@
 import type { DrawnPassive } from '#lib/core.ts';
 import type { PassiveText } from '#lib/game-data/format.ts';
 import { gameWords } from '#lib/game-data/game-words.ts';
+import type { TakenAtLevel } from './taken-at-level.ts';
 
 /** A run of letters or digits: a word, as the search reads a text, its other signs between words. */
 const WORD = /[\p{L}\p{N}]+/gu;
@@ -76,4 +77,26 @@ export function passivesFound(
 		}
 	}
 	return found;
+}
+
+/** How many passives a search finds, which its field says (`specs.md`, Passive tree). */
+export interface FoundCounts {
+	/** Those the build takes, at the level or after it. */
+	readonly inTheBuild: number;
+	/** Those the tree draws for the build, taken or not. */
+	readonly inTheTree: number;
+}
+
+/**
+ * How many of the passives found the build takes, now or later, and how many the tree draws:
+ * « 18 in the build · 249 in the tree ».
+ */
+export function foundCounts(found: ReadonlySet<number>, takenAtLevel: TakenAtLevel): FoundCounts {
+	let inTheBuild = 0;
+	for (const place of found) {
+		if (takenAtLevel[place] !== undefined) {
+			inTheBuild += 1;
+		}
+	}
+	return { inTheBuild, inTheTree: found.size };
 }

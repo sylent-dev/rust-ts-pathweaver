@@ -6,7 +6,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { type DrawnPassive, KeptBuild, readBuildFile } from '#lib/core.ts';
 import type { PassiveText } from '#lib/game-data/format.ts';
 import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
-import { passivesFound, searchedWords } from './passive-search.ts';
+import { foundCounts, passivesFound, searchedWords } from './passive-search.ts';
+import { type TakenAtLevel, takenAtLevelOf } from './taken-at-level.ts';
 
 type SearchedPassive = Pick<DrawnPassive, 'kind' | 'textsId'>;
 
@@ -91,6 +92,28 @@ describe('the passives a search finds', () => {
 	});
 });
 
+describe('the count of the passives found', () => {
+	/** Taken at the level at place 0, later at place 2, the others not taken. */
+	const takenAtLevel: TakenAtLevel = [
+		{ drawnPlace: 0, state: 'taken', weaponSets: 'bothSets' },
+		undefined,
+		{ drawnPlace: 2, state: 'takenLater', weaponSets: 'firstSetAlone' },
+		undefined
+	];
+
+	it('counts in the build the passives found it takes, now or later, in the tree every one', () => {
+		expect(foundCounts(new Set([0, 1, 2, 3]), takenAtLevel)).toEqual({
+			inTheBuild: 2,
+			inTheTree: 4
+		});
+	});
+
+	it('counts none in the build when it takes none of them, and none at all for nothing found', () => {
+		expect(foundCounts(new Set([1, 3]), takenAtLevel)).toEqual({ inTheBuild: 0, inTheTree: 2 });
+		expect(foundCounts(new Set(), takenAtLevel)).toEqual({ inTheBuild: 0, inTheTree: 0 });
+	});
+});
+
 describe('the search on the tree of the game data of the page', () => {
 	let gameData: GameData;
 	/** The passives drawn without a build: those of every build, outside the ascendancies. */
@@ -115,22 +138,43 @@ describe('the search on the tree of the game data of the page', () => {
 	});
 
 	it('finds the passives of the ascendancy of a build among those drawn for it', () => {
+		const { drawn: drawnForTheSample } = readTheSample(1);
+		const found = passivesFound(
+			drawnForTheSample.passives,
+			gameData.passiveText,
+			'thrilling chase'
+		);
+		expect(countFound('thrilling chase')).toBe(0);
+		expect([...found].map((place) => drawnForTheSample.passives[place]?.textsId)).toEqual([
+			'AscendancyRanger1Notable6'
+		]);
+	});
+
+	it('counts in the build the passives found it takes at the level and those it takes later alike', () => {
+		const countsAt = (level: number) => {
+			const { drawn: drawnForTheSample, atLevel } = readTheSample(level);
+			const found = passivesFound(drawnForTheSample.passives, gameData.passiveText, 'projectile');
+			return foundCounts(found, takenAtLevelOf(drawnForTheSample, atLevel));
+		};
+		const [atLevel1, atLevel100] = [countsAt(1), countsAt(100)];
+		expect(atLevel1.inTheBuild).toBeGreaterThan(0);
+		expect(atLevel1.inTheBuild).toBeLessThan(atLevel1.inTheTree);
+		expect(atLevel100).toEqual(atLevel1);
+	});
+
+	/** What the tree draws for the sample build of the website and its passives at a level. */
+	function readTheSample(level: number) {
 		const sample = readBuildFile(
 			readFileSync(new URL('../../../static/sample.build', import.meta.url))
 		);
 		if (!(sample instanceof KeptBuild)) {
 			throw new Error(`not a build: ${JSON.stringify(sample)}`);
 		}
-		const drawnForTheSample = sample.drawnTree(gameData.passiveTree.kept);
-		sample.free();
-		const foundForTheSample = passivesFound(
-			drawnForTheSample.passives,
-			gameData.passiveText,
-			'thrilling chase'
-		);
-		expect(countFound('thrilling chase')).toBe(0);
-		expect(
-			[...foundForTheSample].map((place) => drawnForTheSample.passives[place]?.textsId)
-		).toEqual(['AscendancyRanger1Notable6']);
-	});
+		try {
+			const { kept } = gameData.passiveTree;
+			return { drawn: sample.drawnTree(kept), atLevel: sample.treeAt(kept, level) };
+		} finally {
+			sample.free();
+		}
+	}
 });
