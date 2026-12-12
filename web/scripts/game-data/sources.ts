@@ -8,15 +8,17 @@ import path from 'node:path';
 /**
  * The commit of the tree export of Grinding Gear Games for the version of the game converted: they
  * don't tag every version (0.5.4 and 0.5.5 are commits named after them, of 2026-09-04, after the
- * tag 0.5.2), so the script reads the commit of the version, not the last tag.
+ * tag 0.5.2), so the script reads the commit of the version, not the last tag: for 1.0.0, the
+ * commit « 1.0.0 preview » of 2026-12-11, the eve of the release, which the tag 1.0.0 names.
  */
-export const TREE_COMMIT = 'bd87e6512c92b868542eddfb1ba4ea8b6dc2da36';
+export const TREE_COMMIT = '73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18';
 
 /**
  * The commit of Path of Building (PoE2) the stats of the uniques are read at: the last that changed
- * its uniques (2026-09-29, after 0.5.5). Its uniques follow the game about ten days late.
+ * its uniques (2026-12-12, the day after 1.0.0; its uniques of 1.0 were exported on 2026-12-11).
+ * Its uniques used to follow the game about ten days late.
  */
-export const POB_COMMIT = '48420bae3f19f3230d15f9f7f0d5002009776203';
+export const POB_COMMIT = '65d40e46e53487b3c7102f4143c52dd843eb1c9b';
 
 /**
  * The folder of the uniques of Path of Building, a file of Lua per kind of item (`ring.lua`,
@@ -26,10 +28,11 @@ export const POB_UNIQUES_FOLDER = 'src/Data/Uniques';
 
 /**
  * The tree of Path of Building for the version of the game, its folder named after the first two
- * numbers of the version (`0_5` for 0.5.5): it writes the orbit of a link with the sign the tree
- * export drops, which tells the way a link along half a circle turns (`link-turns.ts`).
+ * numbers of the version (`1_0` for 1.0.0): it writes the orbit of a link with the sign the tree
+ * export drops, which tells the way a link along half a circle turns (`link-turns.ts`). A table of
+ * Lua (`lua-table.ts`): from 1.0, Path of Building no longer writes the same tree as `tree.json`.
  */
-export const POB_TREE_FILE = 'src/TreeData/0_5/tree.json';
+export const POB_TREE_FILE = 'src/TreeData/1_0/tree.lua';
 
 /** A file to download: its address, and its name in the cache. */
 export interface SourceFile {

@@ -3,7 +3,7 @@
 // for nearly all of them: the link takes the short way round. A few edges join two nodes that face
 // each other across their centre, along half a circle, where either way is as short: the tree of
 // Path of Building tells theirs, by the sign it writes the orbit of a link with and the export
-// drops (`connections` of its `tree.json`; `BuildConnector` of `src/Classes/PassiveTree.lua` puts
+// drops (`connections` of its `tree.lua`; `BuildConnector` of `src/Classes/PassiveTree.lua` puts
 // the centre of the circle on one side of the link for a positive orbit, the arc on the other).
 
 import type { TreePosition, TurnWay } from '#lib/game-data/format.ts';

@@ -39,6 +39,7 @@ import {
 	passiveSheetsJson
 } from './passive-sheets.ts';
 import { readPobTurnWays } from './link-turns.ts';
+import { readLuaTable } from './lua-table.ts';
 import { convertPassiveTexts } from './passive-texts.ts';
 import { type ConvertedPassiveTree, convertPassiveTree, passiveTreeJson } from './passive-tree.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
@@ -267,7 +268,9 @@ async function main(): Promise<void> {
 	const treeExport = await downloads.json(treeFile('data.json'));
 	const { ascendancies, portraits } = convertAscendancies(treeExport);
 	const passiveSheets = await convertSheetIndexes(downloads);
-	const pobTurnWays = readPobTurnWays(await downloads.json(pobFile(POB_TREE_FILE)));
+	const pobTurnWays = readPobTurnWays(
+		readLuaTable(await downloads.text(pobFile(POB_TREE_FILE)), POB_TREE_FILE)
+	);
 	const checkedExport = readTreeExport(treeExport);
 	const passiveTree = convertPassiveTree(checkedExport, passiveSheets.iconIndexByKey, pobTurnWays);
 	const drawnTree = withAscendanciesAtTheCentre(passiveTree.tree);
