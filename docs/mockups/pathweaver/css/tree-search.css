@@ -1,0 +1,24 @@
+/* The field of the search in the tree (js/tree-search.js; 9a, the owner, 2026-12-12): over the top left of the
+   tree, on the shade of its bar, a loupe, the text, the count and the cross (a field in the bar, which has no room
+   for it in the Overview at 960 px, over the top right, and a loupe in the bar opening it in place of the counts,
+   tried on a control). */
+.ts-field { pointer-events: auto; position: absolute; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 8px 0 10px; border-radius: 2px; background: color-mix(in srgb, var(--side-column) 90%, transparent);
+  color: var(--weak); font-size: var(--size-body); cursor: text; }
+.ts-field:focus-within { color: var(--text); outline: var(--focus-ring); outline-offset: -1px; }
+.ts-field input { width: 170px; min-width: 0; padding: 0; border: none; background: none; color: var(--text); font: inherit; outline: none; }
+.ts-field input::placeholder { color: var(--weak); }
+.ts-field input::-webkit-search-cancel-button { display: none; }
+.ts-count { color: var(--weak); font-size: var(--size-note); white-space: nowrap; }
+.ts-count.is-none { font-style: italic; }
+/* The cross shows once a text is typed. */
+.tc .ts-field .ts-clear { display: none; min-width: 0; width: 18px; height: 18px; padding: 0; }
+.tc .ts-field.is-typed .ts-clear { display: inline-flex; }
+
+/* The thin white rings that pulse (the owner's idea and values, 2026-12-12, tokens.css): a canvas of their own over the tree, drawn
+   again only when the tree is, its pulse a motion of its opacity alone, which the browser runs without
+   drawing the tree; still when the system asks for less motion. */
+.app-tree-found { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.app-tree-found.is-pulsing { animation: tree-found-pulse var(--tree-found-ring-pulse) ease-in-out infinite alternate; }
+@keyframes tree-found-pulse { from { opacity: 1; } to { opacity: var(--tree-found-ring-faintest-strength); } }
+@media (prefers-reduced-motion: reduce) { .app-tree-found.is-pulsing { animation: none; } }

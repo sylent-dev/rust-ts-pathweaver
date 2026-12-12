@@ -92,7 +92,7 @@
 
   /* Text, the one accent (what is new, the links, the markers of the level), the brightest ink (the
      bar under the current tab, a close × on hover, the flash of what was just chosen or what is
-     new). */
+     new, the ring of a passive found by the search). */
   --text: #e3eaf5;
   --weak: #8393ad;
   --accent: #60a5fa;
@@ -229,4 +229,14 @@
   --tree-shape-notable: circle;
   --tree-shape-keystone: diamond;
   --tree-shape-jewel: diamond;
+  /* A passive found by the search that the build takes, now or later (9a, the owner, 2026-12-12, of sliders; a ring of amber, set aside): a
+     thin ring of the white of a flash hugging it, its width and its glow in pixels, read by the canvas;
+     it pulses slowly, read by the style sheet, from whole to half its strength, 1 s each way; a veil
+     of the shade of the tree over the rest, its strength from 0 to 1. */
+  --tree-found-ring: var(--highlight);
+  --tree-found-ring-width: 1.5;
+  --tree-found-ring-glow: 6;
+  --tree-found-ring-pulse: 1s;
+  --tree-found-ring-faintest-strength: 0.5;
+  --tree-found-veil-strength: 0.6;
 }

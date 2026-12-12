@@ -31,6 +31,7 @@ const bottomBar = c => `<div class="tc-bb graph-paper"><span class="tc-row">
     <span class="tc-counts app-number app-weak">${allCounts(c)}</span>
     <span class="tc-end">${zoomButtons()}</span></span></div>`;
 
-function treeControls(level) {
-  return `<div class="tc${STATE.setMoved ? " is-moved" : ""}">${bottomBar(treeCounts(level))}</div>`;
+// The bar at the bottom, and the field of the search over the top left of the tree (js/tree-search.js, 9a).
+function treeControls(level, view) {
+  return `<div class="tc${STATE.setMoved ? " is-moved" : ""}">${bottomBar(treeCounts(level))}${searchField(view)}</div>`;
 }
