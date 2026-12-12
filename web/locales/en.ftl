@@ -264,6 +264,19 @@ tree-label = Passive tree
 tree-zoom-out = Zoom out
 tree-zoom-in = Zoom in
 tree-fit = Fit the build
+# The field of the search over the top left of the tree: its words before a text is typed, and
+# what a screen reader says of it and of its cross, which empties it.
+tree-search-placeholder = Search passives
+tree-search-label = Search the passives of the tree
+tree-search-clear = Clear the search
+# Beside the text typed: how many passives found the build takes, now or later, and how many the
+# tree draws, both Numbers; « None » for none in the build.
+tree-search-count = { $inTheBuild ->
+        [0] None
+       *[other] { $inTheBuild }
+    } in the build · { $inTheTree } in the tree
+# Beside the text typed, in italics, when no passive of the tree holds it.
+tree-search-none = None found
 # In the middle of the bar under the tree: the points the build has spent at the level, those of
 # the passives shared by both weapon sets, of set I, of set II, then those of the ascendancy out of
 # those a character can spend (more for a file that takes more). Every value a Number.

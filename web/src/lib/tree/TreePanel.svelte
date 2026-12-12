@@ -5,7 +5,8 @@
      build shown, at its level, over the portrait of its ascendancy; on hover, the card of a passive
      beside it, the same card from one passive to the next, closed at once when the pointer leaves
      the passive, the pointer going through it to the passives it covers (5c8, the owner,
-     2026-12-07), and once the tree moves under the pointer or the level or the build changes.
+     2026-12-07), and once the tree moves under the pointer or the level or the build changes;
+     the field of the search over its top left, which counts the passives found.
      Empty while the game data load, and when they couldn't.
      Its parent may draw its right edge (--tree-panel-edge, none by default): the line between the
      tree and the column of the Overview. -->
@@ -16,13 +17,16 @@
 	import type { ReadBuild } from '#lib/core.ts';
 	import type { PortraitSide } from '#lib/game-data/format.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { treeSearch } from '#lib/page/tree-search.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import PassiveCard from './PassiveCard.svelte';
+	import { foundCounts, passivesFound } from './passive-search.ts';
 	import { takenAtLevelOf } from './taken-at-level.ts';
 	import type { PlacedPassiveCard } from './passive-on-hover.ts';
 	import type { PassiveOnThePage } from './tree-hover.ts';
 	import TreeCanvas from './TreeCanvas.svelte';
 	import TreeControls, { BOTTOM_BAR_PIXELS } from './TreeControls.svelte';
+	import TreeSearchField from './TreeSearchField.svelte';
 
 	interface Props {
 		build: Pick<ReadBuild, 'kept' | 'ascendancy'>;
@@ -56,6 +60,17 @@
 	/** How the build takes each passive drawn at the level: what the canvas draws, and the card says. */
 	const takenAtLevel = $derived(
 		drawn === undefined || atLevel === undefined ? undefined : takenAtLevelOf(drawn, atLevel)
+	);
+
+	/** The passives the text of the page finds among those drawn; none while it searches nothing. */
+	const found = $derived(
+		gameData === undefined || drawn === undefined
+			? undefined
+			: passivesFound(drawn.passives, gameData.passiveText, treeSearch.typed)
+	);
+	/** How many passives it finds in the build and in the tree, which its field says. */
+	const counts = $derived(
+		found === undefined || takenAtLevel === undefined ? undefined : foundCounts(found, takenAtLevel)
 	);
 
 	/** The canvas the controls zoom, none while it isn't shown. */
@@ -108,6 +123,7 @@
 			{takenAtLevel}
 			{portraitAddress}
 			shownSet={shownWeaponSet.current}
+			{found}
 			coveredBottomPixels={BOTTOM_BAR_PIXELS}
 			onpassivehover={showPassiveCard}
 			ontreemoved={() => passiveCard.close()}
@@ -119,6 +135,7 @@
 			onzoomin={() => treeCanvas?.zoomByAClick('in')}
 			onfit={() => treeCanvas?.fit()}
 		/>
+		<TreeSearchField {counts} />
 	{/if}
 </div>
 

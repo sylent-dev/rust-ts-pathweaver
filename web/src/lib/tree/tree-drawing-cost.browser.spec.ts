@@ -36,6 +36,14 @@
 // passive-looks.ts, against the commit before in a worktree, in turns, four runs each:
 //
 //     the whole tree: 13.9 to 16.9 ms before, 14.0 to 14.8 ms after
+//
+// Measured again on 2026-12-12 (9c, its review), with « damage » searched besides (1,557 passives
+// found, 36 of them ringed at 69) and « increased » (3,015 found, 56 ringed): the veil, the
+// passives found over it and their rings with their glow on a canvas of their own, in three runs:
+//
+//     the whole tree: 16.3 to 16.9 ms; searched, 23.3 to 25.3 ms while the passives found were
+//         drawn under the veil and again over it, 16.5 to 17.0 ms once each passive is drawn once
+//     from as close as the zoom goes: 0.7 ms; searched, 0.7 to 0.8 ms
 
 import { describe, expect, it } from 'vitest';
 import { KeptBuild, readBuildFile } from '#lib/core.ts';
@@ -43,7 +51,8 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/tokens.css';
 import { loadedImage, loadSheetImages } from './tree-images.ts';
 import { takenAtLevelOf } from './taken-at-level.ts';
-import { drawTree, type TreeScene } from './tree-drawing.ts';
+import { foundInTheBuild, passivesFound } from './passive-search.ts';
+import { drawFoundRings, drawTree, type TreeScene } from './tree-drawing.ts';
 import { strengthsShowing } from './tree-set-switch.ts';
 import { treeInkAt } from './tree-ink.ts';
 import { CLOSEST_PIXELS_PER_UNIT, type TreeView, viewFitting } from './tree-view.ts';
@@ -60,6 +69,12 @@ const DRAWING_COUNT = 30;
 /** A level of the sample where it has passives of each look, the four of its sets taken later. */
 const LEVEL_OF_EVERY_LOOK = 69;
 
+/**
+ * Texts the search finds many passives with, some of them the sample takes at the level, ringed
+ * with their glow: « damage », and « increased », which finds most of the tree.
+ */
+const TEXTS_SEARCHED = ['damage', 'increased'];
+
 describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree of the game', () => {
 	it('takes a time measured', { timeout: 60_000 }, async ({ annotate }) => {
 		const gameData = await pageGameData.load();
@@ -71,8 +86,12 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 		const canvas = document.createElement('canvas');
 		[canvas.width, canvas.height] = [size.widthPixels, size.heightPixels];
 		document.body.append(canvas);
+		const rings = document.createElement('canvas');
+		[rings.width, rings.height] = [size.widthPixels, size.heightPixels];
+		document.body.append(rings);
 		const context = canvas.getContext('2d');
-		if (context === null) {
+		const ringsContext = rings.getContext('2d');
+		if (context === null || ringsContext === null) {
 			throw new Error('no 2D context in this browser');
 		}
 		const sample = readBuildFile(
@@ -91,7 +110,24 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 			art: await loadSheetImages(passiveTree.sheetAddresses),
 			portrait: await loadedImage(portraitAddress),
 			ink: treeInkAt(canvas),
-			setStrengths: strengthsShowing(1)
+			setStrengths: strengthsShowing(1),
+			found: undefined
+		};
+		const takenAtLevel = takenAtLevelOf(drawn, atLevel);
+		const scenes: Record<string, TreeScene> = { '': scene };
+		for (const typed of TEXTS_SEARCHED) {
+			const found = passivesFound(drawn.passives, gameData.passiveText, typed) ?? new Set();
+			const ringed = foundInTheBuild(found, takenAtLevel).length;
+			// A search that rings nothing would measure the veil alone.
+			expect(ringed).toBeGreaterThan(0);
+			scenes[`, « ${typed} » searched (${found.size} found, ${ringed} ringed)`] = {
+				...scene,
+				found
+			};
+		}
+		const draw = (drawnScene: TreeScene, view: TreeView) => {
+			drawTree(context, drawnScene, view, size);
+			drawFoundRings(ringsContext, drawnScene, view, size);
 		};
 		const whole = viewFitting(drawn.passives, size, 0);
 		const views: Record<string, TreeView> = {
@@ -100,24 +136,26 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 		};
 
 		const lines: string[] = [];
-		for (const [name, view] of Object.entries(views)) {
-			// A first drawing apart, which decodes the sheets.
-			drawTree(context, scene, view, size);
-			let spentMs = 0;
-			for (let drawing = 0; drawing < DRAWING_COUNT; drawing += 1) {
-				// One drawing per frame of the screen, as the canvas of the page draws.
-				await new Promise(requestAnimationFrame);
-				const start = performance.now();
-				drawTree(context, scene, view, size);
-				spentMs += performance.now() - start;
+		for (const [searched, measuredScene] of Object.entries(scenes)) {
+			for (const [name, view] of Object.entries(views)) {
+				// A first drawing apart, which decodes the sheets.
+				draw(measuredScene, view);
+				let spentMs = 0;
+				for (let drawing = 0; drawing < DRAWING_COUNT; drawing += 1) {
+					// One drawing per frame of the screen, as the canvas of the page draws.
+					await new Promise(requestAnimationFrame);
+					const start = performance.now();
+					draw(measuredScene, view);
+					spentMs += performance.now() - start;
+				}
+				const meanMs = spentMs / DRAWING_COUNT;
+				lines.push(
+					`${name}${searched}, at ${view.pixelsPerUnit.toFixed(4)} pixel a unit: ${meanMs.toFixed(1)} ms`
+				);
 			}
-			const meanMs = spentMs / DRAWING_COUNT;
-			lines.push(
-				`${name}, at ${view.pixelsPerUnit.toFixed(4)} pixel a unit: ${meanMs.toFixed(1)} ms`
-			);
 		}
 		await annotate(lines.join('\n'));
 		console.log(lines.join('\n'));
-		expect(lines).toHaveLength(Object.keys(views).length);
+		expect(lines).toHaveLength(Object.keys(scenes).length * Object.keys(views).length);
 	});
 });
