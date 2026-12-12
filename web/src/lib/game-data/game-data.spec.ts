@@ -176,7 +176,7 @@ describe('loadGameData', () => {
 
 	it('gives what the passive tree of the version draws, read by the core, each link between two of its passives', async () => {
 		const { drawn } = (await loadGameData()).passiveTree;
-		// Counted by the core (crates/passive-tree/src/game_version.rs): 3,917 and 4,552 at 0.5.5.
+		// Counted by the core (crates/passive-tree/src/game_version.rs): 4,282 and 4,982 at 1.0.0.
 		expect(drawn.passives.length).toBeGreaterThan(3000);
 		expect(drawn.links.length).toBeGreaterThan(drawn.passives.length);
 		const placesOfNoPassive = drawn.links

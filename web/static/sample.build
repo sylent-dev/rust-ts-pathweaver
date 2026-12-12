@@ -196,56 +196,56 @@
             ]
         },
         {
-            "id": "cold50",
+            "id": "criticals23",
             "level_interval": [
                 29,
                 100
             ]
         },
         {
-            "id": "cold49",
+            "id": "criticals37",
             "level_interval": [
                 30,
                 100
             ]
         },
         {
-            "id": "cold51",
+            "id": "criticals39",
             "level_interval": [
                 31,
                 100
             ]
         },
         {
-            "id": "criticals23",
+            "id": "dexterity42",
             "level_interval": [
                 32,
                 100
             ]
         },
         {
-            "id": "criticals37",
+            "id": "dexterity41",
             "level_interval": [
                 33,
                 100
             ]
         },
         {
-            "id": "criticals39",
+            "id": "cold50",
             "level_interval": [
                 34,
                 100
             ]
         },
         {
-            "id": "dexterity42",
+            "id": "cold49",
             "level_interval": [
                 35,
                 100
             ]
         },
         {
-            "id": "dexterity41",
+            "id": "cold51",
             "level_interval": [
                 36,
                 100
@@ -351,12 +351,12 @@
             ]
         },
         {
-            "id": "jewel_slot1976",
+            "id": "attributes34",
             "level_interval": [
                 51,
                 100
             ],
-            "additional_text": "A <unique>{jewel} socket: any jewel with <blue>{critical} damage."
+            "additional_text": "An <b>{attribute} to choose: take <green>{Dexterity} here, for the bow."
         },
         {
             "id": "dexterity59",
@@ -464,7 +464,7 @@
             ]
         },
         {
-            "id": "jewel_slot1960",
+            "id": "attributes36",
             "level_interval": [
                 67,
                 100
@@ -739,13 +739,6 @@
         },
         {
             "id": "AscendancyRanger1Notable2_Choice",
-            "level_interval": [
-                30,
-                100
-            ]
-        },
-        {
-            "id": "AscendancyRanger1Notable2_2",
             "level_interval": [
                 30,
                 100

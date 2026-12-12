@@ -6,7 +6,7 @@
  * folder, and the version the page names beside an unknown id (`specs.md`, Unknown and invalid
  * entries).
  */
-export const GAME_VERSION = '0.5.5';
+export const GAME_VERSION = '1.0.0';
 
 /** The language of the texts of the game, the only one of version 1 (`specs.md`, Languages). */
 export const GAME_LANGUAGE = 'en';
@@ -189,15 +189,16 @@ export interface TreePassive extends TreePosition {
 	unlockedBy?: PassiveCondition;
 	/**
 	 * Set for a passive whose links the game doesn't draw (`hideConnection` of the tree export:
-	 * the twelve notables around « Smith's Masterwork » at 0.5.5); the links are in
+	 * the twelve notables around « Smith's Masterwork », and seven of the Master at Arms from 1.0); the
+	 * links are in
 	 * {@link PassiveTree}, as the others.
 	 */
 	hidesItsLinks?: true;
 	/**
 	 * Set for a passive a build takes without spending a point: free (`isFree` of the tree
-	 * export, three notables at 0.5.5, « Smith's Masterwork » among them), or an option of a
-	 * choice of an ascendancy (`isMultipleChoiceOption`, fifteen at 0.5.5, « Far Shot »), whose
-	 * notable costs the point. The starts cost none either, by their kind.
+	 * export, ten notables at 1.0, « Smith's Masterwork » and seven of the Master at Arms among
+	 * them), or an option of a choice of an ascendancy (`isMultipleChoiceOption`, the three « …
+	 * Artefacts » of the Master at Arms at 1.0, fifteen at 0.5.5), whose notable costs the point. The starts cost none either, by their kind.
 	 */
 	costsNoPoint?: true;
 }

@@ -8,7 +8,7 @@
      - in its body, the implicits of a unique above a line, its other stats, then the options of a
        unique of choices under a line, « 4 of these 14 » and a chip per option, its lines whole in
        the tooltip of the browser (6f, the owner, 2026-12-04); what the data lack (« Its stats are
-       not in the data yet », « Not in the game data of 0.5.5 »); the slot and the levels of the
+       not in the data yet », « Not in the game data of 1.0.0 »); the slot and the levels of the
        hint, the slot left out when the subtitle says it;
      - the note of its author under « From the author », without the numbers at the start of its
        lines and the line that names its item, which the core takes off. -->

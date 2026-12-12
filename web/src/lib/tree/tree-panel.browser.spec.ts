@@ -189,8 +189,8 @@ describe('the panel of the passive tree', () => {
 
 		// 960 pixels less the 330 of the column: the line between the two has no width in the style.
 		await expect.poll(() => [canvas.clientWidth, canvas.clientHeight]).toEqual([630, 640]);
-		// The tree of 0.5.5, 24,535 units wide and 25,003 high, whole in the 630 by 604 pixels above
-		// the bar.
+		// The tree, about as high as wide (about 25,000 units each way at 1.0.0), whole in the 630 by
+		// 604 pixels above the bar, which leave it less height than width.
 		await expect.poll(() => fittedBy(canvas)).toBe('its height');
 	});
 

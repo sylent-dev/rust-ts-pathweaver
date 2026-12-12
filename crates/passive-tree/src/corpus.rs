@@ -12,7 +12,7 @@ use pathweaver_build_file::{
 use crate::fixtures::{
     assert_listed_when_not_drawn, ids_taken_in_the_changes, tree_of_the_version,
 };
-use crate::{DrawnPlace, NotDrawnReason, TakenIn, TakenOnTheCard, TakenState};
+use crate::{DrawnPlace, NotDrawnReason, PassiveNotDrawn, TakenIn, TakenOnTheCard, TakenState};
 
 /// The builds of the corpus, by the name of their file.
 fn corpus() -> BTreeMap<String, Build> {
@@ -33,16 +33,79 @@ fn corpus() -> BTreeMap<String, Build> {
         .collect()
 }
 
-/// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: the tree draws for each
-/// build every passive its file writes, but the made-up id of a fixture, and the ten passives
+/// The ids the files of the corpus write that the version doesn't have: the made-up id of a
+/// fixture, and 27 ids of 0.5 that 1.0 removed.
+const IDS_THE_VERSION_DOES_NOT_HAVE: [&str; 28] = [
+    "AscendancyMercenary3Notable2_3_",
+    "AscendancyRanger1Notable2_2",
+    "AscendancyRanger3Notable8_1",
+    "criticals21",
+    "criticals22",
+    "criticals24",
+    "criticals30",
+    "criticals52",
+    "criticals53",
+    "criticals54_",
+    "criticals55_",
+    "criticals56",
+    "criticals57_",
+    "criticals58",
+    "criticals59",
+    "criticals84",
+    "criticals85",
+    "criticals86",
+    "not_a_real_passive_123",
+    "slow_mitigation1",
+    "slow_mitigation2",
+    "slow_mitigation4_",
+    "slow_mitigation7_",
+    "spell_criticals12_",
+    "spell_criticals15",
+    "spell_criticals16",
+    "weapon_swapping1",
+    "weapon_swapping9",
+];
+
+/// The files of the corpus that write one of them.
+const FILES_WITH_IDS_THE_VERSION_DOES_NOT_HAVE: [&str; 19] = [
+    "companion-fixture-deadeye.build",
+    "fubgun-ice-shot-deadeye-leveling-lvl-01-14.build",
+    "fubgun-ice-shot-deadeye-leveling-lvl-31-41.build",
+    "fubgun-ice-shot-deadeye-leveling-lvl-60.build",
+    "maxroll-aer0-ice-shot-amazon.build",
+    "maxroll-cptn-garbage-flameblast-gemling-mapping.build",
+    "mobalytics-animeprincess-coc-comet-annotated.build",
+    "mobalytics-animeprincess-coc-comet-basic.build",
+    "mobalytics-animeprincess-coc-comet-endgame-mageblood.build",
+    "mobalytics-fubgun-flameblast-endgame.build",
+    "mobalytics-fubgun-flameblast-lvl-33-51.build",
+    "mobalytics-fubgun-flameblast-lvl-52-swap.build",
+    "mobalytics-fubgun-flameblast-lvl-53-68.build",
+    "mobalytics-fubgun-flameblast-lvl-85.build",
+    "mobalytics-fubgun-ice-shot-deadeye-early.build",
+    "mobalytics-fubgun-ice-shot-deadeye-live-gear.build",
+    "mobalytics-fubgun-ice-shot-deadeye-uber-endgame.build",
+    "pob-twobyul-deadeye.build",
+    "poe2-tools-fubgun-ice-shot-campaign.build",
+];
+
+/// Measured on 2026-12-12 at 1.0.0, on the 32 files of 2026-11-16, written for 0.5: the tree
+/// draws for each build every passive its file writes that the version has, but nine passives
 /// of the Pathfinder (`Ranger3`) a file of Mobalytics writes in a build it names a Deadeye
-/// (`Ranger1`), which the game doesn't offer to the ascendancy the file names.
+/// (`Ranger1`), which the game doesn't offer to the ascendancy the file names. The version
+/// doesn't have the made-up id of a fixture, nor 27 ids of 0.5 that 1.0 removed, written by 19
+/// files, the fixture among them: an option of a choice that became a passive of variants (« Point Blank » of the
+/// Deadeye, an option of the Pathfinder and one of the Gemling Legionnaire), and passives of
+/// clusters the tree drew again.
 #[test]
 #[ignore = "reads the corpus of inputs/builds"]
-fn the_tree_draws_for_each_build_of_the_corpus_the_passives_it_writes_but_those_of_two_files() {
+fn the_tree_draws_for_each_build_of_the_corpus_the_passives_of_the_version_it_writes_but_those_of_one_file()
+ {
     let tree = tree_of_the_version();
 
-    let mut ids_not_drawn_by_file = BTreeMap::new();
+    let mut known_ids_not_drawn_by_file = BTreeMap::new();
+    let mut unknown_ids = BTreeSet::new();
+    let mut files_with_unknown_ids = BTreeSet::new();
     let corpus = corpus();
     assert_eq!(corpus.len(), 32);
     for (file_name, build) in &corpus {
@@ -54,35 +117,40 @@ fn the_tree_draws_for_each_build_of_the_corpus_the_passives_it_writes_but_those_
             .iter()
             .map(|passive| passive.tree_passive.id.as_str())
             .collect();
-        let ids_not_drawn: Vec<&str> = ids_written.difference(&ids_drawn).copied().collect();
-        if !ids_not_drawn.is_empty() {
-            ids_not_drawn_by_file.insert(file_name.as_str(), ids_not_drawn);
+        let (known, unknown): (Vec<&str>, Vec<&str>) = ids_written
+            .difference(&ids_drawn)
+            .copied()
+            .partition(|id| tree.passive(id).is_some());
+        if !known.is_empty() {
+            known_ids_not_drawn_by_file.insert(file_name.as_str(), known);
+        }
+        if !unknown.is_empty() {
+            files_with_unknown_ids.insert(file_name.as_str());
+            unknown_ids.extend(unknown);
         }
     }
     assert_eq!(
-        ids_not_drawn_by_file,
-        BTreeMap::from([
-            (
-                "companion-fixture-deadeye.build",
-                vec!["not_a_real_passive_123"]
-            ),
-            (
-                "mobalytics-fubgun-ice-shot-deadeye-live-gear.build",
-                vec![
-                    "AscendancyRanger3Notable1_",
-                    "AscendancyRanger3Notable2",
-                    "AscendancyRanger3Notable8_1",
-                    "AscendancyRanger3Notable8_Choice_",
-                    "AscendancyRanger3Notable9",
-                    "AscendancyRanger3Small3",
-                    "AscendancyRanger3Small4",
-                    "AscendancyRanger3Small8",
-                    "AscendancyRanger3Small9",
-                    "AscendancyRanger3Start",
-                ]
-            ),
-        ])
+        known_ids_not_drawn_by_file,
+        BTreeMap::from([(
+            "mobalytics-fubgun-ice-shot-deadeye-live-gear.build",
+            vec![
+                "AscendancyRanger3Notable1_",
+                "AscendancyRanger3Notable2",
+                "AscendancyRanger3Notable8_Choice_",
+                "AscendancyRanger3Notable9",
+                "AscendancyRanger3Small3",
+                "AscendancyRanger3Small4",
+                "AscendancyRanger3Small8",
+                "AscendancyRanger3Small9",
+                "AscendancyRanger3Start",
+            ]
+        )])
     );
+    assert_eq!(
+        files_with_unknown_ids,
+        BTreeSet::from(FILES_WITH_IDS_THE_VERSION_DOES_NOT_HAVE)
+    );
+    assert_eq!(unknown_ids, BTreeSet::from(IDS_THE_VERSION_DOES_NOT_HAVE));
 }
 
 /// The ids of the passives a build holds at a level that the tree draws for it, each with the
@@ -307,45 +375,49 @@ fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() 
     );
 }
 
-/// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: the passives the tree doesn't
-/// draw for a build, listed in its warnings, are those the drawing leaves out, an entry each: the
-/// made-up id of a fixture, from 41 to 100, and the ten passives of the Pathfinder a Deadeye of
-/// Mobalytics writes without levels.
+/// Measured on 2026-12-12 at 1.0.0, on the 32 files of 2026-11-16, written for 0.5: the passives
+/// the tree doesn't draw for a build, listed in its warnings, are those the drawing leaves out,
+/// an entry each: nine passives of the Pathfinder a Deadeye of Mobalytics writes without levels,
+/// and the 94 entries of the ids the version doesn't have (the test above), 93 of them of the ids
+/// 1.0 removed.
 #[test]
 #[ignore = "reads the corpus of inputs/builds"]
 fn the_passives_not_drawn_of_the_corpus_are_those_the_drawing_leaves_out() {
     let tree = tree_of_the_version();
 
-    let mut not_drawn_by_file = BTreeMap::new();
+    let mut known_not_drawn_by_file = BTreeMap::new();
+    let mut unknown_ids = BTreeSet::new();
+    let mut unknown_entry_count = 0;
     let corpus = corpus();
     for (file_name, build) in &corpus {
         assert_listed_when_not_drawn(&tree, build, file_name);
         let not_drawn = tree.passives_not_drawn(build);
-        if !not_drawn.is_empty() {
-            let reasons_and_levels: Vec<_> = not_drawn
+        let (unknown, known): (Vec<&PassiveNotDrawn>, Vec<&PassiveNotDrawn>) = not_drawn
+            .iter()
+            .partition(|passive| passive.reason == NotDrawnReason::Unknown);
+        unknown_entry_count += unknown.len();
+        unknown_ids.extend(unknown.iter().map(|passive| passive.id));
+        if !known.is_empty() {
+            let reasons_and_levels: Vec<_> = known
                 .iter()
                 .map(|passive| {
                     let levels = (passive.levels.first(), passive.levels.last());
                     (passive.reason, levels)
                 })
                 .collect();
-            not_drawn_by_file.insert(file_name.as_str(), reasons_and_levels);
+            known_not_drawn_by_file.insert(file_name.as_str(), reasons_and_levels);
         }
     }
     let of_the_pathfinder = (NotDrawnReason::OfAnotherAscendancy("Ranger3"), (1, 100));
     assert_eq!(
-        not_drawn_by_file,
-        BTreeMap::from([
-            (
-                "companion-fixture-deadeye.build",
-                vec![(NotDrawnReason::Unknown, (41, 100))]
-            ),
-            (
-                "mobalytics-fubgun-ice-shot-deadeye-live-gear.build",
-                vec![of_the_pathfinder; 10]
-            ),
-        ])
+        known_not_drawn_by_file,
+        BTreeMap::from([(
+            "mobalytics-fubgun-ice-shot-deadeye-live-gear.build",
+            vec![of_the_pathfinder; 9]
+        )])
     );
+    assert_eq!(unknown_ids, BTreeSet::from(IDS_THE_VERSION_DOES_NOT_HAVE));
+    assert_eq!(unknown_entry_count, 94);
 }
 
 /// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: the passives of an

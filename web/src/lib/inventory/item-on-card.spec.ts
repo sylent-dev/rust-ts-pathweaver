@@ -80,7 +80,7 @@ describe('the item of the card of a slot', () => {
 	it('has stats to say for a unique, known or not, never for a base or a text', () => {
 		const items: ItemOnCard[] = [
 			{ kind: 'unique', itemClass: 'Belt', tooltip: undefined },
-			{ kind: 'unknown-unique', gameDataVersion: '0.5.5' },
+			{ kind: 'unknown-unique', gameDataVersion: '1.0.0' },
 			{ kind: 'base', itemClass: 'Bow' },
 			{ kind: 'not-looked-up' }
 		];
