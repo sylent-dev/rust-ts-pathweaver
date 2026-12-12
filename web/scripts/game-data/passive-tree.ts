@@ -1,7 +1,8 @@
 // The passive tree of the game data, from the tree export of Grinding Gear Games
 // (docs/game-data.md): `data.json` lists the nodes of the tree by a key of their own, a number,
-// the edges between two of those keys, and the classes with their ascendancies. The build files
-// name a passive by its id (`projectiles15`), so the tree of the website is written by ids.
+// each with its edges to other keys (`tree-edges.ts`), and the classes with their ascendancies.
+// The build files name a passive by its id (`projectiles15`), so the tree of the website is
+// written by ids.
 
 import type {
 	PassiveCondition,
@@ -16,7 +17,6 @@ import type {
 } from '#lib/game-data/format.ts';
 import {
 	arrayAt,
-	type JsonObject,
 	numberAt,
 	objectAt,
 	optionalBooleanAt,
@@ -25,8 +25,10 @@ import {
 } from './json-shape.ts';
 import { curveWayOf, type PobTurnWays } from './link-turns.ts';
 import { iconIndexOf, iconIndexOfReplacement } from './passive-sheets.ts';
+import { checkNoPassivesStacked, STACKED_PASSIVE_IDS } from './stacked-passives.ts';
 import { tableJson } from './table-json.ts';
 import type { ExportClass, Replacement } from './tree-classes.ts';
+import { type ExportEdge, exportEdges } from './tree-edges.ts';
 import type { CheckedTreeExport } from './tree-export.ts';
 import {
 	type ExportEntry,
@@ -41,6 +43,10 @@ import {
 export interface ConvertedPassiveTree {
 	tree: PassiveTree;
 	nodesLeftOut: NodesLeftOut;
+	/** The edges of the export (`tree-edges.ts`). */
+	exportEdgeCount: number;
+	/** The edges of the export with a connection, curved or not. */
+	connectionCount: number;
 	/** The edges from a node to itself (`crossbow9` at 0.5.5), which link nothing. */
 	edgeToItselfCount: number;
 	/**
@@ -64,6 +70,8 @@ export function toHundredths(coordinate: number): number {
 interface PassiveSources {
 	/** The nodes a build can name, by their key, for those a condition names. */
 	passiveNodes: ReadonlyMap<string, PassiveNode>;
+	/** The passive of variants of each effect a condition may name in its place. */
+	variantKeyByEffectKey: ReadonlyMap<string, string>;
 	/** The ids of the ascendancies a build can have. */
 	ascendancyIds: ReadonlySet<string>;
 	/** The index of each icon of the sheets by its key (`convertPassiveSheets`). */
@@ -90,12 +98,14 @@ function ascendancyIdAt(
 
 /**
  * The condition of a node (`unlockConstraint`: the keys of the nodes to take first, and the
- * ascendancy of the build when it must be one), by the ids of its passives.
+ * ascendancy of the build when it must be one), by the ids of its passives. A key of an effect of
+ * a passive of variants is written as that passive, which the tree reads as a plain passive: the
+ * twelve passives of the Master at Arms behind an effect of « Lessons in War » at 1.0.0.
  */
 function conditionAt(
 	value: unknown,
 	place: string,
-	{ passiveNodes, ascendancyIds }: PassiveSources
+	{ passiveNodes, variantKeyByEffectKey, ascendancyIds }: PassiveSources
 ): PassiveCondition {
 	const constraint = objectAt(value, place);
 	const condition: PassiveCondition = { passives: [] };
@@ -105,7 +115,8 @@ function conditionAt(
 	}
 	arrayAt(constraint.nodes, `${place}.nodes`).forEach((nodeKey, index) => {
 		const keyPlace = `${place}.nodes[${index}]`;
-		const requiredNode = passiveNodes.get(nodeKeyAt(nodeKey, keyPlace));
+		const requiredKey = nodeKeyAt(nodeKey, keyPlace);
+		const requiredNode = passiveNodes.get(variantKeyByEffectKey.get(requiredKey) ?? requiredKey);
 		if (requiredNode === undefined) {
 			throw new ShapeError(keyPlace, 'the key of a node a build can name');
 		}
@@ -157,16 +168,25 @@ function passiveOf(node: PassiveNode, sources: PassiveSources): TreePassive {
 }
 
 /**
- * The centre of the curve of an edge (`orbitX` and `orbitY`, written together), or `undefined`
- * for a straight edge.
+ * The centre of the curve of an edge (`orbitX` and `orbitY` of its connection, written together),
+ * or `undefined` for a straight edge, with or without a connection. A connection with an orbit
+ * (`orbit`, 0 or missing for a straight edge) and without a centre stops the script: it would be
+ * drawn straight.
  */
-function curveCentreAt(edge: JsonObject, place: string): TreePosition | undefined {
-	if (edge.orbitX === undefined && edge.orbitY === undefined) {
+function curveCentreAt({ connection }: ExportEdge): TreePosition | undefined {
+	if (connection === undefined) {
+		return undefined;
+	}
+	const { entry, place } = connection;
+	if (entry.orbitX === undefined && entry.orbitY === undefined) {
+		if (entry.orbit !== undefined && numberAt(entry.orbit, `${place}.orbit`) !== 0) {
+			throw new ShapeError(`${place}.orbitX`, 'a number, for a connection with an orbit');
+		}
 		return undefined;
 	}
 	return {
-		x: toHundredths(numberAt(edge.orbitX, `${place}.orbitX`)),
-		y: toHundredths(numberAt(edge.orbitY, `${place}.orbitY`))
+		x: toHundredths(numberAt(entry.orbitX, `${place}.orbitX`)),
+		y: toHundredths(numberAt(entry.orbitY, `${place}.orbitY`))
 	};
 }
 
@@ -175,11 +195,10 @@ function curveCentreAt(edge: JsonObject, place: string): TreePosition | undefine
  * of an ascendancy to come); a key the export doesn't have stops the script.
  */
 function passiveNodeAt(
-	nodeKeyValue: unknown,
+	nodeKey: string,
 	place: string,
 	{ nodes, passiveNodes }: ExportNodes
 ): PassiveNode | undefined {
-	const nodeKey = nodeKeyAt(nodeKeyValue, place);
 	if (!Object.hasOwn(nodes, nodeKey)) {
 		throw new ShapeError(place, 'the key of a node');
 	}
@@ -196,12 +215,11 @@ interface EdgeCurve {
 
 /** The curve of an edge between two nodes a build can name, or `undefined` for a straight edge. */
 function curveOfEdge(
-	edge: JsonObject,
-	place: string,
+	edge: ExportEdge,
 	ends: { from: PassiveNode; to: PassiveNode },
 	pobTurnWays: PobTurnWays
 ): EdgeCurve | undefined {
-	const curveCentre = curveCentreAt(edge, place);
+	const curveCentre = curveCentreAt(edge);
 	if (curveCentre === undefined) {
 		return undefined;
 	}
@@ -243,7 +261,7 @@ interface ConvertedLinks {
  * script: the graph would count a neighbour twice.
  */
 function linksBetween(
-	edges: unknown[],
+	edges: readonly ExportEdge[],
 	exportNodes: ExportNodes,
 	pobTurnWays: PobTurnWays
 ): ConvertedLinks {
@@ -251,29 +269,27 @@ function linksBetween(
 	const linkedPairs = new Set<string>();
 	let edgeToItselfCount = 0;
 	let shortWayConfirmedByPobCount = 0;
-	edges.forEach((edgeEntry, index) => {
-		const place = `tree.edges[${index}]`;
-		const edge = objectAt(edgeEntry, place);
-		const from = passiveNodeAt(edge.from, `${place}.from`, exportNodes);
-		const to = passiveNodeAt(edge.to, `${place}.to`, exportNodes);
+	for (const edge of edges) {
+		const from = passiveNodeAt(edge.fromKey, edge.place, exportNodes);
+		const to = passiveNodeAt(edge.toKey, edge.place, exportNodes);
 		if (from === undefined || to === undefined) {
-			return;
+			continue;
 		}
 		if (from === to) {
 			edgeToItselfCount += 1;
-			return;
+			continue;
 		}
 		const pair = [from.id, to.id].sort().join(' and ');
 		if (linkedPairs.has(pair)) {
-			throw new ShapeError(place, `the only edge between ${pair}`);
+			throw new ShapeError(edge.place, `the only edge between ${pair}`);
 		}
 		linkedPairs.add(pair);
-		const curve = curveOfEdge(edge, place, { from, to }, pobTurnWays);
+		const curve = curveOfEdge(edge, { from, to }, pobTurnWays);
 		if (curve?.isShortWayConfirmedByPob) {
 			shortWayConfirmedByPobCount += 1;
 		}
 		links.push({ from: from.id, to: to.id, ...curve?.linkFields });
-	});
+	}
 	links.sort(
 		(link, otherLink) => compareIds(link.from, otherLink.from) || compareIds(link.to, otherLink.to)
 	);
@@ -350,7 +366,6 @@ function treeClassOf(
  */
 export function convertPassiveTree(
 	{
-		tree,
 		exportNodes,
 		nodesLeftOut,
 		classes: exportClasses,
@@ -366,6 +381,7 @@ export function convertPassiveTree(
 	const { passiveNodes } = exportNodes;
 	const sources: PassiveSources = {
 		passiveNodes,
+		variantKeyByEffectKey: exportNodes.variantKeyByEffectKey,
 		ascendancyIds: new Set(
 			exportClasses.flatMap((exportClass) =>
 				exportClass.ascendancies.map((ascendancy) => ascendancy.id)
@@ -377,14 +393,18 @@ export function convertPassiveTree(
 	for (const node of passiveNodes.values()) {
 		passives[node.id] = passiveOf(node, sources);
 	}
+	checkNoPassivesStacked(passives, STACKED_PASSIVE_IDS);
+	const edges = exportEdges(exportNodes.nodes);
 	const { links, edgeToItselfCount, shortWayConfirmedByPobCount } = linksBetween(
-		arrayAt(tree.edges, 'tree.edges'),
+		edges,
 		exportNodes,
 		pobTurnWays
 	);
 	return {
 		tree: { passives, links, classes },
 		nodesLeftOut,
+		exportEdgeCount: edges.length,
+		connectionCount: edges.filter((edge) => edge.connection !== undefined).length,
 		edgeToItselfCount,
 		shortWayConfirmedByPobCount,
 		replacementOfNoNodeCount

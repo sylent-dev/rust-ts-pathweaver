@@ -39,6 +39,7 @@ import {
 	passiveSheetsJson
 } from './passive-sheets.ts';
 import { readPobTurnWays } from './link-turns.ts';
+import { readLuaTable } from './lua-table.ts';
 import { convertPassiveTexts } from './passive-texts.ts';
 import { type ConvertedPassiveTree, convertPassiveTree, passiveTreeJson } from './passive-tree.ts';
 import { checkMagick, portraitCuts, writePortraits } from './portraits.ts';
@@ -240,8 +241,14 @@ async function copyPassiveSheets(downloads: Downloads): Promise<void> {
 	}
 }
 
-/** Prints the counts of the passive tree, and of what the tree export has that it leaves out. */
-function reportPassiveTree(converted: ConvertedPassiveTree): void {
+/**
+ * Prints the counts of the passive tree, of the edges of the export and of its passives of
+ * variants, and of what the tree export has that it leaves out.
+ */
+function reportPassiveTree(
+	converted: ConvertedPassiveTree,
+	variantKeyByEffectKey: ReadonlyMap<string, string>
+): void {
 	const { tree, nodesLeftOut } = converted;
 	const curvedLinkCount = tree.links.filter((link) => link.curveCentre !== undefined).length;
 	const halfTurnCount = tree.links.filter((link) => link.halfTurn !== undefined).length;
@@ -253,7 +260,11 @@ function reportPassiveTree(converted: ConvertedPassiveTree): void {
 			`(${curvedLinkCount} curved, ${halfTurnCount} of them along half a circle, ` +
 			`${converted.shortWayConfirmedByPobCount} of the others turned the same way by Path of ` +
 			`Building at ${POB_COMMIT}); the passives a class or an ascendancy has in place of others: ` +
-			`${replacementCountWords.join(', ')}; left out: masteries ${nodesLeftOut.masteryCount}, ` +
+			`${replacementCountWords.join(', ')}; read from ${converted.exportEdgeCount} edges of ` +
+			`the export, ${converted.connectionCount} of them with a connection; ` +
+			`${variantKeyByEffectKey.size} effects of ${new Set(variantKeyByEffectKey.values()).size} ` +
+			`passives of variants, read as plain passives; ` +
+			`left out: masteries ${nodesLeftOut.masteryCount}, ` +
 			`nodes without an id ${nodesLeftOut.withoutIdCount}, ` +
 			`edges from a node to itself ${converted.edgeToItselfCount}, ` +
 			`passives in place of a node the export doesn't have ${converted.replacementOfNoNodeCount}`
@@ -267,7 +278,9 @@ async function main(): Promise<void> {
 	const treeExport = await downloads.json(treeFile('data.json'));
 	const { ascendancies, portraits } = convertAscendancies(treeExport);
 	const passiveSheets = await convertSheetIndexes(downloads);
-	const pobTurnWays = readPobTurnWays(await downloads.json(pobFile(POB_TREE_FILE)));
+	const pobTurnWays = readPobTurnWays(
+		readLuaTable(await downloads.text(pobFile(POB_TREE_FILE)), POB_TREE_FILE)
+	);
 	const checkedExport = readTreeExport(treeExport);
 	const passiveTree = convertPassiveTree(checkedExport, passiveSheets.iconIndexByKey, pobTurnWays);
 	const drawnTree = withAscendanciesAtTheCentre(passiveTree.tree);
@@ -294,7 +307,7 @@ async function main(): Promise<void> {
 	await writePortraits(cuts, path.join(versionDirectory, 'portraits'));
 	console.log(`wrote ${portraits.length} portraits`);
 
-	reportPassiveTree(passiveTree);
+	reportPassiveTree(passiveTree, checkedExport.exportNodes.variantKeyByEffectKey);
 	reportArt(copiedGemIcons, { files: 'icons of gems', file: 'icon', artOf: 'gems' });
 	reportArt(items.copiedItemImages, { files: 'images of items', file: 'image', artOf: 'items' });
 	reportTooltips(items.uniques, items.uniquesWithoutACurrentBase);

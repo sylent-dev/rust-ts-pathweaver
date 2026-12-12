@@ -4,6 +4,7 @@
 
 import type { PassiveKind } from '#lib/game-data/format.ts';
 import {
+	arrayAt,
 	type JsonObject,
 	objectAt,
 	optionalBooleanAt,
@@ -47,6 +48,44 @@ export function nodeKeyAt(value: unknown, place: string): string {
 export interface ExportNodes {
 	nodes: JsonObject;
 	passiveNodes: ReadonlyMap<string, PassiveNode>;
+	/** The key of the passive of variants each effect belongs to, by the key of the effect. */
+	variantKeyByEffectKey: ReadonlyMap<string, string>;
+}
+
+/**
+ * The key of the passive of variants each effect belongs to, by the key of the effect, an entry
+ * of `skillOverrides` (`variantEffects` of the node, an id and its stats each: 47 effects for 15
+ * passives at 1.0.0, which the tree reads as plain passives with their own text,
+ * docs/backlog.md, The variants of a passive). An effect two passives name stops the script, and
+ * so does one at the key of a node: a condition on that node would be read as one on the passive.
+ */
+export function variantKeyByEffectKeyOf(nodes: JsonObject): Map<string, string> {
+	const variantKeyByEffectKey = new Map<string, string>();
+	for (const [nodeKey, nodeEntry] of Object.entries(nodes)) {
+		const node = objectAt(nodeEntry, `tree.nodes.${nodeKey}`);
+		if (node.variantEffects === undefined) {
+			continue;
+		}
+		const place = `tree.nodes.${nodeKey}.variantEffects`;
+		arrayAt(node.variantEffects, place).forEach((effectEntry, index) => {
+			const effectPlace = `${place}[${index}]`;
+			const effectKey = nodeKeyAt(
+				objectAt(effectEntry, effectPlace).effect,
+				`${effectPlace}.effect`
+			);
+			if (Object.hasOwn(nodes, effectKey)) {
+				throw new ShapeError(`${effectPlace}.effect`, `the key of no node, not ${effectKey}`);
+			}
+			if (variantKeyByEffectKey.has(effectKey)) {
+				throw new ShapeError(
+					`${effectPlace}.effect`,
+					`an effect of no other passive, not ${effectKey}`
+				);
+			}
+			variantKeyByEffectKey.set(effectKey, nodeKey);
+		});
+	}
+	return variantKeyByEffectKey;
 }
 
 /**
