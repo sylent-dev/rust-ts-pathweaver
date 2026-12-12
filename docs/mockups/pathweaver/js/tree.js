@@ -138,8 +138,9 @@ function drawPortrait(context, screen, scale, portrait) {
 // Options: the smallest radius of a shape, the frame from which the icons show, the weapon sets of the
 // passives (setMasks) and the strength of the links of each set (js/tree-motion.js); `clear` false draws
 // over what the canvas holds (the ascendancy over the tree), `under` draws before the links (the
-// portrait).
-function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = ICONS_FROM, sets = null, look = restingLook(1), clear = true, under = null } = {}) {
+// portrait); `only`, a mask of the passives, draws those alone, without the links, and `marks` the look
+// of a passive found by the search around them (js/tree-search.js, 9a).
+function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = ICONS_FROM, sets = null, look = restingLook(1), clear = true, under = null, only = null, marks = null } = {}) {
   const width = canvas.clientWidth, height = canvas.clientHeight;
   const context = canvas.getContext("2d");
   const colour = name => token(canvas, name);
@@ -182,7 +183,7 @@ function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = 
     [2, 2, colour("--tree-set-2"), takenWidth, look[2]],
   ];
   const setOf = (a, b) => (sets ? sets[a] & sets[b] || 3 : 3);
-  for (const [layer, set, stroke, lineWidth, alpha] of linkLayers) {
+  for (const [layer, set, stroke, lineWidth, alpha] of only ? [] : linkLayers) {
     context.beginPath();
     for (const [a, b] of graph.edges) {
       const both = Math.min(states[a] === 3 ? 2 : states[a], states[b] === 3 ? 2 : states[b]);
@@ -210,9 +211,14 @@ function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = 
     const frames = art && frameOf(graph, node);
     return frames ? (frames[0][2] * size) / 2 : Math.max(minRadius, NODE_RADIUS[TREE.kinds[node[2]]] * view.scale);
   };
+  const shown = index => !only || only[index] === 1;
+  // The passives marked, as their centre and radius on the screen.
+  const marked = marks ? graph.nodes.filter((_, index) => shown(index)).map(node => [...screen(node), radiusOf(node)]) : [];
+  marks?.halo?.(context, marked);
   if (art) {
     context.imageSmoothingQuality = "high";
     for (const [index, node] of graph.nodes.entries()) {
+      if (!shown(index)) continue;
       const frames = frameOf(graph, node), at = screen(node);
       if (frames && visible(at, 60)) drawArt(context, frames, node[3], states[index] >= 2, ...at, size);
     }
@@ -220,7 +226,7 @@ function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = 
   for (const [state, name] of NODE_STATES.entries()) {
     context.beginPath();
     for (const [index, node] of graph.nodes.entries()) {
-      if (states[index] !== state || (art && frameOf(graph, node))) continue;
+      if (states[index] !== state || !shown(index) || (art && frameOf(graph, node))) continue;
       const [x, y] = screen(node);
       if (!visible([x, y], 20)) continue;
       shapes[TREE.kinds[node[2]]](context, x, y, radiusOf(node));
@@ -234,8 +240,9 @@ function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = 
     context.stroke();
   }
 
+  marks?.ring?.(context, marked);
   // What is new at this level: a ring of the accent; how many, the box « New at N » says (2i).
-  const fresh = graph.nodes.filter((_, index) => states[index] === 3);
+  const fresh = graph.nodes.filter((_, index) => states[index] === 3 && shown(index));
   if (fresh.length === 0) return;
   context.strokeStyle = colour("--accent");
   context.lineWidth = 2;
@@ -262,7 +269,9 @@ function drawBuildTree(canvas, view, level, look) {
   const under = (context, screen, scale) => drawPortrait(context, screen, scale, portrait);
   drawTree(canvas, TREE, states, view, { sets: setMasks(TREE.taken, TREE.nodes.length), look, under });
   const ascendancy = TREE.ascendancy;
-  drawTree(canvas, ascendancy, treeStates(TREE.ascendancyTaken, ascendancy.nodes.length, level), view, { clear: false });
+  const ascendancyStates = treeStates(TREE.ascendancyTaken, ascendancy.nodes.length, level);
+  drawTree(canvas, ascendancy, ascendancyStates, view, { clear: false });
+  drawFound(canvas, view, states, ascendancyStates);
 }
 
 // The views of the main trees, by their data-view: each window keeps its own (the page at 960 px, the

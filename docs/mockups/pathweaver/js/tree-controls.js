@@ -26,11 +26,12 @@ const zoomButton = way => way === "fit"
 const zoomButtons = () => `<span class="tc-group">${zoomButton("out")}${zoomButton("in")}${zoomButton("fit")}</span>`;
 
 // The bottom bar: the sets on the left, the counts in the middle, the zoom on the right.
-const bottomBar = c => `<div class="tc-bb graph-paper"><span class="tc-row">
+// The loupe of the search before the zoom, its field in place of the counts once opened (js/tree-search.js, 9a).
+const bottomBar = (c, view) => `<div class="tc-bb graph-paper"><span class="tc-row">
     <span class="tc-group">${setButton(1, "Set I")}${setButton(2, "Set II")}</span>
-    <span class="tc-counts app-number app-weak">${allCounts(c)}</span>
-    <span class="tc-end">${zoomButtons()}</span></span></div>`;
+    ${searchInCounts(view) ? `<span class="tc-counts is-search">${searchInCounts(view)}</span>` : `<span class="tc-counts app-number app-weak">${allCounts(c)}</span>`}
+    <span class="tc-end">${searchInBar(view)}${zoomButtons()}</span></span></div>`;
 
-function treeControls(level) {
-  return `<div class="tc${STATE.setMoved ? " is-moved" : ""}">${bottomBar(treeCounts(level))}</div>`;
+function treeControls(level, view) {
+  return `<div class="tc${STATE.setMoved ? " is-moved" : ""}">${bottomBar(treeCounts(level), view)}${searchOverTree(view)}</div>`;
 }
