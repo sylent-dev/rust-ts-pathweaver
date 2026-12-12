@@ -18,13 +18,6 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
-  // The search in the tree (9a, js/tree-search.js): where its field goes, the rule that matches a text, and
-  // the look of a passive found.
-  searchPlace: { label: "Search field", options: { left: "Top left", right: "Top right", loupe: "A loupe in the bar" }, fallback: "left" },
-  searchRule: { label: "Rule", options: { row: "Words in a row", line: "Each word on a line" }, fallback: "row", select: true },
-  searchLook: { label: "Found", options: { ring: "Ring", "ring-halo": "Ring + halo", halo: "Halo" }, fallback: "ring", select: true },
-  searchColour: { label: "Colour", options: { amber: "Amber", white: "White", teal: "Teal", rose: "Rose" }, fallback: "amber", select: true },
-  searchVeil: { label: "Veil", range: { min: 0, max: 90, step: 5 }, unit: "%", fallback: "60" },
 };
 
 const SECTIONS = [];

@@ -223,6 +223,11 @@
   /* The strength of a link taken later of one weapon set alone, in its colour (5c3, the owner,
      2026-12-06, of a slider from 0.1 to 0.8). */
   --tree-later-set-strength: 0.6;
+  /* A passive found by the search (9a, the owner, 2026-12-12): a ring of amber hugging it, apart from the blue
+     of what is new and from the colours of the sets, and a veil of the shade of the tree over the rest
+     (amber, white, teal or rose, a ring or a halo, a veil of 0 to 90 %, tried on controls). */
+  --tree-found: #f5b942;
+  --tree-found-veil: 0.6;
   --tree-glow: 0;
   --tree-glow-colour: transparent;
   --tree-shape-small: circle;

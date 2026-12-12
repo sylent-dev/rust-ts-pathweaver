@@ -1,22 +1,16 @@
-/* The field of the search in the tree (js/tree-search.js, 9a): a loupe, the text, the count and the cross;
-   over the top left or right of the tree, or in the bar in place of the counts, opened by a loupe. */
-.ts-field { pointer-events: auto; position: relative; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px 0 8px;
-  border-radius: 2px; background: var(--hover-tile); color: var(--weak); font-size: var(--size-note); cursor: text; }
+/* The field of the search in the tree (js/tree-search.js; 9a, the owner, 2026-12-12): over the top left of the
+   tree, on the shade of its bar, a loupe, the text, the count and the cross (a field in the bar, which has no room
+   for it in the Overview at 960 px, over the top right, and a loupe in the bar opening it in place of the counts,
+   tried on a control). */
+.ts-field { pointer-events: auto; position: absolute; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 8px 0 10px; border-radius: 2px; background: color-mix(in srgb, var(--side-column) 90%, transparent);
+  color: var(--weak); font-size: var(--size-body); cursor: text; }
 .ts-field:focus-within { color: var(--text); outline: var(--focus-ring); outline-offset: -1px; }
-.ts-field input { width: 120px; min-width: 0; padding: 0; border: none; background: none; color: var(--text); font: inherit; outline: none; }
+.ts-field input { width: 170px; min-width: 0; padding: 0; border: none; background: none; color: var(--text); font: inherit; outline: none; }
 .ts-field input::placeholder { color: var(--weak); }
 .ts-field input::-webkit-search-cancel-button { display: none; }
-.ts-count { color: var(--weak); white-space: nowrap; }
-.ts-count.is-none { color: var(--weak); font-style: italic; }
+.ts-count { color: var(--weak); font-size: var(--size-note); white-space: nowrap; }
+.ts-count.is-none { font-style: italic; }
 /* The cross shows once a text is typed. */
 .tc .ts-field .ts-clear { display: none; min-width: 0; width: 18px; height: 18px; padding: 0; }
 .tc .ts-field.is-typed .ts-clear { display: inline-flex; }
-
-/* Over the tree: at its top left or right, on the shade of the bar, wider. */
-.ts-field.is-left, .ts-field.is-right { position: absolute; top: 10px; height: 30px; padding: 0 8px 0 10px;
-  background: color-mix(in srgb, var(--side-column) 90%, transparent); font-size: var(--size-body); }
-.ts-field.is-left { left: 10px; }
-.ts-field.is-right { right: 10px; }
-.ts-field.is-left input, .ts-field.is-right input { width: 170px; }
-/* In the bar, in place of the counts. */
-.tc-counts.is-search { font-size: var(--size-note); }

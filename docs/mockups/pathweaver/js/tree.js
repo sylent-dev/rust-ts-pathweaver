@@ -138,9 +138,9 @@ function drawPortrait(context, screen, scale, portrait) {
 // Options: the smallest radius of a shape, the frame from which the icons show, the weapon sets of the
 // passives (setMasks) and the strength of the links of each set (js/tree-motion.js); `clear` false draws
 // over what the canvas holds (the ascendancy over the tree), `under` draws before the links (the
-// portrait); `only`, a mask of the passives, draws those alone, without the links, and `marks` the look
-// of a passive found by the search around them (js/tree-search.js, 9a).
-function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = ICONS_FROM, sets = null, look = restingLook(1), clear = true, under = null, only = null, marks = null } = {}) {
+// portrait); `only`, a mask of the passives, draws those alone, without the links, and `ring` draws the
+// ring of a passive found by the search around them (js/tree-search.js, 9a).
+function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = ICONS_FROM, sets = null, look = restingLook(1), clear = true, under = null, only = null, ring = null } = {}) {
   const width = canvas.clientWidth, height = canvas.clientHeight;
   const context = canvas.getContext("2d");
   const colour = name => token(canvas, name);
@@ -212,9 +212,6 @@ function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = 
     return frames ? (frames[0][2] * size) / 2 : Math.max(minRadius, NODE_RADIUS[TREE.kinds[node[2]]] * view.scale);
   };
   const shown = index => !only || only[index] === 1;
-  // The passives marked, as their centre and radius on the screen.
-  const marked = marks ? graph.nodes.filter((_, index) => shown(index)).map(node => [...screen(node), radiusOf(node)]) : [];
-  marks?.halo?.(context, marked);
   if (art) {
     context.imageSmoothingQuality = "high";
     for (const [index, node] of graph.nodes.entries()) {
@@ -240,7 +237,8 @@ function drawTree(canvas, graph, states, view, { minRadius = 1.5, iconsFromPx = 
     context.stroke();
   }
 
-  marks?.ring?.(context, marked);
+  // The passives found, ringed, as their centre and radius on the screen.
+  ring?.(context, graph.nodes.filter((_, index) => shown(index)).map(node => [...screen(node), radiusOf(node)]));
   // What is new at this level: a ring of the accent; how many, the box « New at N » says (2i).
   const fresh = graph.nodes.filter((_, index) => states[index] === 3 && shown(index));
   if (fresh.length === 0) return;
