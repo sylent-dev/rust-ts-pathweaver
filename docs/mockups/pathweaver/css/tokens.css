@@ -223,10 +223,14 @@
   /* The strength of a link taken later of one weapon set alone, in its colour (5c3, the owner,
      2026-12-06, of a slider from 0.1 to 0.8). */
   --tree-later-set-strength: 0.6;
-  /* A passive found by the search (9a, the owner, 2026-12-12): a ring of amber hugging it, apart from the blue
-     of what is new and from the colours of the sets, and a veil of the shade of the tree over the rest
-     (amber, white, teal or rose, a ring or a halo, a veil of 0 to 90 %, tried on controls). */
-  --tree-found: #f5b942;
+  /* A passive found by the search that the build takes, now or later (9a, the owner, 2026-12-12, of sliders): a
+     thin ring of the white of a flash hugging it, with a light glow, that pulses slowly, from whole to half,
+     1 s each way; a veil of the shade of the tree over the rest (a ring of amber, set aside). */
+  --tree-found: var(--highlight);
+  --tree-found-ring: 1.5px;
+  --tree-found-glow: 6px;
+  --tree-found-pulse: 1s;
+  --tree-found-faintest: 50%;
   --tree-found-veil: 0.6;
   --tree-glow: 0;
   --tree-glow-colour: transparent;

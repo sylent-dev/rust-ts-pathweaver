@@ -15,10 +15,10 @@
 .tc .ts-field .ts-clear { display: none; min-width: 0; width: 18px; height: 18px; padding: 0; }
 .tc .ts-field.is-typed .ts-clear { display: inline-flex; }
 
-/* The thin white rings that pulse (the owner's idea, 2026-12-12): a canvas of their own over the tree, drawn
+/* The thin white rings that pulse (the owner's idea and values, 2026-12-12, tokens.css): a canvas of their own over the tree, drawn
    again only when the tree is, its pulse a motion of its opacity alone, which the browser runs without
    drawing the tree; still when the system asks for less motion. */
 .app-tree-found { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.app-tree-found.is-pulsing { animation: tree-found-pulse var(--search-pulse, 2.4s) ease-in-out infinite alternate; }
-@keyframes tree-found-pulse { from { opacity: 1; } to { opacity: var(--search-low, 35%); } }
+.app-tree-found.is-pulsing { animation: tree-found-pulse var(--tree-found-pulse) ease-in-out infinite alternate; }
+@keyframes tree-found-pulse { from { opacity: 1; } to { opacity: var(--tree-found-faintest); } }
 @media (prefers-reduced-motion: reduce) { .app-tree-found.is-pulsing { animation: none; } }

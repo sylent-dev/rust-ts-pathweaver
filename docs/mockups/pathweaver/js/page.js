@@ -18,15 +18,6 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
-  // The look of a passive found by the search (9a, js/tree-search.js), opened again by the owner on 2026-12-12: a
-  // thin white ring that pulses slowly with a light glow (the owner's idea), against the ring of amber; the
-  // width of the ring, its glow, the time of a pulse, how faint it goes, and the veil over the rest.
-  searchLook: { label: "Found", options: { pulse: "Thin white ring, pulsing", amber: "Amber ring" }, fallback: "pulse", select: true },
-  searchWidth: { label: "Ring", range: { min: 0.6, max: 2.5, step: 0.1 }, variable: "--search-ring-width", unit: "px", fallback: "1.2" },
-  searchGlow: { label: "Glow", range: { min: 0, max: 16, step: 1 }, variable: "--search-glow", unit: "px", fallback: "6" },
-  searchPulse: { label: "Pulse", range: { min: 0.8, max: 5, step: 0.1 }, variable: "--search-pulse", unit: "s", fallback: "2.4" },
-  searchLow: { label: "Faintest", range: { min: 0, max: 90, step: 5 }, variable: "--search-low", unit: "%", fallback: "35" },
-  searchVeil: { label: "Veil", range: { min: 0, max: 0.9, step: 0.05 }, variable: "--tree-found-veil", fallback: "0.6" },
 };
 
 const SECTIONS = [];

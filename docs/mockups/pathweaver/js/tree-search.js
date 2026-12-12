@@ -4,7 +4,7 @@
 // Hit]` found by « crit hit »); the others under a veil; Esc, or the cross, empties it. Opened again by the
 // owner on 2026-12-12, for a player who follows a build: the passives found the build takes, now or later,
 // ringed, the others found over the veil without a ring, and the field says how many of each; the ring a thin
-// white one that pulses slowly with a light glow (the owner's idea), or the ring of amber, on the controls.
+// white one that pulses slowly with a light glow (the owner's idea and values, tokens.css; amber set aside).
 //
 // The text searched is kept by window (the data-view of its tree), so that each window of the mock-up shows
 // its own case; in the application, one text for the page, as the weapon set.
@@ -86,35 +86,31 @@ function ringLayer(canvas) {
 }
 
 // Draws the passives found over the tree drawn (js/tree.js): the veil over the whole tree, then the passives
-// found again, in their state at the level; those the build takes, now or later, ringed: in amber on the tree,
-// or thin and white with a glow on the canvas of the rings, which pulses.
+// found again, in their state at the level; those the build takes, now or later, ringed, thin and white with
+// a glow, on the canvas of the rings, which pulses.
 function drawFound(canvas, view, states, ascendancyStates) {
   const text = searchOf(canvas.dataset.view);
-  const pulse = chosen.searchLook === "pulse";
-  const rings = pulse || canvas.parentElement.querySelector(".app-tree-found") ? ringLayer(canvas) : null;
-  rings?.layer.classList.toggle("is-pulsing", pulse && searching(text));
+  const { layer, context: rings } = ringLayer(canvas);
+  layer.classList.toggle("is-pulsing", searching(text));
   if (!searching(text)) return;
   const context = canvas.getContext("2d");
   context.globalAlpha = Number.parseFloat(token(canvas, "--tree-found-veil")) || 0;
   context.fillStyle = token(canvas, "--tree-surface");
   context.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
   context.globalAlpha = 1;
-  const number = name => Number.parseFloat(token(canvas, name)) || 0;
-  const ringOf = graphStates => (onTree, passives) => {
-    const target = pulse ? rings.context : onTree;
-    const width = pulse ? number("--search-ring-width") : 2;
-    target.beginPath();
+  const width = Number.parseFloat(token(canvas, "--tree-found-ring")) || 1;
+  const ringOf = graphStates => (_tree, passives) => {
+    rings.beginPath();
     for (const [x, y, radius, index] of passives) {
       if (graphStates[index] < 1) continue;
-      target.moveTo(x + radius + 1.5 + width, y);
-      target.arc(x, y, radius + 1.5 + width, 0, Math.PI * 2);
+      rings.moveTo(x + radius + 1.5 + width, y);
+      rings.arc(x, y, radius + 1.5 + width, 0, Math.PI * 2);
     }
-    target.strokeStyle = token(canvas, pulse ? "--highlight" : "--tree-found");
-    target.lineWidth = width;
-    target.shadowBlur = pulse ? number("--search-glow") : 0;
-    target.shadowColor = pulse ? token(canvas, "--highlight") : "transparent";
-    target.stroke();
-    target.shadowBlur = 0;
+    rings.strokeStyle = rings.shadowColor = token(canvas, "--tree-found");
+    rings.lineWidth = width;
+    rings.shadowBlur = Number.parseFloat(token(canvas, "--tree-found-glow")) || 0;
+    rings.stroke();
+    rings.shadowBlur = 0;
   };
   drawTree(canvas, TREE, states, view, { clear: false, only: foundIn(TREE, text).mask, ring: ringOf(states) });
   drawTree(canvas, TREE.ascendancy, ascendancyStates, view, { clear: false, only: foundIn(TREE.ascendancy, text).mask, ring: ringOf(ascendancyStates) });
@@ -166,8 +162,3 @@ ACTIONS["search-clear"] = element => {
   input.focus();
   return false;
 };
-// The width of the ring, its glow and the veil, tuned on their sliders, draw the trees of the search again.
-document.getElementById("tabs").addEventListener("input", event => {
-  if (!["searchWidth", "searchGlow", "searchVeil"].includes(event.target.dataset.variant)) return;
-  for (const canvas of mainTrees()) if (searching(searchOf(canvas.dataset.view))) askDrawing(canvas);
-});
