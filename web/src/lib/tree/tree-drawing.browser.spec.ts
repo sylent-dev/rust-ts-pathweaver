@@ -15,7 +15,7 @@ import type {
 import type { PassiveSheets } from '#lib/game-data/format.ts';
 import { passiveOfEveryBuild } from '#lib/game-data/game-data.test-helper.ts';
 import type { TakenAtLevel } from './taken-at-level.ts';
-import { drawTree, type TreeScene } from './tree-drawing.ts';
+import { drawFoundRings, drawTree, type TreeScene } from './tree-drawing.ts';
 import type { SheetImages } from './tree-images.ts';
 import type { PassiveShapes, TreeInk } from './tree-ink.ts';
 import { type SetStrengths, strengthsShowing } from './tree-set-switch.ts';
@@ -44,7 +44,8 @@ const INKS = [
 	'a frame',
 	'a new ring',
 	'the portrait',
-	'the veil'
+	'the veil',
+	'a found ring'
 ] as const;
 
 /** What a pixel of the canvas holds, by the ink or the sheet that left it. */
@@ -66,7 +67,8 @@ const COLOURS: Readonly<Record<(typeof INKS)[number], string>> = {
 	'a frame': '#ff00ff',
 	'a new ring': '#8000c0',
 	'the portrait': '#408000',
-	'the veil': '#c0c000'
+	'the veil': '#c0c000',
+	'a found ring': '#00c0c0'
 };
 
 /** The ink of the tests, a link taken 2 pixels wide, so that it fills the pixels it crosses. */
@@ -87,7 +89,14 @@ const ink: TreeInk = {
 		lit: COLOURS['a lit shape']
 	},
 	newRing: COLOURS['a new ring'],
-	found: { veil: COLOURS['the veil'], veilStrength: 1 },
+	// A ring found 2 pixels wide without a glow, so that it fills the pixels it crosses alone.
+	found: {
+		veil: COLOURS['the veil'],
+		veilStrength: 1,
+		ring: COLOURS['a found ring'],
+		ringWidthPixels: 2,
+		ringGlowPixels: 0
+	},
 	shapes: { small: 'circle', notable: 'circle', keystone: 'diamond', jewelSocket: 'diamond' }
 };
 
@@ -807,5 +816,65 @@ describe('the passives a search finds', () => {
 			paintedAt(context, 50 + 18, 100),
 			paintedAt(context, 150, 100)
 		]).toEqual(['a lit shape', 'a new ring', 'the fill of a shape']);
+	});
+});
+
+describe('the rings of the passives a search finds', () => {
+	// Small passives of 13 pixels here, at 25, 75, 125 and 175 pixels of the canvas.
+	const passives = [-150, -50, 50, 150].map((x) => passive('small', x, 0));
+	const takenAtLevel = [takenAs('taken'), takenAs('takenLater'), undefined, takenAs('taken')];
+
+	/** What each passive holds 16 pixels right of its centre: its ring or nothing. */
+	const ringsAround = (context: CanvasRenderingContext2D) =>
+		[25, 75, 125, 175].map((x) => paintedAt(context, x + 16, 100));
+
+	it('rings the passives found the build takes, now or later, 1.5 pixels past their edge, never another', () => {
+		const context = emptyCanvas();
+
+		drawFoundRings(
+			context,
+			sceneOf(passives, { takenAtLevel, found: new Set([0, 1, 2]) }),
+			fromClose,
+			size
+		);
+
+		expect(ringsAround(context)).toEqual(['a found ring', 'a found ring', 'nothing', 'nothing']);
+		// Inside the ring, the passive is the canvas of the tree's alone.
+		expect(paintedAt(context, 25, 100)).toBe('nothing');
+	});
+
+	it('draws nothing while the page searches nothing, what it held cleared', () => {
+		const context = emptyCanvas();
+		drawFoundRings(
+			context,
+			sceneOf(passives, { takenAtLevel, found: new Set([0]) }),
+			fromClose,
+			size
+		);
+
+		drawFoundRings(context, sceneOf(passives, { takenAtLevel }), fromClose, size);
+
+		expect(ringsAround(context)).toEqual(['nothing', 'nothing', 'nothing', 'nothing']);
+	});
+
+	it('rings a passive found around its frame, once the art is drawn', () => {
+		const context = emptyCanvas();
+
+		drawFoundRings(
+			context,
+			sceneOf([passive('small', 0, 0)], {
+				loadedArt: art,
+				takenAtLevel: [takenAs('taken')],
+				found: new Set([0])
+			}),
+			fromClose,
+			size
+		);
+
+		// Its frame 51 pixels wide around (100, 100): the ring 25.5 + 1.5 + 2 pixels from its centre.
+		expect([paintedAt(context, 100 + 29, 100), paintedAt(context, 100 + 20, 100)]).toEqual([
+			'a found ring',
+			'nothing'
+		]);
 	});
 });

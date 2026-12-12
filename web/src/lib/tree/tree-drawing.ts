@@ -7,7 +7,8 @@
 // passives, in the colour of its weapon set, a link taken of one set alone at the strength of its
 // set (tree-set-switch.ts); each look read from passive-looks.ts. Under it all, the portrait of
 // the ascendancy of the build at the centre, around its passives. While the page searches the
-// tree, a veil of its shade over it, and the passives found drawn again over the veil.
+// tree, a veil of its shade over it, and the passives found drawn again over the veil; the rings
+// of those the build takes on a canvas of their own (drawFoundRings), which pulses.
 
 import type { DrawnTree, PassiveKind } from '#lib/core.ts';
 import type { PassiveSheets, Rectangle } from '#lib/game-data/format.ts';
@@ -70,6 +71,12 @@ const NEW_RING_WIDTH_PIXELS = 2;
 
 /** How far the ring of a passive new at the level is from its edge, in pixels (js/tree.js). */
 const NEW_RING_GAP_PIXELS = 5;
+
+/**
+ * How far the ring of a passive found is from its edge, in pixels, inside the ring of what is new
+ * (js/tree-search.js of the mock-up, drawFound).
+ */
+const FOUND_RING_GAP_PIXELS = 1.5;
 
 /** How far a diamond reaches past the radius of its passive, to weigh as much as a circle. */
 const DIAMOND_REACH = 1.25;
@@ -373,4 +380,45 @@ export function drawTree(
 		drawVeil(context, scene.ink.found, size);
 		drawPassives(context, scene, { view, size }, scene.found);
 	}
+}
+
+/**
+ * Draws the rings of the passives a search finds that the build takes, now or later, in place of
+ * what the canvas held, on a canvas of their own over the tree, whose strength alone pulses: thin,
+ * hugging the passive inside the ring of what is new, with a glow (`specs.md`, Passive tree: the
+ * search). Nothing while the page searches nothing.
+ */
+export function drawFoundRings(
+	context: CanvasRenderingContext2D,
+	{ drawn, takenAtLevel, sheets, art, ink, found }: TreeScene,
+	view: TreeView,
+	size: CanvasSize
+): void {
+	context.clearRect(0, 0, size.widthPixels, size.heightPixels);
+	if (found === undefined) {
+		return;
+	}
+	const artAt = artAtView(sheets, art !== undefined, view);
+	const { ring, ringWidthPixels, ringGlowPixels } = ink.found;
+	const rings = new Path2D();
+	for (const place of found) {
+		const passive = drawn.passives[place];
+		const taken = takenAtLevel[place];
+		if (passive === undefined || taken === undefined) {
+			continue;
+		}
+		const centre = placeOnCanvas(view, size, passive);
+		if (isFarPastTheEdges(centre, size)) {
+			continue;
+		}
+		const frame = drawnFrame(passive, taken, artAt);
+		const radiusPixels = radiusInFrame(frame, passive.kind, { art: artAt, view });
+		addShape(rings, 'circle', centre, radiusPixels + FOUND_RING_GAP_PIXELS + ringWidthPixels);
+	}
+	context.strokeStyle = ring;
+	context.lineWidth = ringWidthPixels;
+	context.shadowColor = ring;
+	context.shadowBlur = ringGlowPixels;
+	context.stroke(rings);
+	context.shadowBlur = 0;
 }

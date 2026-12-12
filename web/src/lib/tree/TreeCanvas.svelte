@@ -7,7 +7,10 @@
      it, at once; zoomed by − and + and fitted again by its controls, gliding; every motion at once
      when the system asks for less motion; a drag or the wheel stops a glide where it is. It
      tells its parent the passive under the pointer, the cursor a hand over one, and when the
-     tree moves under the pointer, which the card of a passive doesn't follow.
+     tree moves under the pointer, which the card of a passive doesn't follow. While the page
+     searches the tree, the passives found over a veil, the rings of those the build takes on a
+     canvas of their own over it, whose strength alone pulses, so that the pulse never draws the
+     tree again; still when the system asks for less motion.
      Its view and its motions (tree-in-motion.ts) and its drawing (tree-drawing.ts) hold its
      rules; it sizes its canvas to the pixels of the screen, loads the sheets of the art and the
      portrait, and draws at most once per frame of the screen. -->
@@ -21,7 +24,7 @@
 	import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import { artAtView } from './passive-looks.ts';
 	import type { TakenAtLevel } from './taken-at-level.ts';
-	import { drawTree } from './tree-drawing.ts';
+	import { drawFoundRings, drawTree } from './tree-drawing.ts';
 	import { loadedImage, loadSheetImages, type SheetImages } from './tree-images.ts';
 	import {
 		FIT_GLIDE_MILLISECONDS,
@@ -85,8 +88,20 @@
 
 	/** The canvas, null while it isn't drawn: Svelte sets it back to null when it is taken away. */
 	let canvas = $state<HTMLCanvasElement | null>(null);
-	/** What the canvas draws with, once it has a box: its context, its size, the ink of the style. */
-	let surface: { context: CanvasRenderingContext2D; size: CanvasSize; ink: TreeInk } | undefined;
+	/** The canvas of the rings of the passives found, over the tree, of the same box. */
+	let ringsCanvas = $state<HTMLCanvasElement | null>(null);
+	/**
+	 * What the canvases draw with, once they have a box: their contexts, their size, the ink of the
+	 * style.
+	 */
+	let surface:
+		| {
+				context: CanvasRenderingContext2D;
+				ringsContext: CanvasRenderingContext2D;
+				size: CanvasSize;
+				ink: TreeInk;
+		  }
+		| undefined;
 	/** The view of the tree and the strengths of its sets, none until the canvas has a box. */
 	let treeInMotion: TreeInMotion | undefined;
 	/** None until the sheets have loaded. */
@@ -100,24 +115,21 @@
 	/** Whether the pointer is on a passive, which the cursor shows. */
 	let isOnAPassive = $state(false);
 
-	/** Draws the tree as it is now. */
+	/** Draws the tree as it is now, and the rings of the passives found over it. */
 	function draw(): void {
 		if (surface !== undefined && treeInMotion !== undefined) {
-			drawTree(
-				surface.context,
-				{
-					drawn,
-					takenAtLevel,
-					sheets: tree.sheets,
-					art,
-					portrait,
-					ink: surface.ink,
-					setStrengths: treeInMotion.setStrengths,
-					found
-				},
-				treeInMotion.view,
-				surface.size
-			);
+			const scene = {
+				drawn,
+				takenAtLevel,
+				sheets: tree.sheets,
+				art,
+				portrait,
+				ink: surface.ink,
+				setStrengths: treeInMotion.setStrengths,
+				found
+			};
+			drawTree(surface.context, scene, treeInMotion.view, surface.size);
+			drawFoundRings(surface.ringsContext, scene, treeInMotion.view, surface.size);
 		}
 	}
 
@@ -166,27 +178,41 @@
 		}
 	}
 
-	/**
-	 * Sizes the canvas to its box in the pixels of the screen, and draws it at once: a canvas
-	 * given a size is emptied. The first box fits the passives of the build, its weapon set shown.
-	 */
-	function resize(element: HTMLCanvasElement): void {
-		const size = { widthPixels: element.clientWidth, heightPixels: element.clientHeight };
+	/** A context of a canvas sized to a box in the pixels of the screen, which counts in those of the page. */
+	function sizedContext(
+		element: HTMLCanvasElement,
+		size: CanvasSize
+	): CanvasRenderingContext2D | null {
 		const context = element.getContext('2d');
-		if (context === null || size.widthPixels === 0 || size.heightPixels === 0) {
-			return;
-		}
 		element.width = Math.round(size.widthPixels * devicePixelRatio);
 		element.height = Math.round(size.heightPixels * devicePixelRatio);
-		context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-		surface = { context, size, ink: treeInkAt(element) };
+		context?.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+		return context;
+	}
+
+	/**
+	 * Sizes the canvases to their box in the pixels of the screen, and draws them at once: a canvas
+	 * given a size is emptied. The first box fits the passives of the build, its weapon set shown.
+	 */
+	function resize(element: HTMLCanvasElement, ringsElement: HTMLCanvasElement): void {
+		const size = { widthPixels: element.clientWidth, heightPixels: element.clientHeight };
+		if (size.widthPixels === 0 || size.heightPixels === 0) {
+			return;
+		}
+		const context = sizedContext(element, size);
+		const ringsContext = sizedContext(ringsElement, size);
+		if (context === null || ringsContext === null) {
+			return;
+		}
+		surface = { context, ringsContext, size, ink: treeInkAt(element) };
 		treeInMotion ??= new TreeInMotion(viewOfTheBuild(size), strengthsShowing(shownSet));
 		draw();
 	}
 
 	$effect(() => {
 		const element = canvas;
-		if (element === null) {
+		const ringsElement = ringsCanvas;
+		if (element === null || ringsElement === null) {
 			return;
 		}
 		let isStillShown = true;
@@ -202,7 +228,7 @@
 				console.error('tree: the sheets of the passives could not load', error);
 			}
 		);
-		const observer = new ResizeObserver(() => resize(element));
+		const observer = new ResizeObserver(() => resize(element, ringsElement));
 		observer.observe(element);
 		return () => {
 			isStillShown = false;
@@ -346,6 +372,11 @@
 >
 	{t('tree-label')}
 </canvas>
+<canvas
+	class={['found-rings', found !== undefined && 'is-pulsing']}
+	bind:this={ringsCanvas}
+	aria-hidden="true"
+></canvas>
 
 <style>
 	/* A touch screen leaves the gesture to the drag (pointer-drag.ts). */
@@ -365,5 +396,35 @@
 
 	.canvas:active {
 		cursor: grabbing;
+	}
+
+	/* Over the tree, the pointer going through it to the tree. Its pulse a motion of its opacity
+	   alone, which the browser runs without drawing the tree (specs.md, Passive tree: the search;
+	   the owner's values, 2026-12-12). */
+	.found-rings {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	.found-rings.is-pulsing {
+		animation: found-rings-pulse var(--tree-found-ring-pulse) ease-in-out infinite alternate;
+	}
+
+	@keyframes found-rings-pulse {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: var(--tree-found-ring-faintest-strength);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.found-rings.is-pulsing {
+			animation: none;
+		}
 	}
 </style>

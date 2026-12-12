@@ -4,7 +4,7 @@
 
 import { flushSync } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
 import type { TreeAtLevel } from '#lib/core.ts';
 import type { GameData } from '#lib/game-data/game-data.ts';
@@ -201,5 +201,23 @@ describe('the field of the search in the tree', () => {
 
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(cornerOpacity).toBe(0);
+	});
+
+	it('pulses the rings of the passives found on a canvas of their own, still when the system asks for less motion', async () => {
+		const panel = await panelOf(buildTakingTwoCritHits());
+		const rings = panel.querySelector<HTMLCanvasElement>('canvas[aria-hidden="true"]');
+		if (rings === null) {
+			throw new Error('no canvas of the rings');
+		}
+		const pulse = () => getComputedStyle(rings).animationName;
+		expect(pulse()).toBe('none');
+
+		await userEvent.type(fieldIn(panel), 'crit hit');
+		flushSync();
+		expect(pulse()).toMatch(/found-rings-pulse/);
+		expect(getComputedStyle(rings).pointerEvents).toBe('none');
+
+		await commands.setMotion('reduce');
+		expect(pulse()).toBe('none');
 	});
 });

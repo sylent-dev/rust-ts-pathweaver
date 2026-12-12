@@ -30,7 +30,13 @@ describe('the ink of the passive tree', () => {
 			},
 			passives: { fill: '#0c111b', line: '#2a3a5c', fadedLine: '#4b5f86', lit: '#e3eaf5' },
 			newRing: '#60a5fa',
-			found: { veil: '#070b12', veilStrength: 0.6 },
+			found: {
+				veil: '#070b12',
+				veilStrength: 0.6,
+				ring: '#ffffff',
+				ringWidthPixels: 1.5,
+				ringGlowPixels: 6
+			},
 			shapes: { small: 'circle', notable: 'circle', keystone: 'diamond', jewelSocket: 'diamond' }
 		});
 	});

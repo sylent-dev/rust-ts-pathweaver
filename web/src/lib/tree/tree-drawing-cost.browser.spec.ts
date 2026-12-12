@@ -36,6 +36,13 @@
 // passive-looks.ts, against the commit before in a worktree, in turns, four runs each:
 //
 //     the whole tree: 13.9 to 16.9 ms before, 14.0 to 14.8 ms after
+//
+// Measured again on 2026-12-12 (9c), with « energy shield » searched besides: the veil, the
+// passives found drawn again and their rings with their glow on a canvas of their own, in three
+// runs:
+//
+//     the whole tree: 15.2 to 15.6 ms, 15.1 to 16.1 ms searched
+//     from as close as the zoom goes: 0.7 ms, 0.7 ms searched
 
 import { describe, expect, it } from 'vitest';
 import { KeptBuild, readBuildFile } from '#lib/core.ts';
@@ -43,7 +50,8 @@ import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import '#lib/style/tokens.css';
 import { loadedImage, loadSheetImages } from './tree-images.ts';
 import { takenAtLevelOf } from './taken-at-level.ts';
-import { drawTree, type TreeScene } from './tree-drawing.ts';
+import { passivesFound } from './passive-search.ts';
+import { drawFoundRings, drawTree, type TreeScene } from './tree-drawing.ts';
 import { strengthsShowing } from './tree-set-switch.ts';
 import { treeInkAt } from './tree-ink.ts';
 import { CLOSEST_PIXELS_PER_UNIT, type TreeView, viewFitting } from './tree-view.ts';
@@ -60,6 +68,12 @@ const DRAWING_COUNT = 30;
 /** A level of the sample where it has passives of each look, the four of its sets taken later. */
 const LEVEL_OF_EVERY_LOOK = 69;
 
+/**
+ * A text the search finds many passives of the sample with, as the mock-up measured it (9a,
+ * « energy shield »): its veil, the passives found drawn again and their rings with their glow.
+ */
+const TEXT_SEARCHED = 'energy shield';
+
 describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree of the game', () => {
 	it('takes a time measured', { timeout: 60_000 }, async ({ annotate }) => {
 		const gameData = await pageGameData.load();
@@ -71,8 +85,12 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 		const canvas = document.createElement('canvas');
 		[canvas.width, canvas.height] = [size.widthPixels, size.heightPixels];
 		document.body.append(canvas);
+		const rings = document.createElement('canvas');
+		[rings.width, rings.height] = [size.widthPixels, size.heightPixels];
+		document.body.append(rings);
 		const context = canvas.getContext('2d');
-		if (context === null) {
+		const ringsContext = rings.getContext('2d');
+		if (context === null || ringsContext === null) {
 			throw new Error('no 2D context in this browser');
 		}
 		const sample = readBuildFile(
@@ -94,6 +112,17 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 			setStrengths: strengthsShowing(1),
 			found: undefined
 		};
+		const scenes: Record<string, TreeScene> = {
+			'': scene,
+			[`, « ${TEXT_SEARCHED} » searched`]: {
+				...scene,
+				found: passivesFound(drawn.passives, gameData.passiveText, TEXT_SEARCHED)
+			}
+		};
+		const draw = (drawnScene: TreeScene, view: TreeView) => {
+			drawTree(context, drawnScene, view, size);
+			drawFoundRings(ringsContext, drawnScene, view, size);
+		};
 		const whole = viewFitting(drawn.passives, size, 0);
 		const views: Record<string, TreeView> = {
 			'the whole tree': whole,
@@ -101,24 +130,26 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 		};
 
 		const lines: string[] = [];
-		for (const [name, view] of Object.entries(views)) {
-			// A first drawing apart, which decodes the sheets.
-			drawTree(context, scene, view, size);
-			let spentMs = 0;
-			for (let drawing = 0; drawing < DRAWING_COUNT; drawing += 1) {
-				// One drawing per frame of the screen, as the canvas of the page draws.
-				await new Promise(requestAnimationFrame);
-				const start = performance.now();
-				drawTree(context, scene, view, size);
-				spentMs += performance.now() - start;
+		for (const [searched, measuredScene] of Object.entries(scenes)) {
+			for (const [name, view] of Object.entries(views)) {
+				// A first drawing apart, which decodes the sheets.
+				draw(measuredScene, view);
+				let spentMs = 0;
+				for (let drawing = 0; drawing < DRAWING_COUNT; drawing += 1) {
+					// One drawing per frame of the screen, as the canvas of the page draws.
+					await new Promise(requestAnimationFrame);
+					const start = performance.now();
+					draw(measuredScene, view);
+					spentMs += performance.now() - start;
+				}
+				const meanMs = spentMs / DRAWING_COUNT;
+				lines.push(
+					`${name}${searched}, at ${view.pixelsPerUnit.toFixed(4)} pixel a unit: ${meanMs.toFixed(1)} ms`
+				);
 			}
-			const meanMs = spentMs / DRAWING_COUNT;
-			lines.push(
-				`${name}, at ${view.pixelsPerUnit.toFixed(4)} pixel a unit: ${meanMs.toFixed(1)} ms`
-			);
 		}
 		await annotate(lines.join('\n'));
 		console.log(lines.join('\n'));
-		expect(lines).toHaveLength(Object.keys(views).length);
+		expect(lines).toHaveLength(Object.keys(scenes).length * Object.keys(views).length);
 	});
 });

@@ -52,6 +52,12 @@ export interface FoundInk {
 	veil: string;
 	/** The opacity of the veil, from 0 to 1. */
 	veilStrength: number;
+	/** The colour of the ring around a passive found that the build takes, now or later. */
+	ring: string;
+	/** The width of that ring, in pixels. */
+	ringWidthPixels: number;
+	/** How far its glow reaches, in pixels: the blur of its shadow. */
+	ringGlowPixels: number;
 }
 
 /** What the style draws the tree with, read from its tokens (tree-ink.ts). */
@@ -82,7 +88,7 @@ function shapeAt(element: Element, token: string): PassiveShape {
 /**
  * A number of the ink for a token that holds none, so that the tree still shows: a link taken a
  * pixel wide as the others, a link taken later opaque, the passives found over a veil that hides
- * the others. The numbers of the style are its tokens
+ * the others, ringed a pixel wide with a glow of a pixel. The numbers of the style are its tokens
  * alone (`tokens.css`).
  */
 const NEUTRAL_NUMBER = 1;
@@ -114,7 +120,10 @@ export function treeInkAt(canvas: Element): TreeInk {
 		newRing: tokenAt(canvas, '--accent'),
 		found: {
 			veil: tokenAt(canvas, '--tree-surface'),
-			veilStrength: numberAt(canvas, '--tree-found-veil-strength')
+			veilStrength: numberAt(canvas, '--tree-found-veil-strength'),
+			ring: tokenAt(canvas, '--tree-found-ring'),
+			ringWidthPixels: numberAt(canvas, '--tree-found-ring-width'),
+			ringGlowPixels: numberAt(canvas, '--tree-found-ring-glow')
 		},
 		shapes: {
 			small: shapeAt(canvas, '--tree-shape-small'),
