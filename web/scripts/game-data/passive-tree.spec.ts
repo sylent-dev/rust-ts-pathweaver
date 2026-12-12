@@ -7,8 +7,10 @@ import { readTreeExport } from './tree-export.ts';
 import {
 	DAMAGE_ART,
 	DEADEYE_START,
+	type EdgeOfATest,
 	exportNode,
-	treeExportOfTheRanger
+	treeExportOfTheRanger,
+	withEdges
 } from './tree-export.test-helper.ts';
 
 /** The index of the icon of {@link DAMAGE_ART} in the sheets at each size, by its key. */
@@ -28,8 +30,8 @@ function convert(treeExport: unknown, pobTurnWays: PobTurnWays = new Map()) {
 }
 
 /** A `data.json` of the nodes and the edges given, without a class. */
-function treeExport(nodes: Record<string, unknown>, edges: unknown[] = []) {
-	return { classes: [], nodes, edges };
+function treeExport(nodes: Record<string, unknown>, edges: EdgeOfATest[] = []) {
+	return { classes: [], nodes: withEdges(nodes, edges) };
 }
 
 /** A `data.json` of the Ranger with more nodes, those of the case of a test. */
@@ -173,8 +175,8 @@ describe('convertPassiveTree', () => {
 				[
 					{ from: 'root', to: 1 },
 					{ from: 1, to: 3 },
-					{ from: 1, to: 2, orbit: 3, orbitX: 10.126, orbitY: -4 },
-					{ from: 4, to: 2, orbit: 0 },
+					{ from: 1, to: 2, connection: { orbit: 3, orbitX: 10.126, orbitY: -4 } },
+					{ from: 4, to: 2, connection: { orbit: 0 } },
 					{ from: 2, to: 3 },
 					{ from: 5, to: 3 }
 				]
@@ -200,9 +202,9 @@ describe('convertPassiveTree', () => {
 					4: exportNode('above', { x: 0, y: -10 })
 				},
 				[
-					{ from: 1, to: 2, orbitX: 0, orbitY: 0 },
-					{ from: 1, to: 3, orbitX: 0, orbitY: 0 },
-					{ from: 1, to: 4, orbitX: 0, orbitY: 0 },
+					{ from: 1, to: 2, connection: { orbitX: 0, orbitY: 0 } },
+					{ from: 1, to: 3, connection: { orbitX: 0, orbitY: 0 } },
+					{ from: 1, to: 4, connection: { orbitX: 0, orbitY: 0 } },
 					{ from: 3, to: 4 }
 				]
 			),
@@ -231,13 +233,12 @@ describe('convertPassiveTree', () => {
 					overridePairs: { 2: 71, 3: 72, 999: 71 }
 				}
 			],
-			nodes: {
+			nodes: withEdges({
 				1: exportNode('ranger596', { classStartIndex: [1] }),
 				2: exportNode('projectiles15'),
 				3: exportNode('projectiles16', { isNotable: true }),
 				9: DEADEYE_START
-			},
-			edges: [],
+			}),
 			skillOverrides: {
 				71: exportNode('attack_damage1', { isNotable: true }),
 				72: exportNode('attack_damage2')
@@ -267,12 +268,11 @@ describe('convertPassiveTree', () => {
 					]
 				}
 			],
-			nodes: {
+			nodes: withEdges({
 				1: exportNode('ranger596', { classStartIndex: [0] }),
 				2: exportNode('AscendancyRanger1Notable1', { isNotable: true, ascendancyId: 'Ranger1' }),
 				9: DEADEYE_START
-			},
-			edges: [],
+			}),
 			skillOverrides: { 71: exportNode('AscendancyAltRanger1Notable1', { isNotable: true }) }
 		});
 		expect(tree.classes).toEqual({
@@ -400,17 +400,19 @@ describe('convertPassiveTree', () => {
 				{ from: 7, to: 8 },
 				{ from: 8, to: 7 }
 			]),
-			new ShapeError('tree.edges[1]', 'the only edge between a and b')
+			new ShapeError('tree.nodes.8.out[0]', 'the only edge between a and b')
 		],
 		[
 			"an edge to a key the export doesn't have",
 			treeExport({ 7: exportNode('projectiles15') }, [{ from: 7, to: 8 }]),
-			new ShapeError('tree.edges[0].to', 'the key of a node')
+			new ShapeError('tree.nodes.7.out[0]', 'the key of a node')
 		],
 		[
 			'a curve with half its centre',
-			treeExport({ 7: exportNode('a'), 8: exportNode('b') }, [{ from: 7, to: 8, orbitX: 3 }]),
-			new ShapeError('tree.edges[0].orbitY', 'a number')
+			treeExport({ 7: exportNode('a'), 8: exportNode('b') }, [
+				{ from: 7, to: 8, connection: { orbitX: 3 } }
+			]),
+			new ShapeError('tree.nodes.7.connections[0].orbitY', 'a number')
 		],
 		[
 			'a condition on a node left out',
