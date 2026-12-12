@@ -62,7 +62,7 @@ describe('the card of a passive', () => {
 		expect(partsOf(card)).toEqual({
 			title: 'Honed Instincts',
 			subtitle: 'Notable',
-			stats: ['8% increased Projectile Speed', '8% increased Attack Speed', '+10 to Dexterity'],
+			stats: ['10% increased Projectile Speed', '6% increased Attack Speed', '+10 to Dexterity'],
 			state: 'Taken at level 16 · set I',
 			notes: ['Take it early.']
 		});

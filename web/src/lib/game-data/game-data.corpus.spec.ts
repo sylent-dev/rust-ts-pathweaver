@@ -159,7 +159,8 @@ describe.skipIf(!existsSync(corpus))('the corpus', () => {
 				}
 			}
 		}
-		// Measured on 2026-12-02, on the 32 files of 2026-11-16 and the game data of 0.5.5.10:
+		// Measured on 2026-12-02, on the 32 files of 2026-11-16 and the game data of 0.5.5.10, the
+		// same on 2026-12-12 with those of 1.0.0.2.4:
 		// each hint once over its levels (326 entries, the same item set on its slot by two
 		// entries once, as the two flasks of a guide of Mobalytics that start with the same
 		// line), every unique, with its tooltip from Path of Building, and every base but the

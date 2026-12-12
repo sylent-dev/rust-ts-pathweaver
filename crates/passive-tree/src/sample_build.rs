@@ -59,7 +59,7 @@ fn the_tree_draws_every_passive_of_the_sample_for_it() {
         Vec::<&&str>::new()
     );
     // The passives and the links of the Deadeye, none of the sample being without a link.
-    assert_eq!((drawn.passives.len(), drawn.links.len()), (3_936, 4_570));
+    assert_eq!((drawn.passives.len(), drawn.links.len()), (4_299, 4_998));
 }
 
 #[test]
@@ -98,8 +98,8 @@ fn the_sample_gives_ten_passives_back_at_its_respec_and_takes_two_in_each_weapon
 
     // What the walk above goes through, from the first passive, at level 2: never nothing.
     assert_eq!(held(2, WeaponSet::First).len(), 1);
-    assert_eq!(held(100, WeaponSet::First).len(), 99);
-    assert_eq!(held(100, WeaponSet::Second).len(), 99);
+    assert_eq!(held(100, WeaponSet::First).len(), 98);
+    assert_eq!(held(100, WeaponSet::Second).len(), 98);
     // The respec of 60 (`specs.md`, The sample build): the ten passives of the campaign given
     // back for ten others, beside the passive of the level and two of the Deadeye.
     let (before_the_respec, after_it) = (held(59, WeaponSet::First), held(60, WeaponSet::First));
@@ -209,7 +209,7 @@ fn the_sample_spends_every_point_of_its_ascendancy_and_two_in_each_weapon_set() 
     let points_at = |level: u32| tree.at_level(&sample, level).points_spent;
 
     // A point a level from 2, as `the_sample_holds_no_more_passives_than…` counts them; its
-    // Deadeye, its start and the option « Point Blank » costing none, two at each trial.
+    // Deadeye, its start costing none, two at each trial.
     assert_eq!(points_at(1), PointsSpent::default());
     assert_eq!(
         points_at(30),

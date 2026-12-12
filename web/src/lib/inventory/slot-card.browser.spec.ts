@@ -172,7 +172,7 @@ describe('the card of a hinted slot', () => {
 			{
 				title: 'Ashen Covenant',
 				subtitle: 'Ring',
-				paragraphs: ['Not in the game data of 0.5.5', 'From level 16']
+				paragraphs: ['Not in the game data of 1.0.0', 'From level 16']
 			},
 			{ title: 'Any Belt', subtitle: 'Belt', paragraphs: ['From level 16'] },
 			{ title: 'A hint without text', subtitle: 'Helmet', paragraphs: ['From level 16'] }

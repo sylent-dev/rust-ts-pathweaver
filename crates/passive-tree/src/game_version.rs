@@ -18,22 +18,24 @@ fn sorted_neighbour_ids<'tree>(tree: &'tree PassiveTree, id: &str) -> Vec<&'tree
     ids
 }
 
-// Measured on 2026-12-05 at 0.5.5 (the tree export at `bd87e65`), as the tests below.
+// Measured on 2026-12-12 at 1.0.0 (the tree export at `73854d1`), as the tests below.
 #[test]
 fn the_tree_of_the_version_is_read_whole() {
     let tree = tree_of_the_version();
 
-    assert_eq!(tree.passives().len(), 4_544);
-    assert_eq!(tree.links().len(), 5_185);
+    assert_eq!(tree.passives().len(), 4_987);
+    assert_eq!(tree.links().len(), 5_695);
     let class_names: Vec<&str> = tree.classes().keys().map(String::as_str).collect();
     assert_eq!(
         class_names,
         [
             "Druid",
+            "Duelist",
             "Huntress",
             "Mercenary",
             "Monk",
             "Ranger",
+            "Shadow",
             "Sorceress",
             "Warrior",
             "Witch"
@@ -60,7 +62,7 @@ fn each_passive_of_the_version_is_of_a_kind() {
             PassiveKind::AscendancyStart,
         ]
         .map(count_of),
-        [2_980, 293, 1_191, 33, 19, 6, 22]
+        [3_220, 305, 1_325, 38, 67, 6, 26]
     );
 }
 
@@ -78,7 +80,7 @@ fn a_passive_of_the_version_is_found_by_its_id_with_its_neighbours() {
                 y: 727.99
             },
             kind: PassiveKind::Small,
-            icon_index: Some(208),
+            icon_index: Some(214),
             ascendancy: None,
             unlocked_by: None,
             hides_its_links: false,
@@ -131,7 +133,7 @@ fn each_link_of_the_version_makes_its_two_passives_neighbours_once() {
 }
 
 #[test]
-fn the_links_of_the_version_join_every_passive_to_the_start_of_each_class_but_22() {
+fn the_links_of_the_version_join_every_passive_to_the_start_of_each_class_but_23() {
     let tree = tree_of_the_version();
 
     let passives_without_a_link: Vec<&TreePassive> = tree
@@ -144,8 +146,8 @@ fn the_links_of_the_version_join_every_passive_to_the_start_of_each_class_but_22
         let passives = passives_without_a_link.iter();
         passives.filter(|passive| passive.kind == kind).count()
     };
-    assert_eq!(passives_without_a_link.len(), 22);
-    assert_eq!(count_without_a_link_of(PassiveKind::Notable), 16);
+    assert_eq!(passives_without_a_link.len(), 23);
+    assert_eq!(count_without_a_link_of(PassiveKind::Notable), 17);
     assert_eq!(count_without_a_link_of(PassiveKind::JewelSocket), 6);
 
     // Every other passive, those of the ascendancies with them: the tree export links the start
@@ -165,10 +167,10 @@ fn the_tree_of_the_version_draws_the_passives_of_every_build_in_one_piece() {
     let tree = tree_of_the_version();
 
     let drawn = tree.drawn_without_a_build();
-    // Of the 4,544 passives, neither the 429 of the ascendancies, nor the 176 the game offers
-    // to the Oracle alone, nor the 22 without a link.
-    assert_eq!(drawn.passives.len(), 3_917);
-    assert_eq!(drawn.links.len(), 4_552);
+    // Of the 4,987 passives, neither the 506 of the ascendancies, nor the 176 the game offers
+    // to the Oracle alone, nor the 23 without a link.
+    assert_eq!(drawn.passives.len(), 4_282);
+    assert_eq!(drawn.links.len(), 4_982);
     let ways: Vec<TurnWay> = drawn
         .links
         .iter()
@@ -176,10 +178,10 @@ fn the_tree_of_the_version_draws_the_passives_of_every_build_in_one_piece() {
         .map(|arc| arc.turn_way)
         .collect();
     let count_of = |way: TurnWay| ways.iter().filter(|&&turn_way| turn_way == way).count();
-    // 1,504 of its links are curved, the three along half a circle among them.
+    // 1,704 of its links are curved, the three along half a circle among them.
     assert_eq!(
         [TurnWay::Clockwise, TurnWay::Anticlockwise].map(count_of),
-        [735, 769]
+        [835, 869]
     );
 
     // No passive drawn is cut from the others by the passives left out: a walk along the links
@@ -216,44 +218,49 @@ fn the_tree_of_the_version_draws_for_each_ascendancy_its_passives_and_their_link
         })
         .collect();
     drawn_counts.sort_unstable();
-    // Beside the 3,917 passives and the 4,552 links of every build: the passives of the
-    // ascendancy (429 for the 22 that have their own, those of the Lich for the Abyssal Lich,
+    // Beside the 4,282 passives and the 4,982 links of every build: the passives of the
+    // ascendancy (506 for the 26 that have their own, those of the Lich for the Abyssal Lich,
     // `Witch3b`) and the links between them, but those the game hides around « Smith's
-    // Masterwork » of the Smith of Kitava (`Warrior3`); for the Oracle (`Druid1`), the 176
-    // passives the game offers to it alone too. No link from the start of a class to that of
-    // an ascendancy, nor from the Pathfinder (`Ranger3`) to the passives of other classes.
+    // Masterwork » of the Smith of Kitava (`Warrior3`) and to the notables of the Master at
+    // Arms (`Duelist1`); for the Oracle (`Druid1`), the 176 passives the game offers to it
+    // alone too. No link from the start of a class to that of an ascendancy; at 1.0, no
+    // ascendancy is linked to the passives of other classes (the Pathfinder was, until 0.5).
     assert_eq!(
         drawn_counts,
         [
-            ("Druid1", 4_110, 4_765),
-            ("Druid2", 3_934, 4_568),
-            ("Huntress1", 3_936, 4_570),
-            ("Huntress2", 3_935, 4_569),
-            ("Huntress3", 3_934, 4_570),
-            ("Mercenary1", 3_938, 4_572),
-            ("Mercenary2", 3_934, 4_568),
-            ("Mercenary3", 3_937, 4_571),
-            ("Monk1", 3_934, 4_568),
-            ("Monk2", 3_937, 4_572),
-            ("Monk3", 3_941, 4_575),
-            ("Ranger1", 3_936, 4_570),
-            ("Ranger3", 3_941, 4_575),
-            ("Sorceress1", 3_938, 4_572),
-            ("Sorceress2", 3_934, 4_568),
-            ("Sorceress3", 3_940, 4_574),
-            ("Warrior1", 3_934, 4_568),
-            ("Warrior2", 3_934, 4_568),
-            ("Warrior3", 3_941, 4_563),
-            ("Witch1", 3_940, 4_574),
-            ("Witch2", 3_935, 4_569),
-            ("Witch3", 3_936, 4_570),
-            ("Witch3b", 3_936, 4_570),
+            ("Druid1", 4_475, 5_197),
+            ("Druid2", 4_299, 4_998),
+            ("Duelist1", 4_319, 5_011),
+            ("Duelist2", 4_298, 4_998),
+            ("Huntress1", 4_301, 5_000),
+            ("Huntress2", 4_300, 4_999),
+            ("Huntress3", 4_301, 5_002),
+            ("Mercenary1", 4_303, 5_002),
+            ("Mercenary2", 4_299, 4_998),
+            ("Mercenary3", 4_299, 4_998),
+            ("Monk1", 4_299, 4_998),
+            ("Monk2", 4_302, 5_002),
+            ("Monk3", 4_303, 5_003),
+            ("Ranger1", 4_299, 4_998),
+            ("Ranger3", 4_299, 4_998),
+            ("Shadow1", 4_300, 5_000),
+            ("Shadow2", 4_301, 5_002),
+            ("Sorceress1", 4_303, 5_002),
+            ("Sorceress2", 4_299, 4_998),
+            ("Sorceress3", 4_305, 5_004),
+            ("Warrior1", 4_299, 4_998),
+            ("Warrior2", 4_299, 4_998),
+            ("Warrior3", 4_306, 4_993),
+            ("Witch1", 4_305, 5_004),
+            ("Witch2", 4_300, 4_999),
+            ("Witch3", 4_301, 5_000),
+            ("Witch3b", 4_301, 5_000),
         ]
     );
 }
 
 #[test]
-fn the_tree_of_the_version_draws_the_passives_of_three_classes_and_of_the_abyssal_lich_as_others() {
+fn the_tree_of_the_version_draws_the_passives_of_eight_classes_and_of_the_abyssal_lich_as_others() {
     let tree = tree_of_the_version();
 
     let mut replacement_counts = Vec::new();
@@ -273,17 +280,33 @@ fn the_tree_of_the_version_draws_the_passives_of_three_classes_and_of_the_abyssa
             }
         }
     }
-    // The 18 of the Druid, the 18 of the Huntress and the 23 of the Witch, for each of their
-    // ascendancies, and thirteen more of the passives of the Lich for the Abyssal Lich
-    // (`Witch3b`); none without a link, which the tree wouldn't draw.
+    // The 18 of the Druid, the 30 of the Duelist, the 18 of the Huntress, the 30 of the
+    // Mercenary, the 35 of the Monk, the 35 of the Shadow, the 32 of the Warrior and the 23 of
+    // the Witch, for each of their ascendancies (two classes share each start: the Duelist and
+    // the Mercenary, the Shadow and the Monk, new at 1.0), and thirteen more of the passives of
+    // the Lich for the Abyssal Lich (`Witch3b`); none without a link, which the tree wouldn't
+    // draw.
     assert_eq!(
         replacement_counts,
         [
             ("Druid", "Druid1", 18),
             ("Druid", "Druid2", 18),
+            ("Duelist", "Duelist1", 30),
+            ("Duelist", "Duelist2", 30),
             ("Huntress", "Huntress1", 18),
             ("Huntress", "Huntress2", 18),
             ("Huntress", "Huntress3", 18),
+            ("Mercenary", "Mercenary1", 30),
+            ("Mercenary", "Mercenary2", 30),
+            ("Mercenary", "Mercenary3", 30),
+            ("Monk", "Monk1", 35),
+            ("Monk", "Monk2", 35),
+            ("Monk", "Monk3", 35),
+            ("Shadow", "Shadow1", 35),
+            ("Shadow", "Shadow2", 35),
+            ("Warrior", "Warrior1", 32),
+            ("Warrior", "Warrior2", 32),
+            ("Warrior", "Warrior3", 32),
             ("Witch", "Witch1", 23),
             ("Witch", "Witch2", 23),
             ("Witch", "Witch3", 23),
@@ -313,7 +336,7 @@ fn the_tree_of_the_version_draws_the_passives_of_three_classes_and_of_the_abyssa
 }
 
 #[test]
-fn eighteen_passives_of_the_version_cost_no_point() {
+fn thirteen_passives_of_the_version_cost_no_point() {
     let tree = tree_of_the_version();
 
     let free = tree
@@ -324,8 +347,9 @@ fn eighteen_passives_of_the_version_cost_no_point() {
         .map(|passive| (passive.id.as_str(), passive.kind))
         .collect();
     kinds_of_the_free.sort_unstable_by_key(|(id, _)| *id);
-    // The three notables `isFree` in the export, then the fifteen options of a choice of an
-    // ascendancy, all of an ascendancy.
+    // The ten notables `isFree` in the export, seven of them of the Master at Arms, then the
+    // three options of a choice of an ascendancy, of the Master at Arms too: fifteen at 0.5.5,
+    // the others a passive of variants at 1.0, which costs a point.
     let (notables, options): (Vec<_>, Vec<_>) = kinds_of_the_free
         .iter()
         .partition(|(_, kind)| *kind == PassiveKind::Notable);
@@ -333,12 +357,19 @@ fn eighteen_passives_of_the_version_cost_no_point() {
     assert_eq!(
         notable_ids,
         [
+            "AscendancyDuelist1Style1Choice1Notable2",
+            "AscendancyDuelist1Style1Choice1Notable3",
+            "AscendancyDuelist1Style1Choice2Notable2",
+            "AscendancyDuelist1Style1Choice2Notable3",
+            "AscendancyDuelist1Style3Choice1Notable2_",
+            "AscendancyDuelist1Style3Choice2Notable2",
+            "AscendancyDuelist1Style3Choice3Notable3",
             "AscendancyHuntress2Notable9",
             "AscendancyWarrior3Notable6_0",
             "AscendancyWitch2Notable3"
         ]
     );
-    assert_eq!(options.len(), 15);
+    assert_eq!(options.len(), 3);
     assert!(
         options
             .iter()

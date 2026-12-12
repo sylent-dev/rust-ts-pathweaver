@@ -38,9 +38,9 @@ describe('the passives of the sample build', () => {
 		tree = (await loadGameData()).passiveTree;
 	});
 
-	it('draws the nineteen passives of its Deadeye at the centre of the tree, beside those of every build', () => {
+	it('draws the seventeen passives of its Deadeye at the centre of the tree, beside those of every build', () => {
 		const drawnForTheSample = readTheSample((sample) => sample.drawnTree(tree.kept));
-		// crates/passive-tree/src/game_version.rs: 3,936 for `Ranger1` at 0.5.5.
+		// crates/passive-tree/src/game_version.rs: 4,299 for `Ranger1` at 1.0.0.
 		const passivesOfItsAscendancy = drawnForTheSample.passives.filter(
 			(passive) => passive.offer === 'itsAscendancy'
 		);
@@ -50,7 +50,7 @@ describe('the passives of the sample build', () => {
 		expect(drawnForTheSample.passives.length).toBe(
 			tree.drawn.passives.length + passivesOfItsAscendancy.length
 		);
-		expect(passivesOfItsAscendancy).toHaveLength(19);
+		expect(passivesOfItsAscendancy).toHaveLength(17);
 	});
 
 	it('takes every passive at 100, each by its place among those drawn, and spends every point of its Deadeye', () => {

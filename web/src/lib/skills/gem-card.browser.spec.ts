@@ -18,7 +18,7 @@ import { gemOfRow, type GemOfRow } from './skill-rows.ts';
 
 const COMET_ID = 'Metadata/Items/Gems/SkillGemComet';
 const BRUTALITY_ID = 'Metadata/Items/Gems/SupportGemBrutality';
-const AMANAMUS_TITHE_ID = 'Metadata/Items/Gem/SupportGemAmanamusTithe';
+const SINS_LAMENT_ID = 'Metadata/Items/Gem/SupportGemFreezefork';
 
 beforeAll(async () => {
 	await pageGameData.load();
@@ -84,7 +84,7 @@ describe('the card of a gem', () => {
 	it('gives a support and a lineage support their tags without their kind, their disc cut to a square', () => {
 		for (const [id, tags] of [
 			[BRUTALITY_ID, 'Physical'],
-			[AMANAMUS_TITHE_ID, 'Minion · Persistent']
+			[SINS_LAMENT_ID, 'Projectile · Cold']
 		] as const) {
 			const card = cardOf(gemOf(id), { listedAs: 'support' });
 
@@ -112,11 +112,11 @@ describe('the card of a gem', () => {
 			expect(partsOf(card)).toEqual({
 				title: 'SupportGemOfAnotherVersion',
 				subtitle: kind,
-				body: ['Not in the game data of 0.5.5', 'From the start'],
+				body: ['Not in the game data of 1.0.0', 'From the start'],
 				note: undefined
 			});
 			expect(card.querySelector('.art .warning-mark')?.getAttribute('title')).toBe(
-				'Not in the game data of 0.5.5'
+				'Not in the game data of 1.0.0'
 			);
 		}
 	});

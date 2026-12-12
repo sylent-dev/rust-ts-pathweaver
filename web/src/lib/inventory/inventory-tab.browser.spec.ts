@@ -132,7 +132,7 @@ describe('the Inventory tab', () => {
 		const tab = await tabOf([BOW, NEW_BELT]);
 		const words = boxWordsOf(tab);
 		expect(words.slice(0, 3)).toEqual(['Headhunter', 'Unique belt · Heavy Belt', 'New at level 1']);
-		expect([words[3]?.startsWith('(20-30)% increased Stun Threshold'), words[4]]).toEqual([
+		expect([words[3]?.startsWith('Has (1-3) Charm Slot'), words[4]]).toEqual([
 			true,
 			'From the author Swap at 85.'
 		]);

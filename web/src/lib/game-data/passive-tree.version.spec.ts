@@ -1,6 +1,6 @@
 // The passive tree of the version of the page, as its files are committed (`tree.json`, the
 // texts of its passives, the index of its sheets): what holds between them, and the measures
-// `docs/game-data.md` quotes of them, with their numbers at 0.5.5. The test to run again, and to
+// `docs/game-data.md` quotes of them, with their numbers at 1.0.0. The test to run again, and to
 // look at, at each new version of the game data (the `update-poe2-data` skill): a number that
 // changes there is a change of the game to read, recorded again once read.
 
@@ -95,21 +95,21 @@ const replacementsByOwner = replacementsByOwnerOf(tree);
 describe(`the passives of ${GAME_VERSION}`, () => {
 	it('counts the passives of each kind', () => {
 		expect(countByKey(passives, (passive) => passive.kind)).toEqual({
-			small: 2980,
-			attribute: 293,
-			notable: 1191,
-			keystone: 33,
-			jewelSocket: 19,
+			small: 3220,
+			attribute: 305,
+			notable: 1325,
+			keystone: 38,
+			jewelSocket: 67,
 			classStart: 6,
-			ascendancyStart: 22
+			ascendancyStart: 26
 		});
-		expect(passives).toHaveLength(4544);
+		expect(passives).toHaveLength(4987);
 	});
 
 	it('gives the passives of an ascendancy to the ascendancies of the classes, but one', () => {
 		const ofAnAscendancy = passives.flatMap((passive) => passive.ascendancy ?? []);
 		const idsWithPassives = new Set(ofAnAscendancy);
-		expect(ofAnAscendancy).toHaveLength(429);
+		expect(ofAnAscendancy).toHaveLength(506);
 		const idsOfTheClasses = Object.values(tree.classes).flatMap((treeClass) =>
 			Object.keys(treeClass.ascendancies)
 		);
@@ -149,16 +149,18 @@ describe(`the passives of ${GAME_VERSION}`, () => {
 				.map((passive) => distanceBetween(passive, treeCentre))
 		);
 		expect(ringRadius).toBeCloseTo(1442.83, 2);
-		expect(reach).toBeCloseTo(1266.89, 2);
+		expect(reach).toBeCloseTo(1263.87, 2);
 	});
 
 	it('starts each class from the start of a class', () => {
 		expect(Object.keys(tree.classes)).toEqual([
 			'Druid',
+			'Duelist',
 			'Huntress',
 			'Mercenary',
 			'Monk',
 			'Ranger',
+			'Shadow',
 			'Sorceress',
 			'Warrior',
 			'Witch'
@@ -173,33 +175,41 @@ describe(`the passives of ${GAME_VERSION}`, () => {
 		const conditions = passives.flatMap((passive) => passive.unlockedBy ?? []);
 		expect(countByKey(conditions, (condition) => condition.ascendancy ?? 'any build')).toEqual({
 			Druid1: 176,
-			'any build': 3
+			'any build': 28
 		});
 		expect(idsOfNoPassive(conditions.flatMap((condition) => condition.passives))).toEqual([]);
 		expect(conditions.filter((condition) => condition.passives.length === 0)).toEqual([]);
 	});
 
-	it("marks the twelve notables of the Smith of Kitava whose one link the game doesn't draw", () => {
+	it("marks the notables of the Smith of Kitava and of the Master at Arms whose one link the game doesn't draw", () => {
 		const idsThatHideTheirLinks = Object.entries(tree.passives).flatMap(([id, passive]) =>
 			passive.hidesItsLinks === true ? [id] : []
 		);
-		expect(idsThatHideTheirLinks).toHaveLength(12);
+		// The one passive each notable is linked to, by its ascendancy.
+		const linkedTo: Record<string, string> = {
+			Warrior3: 'AscendancyWarrior3Notable6_0',
+			Duelist1: 'AscendancyDuelist1ThreeWeaponSetsNode_'
+		};
+		expect(
+			countByKey(idsThatHideTheirLinks, (id) => passiveOf(id).ascendancy ?? 'the tree')
+		).toEqual({ Warrior3: 12, Duelist1: 7 });
 		for (const id of idsThatHideTheirLinks) {
-			expect(passiveOf(id), id).toMatchObject({ kind: 'notable', ascendancy: 'Warrior3' });
+			const passive = passiveOf(id);
+			expect(passive.kind, id).toBe('notable');
 			const others = tree.links.flatMap((link) =>
 				link.from === id ? [link.to] : link.to === id ? [link.from] : []
 			);
-			expect(others, id).toEqual(['AscendancyWarrior3Notable6_0']);
+			expect(others, id).toEqual([linkedTo[passive.ascendancy ?? '']]);
 		}
 	});
 });
 
 describe(`the links of ${GAME_VERSION}`, () => {
 	it('links two passives of the tree, a pair once', () => {
-		expect(tree.links).toHaveLength(5185);
+		expect(tree.links).toHaveLength(5695);
 		expect(idsOfNoPassive(tree.links.flatMap((link) => [link.from, link.to]))).toEqual([]);
 		const pairs = new Set(tree.links.map((link) => [link.from, link.to].toSorted().join(' ')));
-		expect(pairs.size).toBe(5185);
+		expect(pairs.size).toBe(5695);
 		expect(tree.links.filter((link) => link.from === link.to)).toEqual([]);
 	});
 
@@ -213,7 +223,7 @@ describe(`the links of ${GAME_VERSION}`, () => {
 				distanceBetween(from, link.curveCentre) - distanceBetween(to, link.curveCentre)
 			);
 		});
-		expect(gaps).toHaveLength(1730);
+		expect(gaps).toHaveLength(1993);
 		expect(Math.max(...gaps)).toBeLessThan(0.11);
 		expect(Math.max(...gaps)).toBeGreaterThan(0.1);
 	});
@@ -247,24 +257,19 @@ describe(`the links of ${GAME_VERSION}`, () => {
 		expect(Math.min(...gaps.ofOtherCurvedLinks)).toBeGreaterThan(0.26);
 	});
 
-	it('links an ascendancy to the rest of the tree by the start of its class, the Pathfinder by four more', () => {
+	it('links an ascendancy to the rest of the tree by the start of its class alone', () => {
+		// Until 0.5, the Pathfinder had four more, to passives of other classes.
 		const linksOutOfAnAscendancy = tree.links.filter((link) => {
 			const [from, to] = endsOf(link);
 			return from.ascendancy !== to.ascendancy;
 		});
 		expect(linksOutOfAnAscendancy.filter((link) => link.curveCentre !== undefined)).toEqual([]);
 		expect(
-			countByKey(linksOutOfAnAscendancy, (link) => {
-				const [from, to] = endsOf(link);
-				return `${from.kind} of ${from.ascendancy ?? 'the tree'} to ${to.kind} of ${to.ascendancy ?? 'the tree'}`;
-			})
-		).toMatchObject({ 'small of Ranger3 to small of the tree': 4 });
-		expect(
 			linksOutOfAnAscendancy.filter((link) => {
 				const [from, to] = endsOf(link);
 				return from.kind === 'classStart' && to.kind === 'ascendancyStart';
 			})
-		).toHaveLength(22);
+		).toHaveLength(26);
 		expect(linksOutOfAnAscendancy).toHaveLength(26);
 	});
 });
@@ -278,7 +283,17 @@ describe(`the replacements of ${GAME_VERSION}`, () => {
 					Object.keys(replacements).length
 				])
 			)
-		).toEqual({ Druid: 18, Huntress: 18, Witch: 23, Witch3b: 13 });
+		).toEqual({
+			Druid: 18,
+			Duelist: 30,
+			Huntress: 18,
+			Mercenary: 30,
+			Monk: 35,
+			Shadow: 35,
+			Warrior: 32,
+			Witch: 23,
+			Witch3b: 13
+		});
 	});
 
 	it('replaces a passive of the tree by a passive that is none of the tree, each of an id of its own', () => {
@@ -290,21 +305,21 @@ describe(`the replacements of ${GAME_VERSION}`, () => {
 			Object.values(byReplacedId).map((replacement) => replacement.id)
 		);
 		expect(idsOfNoPassive(replacementIds)).toEqual(replacementIds);
-		expect(new Set(replacementIds).size).toBe(72);
-		expect(replacementIds).toHaveLength(72);
+		expect(new Set(replacementIds).size).toBe(234);
+		expect(replacementIds).toHaveLength(234);
 	});
 
-	it('replaces a small passive or a notable by one or the other, four times of the other kind', () => {
+	it('replaces a small passive or a notable by one or the other, fifteen times of the other kind', () => {
 		const kindPairs = [...replacementsByOwner.values()].flatMap((byReplacedId) =>
 			Object.entries(byReplacedId).map(
 				([replacedId, replacement]) => `${passiveOf(replacedId).kind} by ${replacement.kind}`
 			)
 		);
 		expect(countByKey(kindPairs, (kindPair) => kindPair)).toEqual({
-			'small by small': 52,
-			'notable by notable': 16,
-			'notable by small': 3,
-			'small by notable': 1
+			'small by small': 174,
+			'notable by notable': 45,
+			'notable by small': 13,
+			'small by notable': 2
 		});
 	});
 });
@@ -321,10 +336,10 @@ describe(`the icons and the texts of the passives of ${GAME_VERSION}`, () => {
 				Object.values(byReplacedId).map((replacement) => replacement.iconIndex)
 			)
 		];
-		expect(iconIndexes).toHaveLength(4497 + 72);
+		expect(iconIndexes).toHaveLength(4888 + 234);
 		expect(iconIndexes.filter((iconIndex) => sheets.icons[iconIndex] === undefined)).toEqual([]);
-		expect(sheets.icons).toHaveLength(677);
-		expect(Object.keys(sheets.frames)).toHaveLength(39);
+		expect(sheets.icons).toHaveLength(816);
+		expect(Object.keys(sheets.frames)).toHaveLength(40);
 		expect(sheets.scale).toBe(0.5);
 	});
 
@@ -363,7 +378,7 @@ describe(`the icons and the texts of the passives of ${GAME_VERSION}`, () => {
 		expect(Object.keys(texts).toSorted()).toEqual(
 			[...Object.keys(tree.passives), ...replacementIds].toSorted()
 		);
-		expect(Object.keys(texts)).toHaveLength(4616);
+		expect(Object.keys(texts)).toHaveLength(5221);
 	});
 
 	it('leaves without a stat the starts, most jewel sockets and the notables that are a choice', () => {
@@ -372,9 +387,9 @@ describe(`the icons and the texts of the passives of ${GAME_VERSION}`, () => {
 		);
 		expect(countByKey(idsWithoutAStat, (id) => passiveOf(id).kind)).toEqual({
 			classStart: 6,
-			ascendancyStart: 22,
-			jewelSocket: 17,
-			notable: 5
+			ascendancyStart: 26,
+			jewelSocket: 65,
+			notable: 9
 		});
 	});
 });
