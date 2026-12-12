@@ -6,7 +6,8 @@
 // dimmed, those it takes at this very level ringed; a link is drawn as the weaker of its two
 // passives, in the colour of its weapon set, a link taken of one set alone at the strength of its
 // set (tree-set-switch.ts); each look read from passive-looks.ts. Under it all, the portrait of
-// the ascendancy of the build at the centre, around its passives.
+// the ascendancy of the build at the centre, around its passives. While the page searches the
+// tree, a veil of its shade over it, and the passives found drawn again over the veil.
 
 import type { DrawnTree, PassiveKind } from '#lib/core.ts';
 import type { PassiveSheets, Rectangle } from '#lib/game-data/format.ts';
@@ -23,7 +24,14 @@ import {
 } from './passive-looks.ts';
 import type { TakenAtLevel } from './taken-at-level.ts';
 import type { SheetImages } from './tree-images.ts';
-import type { LinkInk, PassiveInk, PassiveShape, PassiveShapes, TreeInk } from './tree-ink.ts';
+import type {
+	FoundInk,
+	LinkInk,
+	PassiveInk,
+	PassiveShape,
+	PassiveShapes,
+	TreeInk
+} from './tree-ink.ts';
 import type { SetStrengths } from './tree-set-switch.ts';
 import { type CanvasPlace, type CanvasSize, placeOnCanvas, type TreeView } from './tree-view.ts';
 
@@ -40,6 +48,11 @@ export interface TreeScene {
 	ink: TreeInk;
 	/** The opacity of the links taken of each weapon set alone, after the set shown. */
 	setStrengths: SetStrengths;
+	/**
+	 * The places of the passives the search of the page finds among those drawn (passive-search.ts),
+	 * none while it searches nothing.
+	 */
+	found: ReadonlySet<number> | undefined;
 }
 
 /**
@@ -236,14 +249,16 @@ function shapeColours(ink: PassiveInk): Record<Look, { fill: string; line: strin
 }
 
 /**
- * Draws the passives inside the canvas or just past its edges: its icon under its frame for each
- * one the art is drawn for, in colour when taken, greyed otherwise; one path of the shapes of the
- * others for each look, filled then lined; and the rings of those new at the level.
+ * Draws the passives inside the canvas or just past its edges, every one or those of `only`: its
+ * icon under its frame for each one the art is drawn for, in colour when taken, greyed otherwise;
+ * one path of the shapes of the others for each look, filled then lined; and the rings of those
+ * new at the level.
  */
 function drawPassives(
 	context: CanvasRenderingContext2D,
 	{ drawn, takenAtLevel, sheets, art, ink }: TreeScene,
-	{ view, size }: ViewOnCanvas
+	{ view, size }: ViewOnCanvas,
+	only?: ReadonlySet<number>
 ): void {
 	const artAt = artAtView(sheets, art !== undefined, view);
 	const { pixelsPerSheetPixel } = artAt;
@@ -257,6 +272,9 @@ function drawPassives(
 
 	context.imageSmoothingQuality = 'high';
 	for (const [place, passive] of drawn.passives.entries()) {
+		if (only !== undefined && !only.has(place)) {
+			continue;
+		}
 		const centre = placeOnCanvas(view, size, passive);
 		if (isFarPastTheEdges(centre, size)) {
 			continue;
@@ -318,9 +336,26 @@ function drawPortrait(
 }
 
 /**
+ * Lays the veil of a search over the whole tree drawn, in its shade, see-through: the links and
+ * the passives under it stay faint (`specs.md`, Passive tree: the search).
+ */
+function drawVeil(
+	context: CanvasRenderingContext2D,
+	{ veil, veilStrength }: FoundInk,
+	size: CanvasSize
+): void {
+	context.fillStyle = veil;
+	context.globalAlpha = veilStrength;
+	context.fillRect(0, 0, size.widthPixels, size.heightPixels);
+	context.globalAlpha = 1;
+}
+
+/**
  * Draws the tree of a build at a level in a canvas, in place of what it held: the portrait of its
- * ascendancy, the links over it, then the passives and their rings. The context counts in the
- * pixels of the page: its canvas scales it to those of the screen.
+ * ascendancy, the links over it, then the passives and their rings; while the page searches the
+ * tree, the veil over it all, then the passives found again over the veil, in their state at the
+ * level, without their links. The context counts in the pixels of the page: its canvas scales it
+ * to those of the screen.
  */
 export function drawTree(
 	context: CanvasRenderingContext2D,
@@ -334,4 +369,8 @@ export function drawTree(
 	}
 	drawLinks(context, scene, { view, size });
 	drawPassives(context, scene, { view, size });
+	if (scene.found !== undefined) {
+		drawVeil(context, scene.ink.found, size);
+		drawPassives(context, scene, { view, size }, scene.found);
+	}
 }

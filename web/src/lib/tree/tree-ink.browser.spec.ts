@@ -17,7 +17,7 @@ function canvasIn(block: HTMLElement = document.createElement('div')): HTMLCanva
 }
 
 describe('the ink of the passive tree', () => {
-	it('is that of the tokens of the style: the sets red and green, a passive in the colour of the page, the ring of the accent, its shapes', () => {
+	it('is that of the tokens of the style: the sets red and green, a passive in the colour of the page, the ring of the accent, the veil of a search in the shade of the tree, its shapes', () => {
 		expect(treeInkAt(canvasIn())).toEqual({
 			links: {
 				dimmed: '#18223a',
@@ -30,6 +30,7 @@ describe('the ink of the passive tree', () => {
 			},
 			passives: { fill: '#0c111b', line: '#2a3a5c', fadedLine: '#4b5f86', lit: '#e3eaf5' },
 			newRing: '#60a5fa',
+			found: { veil: '#070b12', veilStrength: 0.6 },
 			shapes: { small: 'circle', notable: 'circle', keystone: 'diamond', jewelSocket: 'diamond' }
 		});
 	});

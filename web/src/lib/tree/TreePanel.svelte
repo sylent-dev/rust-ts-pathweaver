@@ -123,6 +123,7 @@
 			{takenAtLevel}
 			{portraitAddress}
 			shownSet={shownWeaponSet.current}
+			{found}
 			coveredBottomPixels={BOTTOM_BAR_PIXELS}
 			onpassivehover={showPassiveCard}
 			ontreemoved={() => passiveCard.close()}

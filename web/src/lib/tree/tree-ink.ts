@@ -46,12 +46,21 @@ export interface PassiveInk {
 	lit: string;
 }
 
+/** How the passives a search finds stand out (`specs.md`, Passive tree: the search). */
+export interface FoundInk {
+	/** The colour of the veil over the rest of the tree: its shade. */
+	veil: string;
+	/** The opacity of the veil, from 0 to 1. */
+	veilStrength: number;
+}
+
 /** What the style draws the tree with, read from its tokens (tree-ink.ts). */
 export interface TreeInk {
 	links: LinkInk;
 	passives: PassiveInk;
 	/** The colour of the ring around a passive taken at the level, new there. */
 	newRing: string;
+	found: FoundInk;
 	shapes: PassiveShapes;
 }
 
@@ -72,7 +81,8 @@ function shapeAt(element: Element, token: string): PassiveShape {
 
 /**
  * A number of the ink for a token that holds none, so that the tree still shows: a link taken a
- * pixel wide as the others, a link taken later opaque. The numbers of the style are its tokens
+ * pixel wide as the others, a link taken later opaque, the passives found over a veil that hides
+ * the others. The numbers of the style are its tokens
  * alone (`tokens.css`).
  */
 const NEUTRAL_NUMBER = 1;
@@ -102,6 +112,10 @@ export function treeInkAt(canvas: Element): TreeInk {
 			lit: tokenAt(canvas, '--tree-taken')
 		},
 		newRing: tokenAt(canvas, '--accent'),
+		found: {
+			veil: tokenAt(canvas, '--tree-surface'),
+			veilStrength: numberAt(canvas, '--tree-found-veil-strength')
+		},
 		shapes: {
 			small: shapeAt(canvas, '--tree-shape-small'),
 			notable: shapeAt(canvas, '--tree-shape-notable'),

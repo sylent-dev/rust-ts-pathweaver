@@ -16,6 +16,7 @@ import { keptInTests, noPassiveAt, openedBuild } from '#lib/page/opened-build.te
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { treeSearch } from '#lib/page/tree-search.svelte.ts';
 import { passivesFound } from './passive-search.ts';
+import { pixelAt } from './tree.test-helper.ts';
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 
@@ -183,5 +184,22 @@ describe('the field of the search in the tree', () => {
 		openBuilds.open(openedBuild('another build'));
 		flushSync();
 		expect(fieldIn(panel).value).toBe('crit hit');
+	});
+
+	it('lays the veil over the tree once a text is typed, and takes it off once emptied', async () => {
+		const panel = await panelOf();
+		const canvas = panel.querySelector('canvas');
+		if (canvas === null) {
+			throw new Error('no canvas of the tree');
+		}
+		// A corner of the canvas, which the tree leaves empty: the veil at 60 % alone there.
+		const cornerOpacity = () => pixelAt(canvas, 2, 2)[3];
+		await expect.poll(cornerOpacity).toBe(0);
+
+		await userEvent.type(fieldIn(panel), 'zzz');
+		await expect.poll(cornerOpacity).toBe(153);
+
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(cornerOpacity).toBe(0);
 	});
 });

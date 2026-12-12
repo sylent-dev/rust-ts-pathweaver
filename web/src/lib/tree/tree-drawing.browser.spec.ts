@@ -43,7 +43,8 @@ const INKS = [
 	'a greyed icon',
 	'a frame',
 	'a new ring',
-	'the portrait'
+	'the portrait',
+	'the veil'
 ] as const;
 
 /** What a pixel of the canvas holds, by the ink or the sheet that left it. */
@@ -64,7 +65,8 @@ const COLOURS: Readonly<Record<(typeof INKS)[number], string>> = {
 	'a greyed icon': '#ffff00',
 	'a frame': '#ff00ff',
 	'a new ring': '#8000c0',
-	'the portrait': '#408000'
+	'the portrait': '#408000',
+	'the veil': '#c0c000'
 };
 
 /** The ink of the tests, a link taken 2 pixels wide, so that it fills the pixels it crosses. */
@@ -85,6 +87,7 @@ const ink: TreeInk = {
 		lit: COLOURS['a lit shape']
 	},
 	newRing: COLOURS['a new ring'],
+	found: { veil: COLOURS['the veil'], veilStrength: 1 },
 	shapes: { small: 'circle', notable: 'circle', keystone: 'diamond', jewelSocket: 'diamond' }
 };
 
@@ -134,6 +137,7 @@ interface SceneParts {
 	takenAtLevel?: TakenAtLevel;
 	portrait?: CanvasImageSource;
 	setStrengths?: SetStrengths;
+	found?: ReadonlySet<number>;
 }
 
 /** A scene of these passives and links, with the art or before it has loaded. */
@@ -144,7 +148,8 @@ function sceneOf(
 		loadedArt,
 		takenAtLevel = [],
 		portrait,
-		setStrengths = strengthsShowing(1)
+		setStrengths = strengthsShowing(1),
+		found
 	}: SceneParts = {}
 ): TreeScene {
 	return {
@@ -154,7 +159,8 @@ function sceneOf(
 		art: loadedArt,
 		portrait,
 		ink,
-		setStrengths
+		setStrengths,
+		found
 	};
 }
 
@@ -755,5 +761,51 @@ describe('the passives of the tree, with the art of the game', () => {
 		drawTree(context, sceneOf([]), fromClose, size);
 
 		expect(paintedAt(context, 100, 100)).toBe('nothing');
+	});
+});
+
+describe('the passives a search finds', () => {
+	it('lays no veil while the page searches nothing, and one over the whole canvas for a search that finds nothing', () => {
+		const [searchingNothing, findingNothing] = [undefined, new Set<number>()].map((found) => {
+			const context = emptyCanvas();
+			drawTree(context, sceneOf(ends, { links: [link(0, 1)], found }), fromMidway, size);
+			return [paintedAt(context, 5, 5), paintedAt(context, 20, 100)];
+		});
+
+		expect(searchingNothing).toEqual(['nothing', 'the fill of a shape']);
+		expect(findingNothing).toEqual(['the veil', 'the veil']);
+	});
+
+	it('draws the passives found again over the veil, without their links, the others under it', () => {
+		const context = emptyCanvas();
+
+		drawTree(
+			context,
+			sceneOf(ends, { links: [link(0, 1)], found: new Set([0]) }),
+			fromMidway,
+			size
+		);
+
+		// The left end at 20 pixels of the canvas, the right one at 180, their link between them.
+		expect([20, 100, 180].map((x) => paintedAt(context, x, 100))).toEqual([
+			'the fill of a shape',
+			'the veil',
+			'the veil'
+		]);
+	});
+
+	it('draws a passive found in its state at the level, ringed when new there', () => {
+		const context = emptyCanvas();
+		// Small passives of 13 pixels here, at 50 and 150 pixels of the canvas.
+		const passives = [passive('small', -100, 0), passive('small', 100, 0)];
+		const takenAtLevel = [takenAs('newlyTaken'), takenAs('takenLater')];
+
+		drawTree(context, sceneOf(passives, { takenAtLevel, found: new Set([0, 1]) }), fromClose, size);
+
+		expect([
+			paintedAt(context, 50, 100),
+			paintedAt(context, 50 + 18, 100),
+			paintedAt(context, 150, 100)
+		]).toEqual(['a lit shape', 'a new ring', 'the fill of a shape']);
 	});
 });

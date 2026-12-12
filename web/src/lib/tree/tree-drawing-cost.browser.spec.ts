@@ -91,7 +91,8 @@ describe.skipIf(import.meta.env.VITE_MEASURE !== '1')('the drawing of the tree o
 			art: await loadSheetImages(passiveTree.sheetAddresses),
 			portrait: await loadedImage(portraitAddress),
 			ink: treeInkAt(canvas),
-			setStrengths: strengthsShowing(1)
+			setStrengths: strengthsShowing(1),
+			found: undefined
 		};
 		const whole = viewFitting(drawn.passives, size, 0);
 		const views: Record<string, TreeView> = {

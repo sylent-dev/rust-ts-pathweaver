@@ -53,6 +53,11 @@
 		/** The weapon set whose links are drawn strong. */
 		shownSet: WeaponSet;
 		/**
+		 * The places of the passives the search of the page finds among those drawn, drawn over a
+		 * veil; none while it searches nothing, by default.
+		 */
+		found?: ReadonlySet<number>;
+		/**
 		 * The height of what its parent lays over the bottom of the canvas (the bar of the
 		 * controls), which the view fitted to the build leaves clear; none by default.
 		 */
@@ -72,6 +77,7 @@
 		takenAtLevel,
 		portraitAddress,
 		shownSet,
+		found,
 		coveredBottomPixels = 0,
 		onpassivehover,
 		ontreemoved
@@ -106,7 +112,8 @@
 					art,
 					portrait,
 					ink: surface.ink,
-					setStrengths: treeInMotion.setStrengths
+					setStrengths: treeInMotion.setStrengths,
+					found
 				},
 				treeInMotion.view,
 				surface.size
@@ -245,9 +252,10 @@
 		drawAtNextFrame();
 	});
 
-	// The tree of another level, or of another build, drawn at the next frame.
+	// The tree of another level, of another build or of another search, drawn at the next frame.
 	$effect(() => {
 		void takenAtLevel;
+		void found;
 		drawAtNextFrame();
 	});
 
