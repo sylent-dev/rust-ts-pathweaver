@@ -22,6 +22,11 @@
 		minus: { kind: 'line', path: 'M3 8h10' },
 		plus: { kind: 'line', path: 'M8 3v10M3 8h10' },
 		fit: { kind: 'line', path: 'M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3' },
+		// The loupe of the search in the tree: a circle of 4.2 around (7, 7), its handle down right.
+		loupe: {
+			kind: 'line',
+			path: 'M11.2 7a4.2 4.2 0 1 1-8.4 0a4.2 4.2 0 1 1 8.4 0M10.2 10.2 13.5 13.5'
+		},
 		// ◀ and ▶ of the level band, to the marker before and after.
 		previous: { kind: 'filled', path: 'M11 2.5 4.5 8l6.5 5.5z' },
 		next: { kind: 'filled', path: 'M5 2.5 11.5 8 5 13.5z' },

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { type DrawnPassive, KeptBuild, readBuildFile } from '#lib/core.ts';
 import type { PassiveText } from '#lib/game-data/format.ts';
 import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
-import { foundCounts, passivesFound, searchedWords } from './passive-search.ts';
+import { foundCounts, passivesFound } from './passive-search.ts';
 import { type TakenAtLevel, takenAtLevelOf } from './taken-at-level.ts';
 
 type SearchedPassive = Pick<DrawnPassive, 'kind' | 'textsId'>;
@@ -40,21 +40,26 @@ const passives: readonly SearchedPassive[] = [
 	{ kind: 'small', textsId: 'unknown' }
 ];
 
-/** The ids of the texts of the passives of the tests that a text typed finds. */
-function found(typed: string): string[] {
+/**
+ * The ids of the texts of the passives of the tests that a text typed finds, `undefined` for a
+ * text that searches nothing.
+ */
+function found(typed: string): string[] | undefined {
 	const places = passivesFound(passives, (id) => texts[id], typed);
-	return [...places].map((place) => passives[place]?.textsId ?? `no passive at ${place}`);
+	return places === undefined
+		? undefined
+		: [...places].map((place) => passives[place]?.textsId ?? `no passive at ${place}`);
 }
 
 describe('the words of a text typed in the field', () => {
-	it('are its letters and its digits in lower case, its other signs between words', () => {
-		expect(searchedWords('  Crit-HIT +10%  ')).toEqual(['crit', 'hit', '10']);
+	it('are its letters and its digits whatever the case, its other signs between words', () => {
+		expect(found('  +10% Incr-CRIT  ')).toEqual(['critical']);
 	});
 
-	it('are none for a text without a letter nor a digit, which searches nothing', () => {
-		expect(searchedWords(' +% ')).toEqual([]);
-		expect(found(' +% ')).toEqual([]);
-		expect(found('')).toEqual([]);
+	it('search nothing in a text without a letter nor a digit, apart from a search that finds nothing', () => {
+		expect(found(' +% ')).toBeUndefined();
+		expect(found('')).toBeUndefined();
+		expect(found('zzz')).toEqual([]);
 	});
 });
 
@@ -124,7 +129,7 @@ describe('the search on the tree of the game data of the page', () => {
 	});
 
 	/** How many passives drawn without a build a text typed finds. */
-	const countFound = (typed: string) => passivesFound(drawn, gameData.passiveText, typed).size;
+	const countFound = (typed: string) => passivesFound(drawn, gameData.passiveText, typed)?.size;
 
 	// 9a measured 54, 41 and 10 on the 4,481 passives of the tree outside the ascendancies
 	// (`specs.md`): those of the Oracle (176) and those without a link (23) besides, which the tree
@@ -145,7 +150,7 @@ describe('the search on the tree of the game data of the page', () => {
 			'thrilling chase'
 		);
 		expect(countFound('thrilling chase')).toBe(0);
-		expect([...found].map((place) => drawnForTheSample.passives[place]?.textsId)).toEqual([
+		expect([...(found ?? [])].map((place) => drawnForTheSample.passives[place]?.textsId)).toEqual([
 			'AscendancyRanger1Notable6'
 		]);
 	});
@@ -154,7 +159,7 @@ describe('the search on the tree of the game data of the page', () => {
 		const countsAt = (level: number) => {
 			const { drawn: drawnForTheSample, atLevel } = readTheSample(level);
 			const found = passivesFound(drawnForTheSample.passives, gameData.passiveText, 'projectile');
-			return foundCounts(found, takenAtLevelOf(drawnForTheSample, atLevel));
+			return foundCounts(found ?? new Set(), takenAtLevelOf(drawnForTheSample, atLevel));
 		};
 		const [atLevel1, atLevel100] = [countsAt(1), countsAt(100)];
 		expect(atLevel1.inTheBuild).toBeGreaterThan(0);

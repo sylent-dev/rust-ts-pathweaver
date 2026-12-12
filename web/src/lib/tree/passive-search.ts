@@ -18,14 +18,6 @@ function wordsOf(shownText: string): readonly string[] {
 }
 
 /**
- * The words of a text typed in the field, in a row: none for a text without a letter nor a
- * digit, which searches nothing.
- */
-export function searchedWords(typed: string): readonly string[] {
-	return wordsOf(typed);
-}
-
-/**
  * Whether the words typed start words of a line, in a row: « crit hit » finds « Critical Hit »,
  * « fire res » « Fire Resistance », « bow » not « Crossbow » (the rule measured on the passives of
  * 1.0 against each word anywhere on the line, `specs.md`).
@@ -57,19 +49,21 @@ function linesOf(text: PassiveText): readonly (readonly string[])[] {
 
 /**
  * The passives found among those the tree draws, by their place among them: those whose name or
- * one stat starts with the words of `typed`, in a row; none when it holds no word. A start, of a
- * class or of an ascendancy, is never found, nor a passive whose texts the game data don't have.
+ * one stat starts with the words of `typed`, in a row; `undefined` for a text without a letter
+ * nor a digit, which searches nothing, where an empty set is a search that found nothing. A
+ * start, of a class or of an ascendancy, is never found, nor a passive whose texts the game data
+ * don't have.
  */
 export function passivesFound(
 	passives: readonly Pick<DrawnPassive, 'kind' | 'textsId'>[],
 	passiveText: (textsId: string) => PassiveText | undefined,
 	typed: string
-): ReadonlySet<number> {
-	const words = searchedWords(typed);
-	const found = new Set<number>();
+): ReadonlySet<number> | undefined {
+	const words = wordsOf(typed);
 	if (words.length === 0) {
-		return found;
+		return undefined;
 	}
+	const found = new Set<number>();
 	for (const [place, passive] of passives.entries()) {
 		const text = STARTS.has(passive.kind) ? undefined : passiveText(passive.textsId);
 		if (text !== undefined && linesOf(text).some((line) => startsWordsInARow(words, line))) {
