@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { convertItems, itemImageFile } from './items.ts';
+import { convertItems, EQUIPMENT_CLASS_IDS, itemImageFile } from './items.ts';
 import { ShapeError } from './json-shape.ts';
 
-/** The classes of `item_classes.json` the tests name, with their category. */
+/**
+ * The classes of `item_classes.json`: every class of equipment, and those the tests name with their
+ * category.
+ */
 const ITEM_CLASSES = {
+	...Object.fromEntries(
+		[...EQUIPMENT_CLASS_IDS].map((classId) => [classId, { category: classId, name: classId }])
+	),
 	'One Hand Sword': { category: '[Sword|One Hand Sword]', name: 'One Hand Swords' },
 	Sceptre: { category: '[Sceptre]', name: 'Sceptres' },
 	Helmet: { category: 'Helmet', name: 'Helmets' },
@@ -193,6 +199,12 @@ describe('convertItems', () => {
 	});
 
 	it('stops at the place of a value it does not know rather than leave an item out', () => {
+		const withoutBows = Object.fromEntries(
+			Object.entries(ITEM_CLASSES).filter(([classId]) => classId !== 'Bow')
+		);
+		expect(() => convertItems({}, {}, withoutBows)).toThrow(
+			new ShapeError('item_classes', 'the class of equipment « Bow »')
+		);
 		expect(() =>
 			convertItems({}, { '7': unique('Thing', 'Trap', 'Traps/Thing') }, ITEM_CLASSES)
 		).toThrow(new ShapeError('uniques.7.item_class', 'a class of item_classes, not « Trap »'));

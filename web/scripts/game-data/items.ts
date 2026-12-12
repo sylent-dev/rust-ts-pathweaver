@@ -312,6 +312,12 @@ export function convertItems(
 	itemClasses: unknown
 ): ConvertedItems {
 	const itemClassTable = objectAt(itemClasses, 'item_classes');
+	// A class the game removed would leave its bases, gone to new classes, out without a word.
+	for (const classId of EQUIPMENT_CLASS_IDS) {
+		if (!Object.hasOwn(itemClassTable, classId)) {
+			throw new ShapeError('item_classes', `the class of equipment « ${classId} »`);
+		}
+	}
 	const images = itemImages();
 	const sharedNames = new Set<string>();
 	const bases = convertBases(
