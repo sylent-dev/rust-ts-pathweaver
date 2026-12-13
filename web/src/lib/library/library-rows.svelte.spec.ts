@@ -4,7 +4,7 @@ import { readStoredBytes } from '#lib/page/read-files.ts';
 import { Library } from './library.ts';
 import { type LibraryRow, LibraryRows, libraryRowOf } from './library-rows.svelte.ts';
 import type { LibraryBuild } from './library-storage.ts';
-import { countedStorage } from './memory-storage.test-helper.ts';
+import { type CountedStorage, countedStorage } from './memory-storage.test-helper.ts';
 
 /** A build of the library whose file is this JSON, opened at this time. */
 function libraryBuild(contentKey: string, json: string, openedAtMs: number): LibraryBuild {
@@ -18,7 +18,18 @@ function libraryBuild(contentKey: string, json: string, openedAtMs: number): Lib
 
 /** The rows of a library holding these builds, its storage in memory. */
 function rowsOf(builds: LibraryBuild[] = []): LibraryRows {
-	return new LibraryRows(new Library(() => Promise.resolve(countedStorage({ builds }))));
+	return storedRowsOf(builds).rows;
+}
+
+/** The rows of a library holding these builds, its library and its storage in memory. */
+function storedRowsOf(builds: LibraryBuild[] = []): {
+	rows: LibraryRows;
+	library: Library;
+	storage: CountedStorage;
+} {
+	const storage = countedStorage({ builds });
+	const library = new Library(() => Promise.resolve(storage));
+	return { rows: new LibraryRows(library), library, storage };
 }
 
 /** A row of a build of the tests, named after its key, from level 1 to 100, opened at this time. */
@@ -135,6 +146,15 @@ describe('the rows of the library', () => {
 });
 
 describe('a build opened', () => {
+	it('is kept in the library with its row, at its time', async () => {
+		const { rows, library, storage } = storedRowsOf();
+		rows.keepOpened(openedBuild('a'), 1_000);
+		await library.written();
+
+		expect(storage.builds.get('a')?.openedAtMs).toBe(1_000);
+		expect(rows.rows).toEqual([rowOf('a', 1_000)]);
+	});
+
 	it('gets its row first, before the library is read', () => {
 		const rows = rowsOf();
 		rows.place(rowOf('a', 1_000));
@@ -176,6 +196,16 @@ describe('a build opened', () => {
 });
 
 describe('a build removed', () => {
+	it('leaves the library with its row', async () => {
+		const { rows, library, storage } = storedRowsOf([libraryBuild('a', '{ "name": "A" }', 1_000)]);
+		rows.place(rowOf('a', 1_000));
+		rows.remove('a');
+		await library.written();
+
+		expect([...storage.builds.keys()]).toEqual([]);
+		expect(rows.rows).toEqual([]);
+	});
+
 	it('loses its row, the others in their order', async () => {
 		const rows = rowsOf([libraryBuild('a', '{ "name": "A" }', 1_000)]);
 		await rows.readOnce();

@@ -4,12 +4,7 @@
 // the drag (file-drop.svelte.ts): the files chosen and the text pasted open here too, with no drag.
 
 import type { ReadBuild } from '#lib/core.ts';
-import {
-	fileOfStoredBuild,
-	library,
-	libraryBuildOf,
-	type LastVisitOpenBuild
-} from '#lib/library/library.ts';
+import { fileOfStoredBuild, type LastVisitOpenBuild } from '#lib/library/library.ts';
 import { libraryRowOf, libraryRows } from '#lib/library/library-rows.svelte.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { popup } from './popup.svelte.ts';
@@ -184,9 +179,7 @@ export class Opening {
 function keepInLibrary(builds: readonly ReadBuild[]): void {
 	const now = Date.now();
 	builds.forEach((build, index) => {
-		const openedAtMs = now + index;
-		library.keepOpened(libraryBuildOf(build, openedAtMs));
-		libraryRows.place(libraryRowOf(build, openedAtMs));
+		libraryRows.keepOpened(build, now + index);
 	});
 }
 
