@@ -5,6 +5,7 @@
 import { openBuilds } from './open-builds.svelte.ts';
 import { commandOf } from './page-keys.ts';
 import { coversPage, popup } from './popup.svelte.ts';
+import { statsPanel } from './stats-panel.svelte.ts';
 
 /** The elements a text is typed or a value chosen in: the arrows are theirs. */
 const FIELDS = 'input, textarea, select, [contenteditable]';
@@ -25,7 +26,8 @@ export function hearKey(event: KeyboardEvent): void {
 		key: event.key,
 		isModified: event.altKey || event.ctrlKey || event.metaKey || event.shiftKey,
 		isInField: isInField(event.target),
-		isUnderBox: popup.openName !== undefined && coversPage(popup.openName)
+		isUnderBox: popup.openName !== undefined && coversPage(popup.openName),
+		isPopupOpen: popup.openName !== undefined
 	});
 	if (command === undefined) {
 		return;
@@ -33,6 +35,9 @@ export function hearKey(event: KeyboardEvent): void {
 	switch (command.kind) {
 		case 'close-popup':
 			popup.close();
+			return;
+		case 'close-stats':
+			statsPanel.close();
 			return;
 		case 'show-step':
 			// With no build shown, the arrows stay the browser's: they scroll a narrow window.
