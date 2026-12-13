@@ -159,7 +159,7 @@ describe('the open builds', () => {
 		expect(await storage.readOpenBuilds()).toBeUndefined();
 	});
 
-	it('read as none when a level isn’t a number', async () => {
+	it('read with a level that isn’t a number as it is, the page bringing it among its levels', async () => {
 		const storage = await openIndexedDbStorage();
 		await writeByHand(
 			'open-builds',
@@ -167,7 +167,7 @@ describe('the open builds', () => {
 			'open-builds'
 		);
 
-		expect(await storage.readOpenBuilds()).toBeUndefined();
+		expect((await storage.readOpenBuilds())?.builds[0]?.level).toBeNaN();
 	});
 });
 

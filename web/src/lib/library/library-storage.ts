@@ -227,8 +227,8 @@ function libraryBuildFrom(value: unknown): LibraryBuild | undefined {
 }
 
 /**
- * The open builds read from the storage, none when they aren't such a record, a level that isn't
- * a number included.
+ * The open builds read from the storage, none when they aren't such a record; a level read as it
+ * is, `NaN` included, which the page brings among those of its build (`OpenBuilds.reopenAll`).
  */
 function storedOpenBuildsFrom(value: unknown): StoredOpenBuilds | undefined {
 	if (!isRecord(value) || !Array.isArray(value.builds)) {
@@ -240,7 +240,7 @@ function storedOpenBuildsFrom(value: unknown): StoredOpenBuilds | undefined {
 			return undefined;
 		}
 		const { contentKey, level } = build;
-		if (typeof contentKey !== 'string' || typeof level !== 'number' || !Number.isFinite(level)) {
+		if (typeof contentKey !== 'string' || typeof level !== 'number') {
 			return undefined;
 		}
 		builds.push({ contentKey, level });
