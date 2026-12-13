@@ -77,10 +77,10 @@ pub struct PassiveAtLevel {
     /// The weapon sets it is taken in: at the level, or for a passive taken later, at the next
     /// level it is taken at, as the player will take it next.
     pub weapon_sets: TakenIn,
-    /// The level it is held since, without a break up to the level, whatever its weapon set
-    /// (`Build::passives_held_since_in_any_set`; `specs.md`, Passive tree: a known limit), by
-    /// which the stats of the passives are ordered; none for a passive taken later, which they
-    /// leave out.
+    /// The level it is held since, without a break up to the level, as its card says it
+    /// (`Build::passives_held_since`), whatever the weapon set shown (`specs.md`, Passive tree:
+    /// a known limit), by which the stats of the passives are ordered; none for a passive taken
+    /// later, which they leave out.
     pub held_since: Option<u32>,
 }
 
@@ -307,7 +307,7 @@ impl PassiveTree {
                 .or_insert((drawn_place, SetsAroundTheLevel::nothing_read(level_before)));
             *sets = sets.with_a_taking(taking, level, level_before);
         }
-        let held_since = build.passives_held_since_in_any_set(level);
+        let held_since = build.passives_held_since(level, self);
         let mut passives = Vec::with_capacity(sets_by_place.len());
         let mut points_spent = PointsSpent::default();
         for (place_in_tree, (drawn_place, sets)) in sets_by_place {

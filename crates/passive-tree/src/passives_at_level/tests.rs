@@ -441,6 +441,18 @@ fn a_passive_written_in_entries_that_follow_one_another_is_held_since_the_first(
 }
 
 #[test]
+fn a_passive_gone_from_one_weapon_set_to_the_other_is_held_since_the_set_it_is_in_has_it() {
+    let tree = druid_tree_with_a_choice_of_the_oracle();
+    let build = oracle_taking(&json!([
+        {"id": "bears1", "weapon_set": 1, "level_interval": [10, 30]},
+        {"id": "bears1", "weapon_set": 2, "level_interval": [31, 100]}
+    ]));
+
+    // As its card says it: set I gave it back at 31, set II holds it since then.
+    assert_eq!(held_since_at(&tree, &build, 50), [since("bears1", 31)]);
+}
+
+#[test]
 fn a_passive_held_by_entries_of_several_sets_is_held_since_the_first_of_them_without_a_break() {
     let tree = druid_tree_with_a_choice_of_the_oracle();
     let build = oracle_taking(&json!([
