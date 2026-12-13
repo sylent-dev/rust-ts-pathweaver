@@ -33,14 +33,26 @@ describe('the lines added up', () => {
 		).toEqual(['Gain 0.58 Charges per second', 'Regenerate 0.3% of maximum Life per second']);
 	});
 
-	it('keeps the decimals of the numbers it adds, never more nor fewer', () => {
+	it('rounds a sum to the most decimals of the numbers it adds, its zeros at the end dropped', () => {
 		expect(
 			linesOf(
 				['Gain 0.125 Charges per second'],
 				['Gain 0.25 Charges per second'],
-				['Regenerate 0.125% of maximum Life per second']
+				['Regenerate 0.125% of maximum Life per second'],
+				['0.25% of Damage Leeched as Life'],
+				['0.25% of Damage Leeched as Life']
 			)
-		).toEqual(['Gain 0.375 Charges per second', 'Regenerate 0.125% of maximum Life per second']);
+		).toEqual([
+			'Gain 0.375 Charges per second',
+			'Regenerate 0.125% of maximum Life per second',
+			'0.5% of Damage Leeched as Life'
+		]);
+	});
+
+	it('rounds a sum to the most decimals, whichever line writes them first', () => {
+		expect(linesOf(['Gain 0.25 Charges per second'], ['Gain 0.125 Charges per second'])).toEqual([
+			'Gain 0.375 Charges per second'
+		]);
 	});
 
 	it('compares the texts as they are shown, a keyword in brackets as its words', () => {
@@ -227,23 +239,28 @@ describe('the stats of the passives a build has taken at a level', () => {
 		statsAtLevel(atLevel, weaponSet, drawn, passiveText).lines.map((line) => line.text);
 
 	it('orders the lines by the level of the passive that first gives them, then the tree', () => {
-		expect(linesAt([passiveTaken(0, 20), passiveTaken(1, 5), passiveTaken(2, 20)])).toEqual([
-			'10% increased Cold Damage',
-			'15% increased Fire Damage'
-		]);
+		expect(
+			linesAt([
+				passiveTaken({ drawnPlace: 0, heldSince: 20 }),
+				passiveTaken({ drawnPlace: 1, heldSince: 5 }),
+				passiveTaken({ drawnPlace: 2, heldSince: 20 })
+			])
+		).toEqual(['10% increased Cold Damage', '15% increased Fire Damage']);
 		// Given in the other order: the order of the tree still decides between the two.
-		expect(linesAt([passiveTaken(1, 5), passiveTaken(0, 5)])).toEqual([
-			'10% increased Fire Damage',
-			'10% increased Cold Damage'
-		]);
+		expect(
+			linesAt([
+				passiveTaken({ drawnPlace: 1, heldSince: 5 }),
+				passiveTaken({ drawnPlace: 0, heldSince: 5 })
+			])
+		).toEqual(['10% increased Fire Damage', '10% increased Cold Damage']);
 	});
 
 	it('adds the shared passives and those of the weapon set, never those taken later', () => {
 		const atLevel = [
-			passiveTaken(0, 2),
-			passiveTaken(1, 3, 'secondSetAlone'),
-			passiveTaken(2, 4, 'firstSetAlone'),
-			passiveTakenLater(1)
+			passiveTaken({ drawnPlace: 0, heldSince: 2 }),
+			passiveTaken({ drawnPlace: 1, heldSince: 3, weaponSets: 'secondSetAlone' }),
+			passiveTaken({ drawnPlace: 2, heldSince: 4, weaponSets: 'firstSetAlone' }),
+			passiveTakenLater({ drawnPlace: 1 })
 		];
 		expect(linesAt(atLevel, 1)).toEqual(['15% increased Fire Damage']);
 		expect(linesAt(atLevel, 2)).toEqual(['10% increased Fire Damage', '10% increased Cold Damage']);
@@ -251,7 +268,17 @@ describe('the stats of the passives a build has taken at a level', () => {
 	});
 
 	it('counts the passives taken without a stat, or whose texts the game data lack', () => {
-		expect(statsAtLevel([passiveTaken(3, 1), passiveTaken(4, 1)], 1, drawn, passiveText)).toEqual({
+		expect(
+			statsAtLevel(
+				[
+					passiveTaken({ drawnPlace: 3, heldSince: 1 }),
+					passiveTaken({ drawnPlace: 4, heldSince: 1 })
+				],
+				1,
+				drawn,
+				passiveText
+			)
+		).toEqual({
 			passiveCount: 2,
 			lines: []
 		});

@@ -67,9 +67,9 @@ function buildOfTwoAttributesAndANotable() {
 		...noPassiveAt(),
 		// Against the order of the tree, which the core gives: the panel orders them itself.
 		passives: [
-			passiveTaken(firstAttribute, 1),
-			...(level >= 10 ? [passiveTaken(secondAttribute, 10)] : []),
-			passiveTaken(notable, 1, 'secondSetAlone')
+			passiveTaken({ drawnPlace: firstAttribute, heldSince: 1 }),
+			...(level >= 10 ? [passiveTaken({ drawnPlace: secondAttribute, heldSince: 10 })] : []),
+			passiveTaken({ drawnPlace: notable, heldSince: 1, weaponSets: 'secondSetAlone' })
 		].toSorted((one, other) => other.drawnPlace - one.drawnPlace)
 	});
 	return {
@@ -83,7 +83,7 @@ function buildOfTwoAttributesAndANotable() {
 function buildTaking(places: readonly number[]) {
 	const treeAt = (): TreeAtLevel => ({
 		...noPassiveAt(),
-		passives: places.map((place) => passiveTaken(place, 1))
+		passives: places.map((place) => passiveTaken({ drawnPlace: place, heldSince: 1 }))
 	});
 	return { ...openedBuild('a build'), kept: keptInTests({ treeAt }) };
 }

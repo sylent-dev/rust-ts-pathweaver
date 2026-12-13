@@ -40,20 +40,27 @@ export function noPassiveAt(): TreeAtLevel {
 	};
 }
 
-/** A passive the build takes at the level, held since a level, in these weapon sets. */
-export function passiveTaken(
-	drawnPlace: number,
-	heldSince: number,
-	weaponSets: PassiveAtLevel['weaponSets'] = 'bothSets'
-): PassiveAtLevel {
+/** A passive the build takes at the level, held since a level, in these weapon sets (both). */
+export function passiveTaken({
+	drawnPlace,
+	heldSince,
+	weaponSets = 'bothSets'
+}: {
+	drawnPlace: number;
+	heldSince: number;
+	weaponSets?: PassiveAtLevel['weaponSets'];
+}): PassiveAtLevel {
 	return { drawnPlace, state: 'taken', weaponSets, heldSince };
 }
 
-/** A passive the build takes after the level, in these weapon sets. */
-export function passiveTakenLater(
-	drawnPlace: number,
-	weaponSets: PassiveAtLevel['weaponSets'] = 'bothSets'
-): PassiveAtLevel {
+/** A passive the build takes after the level, in these weapon sets (both). */
+export function passiveTakenLater({
+	drawnPlace,
+	weaponSets = 'bothSets'
+}: {
+	drawnPlace: number;
+	weaponSets?: PassiveAtLevel['weaponSets'];
+}): PassiveAtLevel {
 	return { drawnPlace, state: 'takenLater', weaponSets, heldSince: undefined };
 }
 

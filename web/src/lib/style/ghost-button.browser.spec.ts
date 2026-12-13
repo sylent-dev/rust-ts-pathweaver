@@ -1,6 +1,7 @@
 // The button without a box (.ghost-button, base.css), in a real browser: the buttons of the bar of
 // the tree, the cross of the stats, the cross of the search and the set not shown on the switch of
-// the weapon set, drawn alike, at rest and on hover, each with its own corners.
+// the weapon set, drawn alike, at rest and on hover, each with its own corners; the set shown in
+// the bar, in its colour.
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
@@ -10,7 +11,7 @@ import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import PassiveStatsPanel from '#lib/tree/PassiveStatsPanel.svelte';
 import TreeControls from '#lib/tree/TreeControls.svelte';
 import TreeSearchField from '#lib/tree/TreeSearchField.svelte';
-import { tokenColour } from './token-colour.test-helper.ts';
+import { backgroundOf, looksOf, tokenColour } from './token-colour.test-helper.ts';
 import './tokens.css';
 import './base.css';
 
@@ -80,22 +81,6 @@ function buttonsWithoutABox(): Element[] {
 	];
 }
 
-/** The colour and the background of a button, as the browser computes them. */
-function looksOf(button: Element): string[] {
-	const style = getComputedStyle(button);
-	return [style.color, style.backgroundColor];
-}
-
-/** The colour of this background (`var(--hover-tile)`), as the browser computes it. */
-function backgroundOf(background: string): string {
-	const probe = document.createElement('div');
-	probe.style.background = background;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).backgroundColor;
-	probe.remove();
-	return colour;
-}
-
 describe('a button without a box', () => {
 	it('is drawn in the weak grey, without a background nor a border, its corners its own', () => {
 		mountTheButtonsWithoutABox();
@@ -128,5 +113,22 @@ describe('a button without a box', () => {
 		}
 		const tile = [tokenColour('--text'), backgroundOf('var(--hover-tile)')];
 		expect(onHover).toEqual(buttons.map(() => tile));
+	});
+
+	it('keeps the set shown in the bar in its colour, without a fill, a tile behind it on hover', async () => {
+		// At once: the colour of a set of the bar moves in 120 ms otherwise.
+		await commands.setMotion('reduce');
+		mountTheButtonsWithoutABox();
+		const setOne = document.querySelector('.bottom-bar [aria-pressed="true"]');
+		if (setOne === null) {
+			throw new Error('no set shown in the bar');
+		}
+		const atRest = looksOf(setOne);
+		await userEvent.hover(setOne);
+		expect([setOne.textContent.trim(), atRest, looksOf(setOne)]).toEqual([
+			'Set I',
+			[tokenColour('--tree-set-1'), 'rgba(0, 0, 0, 0)'],
+			[tokenColour('--tree-set-1'), backgroundOf('var(--hover-tile)')]
+		]);
 	});
 });

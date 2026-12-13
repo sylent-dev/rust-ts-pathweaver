@@ -50,9 +50,9 @@ function buildTakingTwoCritHits() {
 		throw new Error('« crit hit » finds fewer than two passives');
 	}
 	const treeAt = (_tree: unknown, level: number): TreeAtLevel => {
-		const passives: TreeAtLevel['passives'] = [passiveTaken(first, 1)];
+		const passives: TreeAtLevel['passives'] = [passiveTaken({ drawnPlace: first, heldSince: 1 })];
 		if (level <= 50) {
-			passives.push(passiveTakenLater(second));
+			passives.push(passiveTakenLater({ drawnPlace: second }));
 		}
 		return { ...noPassiveAt(), passives };
 	};

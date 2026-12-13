@@ -10,7 +10,7 @@ import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
-import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
+import { backgroundOf, looksOf, tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import {
 	BOW,
 	boxWordsOf,
@@ -31,22 +31,6 @@ afterEach(async () => {
 	document.body.replaceChildren();
 	await resetPageState();
 });
-
-/** The colour and the background of an element, as the browser computes them. */
-function looksOf(element: Element): string[] {
-	const style = getComputedStyle(element);
-	return [style.color, style.backgroundColor];
-}
-
-/** The colour of this background (`var(--hover-tile)`), as the browser computes it. */
-function backgroundOf(background: string): string {
-	const probe = document.createElement('div');
-	probe.style.background = background;
-	document.body.append(probe);
-	const colour = getComputedStyle(probe).backgroundColor;
-	probe.remove();
-	return colour;
-}
 
 describe('the Inventory tab', () => {
 	it('draws the slots at 44 pixels a cell, 32 pixels from its left edge, the switch at its right', async () => {

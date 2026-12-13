@@ -72,11 +72,12 @@ export interface StatLine {
 
 /**
  * A line of a passive as the rule reads it, one kind per case of `specs.md`: its text as the card
- * shows it, each number `#` (`template`), and what it adds up with (`key`). A key never holds two
- * kinds: a line without a number has none in its key, a line of one number written two ways is
- * never `added`, and each line of « more » or « less » takes a line of its own (`addedUp`).
+ * shows it, each number `#` (`template`), what it adds up with (`key`, `lineKey`), and the most
+ * decimals it writes a number with (`decimals`). A key never holds two kinds: a line without a
+ * number has none in its key, a line of one number written two ways is never `added`, and each
+ * line of « more » or « less » takes a line of its own.
  */
-type ReadStat =
+type ReadStat = { readonly decimals: number } & (
 	| {
 			/** Without a number: shown once, however many passives give it. */
 			readonly kind: 'once';
@@ -87,7 +88,7 @@ type ReadStat =
 			/** « #% more » or « #% less », which multiply: each shown as it is written. */
 			readonly kind: 'eachShown';
 			/** Its text, as it is shown. */
-			readonly key: string;
+			readonly text: string;
 			readonly template: string;
 			readonly numbers: readonly number[];
 	  }
@@ -106,7 +107,8 @@ type ReadStat =
 			readonly template: string;
 			readonly signedNumber: number;
 			readonly opposite: Opposite;
-	  };
+	  }
+);
 
 /**
  * A line being added up: the first of its stats met, the sums of the numbers it adds up, and the
@@ -138,15 +140,22 @@ function onThePositiveSide(
 	return undefined;
 }
 
+/** The most decimals of numbers as they are written: 3 for `0.125` and `0.25`. */
+function decimalsOf(written: readonly string[]): number {
+	return Math.max(0, ...written.map((number) => number.split('.')[1]?.length ?? 0));
+}
+
 /** How a line of a passive adds up, as its card shows it. */
 function readStat(shown: string): ReadStat {
-	const numbers = (shown.match(NUMBER) ?? []).map(Number);
+	const written = shown.match(NUMBER) ?? [];
+	const numbers = written.map(Number);
+	const decimals = decimalsOf(written);
 	const template = shown.replace(NUMBER, NUMBER_MARK);
 	if (numbers.length === 0) {
-		return { kind: 'once', key: template, template };
+		return { kind: 'once', key: template, template, decimals };
 	}
 	if (MULTIPLYING_LINE.test(template)) {
-		return { kind: 'eachShown', key: shown, template, numbers };
+		return { kind: 'eachShown', text: shown, template, numbers, decimals };
 	}
 	const [first = 0] = numbers;
 	const twoWays = numbers.length === 1 ? onThePositiveSide(template) : undefined;
@@ -158,7 +167,8 @@ function readStat(shown: string): ReadStat {
 			key: twoWays.template,
 			template: twoWays.template,
 			signedNumber,
-			opposite
+			opposite,
+			decimals
 		};
 	}
 	// Both numbers of a range add up, else the first, the others a condition that must be the
@@ -170,8 +180,31 @@ function readStat(shown: string): ReadStat {
 		key: conditions.length === 0 ? template : `${template}\u0000${conditions.join(',')}`,
 		template,
 		added: numbers.slice(0, addedCount),
-		conditions
+		conditions,
+		decimals
 	};
+}
+
+/**
+ * The key of the line a stat adds up with: its own, but for a line of « more » or « less », of
+ * its own each time its text is met, which counts it in `occurrences`, by its text.
+ */
+function lineKey(stat: ReadStat, occurrences: Map<string, number>): string {
+	switch (stat.kind) {
+		case 'once':
+		case 'added':
+		case 'twoWays':
+			return stat.key;
+		case 'eachShown': {
+			const occurrence = (occurrences.get(stat.text) ?? 0) + 1;
+			occurrences.set(stat.text, occurrence);
+			return `${stat.text}\u0000${String(occurrence)}`;
+		}
+		default:
+			// A kind added to `ReadStat` and not sorted here stops the type check.
+			stat satisfies never;
+			return '';
+	}
 }
 
 /** The numbers a stat adds to its line: none for a line shown as it is written. */
@@ -189,14 +222,6 @@ function addedNumbers(stat: ReadStat): readonly number[] {
 			stat satisfies never;
 			return [];
 	}
-}
-
-/** The most decimals a number of a text is written with: 3 for « Gain 0.125 Charges ». */
-function decimalsWritten(shown: string): number {
-	return Math.max(
-		0,
-		...(shown.match(NUMBER) ?? []).map((number) => number.split('.')[1]?.length ?? 0)
-	);
 }
 
 /**
@@ -262,25 +287,17 @@ function lineOf({ key, stat, sums, decimals }: LineTotal): StatLine | undefined 
  */
 export function addedUp(statsOfEachPassive: Iterable<readonly string[]>): StatLine[] {
 	const totals = new Map<string, LineTotal>();
-	/** How many times each line of « more » or « less » has been met, by its text. */
 	const occurrences = new Map<string, number>();
 	for (const stats of statsOfEachPassive) {
 		for (const text of stats) {
-			const shown = gameWords(text);
-			const stat = readStat(shown);
-			let { key } = stat;
-			if (stat.kind === 'eachShown') {
-				const occurrence = (occurrences.get(key) ?? 0) + 1;
-				occurrences.set(key, occurrence);
-				key = `${key}\u0000${String(occurrence)}`;
-			}
-			const decimals = decimalsWritten(shown);
+			const stat = readStat(gameWords(text));
+			const key = lineKey(stat, occurrences);
 			const total = totals.get(key);
 			if (total === undefined) {
-				totals.set(key, { key, stat, sums: [...addedNumbers(stat)], decimals });
+				totals.set(key, { key, stat, sums: [...addedNumbers(stat)], decimals: stat.decimals });
 				continue;
 			}
-			total.decimals = Math.max(total.decimals, decimals);
+			total.decimals = Math.max(total.decimals, stat.decimals);
 			for (const [at, number] of addedNumbers(stat).entries()) {
 				total.sums[at] = (total.sums[at] ?? 0) + number;
 			}

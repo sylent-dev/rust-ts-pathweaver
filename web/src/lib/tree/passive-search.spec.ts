@@ -108,9 +108,9 @@ describe('the passives a search finds', () => {
 describe('the count of the passives found', () => {
 	/** Taken at the level at place 0, later at place 2, the others not taken. */
 	const takenAtLevel: TakenAtLevel = [
-		passiveTaken(0, 1),
+		passiveTaken({ drawnPlace: 0, heldSince: 1 }),
 		undefined,
-		passiveTakenLater(2, 'firstSetAlone'),
+		passiveTakenLater({ drawnPlace: 2, weaponSets: 'firstSetAlone' }),
 		undefined
 	];
 
