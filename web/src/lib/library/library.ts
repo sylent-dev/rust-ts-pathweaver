@@ -111,11 +111,10 @@ export class Library {
 	}
 
 	/**
-	 * The open builds kept last, in their order, each with its file, read once the writes asked
-	 * for before are done; none when none were kept. A build
-	 * whose file the library doesn't hold is left out. A failure to read is written to the
-	 * console, and gives undefined: the open builds may still be there, which must not be written
-	 * over.
+	 * The open builds stored last, in their order, each with its file, read once the writes asked
+	 * for before are done; none when none were stored. A build whose file the library doesn't
+	 * hold is left out. A failure to read is written to the console, and gives undefined: the open
+	 * builds may still be there, which must not be written over.
 	 */
 	async lastVisitOpenBuilds(): Promise<LastVisitOpenBuild[] | undefined> {
 		await this.written();
@@ -134,7 +133,7 @@ export class Library {
 			}
 			return lastVisitBuilds;
 		} catch (error) {
-			console.error('library: the open builds kept could not be read', error);
+			console.error('library: the stored open builds could not be read', error);
 			return undefined;
 		}
 	}
@@ -166,7 +165,7 @@ export class Library {
 		try {
 			return await storage.readBuilds();
 		} catch (error) {
-			console.error('library: the builds kept could not be read', error);
+			console.error('library: the stored builds could not be read', error);
 			return [];
 		}
 	}

@@ -98,6 +98,15 @@ describe('a row of the library', () => {
 		expect(wordsOf(row, '.meta')).toBe('snapshot');
 	});
 
+	it('parts the author or the ascendancy alone from the levels', async () => {
+		const byAuthor = await drawn(rowOf({ author: 'Lolcohol' }));
+		expect(wordsOf(byAuthor, '.meta')).toBe('by Lolcohol · levels 1–100');
+		unmountEveryComponent();
+
+		const ofAscendancy = await drawn(rowOf({ ascendancy: 'Sorceress1' }));
+		expect(wordsOf(ofAscendancy, '.meta')).toBe('Stormweaver (Sorceress) · levels 1–100');
+	});
+
 	it('writes an ascendancy the game data don’t know as its id, in an isolate', async () => {
 		const row = await drawn(rowOf({ author: 'אבי', ascendancy: 'Ranger2' }));
 

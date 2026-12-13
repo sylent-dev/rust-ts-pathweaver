@@ -93,18 +93,18 @@ describe('the next visit', () => {
 			expect(giveOpenBuilds).toBeTypeOf('function');
 		});
 		await library.written();
-		const keptWhileReopening = [...storage.openBuildsWritten];
+		const storedWhileReopening = [...storage.openBuildsWritten];
 		giveOpenBuilds?.();
 		await reopened;
 		flushSync();
 		await library.written();
-		const keptOnceOpen = storage.openBuildsWritten.at(-1);
+		const storedOnceOpen = storage.openBuildsWritten.at(-1);
 		openBuilds.showLevel(40);
 		flushSync();
 		await library.written();
 
 		const contentKey = openBuilds.current?.contentKey ?? '';
-		expect([keptWhileReopening, keptOnceOpen, storage.openBuildsWritten.at(-1)]).toEqual([
+		expect([storedWhileReopening, storedOnceOpen, storage.openBuildsWritten.at(-1)]).toEqual([
 			[],
 			{ builds: [{ contentKey, level: 12 }], shownKey: contentKey },
 			{ builds: [{ contentKey, level: 40 }], shownKey: contentKey }

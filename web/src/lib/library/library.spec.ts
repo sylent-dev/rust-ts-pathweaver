@@ -249,7 +249,7 @@ describe('the open builds kept at the last visit', () => {
 
 		expect(await library.lastVisitOpenBuilds()).toBeUndefined();
 		expect(error).toHaveBeenCalledExactlyOnceWith(
-			'library: the open builds kept could not be read',
+			'library: the stored open builds could not be read',
 			new Error('disk gone')
 		);
 	});
@@ -313,7 +313,7 @@ describe('the builds kept', () => {
 
 		expect(await library.storedBuilds()).toEqual([]);
 		expect(error).toHaveBeenCalledExactlyOnceWith(
-			'library: the builds kept could not be read',
+			'library: the stored builds could not be read',
 			new Error('disk gone')
 		);
 	});
@@ -393,8 +393,8 @@ describe('a storage that opens slowly', () => {
 		const library = new Library(() => new Promise(() => {}));
 		library.keepOpened(libraryBuild('a', 1_000));
 		let builds: LibraryBuild[] | undefined;
-		void library.storedBuilds().then((kept) => {
-			builds = kept;
+		void library.storedBuilds().then((stored) => {
+			builds = stored;
 		});
 
 		await vi.advanceTimersByTimeAsync(STORAGE_WAIT_MS - 1);

@@ -54,36 +54,36 @@ describe('the open builds kept as they change', () => {
 		const library = new Library(() => Promise.resolve(storage));
 		const openBuilds = opened('a', 'b');
 		const stop = keepOpenBuildsAsTheyChange(openBuilds, library);
-		/** The open builds once kept, after a change. */
-		const keptAfter = async (change: () => void): Promise<unknown> => {
+		/** The open builds once stored, after a change. */
+		const storedAfter = async (change: () => void): Promise<unknown> => {
 			change();
 			flushSync();
 			await library.written();
 			return storage.openBuildsWritten.at(-1);
 		};
 
-		expect(await keptAfter(() => {})).toEqual({
+		expect(await storedAfter(() => {})).toEqual({
 			builds: [
 				{ contentKey: 'a', level: 100 },
 				{ contentKey: 'b', level: 100 }
 			],
 			shownKey: 'b'
 		});
-		expect(await keptAfter(() => openBuilds.showLevel(30))).toEqual({
+		expect(await storedAfter(() => openBuilds.showLevel(30))).toEqual({
 			builds: [
 				{ contentKey: 'a', level: 100 },
 				{ contentKey: 'b', level: 30 }
 			],
 			shownKey: 'b'
 		});
-		expect(await keptAfter(() => openBuilds.show('a'))).toEqual({
+		expect(await storedAfter(() => openBuilds.show('a'))).toEqual({
 			builds: [
 				{ contentKey: 'a', level: 100 },
 				{ contentKey: 'b', level: 30 }
 			],
 			shownKey: 'a'
 		});
-		expect(await keptAfter(() => openBuilds.close('a'))).toEqual({
+		expect(await storedAfter(() => openBuilds.close('a'))).toEqual({
 			builds: [{ contentKey: 'b', level: 30 }],
 			shownKey: 'b'
 		});

@@ -38,9 +38,9 @@ export interface LibraryStorage {
 	writeBuild(build: LibraryBuild): Promise<void>;
 	/** Takes the build of a content key out of the library, for good; nothing when it holds none. */
 	removeBuild(contentKey: string): Promise<void>;
-	/** The open builds kept last, none when none were. */
+	/** The open builds stored last, none when none were. */
 	readOpenBuilds(): Promise<StoredOpenBuilds | undefined>;
-	/** Keeps the open builds, in place of those kept before. */
+	/** Stores the open builds, in place of those stored before. */
 	writeOpenBuilds(openBuilds: StoredOpenBuilds): Promise<void>;
 }
 

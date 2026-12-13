@@ -1,8 +1,9 @@
 // The rows of the library (specs.md, Library and Window layout): what the home page lists of each
 // build of the library, the last opened first. Its builds are read again by the core once, when
 // the page first needs them, each let go at once; then the rows follow the builds opened, without
-// reading them again. The one way the page changes the library, so that its rows and what it
-// stores always go together.
+// reading them again. The one way the page adds a build to the library or removes one, so that
+// its rows and the builds it stores always go together (the open builds are stored apart, without
+// a row: stored-open-builds.svelte.ts).
 
 import type { ReadBuild, ShownBuild } from '#lib/core.ts';
 import { readStoredBytes } from '#lib/page/read-files.ts';
@@ -126,7 +127,7 @@ export class LibraryRows {
 		try {
 			rowsRead = await rowsOf(await this.#library.storedBuilds());
 		} catch (error) {
-			console.error('library: the builds kept could not be read again', error);
+			console.error('library: the stored builds could not be read again', error);
 		}
 		this.#rows = rowsRead
 			.filter((row) => !this.#removedKeys.has(row.contentKey))
