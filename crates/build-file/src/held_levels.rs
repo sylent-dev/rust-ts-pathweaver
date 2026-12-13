@@ -113,9 +113,7 @@ impl Build {
         ascendancy_passives: &dyn AscendancyPassives,
     ) -> Option<u32> {
         if ascendancy_passives.is_of_an_ascendancy(id) {
-            return self
-                .passive_hold_in(id, &WeaponSet::ALL, level)
-                .map(LevelRange::first);
+            return self.passives_held_since_in_any_set(level).get(id).copied();
         }
         let holds = [WeaponSet::First, WeaponSet::Second]
             .into_iter()
@@ -123,6 +121,27 @@ impl Build {
                 self.passive_hold_in(id, &[weapon_set, WeaponSet::Shared], level)
             });
         holds.map(LevelRange::first).min()
+    }
+
+    /// For each passive the build takes at `level`, by its id, the level it holds it since,
+    /// without a break up to the level, whatever its weapon sets: its entries of every set that
+    /// follow one another or overlap are one hold. Read in one pass over the entries, for every
+    /// passive of a level at once.
+    #[must_use]
+    pub fn passives_held_since_in_any_set(&self, level: u32) -> BTreeMap<&str, u32> {
+        let settings = self.passive_settings().map(|setting| Setting {
+            what: setting.what.id,
+            levels: setting.levels,
+            note: setting.note,
+        });
+        let Holds(holds) = Holds::of(settings);
+        holds
+            .into_iter()
+            .filter_map(|(id, levels)| {
+                let hold = levels.iter().find(|hold| hold.contains(level))?;
+                Some((id, hold.first()))
+            })
+            .collect()
     }
 
     /// The hold of a passive that holds `level`: its entries of these weapon sets.

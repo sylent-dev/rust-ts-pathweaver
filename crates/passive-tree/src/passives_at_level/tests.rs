@@ -417,7 +417,25 @@ fn a_passive_is_held_since_the_first_level_of_its_entry_or_taken_later_from_its_
 }
 
 #[test]
-fn a_passive_held_by_several_entries_is_held_since_the_lowest_first_level_of_those_holding_it() {
+fn a_passive_written_in_entries_that_follow_one_another_is_held_since_the_first() {
+    let tree = druid_tree_with_a_choice_of_the_oracle();
+    let build = oracle_taking(&json!([
+        {"id": "bears1", "level_interval": [10, 20]},
+        {"id": "bears1", "level_interval": [21, 100]},
+        {"id": "bears2", "level_interval": [10, 20]},
+        {"id": "bears2", "level_interval": [22, 100]}
+    ]));
+
+    // As its card says it: `bears1` without a break since 10; `bears2`, given back at 21, since
+    // 22, its nearest wrong neighbour.
+    assert_eq!(
+        taken_since_at(&tree, &build, 50),
+        [since("bears1", 10), since("bears2", 22)]
+    );
+}
+
+#[test]
+fn a_passive_held_by_entries_of_several_sets_is_held_since_the_first_of_them_without_a_break() {
     let tree = druid_tree_with_a_choice_of_the_oracle();
     let build = oracle_taking(&json!([
         {"id": "bears1", "level_interval": [10, 100]},
@@ -427,14 +445,14 @@ fn a_passive_held_by_several_entries_is_held_since_the_lowest_first_level_of_tho
     ]));
 
     // `bears1`, held in set II from 5 and shared from 10, whatever its weapon set: since 5
-    // while set II holds it, since 10 once set II gives it back. `bears2`, taken later in set II
-    // from 30, then held since 30 when set I takes it too at 60.
+    // without a break, set II giving it back at 51 when the shared entry holds it still.
+    // `bears2`, taken later in set II from 30, then held since 30 when set I takes it too at 60.
     assert_eq!(
         taken_since_at(&tree, &build, 20),
         [since("bears1", 5), since("bears2", 30)]
     );
     assert_eq!(
         taken_since_at(&tree, &build, 70),
-        [since("bears1", 10), since("bears2", 30)]
+        [since("bears1", 5), since("bears2", 30)]
     );
 }

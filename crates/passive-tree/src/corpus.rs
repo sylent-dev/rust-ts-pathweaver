@@ -256,7 +256,8 @@ fn the_passives_of_each_build_of_the_corpus_at_each_level_are_those_it_holds_the
 /// file of poe2.tools), read again from the file and the tree at each call rather than kept
 /// between levels: measured on 2026-12-06 at 0.5.5, on the computer of the owner, 0.44 ms a
 /// level unoptimised and 0.07 ms optimised (`--release`), against 16.7 ms a frame at 60
-/// frames a second. Run it with `cargo test --release -p pathweaver-passive-tree well_under --
+/// frames a second; on 2026-12-13 at 1.0, 0.5 ms and 0.08 ms, then 0.63 ms and 0.09 ms once
+/// each passive is held since the first of its entries that follow one another (11a). Run it with `cargo test --release -p pathweaver-passive-tree well_under --
 /// --ignored --nocapture`.
 #[test]
 #[ignore = "a measure; reads the corpus of inputs/builds"]
