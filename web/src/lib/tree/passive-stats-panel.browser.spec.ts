@@ -62,20 +62,25 @@ function taken(
 
 /**
  * A build that takes an attribute passive from level 1, a second from level 10, and a notable in
- * set II alone from level 1; the notable, its place.
+ * set II alone from level 1; the first attribute passive and the notable, their places.
  */
 function buildOfTwoAttributesAndANotable() {
 	const [firstAttribute = 0, secondAttribute = 0] = placesOf('attribute', 2);
 	const [notable = 0] = placesOf('notable', 1);
 	const treeAt = (_tree: unknown, level: number): TreeAtLevel => ({
 		...noPassiveAt(),
+		// Against the order of the tree, which the core gives: the panel orders them itself.
 		passives: [
 			taken(firstAttribute, 1),
 			...(level >= 10 ? [taken(secondAttribute, 10)] : []),
 			taken(notable, 1, 'secondSetAlone')
-		]
+		].toSorted((one, other) => other.drawnPlace - one.drawnPlace)
 	});
-	return { build: { ...openedBuild('a build'), kept: keptInTests({ treeAt }) }, notable };
+	return {
+		build: { ...openedBuild('a build'), kept: keptInTests({ treeAt }) },
+		firstAttribute,
+		notable
+	};
 }
 
 /** A build that takes these passives at every level, since level 1. */
@@ -190,17 +195,20 @@ describe('the panel of the stats of the passives', () => {
 	});
 
 	it('follows the weapon set shown, the passives of set II added in set II', async () => {
-		const { build, notable } = buildOfTwoAttributesAndANotable();
+		const { build, firstAttribute, notable } = buildOfTwoAttributesAndANotable();
 		const panel = await panelOf(build);
 		await userEvent.click(statsButtonIn(panel));
 		shownWeaponSet.show(2);
 		flushSync();
 
 		expect(textIn(panel, 'p')).toBe('At 100 · set II · passives only, no jewels nor gear');
-		// Both taken since level 1: in the order of the tree.
-		const lines = linesIn(panel).map(([text]) => text);
-		expect(lines.toSorted()).toEqual(
-			['+10 to any Attribute', ...statsOf(notable).map(gameWords)].toSorted()
+		// Both taken since level 1, given against the order of the tree: in its order.
+		const attributeLines = ['+10 to any Attribute'];
+		const notableLines = statsOf(notable).map(gameWords);
+		expect(linesIn(panel).map(([text]) => text)).toEqual(
+			firstAttribute < notable
+				? [...attributeLines, ...notableLines]
+				: [...notableLines, ...attributeLines]
 		);
 	});
 

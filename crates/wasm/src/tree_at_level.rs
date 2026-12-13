@@ -28,8 +28,8 @@ pub struct PassiveAtLevel {
     /// The weapon sets it is taken in: at the level, or for a passive taken later, at the next
     /// level it is taken at.
     pub weapon_sets: TakenIn,
-    /// The level it is held since, whatever its weapon set; for a passive taken later, the next
-    /// level it is taken at.
+    /// The level it is taken since, whatever its weapon set; for a passive taken later, the
+    /// next level it is taken at.
     pub taken_since: u32,
 }
 

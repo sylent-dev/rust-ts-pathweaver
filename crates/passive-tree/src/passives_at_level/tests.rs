@@ -406,8 +406,14 @@ fn a_passive_is_held_since_the_first_level_of_its_entry_or_taken_later_from_its_
         taken_since_at(&tree, &build, 30),
         [since("bears1", 1), since("bears2", 10), since("bears3", 40)]
     );
-    assert_eq!(taken_since_at(&tree, &build, 50)[2], since("bears3", 40));
-    assert_eq!(taken_since_at(&tree, &build, 5)[1], since("bears2", 10));
+    assert_eq!(
+        taken_since_at(&tree, &build, 50),
+        [since("bears1", 1), since("bears2", 10), since("bears3", 40)]
+    );
+    assert_eq!(
+        taken_since_at(&tree, &build, 5),
+        [since("bears1", 1), since("bears2", 10), since("bears3", 10)]
+    );
 }
 
 #[test]

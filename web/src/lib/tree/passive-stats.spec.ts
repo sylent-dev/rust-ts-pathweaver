@@ -117,6 +117,12 @@ describe('a stat written both ways', () => {
 		expect(linesOf(['10% increased Armour'], ['10% reduced Armour'])).toEqual([]);
 	});
 
+	it('shows no line when its sides cancel out once shown, their decimals added', () => {
+		expect(
+			linesOf(['+0.1 metres to Range'], ['+0.2 metres to Range'], ['-0.3 metres to Range'])
+		).toEqual([]);
+	});
+
 	it('reads a word alone, never inside another', () => {
 		expect(linesOf(['Gain 5% of Damage as Extra Damage while Unincreased'])).toEqual([
 			'Gain 5% of Damage as Extra Damage while Unincreased'
@@ -208,7 +214,8 @@ describe('the stats of the passives a build has taken at a level', () => {
 			'10% increased Cold Damage',
 			'15% increased Fire Damage'
 		]);
-		expect(linesAt([taken(0, 5), taken(1, 5)])).toEqual([
+		// Given in the other order: the order of the tree still decides between the two.
+		expect(linesAt([taken(1, 5), taken(0, 5)])).toEqual([
 			'10% increased Fire Damage',
 			'10% increased Cold Damage'
 		]);

@@ -77,9 +77,10 @@ pub struct PassiveAtLevel {
     /// The weapon sets it is taken in: at the level, or for a passive taken later, at the next
     /// level it is taken at, as the player will take it next.
     pub weapon_sets: TakenIn,
-    /// The level it is held since: the lowest first level of the entries that hold it at the
-    /// level, whatever their weapon set; for a passive taken later, the next level it is taken
-    /// at. The stats of the passives are ordered by it (`specs.md`, Passive tree).
+    /// The level it is taken since: the lowest first level of the entries that hold it at the
+    /// level, whatever their weapon set (`specs.md`, Passive tree: a known limit), by which the
+    /// stats of the passives are ordered; for a passive taken later, which they leave out, the
+    /// next level it is taken at.
     pub taken_since: u32,
 }
 
@@ -156,13 +157,19 @@ struct NextTaking {
     sets: SetsHeld,
 }
 
+/// The weapon sets a build holds a passive in at a level, and the level it is taken since: the
+/// lowest first level of the entries that hold it there.
+#[derive(Debug, Clone, Copy)]
+struct HeldAtTheLevel {
+    sets: SetsHeld,
+    taken_since: u32,
+}
+
 /// The weapon sets a build holds a passive in around a level.
 #[derive(Debug, Clone, Copy)]
 struct SetsAroundTheLevel {
-    at_the_level: SetsHeld,
-    /// The lowest first level of the entries that hold the passive at the level; none when no
-    /// entry does.
-    held_since: Option<u32>,
+    /// None when no entry holds the passive at the level.
+    at_the_level: Option<HeldAtTheLevel>,
     /// None at the lowest level the build covers, which nothing comes before to compare with.
     at_the_level_before: Option<SetsHeld>,
     /// None for a passive the build doesn't take again after the level.
@@ -174,8 +181,7 @@ impl SetsAroundTheLevel {
     /// with.
     fn nothing_read(level_before: Option<u32>) -> Self {
         Self {
-            at_the_level: SetsHeld::default(),
-            held_since: None,
+            at_the_level: None,
             at_the_level_before: level_before.map(|_| SetsHeld::default()),
             next_taking: None,
         }
@@ -191,11 +197,17 @@ impl SetsAroundTheLevel {
     ) -> Self {
         let (levels, weapon_set) = (taking.levels, taking.passive.weapon_set);
         if levels.contains(level) {
-            self.at_the_level = self.at_the_level.with(weapon_set);
-            self.held_since = Some(
-                self.held_since
-                    .map_or(levels.first(), |since| since.min(levels.first())),
-            );
+            let first = levels.first();
+            self.at_the_level = Some(match self.at_the_level {
+                Some(held) => HeldAtTheLevel {
+                    sets: held.sets.with(weapon_set),
+                    taken_since: held.taken_since.min(first),
+                },
+                None => HeldAtTheLevel {
+                    sets: SetsHeld::default().with(weapon_set),
+                    taken_since: first,
+                },
+            });
         }
         let is_taken_before = level_before.is_some_and(|before| levels.contains(before));
         if let Some(before) = self
@@ -229,29 +241,37 @@ impl SetsAroundTheLevel {
         self
     }
 
-    /// Whether the passive is taken anew at the level: in a set it wasn't in at the level
-    /// before; one of its ascendancy, one thing whatever its sets (`changes.rs` of the build
-    /// file), only when it was in none.
-    fn is_newly_taken(self, is_of_an_ascendancy: bool) -> bool {
+    /// The weapon sets the passive is held in at the level; none when it isn't.
+    fn sets_at_the_level(self) -> SetsHeld {
+        self.at_the_level
+            .map_or(SetsHeld::default(), |held| held.sets)
+    }
+
+    /// Whether the passive, held in `sets` at the level, is taken anew there: in a set it wasn't
+    /// in at the level before; one of its ascendancy, one thing whatever its sets (`changes.rs`
+    /// of the build file), only when it was in none.
+    fn is_newly_taken(self, sets: SetsHeld, is_of_an_ascendancy: bool) -> bool {
         let Some(before) = self.at_the_level_before else {
             return false;
         };
         if is_of_an_ascendancy {
-            before.is_empty() && !self.at_the_level.is_empty()
+            before.is_empty()
         } else {
-            self.at_the_level.has_one_not_in(before)
+            sets.has_one_not_in(before)
         }
     }
 
     /// The passive at the level, if the build takes it then or later.
     fn at_level(self, drawn_place: DrawnPlace, passive: &TreePassive) -> Option<PassiveAtLevel> {
-        let (state, sets, taken_since) = if self.at_the_level.is_empty() {
-            let next = self.next_taking?;
-            (TakenState::TakenLater, next.sets, next.level)
-        } else if self.is_newly_taken(passive.is_of_an_ascendancy()) {
-            (TakenState::NewlyTaken, self.at_the_level, self.held_since?)
-        } else {
-            (TakenState::Taken, self.at_the_level, self.held_since?)
+        let (state, sets, taken_since) = match self.at_the_level {
+            None => {
+                let next = self.next_taking?;
+                (TakenState::TakenLater, next.sets, next.level)
+            }
+            Some(held) if self.is_newly_taken(held.sets, passive.is_of_an_ascendancy()) => {
+                (TakenState::NewlyTaken, held.sets, held.taken_since)
+            }
+            Some(held) => (TakenState::Taken, held.sets, held.taken_since),
         };
         Some(PassiveAtLevel {
             drawn_place,
@@ -300,7 +320,7 @@ impl PassiveTree {
             let Some(passive) = self.passives.get(place_in_tree) else {
                 continue;
             };
-            points_spent = points_spent.with_the_points_of(passive, sets.at_the_level);
+            points_spent = points_spent.with_the_points_of(passive, sets.sets_at_the_level());
             passives.extend(sets.at_level(drawn_place, passive));
         }
         TreeAtLevel {

@@ -24,9 +24,10 @@ export interface KeyPress {
 /**
  * What a key asks of the page, nothing for most. Esc closes the window, the menu or the box open,
  * or with none open the panel of the stats of the passives, but in a field, whose Esc is its own
- * (the search in the tree empties its text). ← and → go to the marker before and after the level, but in a field, where they move the caret,
- * under a box over the page, which hides the level, and with a key held, where they are a shortcut
- * of the browser (Alt and ←: the page before).
+ * (the search in the tree empties its text). ← and → go to the marker before and after the
+ * level, but in a field, where they move the caret, under a box over the page, which hides the
+ * level, and with a key held, where they are a shortcut of the browser (Alt and ←: the page
+ * before).
  */
 export function commandOf(press: KeyPress): PageCommand | undefined {
 	if (press.key === 'Escape') {
