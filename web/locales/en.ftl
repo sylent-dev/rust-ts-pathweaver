@@ -285,6 +285,26 @@ tree-points-spent = { $shared } { $shared ->
        *[other] points
     } · I { $firstSet } · II { $secondSet } · Ascendancy { $ascendancy }/{ $ascendancyPoints }
 
+# At the right of the bar under the tree, before the zoom: opens the panel of the stats of the
+# passives, and closes it.
+passive-stats-button = Stats
+# The title of the panel, and what a screen reader says of its cross.
+passive-stats-title = Passive stats
+passive-stats-close = Close the stats
+# Under the title, in the weak grey, after one another with a « · » (cards-separator): the level
+# added up, the weapon set in its colour, then what the sum leaves out. $level (Number), $set
+# (Number): 1 or 2.
+passive-stats-level = At { $level }
+passive-stats-set = { $set ->
+    [1] set I
+   *[other] set II
+}
+passive-stats-scope = passives only, no jewels nor gear
+# In italics in place of the lines, when the build has taken no passive at the level, or none with
+# a stat. $level (Number).
+passive-stats-no-passive = No passive taken at { $level }
+passive-stats-no-stats = No stats on the passives taken at { $level }
+
 ## Why a file is refused, written after its name, which the page shows in the colour of the text
 ## and the reason in the red; without a period at its end (the owner, 2026-11-23).
 

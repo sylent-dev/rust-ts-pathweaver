@@ -3,7 +3,14 @@ import { commandOf, type KeyPress } from './page-keys.ts';
 
 /** A key pressed on the page, outside a field, no box over it and no key held unless said. */
 function press(key: string, where: Partial<KeyPress> = {}): KeyPress {
-	return { key, isModified: false, isInField: false, isUnderBox: false, ...where };
+	return {
+		key,
+		isModified: false,
+		isInField: false,
+		isUnderBox: false,
+		isPopupOpen: false,
+		...where
+	};
 }
 
 describe('commandOf', () => {
@@ -28,9 +35,19 @@ describe('commandOf', () => {
 	});
 
 	it('closes the window, the menu or the box open with Esc, in a field and under a box too', () => {
-		expect(commandOf(press('Escape'))).toEqual({ kind: 'close-popup' });
-		expect(commandOf(press('Escape', { isInField: true }))).toEqual({ kind: 'close-popup' });
-		expect(commandOf(press('Escape', { isUnderBox: true }))).toEqual({ kind: 'close-popup' });
+		const open = { isPopupOpen: true };
+		expect(commandOf(press('Escape', open))).toEqual({ kind: 'close-popup' });
+		expect(commandOf(press('Escape', { ...open, isInField: true }))).toEqual({
+			kind: 'close-popup'
+		});
+		expect(commandOf(press('Escape', { ...open, isUnderBox: true }))).toEqual({
+			kind: 'close-popup'
+		});
+	});
+
+	it('closes the panel of the stats with Esc once no window is open, but in a field', () => {
+		expect(commandOf(press('Escape'))).toEqual({ kind: 'close-stats' });
+		expect(commandOf(press('Escape', { isInField: true }))).toBeUndefined();
 	});
 
 	it('asks nothing for the other keys', () => {

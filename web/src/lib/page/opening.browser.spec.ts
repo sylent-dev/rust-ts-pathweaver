@@ -8,6 +8,7 @@ import { resetPageState } from './page-state.test-helper.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { Opening } from './opening.svelte.ts';
 import { popup } from './popup.svelte.ts';
+import { statsPanel } from './stats-panel.svelte.ts';
 import { NOT_TEXT_FILE } from './dropped-files.test-helper.ts';
 
 /** A file of this text. */
@@ -33,6 +34,18 @@ describe('the files opened', () => {
 		await opening.open([buildA]);
 
 		expect([afterRefused, popup.openName]).toEqual(['builds-menu', undefined]);
+	});
+
+	it('close the panel of the stats when a build opens, dropped or pasted', async () => {
+		const opening = new Opening();
+		statsPanel.toggle();
+		await opening.open([NOT_TEXT_FILE]);
+		const afterRefused = statsPanel.isOpen;
+		await opening.open([buildA]);
+		const afterDropped = statsPanel.isOpen;
+		statsPanel.toggle();
+		await opening.openText('{ "name": "B" }');
+		expect([afterRefused, afterDropped, statsPanel.isOpen]).toEqual([true, false, false]);
 	});
 
 	it('keep each file refused with its reason, the others opened', async () => {

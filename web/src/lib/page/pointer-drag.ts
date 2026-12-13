@@ -39,7 +39,8 @@ type DraggedElement = Pick<
  * stops there: it is the end of the drag, not a click on what is around.
  *
  * Left to the component:
- * - the focus: the press doesn't select the text around, and so doesn't move the focus either;
+ * - the focus: the press doesn't select the text around, but the focus still leaves the element
+ *   that had it for the page, as on a click elsewhere (a field of the page loses it);
  * - `touch-action: none` in the style of the element, without which a touch screen takes the
  *   gesture back to scroll after a few pixels;
  * - handlers set once in its script: an attachment made again while its state changes detaches

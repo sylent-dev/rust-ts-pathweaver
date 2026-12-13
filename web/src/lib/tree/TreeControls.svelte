@@ -4,8 +4,9 @@
      owner, 2026-12-08), its height given to the canvas (TreePanel.svelte), which fits the build
      above it; Set I and Set II on its left, the set shown in its colour, the same set as the
      inventory's (weapon-set.svelte.ts), the points spent at the level in its middle, whatever the
-     width of its ends, and − + and the button that fits the build again on its right, buttons
-     without a box.
+     width of its ends, and on its right Stats, which opens the panel of the stats of the passives
+     (stats-panel.svelte.ts) and is shown pressed while it is open, then − + and the button that
+     fits the build again, buttons without a box.
      Only its buttons catch the pointer: the tree under the band is dragged and zoomed too. -->
 <script lang="ts" module>
 	/**
@@ -19,6 +20,7 @@
 	import type { PointsSpent } from '#lib/core.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/icons/Icon.svelte';
+	import { statsPanel } from '#lib/page/stats-panel.svelte.ts';
 	import { shownWeaponSet, WEAPON_SETS } from '#lib/page/weapon-set.svelte.ts';
 
 	interface Props {
@@ -48,6 +50,14 @@
 	</span>
 	<span class="points-spent">{t('tree-points-spent', { ...pointsSpent })}</span>
 	<span class="buttons zoom">
+		<button
+			type="button"
+			class="stats"
+			aria-pressed={statsPanel.isOpen}
+			onclick={() => statsPanel.toggle()}
+		>
+			<Icon name="list" size={14} />{t('passive-stats-button')}
+		</button>
 		<button type="button" aria-label={t('tree-zoom-out')} onclick={onzoomout}>
 			<Icon name="minus" size={14} />
 		</button>
@@ -131,6 +141,17 @@
 	}
 
 	button:hover {
+		color: var(--text);
+		background: var(--hover-tile);
+	}
+
+	/* Its icon before its word; pressed while the panel is open, as on hover. */
+	.stats {
+		gap: 6px;
+		padding: 0 8px;
+	}
+
+	.stats[aria-pressed='true'] {
 		color: var(--text);
 		background: var(--hover-tile);
 	}

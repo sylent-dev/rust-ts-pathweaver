@@ -13,6 +13,7 @@ import {
 import { libraryRowOf, libraryRows } from '#lib/library/library-rows.svelte.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { popup } from './popup.svelte.ts';
+import { statsPanel } from './stats-panel.svelte.ts';
 import { readFiles, readText, type FileRefusal, type ReadFile } from './read-files.ts';
 
 /** A file refused, its name and why. */
@@ -152,6 +153,7 @@ export class Opening {
 		}
 		keepInLibrary([read.build]);
 		openBuilds.open(read.build);
+		statsPanel.close();
 		this.dismissRefused();
 		return undefined;
 	}
@@ -164,9 +166,11 @@ export class Opening {
 		openBuilds.openAll(builds);
 		this.#refused = read.filter((file) => file.kind === 'refused');
 		// The build shown changed without a click, which would have closed the window or the menu
-		// open over the page (docs/technical-choices.md, State of the interface).
+		// open over the page (docs/technical-choices.md, State of the interface); the panel of the
+		// stats is closed when a build opens (specs.md, Passive tree: the stats).
 		if (builds.length > 0) {
 			popup.close();
+			statsPanel.close();
 		}
 	}
 }

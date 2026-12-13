@@ -9,6 +9,7 @@ import { openedBuild } from './opened-build.test-helper.ts';
 import { resetPageState } from './page-state.test-helper.ts';
 import { hearClick, hearKey } from './page-events.ts';
 import { popup } from './popup.svelte.ts';
+import { statsPanel } from './stats-panel.svelte.ts';
 
 /** The page: a field, a window and its trigger, a button elsewhere, as the layout hears it. */
 function showPage(): void {
@@ -126,5 +127,25 @@ describe('the window open', () => {
 		inside.addEventListener('click', () => inside.remove());
 		await userEvent.click(inside);
 		expect(popup.openName).toBe('level-changes');
+	});
+});
+
+describe('the panel of the stats of the passives', () => {
+	it('closes with Esc once no window is open, a click elsewhere leaving it open', async () => {
+		statsPanel.toggle();
+		popup.toggle('level-changes');
+		await userEvent.keyboard('{Escape}');
+		const withAWindow = [popup.openName, statsPanel.isOpen];
+		await userEvent.click(element('button', 'Elsewhere'));
+		const afterAClick = statsPanel.isOpen;
+		await userEvent.keyboard('{Escape}');
+		expect([withAWindow, afterAClick, statsPanel.isOpen]).toEqual([[undefined, true], true, false]);
+	});
+
+	it('stays open on Esc in a field, whose Esc is its own', async () => {
+		statsPanel.toggle();
+		await userEvent.click(element('input'));
+		await userEvent.keyboard('{Escape}');
+		expect(statsPanel.isOpen).toBe(true);
 	});
 });

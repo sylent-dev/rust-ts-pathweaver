@@ -177,7 +177,8 @@ describe('the passives the view of a build fits', () => {
 	const takenSo = (drawnPlace: number, state: PassiveAtLevel['state']): PassiveAtLevel => ({
 		drawnPlace,
 		state,
-		weaponSets: 'bothSets'
+		weaponSets: 'bothSets',
+		takenSince: 1
 	});
 
 	it('are those the build takes at the level or later, not the others', () => {

@@ -6,7 +6,8 @@
      beside it, the same card from one passive to the next, closed at once when the pointer leaves
      the passive, the pointer going through it to the passives it covers (5c8, the owner,
      2026-12-07), and once the tree moves under the pointer or the level or the build changes;
-     the field of the search over its top left, which counts the passives found.
+     the field of the search over its top left, which counts the passives found; the panel of the
+     stats of the passives over its right, once Stats opens it.
      Empty while the game data load, and when they couldn't.
      Its parent may draw its right edge (--tree-panel-edge, none by default): the line between the
      tree and the column of the Overview. -->
@@ -14,13 +15,16 @@
 	import { CardOnHover } from '#lib/cards/card-on-hover.svelte.ts';
 	import { besidePassive } from '#lib/cards/card-placement.ts';
 	import PinnedCard from '#lib/cards/PinnedCard.svelte';
-	import type { ReadBuild } from '#lib/core.ts';
+	import type { ReadBuild, TreeAtLevel } from '#lib/core.ts';
 	import type { PortraitSide } from '#lib/game-data/format.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { statsPanel } from '#lib/page/stats-panel.svelte.ts';
 	import { treeSearch } from '#lib/page/tree-search.svelte.ts';
 	import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 	import PassiveCard from './PassiveCard.svelte';
 	import { foundCounts, passivesFound } from './passive-search.ts';
+	import { statsAtLevel } from './passive-stats.ts';
+	import PassiveStatsPanel from './PassiveStatsPanel.svelte';
 	import { takenAtLevelOf } from './taken-at-level.ts';
 	import type { PlacedPassiveCard } from './passive-on-hover.ts';
 	import type { PassiveOnThePage } from './tree-hover.ts';
@@ -29,7 +33,7 @@
 	import TreeSearchField from './TreeSearchField.svelte';
 
 	interface Props {
-		build: Pick<ReadBuild, 'kept' | 'ascendancy'>;
+		build: Pick<ReadBuild, 'kept' | 'ascendancy' | 'levels'>;
 		/** The level shown. */
 		level: number;
 	}
@@ -71,6 +75,27 @@
 	/** How many passives it finds in the build and in the tree, which its field says. */
 	const counts = $derived(
 		found === undefined || takenAtLevel === undefined ? undefined : foundCounts(found, takenAtLevel)
+	);
+
+	/** The stats of the passives taken at a level, in the weapon set shown. */
+	function statsAt(passives: TreeAtLevel['passives']) {
+		return gameData === undefined || drawn === undefined
+			? undefined
+			: statsAtLevel(passives, shownWeaponSet.current, drawn.passives, gameData.passiveText);
+	}
+
+	/** The stats at the level, read only while their panel is open. */
+	const stats = $derived(
+		statsPanel.isOpen && atLevel !== undefined ? statsAt(atLevel.passives) : undefined
+	);
+	/**
+	 * The lines of the level before, which those changed are found by: none at the lowest level
+	 * of the build, which nothing comes before.
+	 */
+	const linesBefore = $derived(
+		stats === undefined || tree === undefined || level <= build.levels.lowest
+			? undefined
+			: statsAt(kept.treeAt(tree.kept, level - 1).passives)?.lines
 	);
 
 	/** The canvas the controls zoom, none while it isn't shown. */
@@ -136,6 +161,9 @@
 			onfit={() => treeCanvas?.fit()}
 		/>
 		<TreeSearchField {counts} />
+		{#if stats !== undefined}
+			<PassiveStatsPanel {stats} {linesBefore} {level} weaponSet={shownWeaponSet.current} />
+		{/if}
 	{/if}
 </div>
 

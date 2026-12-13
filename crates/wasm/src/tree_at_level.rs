@@ -28,6 +28,9 @@ pub struct PassiveAtLevel {
     /// The weapon sets it is taken in: at the level, or for a passive taken later, at the next
     /// level it is taken at.
     pub weapon_sets: TakenIn,
+    /// The level it is taken since, whatever its weapon set; for a passive taken later, the
+    /// next level it is taken at.
+    pub taken_since: u32,
 }
 
 /// When a build takes a passive, against a level, [`pathweaver_passive_tree::TakenState`] as
@@ -97,11 +100,13 @@ impl From<pathweaver_passive_tree::PassiveAtLevel> for PassiveAtLevel {
             drawn_place,
             state,
             weapon_sets,
+            taken_since,
         } = passive;
         Self {
             drawn_place: drawn_place.0,
             state: state.into(),
             weapon_sets: weapon_sets.into(),
+            taken_since,
         }
     }
 }
