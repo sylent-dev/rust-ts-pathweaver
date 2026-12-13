@@ -22,7 +22,7 @@
 		{@const isShown = shownWeaponSet.current === weaponSet}
 		<button
 			type="button"
-			class={[`weapon-set-${weaponSet}`, isShown && 'weapon-set-shown']}
+			class={['ghost-button', `weapon-set-${weaponSet}`, isShown && 'weapon-set-shown']}
 			aria-pressed={isShown}
 			onclick={() => {
 				hasChanged ||= shownWeaponSet.current !== weaponSet;
@@ -41,25 +41,13 @@
 		box-shadow: inset 0 0 0 1px var(--slot-line);
 	}
 
+	/* Without a box of its own (.ghost-button, base.css), square in the box of the switch; the set
+	   shown takes its colours from the global style sheet (.weapon-set-shown), also on hover. */
 	button {
 		height: 24px;
 		padding: 0 11px;
-		border: none;
 		border-radius: 0;
-		font: inherit;
 		font-size: var(--size-note);
-		cursor: pointer;
-	}
-
-	/* The set shown takes its colour from the global style sheet (.weapon-set-shown). */
-	button:not(.weapon-set-shown) {
-		background: none;
-		color: var(--weak);
-	}
-
-	button:not(.weapon-set-shown):hover {
-		color: var(--text);
-		background: var(--hover-tile);
 	}
 
 	.has-changed .weapon-set-shown {

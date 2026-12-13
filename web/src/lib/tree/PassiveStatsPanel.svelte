@@ -37,7 +37,7 @@
 		<h2 class="title title-font">{t('passive-stats-title')}</h2>
 		<button
 			type="button"
-			class="close"
+			class="ghost-button close"
 			aria-label={t('passive-stats-close')}
 			onclick={() => statsPanel.close()}
 		>
@@ -103,27 +103,13 @@
 		font-size: 15px;
 	}
 
-	/* Without a box, as the buttons of the bar of the tree; on hover a transparent tile behind it. */
+	/* Without a box, as the buttons of the bar of the tree (.ghost-button, base.css). */
 	.close {
 		position: absolute;
 		top: -4px;
 		right: 0;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
 		width: 26px;
 		height: 26px;
-		padding: 0;
-		border: none;
-		border-radius: 2px;
-		background: none;
-		color: var(--weak);
-		cursor: pointer;
-	}
-
-	.close:hover {
-		color: var(--text);
-		background: var(--hover-tile);
 	}
 
 	.scope {

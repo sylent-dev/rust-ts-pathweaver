@@ -19,7 +19,7 @@
 	let input = $state<HTMLInputElement>();
 
 	/** Empties the field, the focus left in it. */
-	function clear(): void {
+	function empty(): void {
 		treeSearch.search('');
 		input?.focus();
 	}
@@ -28,7 +28,7 @@
 	function emptyOnEscape(event: KeyboardEvent): void {
 		if (event.key === 'Escape') {
 			event.preventDefault();
-			treeSearch.search('');
+			empty();
 		}
 	}
 </script>
@@ -53,7 +53,12 @@
 		<output class={['count', counts.inTheTree === 0 && 'is-none']}>
 			{counts.inTheTree === 0 ? t('tree-search-none') : t('tree-search-count', { ...counts })}
 		</output>
-		<button type="button" class="clear" aria-label={t('tree-search-clear')} onclick={clear}>
+		<button
+			type="button"
+			class="ghost-button clear"
+			aria-label={t('tree-search-clear')}
+			onclick={empty}
+		>
 			<Icon name="close" size={12} />
 		</button>
 	{/if}
@@ -123,23 +128,9 @@
 		font-style: italic;
 	}
 
-	/* Without a box; on hover a transparent tile behind it, as the buttons of the bar. */
+	/* Without a box, as the buttons of the bar (.ghost-button, base.css). */
 	.clear {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
 		width: 18px;
 		height: 18px;
-		padding: 0;
-		border: none;
-		border-radius: 2px;
-		background: none;
-		color: var(--weak);
-		cursor: pointer;
-	}
-
-	.clear:hover {
-		color: var(--text);
-		background: var(--hover-tile);
 	}
 </style>
