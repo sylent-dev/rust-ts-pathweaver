@@ -5,11 +5,11 @@
      sets on its hover; with a small overshoot, at once when the system asks for less motion. -->
 <script lang="ts" module>
 	/**
-	 * How an icon is drawn: a line, its ends round unless cut flat, with a lid drawn apart, or a
-	 * shape filled.
+	 * How an icon is drawn: a line, its ends round unless cut flat, with a lid drawn apart or dots
+	 * drawn thicker, or a shape filled.
 	 */
 	type IconDrawing =
-		| { kind: 'line'; path: string; lineCap?: 'butt'; lid?: string }
+		| { kind: 'line'; path: string; lineCap?: 'butt'; lid?: string; dots?: string }
 		| { kind: 'filled'; path: string };
 
 	/** The icons of the interface, each drawn: a name without its drawing stops the type check. */
@@ -26,6 +26,13 @@
 		loupe: {
 			kind: 'line',
 			path: 'M11.2 7a4.2 4.2 0 1 1-8.4 0a4.2 4.2 0 1 1 8.4 0M10.2 10.2 13.5 13.5'
+		},
+		// Stats in the bar of the tree, which opens the stats of the passives: a list, three dots
+		// before three lines (js/passive-stats.js).
+		list: {
+			kind: 'line',
+			path: 'M6 4h7.5M6 8h7.5M6 12h7.5',
+			dots: 'M2.5 4h.01M2.5 8h.01M2.5 12h.01'
 		},
 		// ◀ and ▶ of the level band, to the marker before and after.
 		previous: { kind: 'filled', path: 'M11 2.5 4.5 8l6.5 5.5z' },
@@ -78,6 +85,9 @@
 		<path d={drawing.path} stroke-linecap={drawing.lineCap} />
 		{#if drawing.lid !== undefined}
 			<path class="lid" d={drawing.lid} />
+		{/if}
+		{#if drawing.dots !== undefined}
+			<path d={drawing.dots} stroke-width="2.2" />
 		{/if}
 	{/if}
 </svg>
