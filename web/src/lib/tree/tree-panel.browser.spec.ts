@@ -4,10 +4,10 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page } from 'vitest/browser';
-import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
+import { tabPanelOf } from '#lib/build/build-tab-panel.test-helper.ts';
 import type { KeptTree, TreeAtLevel } from '#lib/core.ts';
 import { plainText } from '#lib/markup/plain-text.test-helper.ts';
-import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
@@ -31,27 +31,8 @@ afterEach(async () => {
  * in a page of 960 pixels, this build open and the game data loaded.
  */
 async function panelOf(build = openedBuild('a build')): Promise<HTMLElement> {
-	await page.viewport(960, 800);
 	await pageGameData.load();
-	openBuilds.open(build);
-	const target = document.createElement('div');
-	target.style.cssText = 'position: absolute; left: 0; top: 0; width: 960px;';
-	document.body.append(target);
-	mountForTest(BuildTabPanel, {
-		target,
-		props: {
-			id: 'panel',
-			get build() {
-				const shown = openBuilds.current;
-				if (shown === undefined) {
-					throw new Error('no build shown');
-				}
-				return shown;
-			}
-		}
-	});
-	flushSync();
-	return target;
+	return tabPanelOf(build, 960);
 }
 
 /** The canvas of the tree in the panel. */

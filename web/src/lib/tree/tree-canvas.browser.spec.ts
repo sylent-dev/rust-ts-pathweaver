@@ -9,7 +9,11 @@ import { commands } from 'vitest/browser';
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 import type { PlacedPassive } from '#lib/game-data/game-data.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
-import { noPassiveAt } from '#lib/page/opened-build.test-helper.ts';
+import {
+	noPassiveAt,
+	passiveTaken,
+	passiveTakenLater
+} from '#lib/page/opened-build.test-helper.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
 import { takenAtLevelOf } from './taken-at-level.ts';
@@ -86,10 +90,7 @@ async function canvasOfALinkOfSetI(): Promise<HTMLCanvasElement> {
 	});
 	shownTreeAtLevel.current = {
 		...noPassiveAt(),
-		passives: [
-			{ drawnPlace: 0, state: 'taken', weaponSets: 'firstSetAlone', heldSince: 1 },
-			{ drawnPlace: 1, state: 'taken', weaponSets: 'firstSetAlone', heldSince: 1 }
-		]
+		passives: [passiveTaken(0, 1, 'firstSetAlone'), passiveTaken(1, 1, 'firstSetAlone')]
 	};
 	// The red of set I (--tree-set-1), the link no longer dimmed.
 	await expect.poll(() => pixelAt(canvas, 140, 100).slice(0, 3)).toEqual([239, 68, 68]);
@@ -185,10 +186,7 @@ describe('the canvas of the passive tree', () => {
 		const props = propsOf(treeOf([...twoNotables, farAway]));
 		shownTreeAtLevel.current = {
 			...noPassiveAt(),
-			passives: [
-				{ drawnPlace: 0, state: 'taken', weaponSets: 'bothSets', heldSince: 1 },
-				{ drawnPlace: 1, state: 'takenLater', weaponSets: 'bothSets', heldSince: undefined }
-			]
+			passives: [passiveTaken(0, 1), passiveTakenLater(1)]
 		};
 		mountForTest(TreeCanvas, { target: box, props });
 		flushSync();
@@ -398,7 +396,7 @@ describe('the canvas of the passive tree', () => {
 
 		shownTreeAtLevel.current = {
 			...noPassiveAt(),
-			passives: [{ drawnPlace: 0, state: 'taken', weaponSets: 'bothSets', heldSince: 1 }]
+			passives: [passiveTaken(0, 1)]
 		};
 
 		// In the colour of the passives taken (--tree-taken).

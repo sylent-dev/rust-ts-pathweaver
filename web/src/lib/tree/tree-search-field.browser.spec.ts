@@ -5,14 +5,20 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
+import { tabPanelOf } from '#lib/build/build-tab-panel.test-helper.ts';
 import type { TreeAtLevel } from '#lib/core.ts';
 import type { GameData } from '#lib/game-data/game-data.ts';
-import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { keptInTests, noPassiveAt, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import {
+	keptInTests,
+	noPassiveAt,
+	openedBuild,
+	passiveTaken,
+	passiveTakenLater
+} from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { treeSearch } from '#lib/page/tree-search.svelte.ts';
 import { passivesFound } from './passive-search.ts';
@@ -44,16 +50,9 @@ function buildTakingTwoCritHits() {
 		throw new Error('« crit hit » finds fewer than two passives');
 	}
 	const treeAt = (_tree: unknown, level: number): TreeAtLevel => {
-		const passives: TreeAtLevel['passives'] = [
-			{ drawnPlace: first, state: 'taken', weaponSets: 'bothSets', heldSince: 1 }
-		];
+		const passives: TreeAtLevel['passives'] = [passiveTaken(first, 1)];
 		if (level <= 50) {
-			passives.push({
-				drawnPlace: second,
-				state: 'takenLater',
-				weaponSets: 'bothSets',
-				heldSince: undefined
-			});
+			passives.push(passiveTakenLater(second));
 		}
 		return { ...noPassiveAt(), passives };
 	};
@@ -61,27 +60,8 @@ function buildTakingTwoCritHits() {
 }
 
 /** The panel of the tabs of the build shown, in a page of 960 pixels, this build open. */
-async function panelOf(build = openedBuild('a build')): Promise<HTMLElement> {
-	await page.viewport(960, 800);
-	openBuilds.open(build);
-	const target = document.createElement('div');
-	target.style.cssText = 'position: absolute; left: 0; top: 0; width: 960px;';
-	document.body.append(target);
-	mountForTest(BuildTabPanel, {
-		target,
-		props: {
-			id: 'panel',
-			get build() {
-				const shown = openBuilds.current;
-				if (shown === undefined) {
-					throw new Error('no build shown');
-				}
-				return shown;
-			}
-		}
-	});
-	flushSync();
-	return target;
+function panelOf(build = openedBuild('a build')): Promise<HTMLElement> {
+	return tabPanelOf(build, 960);
 }
 
 /** The field of the search in the panel. */

@@ -3,25 +3,10 @@
 // of the game data (the `update-poe2-data` skill), whose tree may move or rename a passive the
 // sample takes.
 
-import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { type DrawnTree, KeptBuild, type MarkupPiece, readBuildFile } from '#lib/core.ts';
+import type { DrawnTree, MarkupPiece } from '#lib/core.ts';
 import { type GameData, loadGameData } from './game-data.ts';
-
-const sampleFile = readFileSync(new URL('../../../static/sample.build', import.meta.url));
-
-/** What a test reads of the sample build, kept by the core while it reads, then let go. */
-function readTheSample<Read>(read: (sample: KeptBuild) => Read): Read {
-	const sample = readBuildFile(sampleFile);
-	if (!(sample instanceof KeptBuild)) {
-		throw new Error(`not a build: ${JSON.stringify(sample)}`);
-	}
-	try {
-		return read(sample);
-	} finally {
-		sample.free();
-	}
-}
+import { readTheSample } from './sample-build.test-helper.ts';
 
 /** The place of a passive among those drawn, by the id of its texts, which the tree must draw. */
 function placeOf(textsId: string, drawn: DrawnTree): number {

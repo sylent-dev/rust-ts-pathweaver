@@ -6,15 +6,20 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
-import type { PassiveAtLevel, PassiveKind, TreeAtLevel } from '#lib/core.ts';
+import { tabPanelOf } from '#lib/build/build-tab-panel.test-helper.ts';
+import type { PassiveKind, TreeAtLevel } from '#lib/core.ts';
 import type { GameData } from '#lib/game-data/game-data.ts';
 import { gameWords } from '#lib/game-data/game-words.ts';
-import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
-import { keptInTests, noPassiveAt, openedBuild } from '#lib/page/opened-build.test-helper.ts';
+import {
+	keptInTests,
+	noPassiveAt,
+	openedBuild,
+	passiveTaken
+} from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
 import { statsPanel } from '#lib/page/stats-panel.svelte.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
@@ -51,15 +56,6 @@ function statsOf(place: number): readonly string[] {
 	return (textsId === undefined ? undefined : gameData.passiveText(textsId)?.stats) ?? [];
 }
 
-/** A passive taken at the level, since a level, in these weapon sets. */
-function taken(
-	drawnPlace: number,
-	heldSince: number,
-	weaponSets: PassiveAtLevel['weaponSets'] = 'bothSets'
-): PassiveAtLevel {
-	return { drawnPlace, state: 'taken', weaponSets, heldSince };
-}
-
 /**
  * A build that takes an attribute passive from level 1, a second from level 10, and a notable in
  * set II alone from level 1; the first attribute passive and the notable, their places.
@@ -71,9 +67,9 @@ function buildOfTwoAttributesAndANotable() {
 		...noPassiveAt(),
 		// Against the order of the tree, which the core gives: the panel orders them itself.
 		passives: [
-			taken(firstAttribute, 1),
-			...(level >= 10 ? [taken(secondAttribute, 10)] : []),
-			taken(notable, 1, 'secondSetAlone')
+			passiveTaken(firstAttribute, 1),
+			...(level >= 10 ? [passiveTaken(secondAttribute, 10)] : []),
+			passiveTaken(notable, 1, 'secondSetAlone')
 		].toSorted((one, other) => other.drawnPlace - one.drawnPlace)
 	});
 	return {
@@ -87,33 +83,14 @@ function buildOfTwoAttributesAndANotable() {
 function buildTaking(places: readonly number[]) {
 	const treeAt = (): TreeAtLevel => ({
 		...noPassiveAt(),
-		passives: places.map((place) => taken(place, 1))
+		passives: places.map((place) => passiveTaken(place, 1))
 	});
 	return { ...openedBuild('a build'), kept: keptInTests({ treeAt }) };
 }
 
 /** The panel of the tabs of the build shown, in a page of 1,200 pixels, this build open. */
-async function panelOf(build: ReturnType<typeof openedBuild>): Promise<HTMLElement> {
-	await page.viewport(1200, 800);
-	openBuilds.open(build);
-	const target = document.createElement('div');
-	target.style.cssText = 'position: absolute; left: 0; top: 0; width: 1200px;';
-	document.body.append(target);
-	mountForTest(BuildTabPanel, {
-		target,
-		props: {
-			id: 'panel',
-			get build() {
-				const shown = openBuilds.current;
-				if (shown === undefined) {
-					throw new Error('no build shown');
-				}
-				return shown;
-			}
-		}
-	});
-	flushSync();
-	return target;
+function panelOf(build: ReturnType<typeof openedBuild>): Promise<HTMLElement> {
+	return tabPanelOf(build, 1200);
 }
 
 /** Stats in the bar of the tree. */

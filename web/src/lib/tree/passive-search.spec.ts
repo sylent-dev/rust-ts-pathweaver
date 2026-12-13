@@ -1,11 +1,12 @@
 // The rule of the search in the tree: which passives drawn the words typed find (`specs.md`,
 // Passive tree), on passives made for the tests, then on the tree of the game data of the page.
 
-import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { type DrawnPassive, KeptBuild, readBuildFile } from '#lib/core.ts';
+import type { DrawnPassive } from '#lib/core.ts';
 import type { PassiveText } from '#lib/game-data/format.ts';
 import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
+import { readTheSample } from '#lib/game-data/sample-build.test-helper.ts';
+import { passiveTaken, passiveTakenLater } from '#lib/page/opened-build.test-helper.ts';
 import { foundCounts, passivesFound } from './passive-search.ts';
 import { type TakenAtLevel, takenAtLevelOf } from './taken-at-level.ts';
 
@@ -107,9 +108,9 @@ describe('the passives a search finds', () => {
 describe('the count of the passives found', () => {
 	/** Taken at the level at place 0, later at place 2, the others not taken. */
 	const takenAtLevel: TakenAtLevel = [
-		{ drawnPlace: 0, state: 'taken', weaponSets: 'bothSets', heldSince: 1 },
+		passiveTaken(0, 1),
 		undefined,
-		{ drawnPlace: 2, state: 'takenLater', weaponSets: 'firstSetAlone', heldSince: undefined },
+		passiveTakenLater(2, 'firstSetAlone'),
 		undefined
 	];
 
@@ -150,7 +151,7 @@ describe('the search on the tree of the game data of the page', () => {
 	});
 
 	it('finds the passives of the ascendancy of a build among those drawn for it', () => {
-		const { drawn: drawnForTheSample } = readTheSample(1);
+		const { drawn: drawnForTheSample } = sampleAt(1);
 		const found = passivesFound(
 			drawnForTheSample.passives,
 			gameData.passiveText,
@@ -164,7 +165,7 @@ describe('the search on the tree of the game data of the page', () => {
 
 	it('counts in the build the passives found it takes at the level and those it takes later alike', () => {
 		const countsAt = (level: number) => {
-			const { drawn: drawnForTheSample, atLevel } = readTheSample(level);
+			const { drawn: drawnForTheSample, atLevel } = sampleAt(level);
 			const found = passivesFound(drawnForTheSample.passives, gameData.passiveText, 'projectile');
 			return foundCounts(found ?? new Set(), takenAtLevelOf(drawnForTheSample, atLevel));
 		};
@@ -175,18 +176,11 @@ describe('the search on the tree of the game data of the page', () => {
 	});
 
 	/** What the tree draws for the sample build of the website and its passives at a level. */
-	function readTheSample(level: number) {
-		const sample = readBuildFile(
-			readFileSync(new URL('../../../static/sample.build', import.meta.url))
-		);
-		if (!(sample instanceof KeptBuild)) {
-			throw new Error(`not a build: ${JSON.stringify(sample)}`);
-		}
-		try {
-			const { kept } = gameData.passiveTree;
-			return { drawn: sample.drawnTree(kept), atLevel: sample.treeAt(kept, level) };
-		} finally {
-			sample.free();
-		}
+	function sampleAt(level: number) {
+		const { kept } = gameData.passiveTree;
+		return readTheSample((sample) => ({
+			drawn: sample.drawnTree(kept),
+			atLevel: sample.treeAt(kept, level)
+		}));
 	}
 });

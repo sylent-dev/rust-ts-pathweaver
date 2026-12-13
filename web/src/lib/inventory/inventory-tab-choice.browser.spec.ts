@@ -5,9 +5,9 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
-import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
+import { mountTabPanelOfTheBuildShown } from '#lib/build/build-tab-panel.test-helper.ts';
 import type { ReadBuild } from '#lib/core.ts';
-import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownTab } from '#lib/page/build-tab.svelte.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
@@ -110,16 +110,7 @@ describe('the hint chosen in the Inventory tab', () => {
 		});
 		openBuilds.openAll([buildOf('first'), buildOf('second')]);
 		shownTab.show('inventory');
-		mountForTest(BuildTabPanel, {
-			target: document.body,
-			props: {
-				id: 'panel',
-				get build() {
-					return openBuilds.current ?? buildOf('none');
-				}
-			}
-		});
-		flushSync();
+		mountTabPanelOfTheBuildShown(document.body);
 		const glovesShown = () => partOf(document.body, '[data-slot="Gloves1"]');
 		openBuilds.show('second');
 		flushSync();
