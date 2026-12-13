@@ -33,6 +33,16 @@ describe('the lines added up', () => {
 		).toEqual(['Gain 0.58 Charges per second', 'Regenerate 0.3% of maximum Life per second']);
 	});
 
+	it('keeps the decimals of the numbers it adds, never more nor fewer', () => {
+		expect(
+			linesOf(
+				['Gain 0.125 Charges per second'],
+				['Gain 0.25 Charges per second'],
+				['Regenerate 0.125% of maximum Life per second']
+			)
+		).toEqual(['Gain 0.375 Charges per second', 'Regenerate 0.125% of maximum Life per second']);
+	});
+
 	it('compares the texts as they are shown, a keyword in brackets as its words', () => {
 		expect(linesOf(['+5 to all [Attributes]'], ['+7 to all [Attributes|Attributes]'])).toEqual([
 			'+12 to all Attributes'
@@ -140,6 +150,18 @@ describe('a line shown as it is written', () => {
 				['20% less Damage taken']
 			)
 		).toEqual(['10% more Damage with Hits', '10% more Damage with Hits', '20% less Damage taken']);
+	});
+
+	it('keeps the numbers it doesn’t add as they are written', () => {
+		expect(
+			linesOf(
+				['12.125% more Damage with Hits'],
+				['25% chance for Projectiles to Pierce Enemies within 0.125m distance of you']
+			)
+		).toEqual([
+			'12.125% more Damage with Hits',
+			'25% chance for Projectiles to Pierce Enemies within 0.125m distance of you'
+		]);
 	});
 
 	it('shows a line without a number once', () => {

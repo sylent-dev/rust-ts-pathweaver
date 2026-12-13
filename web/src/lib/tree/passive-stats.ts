@@ -15,9 +15,6 @@ const NUMBER = /\d+(?:\.\d+)?/g;
 /** What stands for each number in the text of a line, to compare it with others. */
 const NUMBER_MARK = '#';
 
-/** How many decimals a number added up keeps, as the game writes its numbers: `0.58`. */
-const SHOWN_DECIMALS = 2;
-
 /**
  * A stat written two ways, one line: a « reduced » a negative « increased », as Path of Building
  * counts them (`specs.md`); the line added up is read on the positive side.
@@ -111,11 +108,15 @@ type ReadStat =
 			readonly opposite: Opposite;
 	  };
 
-/** A line being added up: the first of its stats met, and the sums of the numbers it adds up. */
+/**
+ * A line being added up: the first of its stats met, the sums of the numbers it adds up, and the
+ * most decimals its stats write a number with, which the sums are shown with.
+ */
 interface LineTotal {
 	readonly key: string;
 	readonly stat: ReadStat;
 	readonly sums: number[];
+	decimals: number;
 }
 
 /**
@@ -190,10 +191,21 @@ function addedNumbers(stat: ReadStat): readonly number[] {
 	}
 }
 
-/** A number as it is shown, with no more than its decimals: `0.58`, never `0.5800000000000001`. */
-function roundedAsShown(value: number): number {
-	const scale = 10 ** SHOWN_DECIMALS;
-	return Math.round(value * scale) / scale;
+/** The most decimals a number of a text is written with: 3 for « Gain 0.125 Charges ». */
+function decimalsWritten(shown: string): number {
+	return Math.max(
+		0,
+		...(shown.match(NUMBER) ?? []).map((number) => number.split('.')[1]?.length ?? 0)
+	);
+}
+
+/**
+ * A sum with the decimals of the numbers it adds: `0.58` for 0.25 and 0.33, never
+ * `0.5800000000000001`.
+ */
+function roundedTo(sum: number, decimals: number): number {
+	const scale = 10 ** decimals;
+	return Math.round(sum * scale) / scale;
 }
 
 /** The pieces of a template, each `#` one of the numbers, in their order. */
@@ -201,9 +213,7 @@ function piecesOf(template: string, numbers: readonly number[]): StatPiece[] {
 	return template.split(NUMBER_MARK).flatMap((words, at): StatPiece[] => {
 		const number = at === 0 ? undefined : numbers[at - 1];
 		return [
-			...(number === undefined
-				? []
-				: [{ kind: 'number' as const, text: String(roundedAsShown(number)) }]),
+			...(number === undefined ? [] : [{ kind: 'number' as const, text: String(number) }]),
 			...(words === '' ? [] : [{ kind: 'words' as const, text: words }])
 		];
 	});
@@ -216,18 +226,20 @@ function statLine(key: string, template: string, numbers: readonly number[]): St
 }
 
 /** The line a total shows; none for a stat written two ways whose sides cancel out once shown. */
-function lineOf({ key, stat, sums }: LineTotal): StatLine | undefined {
+function lineOf({ key, stat, sums, decimals }: LineTotal): StatLine | undefined {
 	switch (stat.kind) {
 		case 'once':
 			return statLine(key, stat.template, []);
 		case 'eachShown':
 			return statLine(key, stat.template, stat.numbers);
-		case 'added':
-			return statLine(key, stat.template, [...sums, ...stat.conditions]);
+		case 'added': {
+			const shownSums = sums.map((sum) => roundedTo(sum, decimals));
+			return statLine(key, stat.template, [...shownSums, ...stat.conditions]);
+		}
 		case 'twoWays': {
 			// In the words of the larger side.
 			const [sum = 0] = sums;
-			const net = roundedAsShown(sum);
+			const net = roundedTo(sum, decimals);
 			const { opposite } = stat;
 			if (net === 0) {
 				return undefined;
@@ -254,18 +266,21 @@ export function addedUp(statsOfEachPassive: Iterable<readonly string[]>): StatLi
 	const occurrences = new Map<string, number>();
 	for (const stats of statsOfEachPassive) {
 		for (const text of stats) {
-			const stat = readStat(gameWords(text));
+			const shown = gameWords(text);
+			const stat = readStat(shown);
 			let { key } = stat;
 			if (stat.kind === 'eachShown') {
 				const occurrence = (occurrences.get(key) ?? 0) + 1;
 				occurrences.set(key, occurrence);
 				key = `${key}\u0000${String(occurrence)}`;
 			}
+			const decimals = decimalsWritten(shown);
 			const total = totals.get(key);
 			if (total === undefined) {
-				totals.set(key, { key, stat, sums: [...addedNumbers(stat)] });
+				totals.set(key, { key, stat, sums: [...addedNumbers(stat)], decimals });
 				continue;
 			}
+			total.decimals = Math.max(total.decimals, decimals);
 			for (const [at, number] of addedNumbers(stat).entries()) {
 				total.sums[at] = (total.sums[at] ?? 0) + number;
 			}
