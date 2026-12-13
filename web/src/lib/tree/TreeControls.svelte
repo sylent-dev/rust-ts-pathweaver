@@ -82,7 +82,7 @@
 		box-sizing: border-box;
 		padding: 0 12px;
 		font-size: var(--size-body);
-		background: color-mix(in srgb, var(--side-column) 90%, transparent);
+		background: var(--tree-bar-shade);
 		pointer-events: none;
 	}
 

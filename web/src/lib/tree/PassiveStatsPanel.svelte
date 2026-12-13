@@ -97,10 +97,9 @@
 		padding: 0 0 10px 4px;
 	}
 
-	/* The size of the titles of the right column of the Overview. */
 	.title {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--size-block-title);
 	}
 
 	/* Without a box, as the buttons of the bar of the tree (.ghost-button, base.css). */

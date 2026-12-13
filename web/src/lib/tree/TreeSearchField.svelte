@@ -77,7 +77,7 @@
 		box-sizing: border-box;
 		padding: 0 8px 0 10px;
 		border-radius: 2px;
-		background: color-mix(in srgb, var(--side-column) 90%, transparent);
+		background: var(--tree-bar-shade);
 		color: var(--weak);
 		font-size: var(--size-body);
 	}

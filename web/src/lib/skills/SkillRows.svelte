@@ -222,7 +222,7 @@
 
 	.title {
 		margin: 16px 0 8px 4px;
-		font-size: 15px;
+		font-size: var(--size-block-title);
 	}
 
 	/* A link of the column to a tab of the build (the owner, 2026-11-20): in the colour of its
