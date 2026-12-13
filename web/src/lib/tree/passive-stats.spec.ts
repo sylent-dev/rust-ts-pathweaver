@@ -202,10 +202,15 @@ describe('the stats of the passives a build has taken at a level', () => {
 	const passiveText = (textsId: string) => texts[textsId];
 	const taken = (
 		drawnPlace: number,
-		takenSince: number,
-		weaponSets: PassiveAtLevel['weaponSets'] = 'bothSets',
-		state: PassiveAtLevel['state'] = 'taken'
-	): PassiveAtLevel => ({ drawnPlace, state, weaponSets, takenSince });
+		heldSince: number,
+		weaponSets: PassiveAtLevel['weaponSets'] = 'bothSets'
+	): PassiveAtLevel => ({ drawnPlace, state: 'taken', weaponSets, heldSince });
+	const takenLater = (drawnPlace: number): PassiveAtLevel => ({
+		drawnPlace,
+		state: 'takenLater',
+		weaponSets: 'bothSets',
+		heldSince: undefined
+	});
 	const linesAt = (atLevel: readonly PassiveAtLevel[], weaponSet: WeaponSet = 1) =>
 		statsAtLevel(atLevel, weaponSet, drawn, passiveText).lines.map((line) => line.text);
 
@@ -226,7 +231,7 @@ describe('the stats of the passives a build has taken at a level', () => {
 			taken(0, 2),
 			taken(1, 3, 'secondSetAlone'),
 			taken(2, 4, 'firstSetAlone'),
-			taken(1, 50, 'bothSets', 'takenLater')
+			takenLater(1)
 		];
 		expect(linesAt(atLevel, 1)).toEqual(['15% increased Fire Damage']);
 		expect(linesAt(atLevel, 2)).toEqual(['10% increased Fire Damage', '10% increased Cold Damage']);

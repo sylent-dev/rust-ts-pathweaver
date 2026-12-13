@@ -36,11 +36,11 @@ fn the_tree_of_a_build_at_a_level_crosses_whole_its_passives_by_their_places_amo
         serde_json::to_value(build.shown_tree_at(&tree, 10)).unwrap(),
         json!({
             "passives": [
-                {"drawnPlace": 0, "state": "taken", "weaponSets": "bothSets", "takenSince": 1},
-                {"drawnPlace": 1, "state": "taken", "weaponSets": "bothSets", "takenSince": 1},
-                {"drawnPlace": 2, "state": "newlyTaken", "weaponSets": "firstSetAlone", "takenSince": 10},
-                {"drawnPlace": 3, "state": "takenLater", "weaponSets": "secondSetAlone", "takenSince": 20},
-                {"drawnPlace": 4, "state": "taken", "weaponSets": "bothSets", "takenSince": 1}
+                {"drawnPlace": 0, "state": "taken", "weaponSets": "bothSets", "heldSince": 1},
+                {"drawnPlace": 1, "state": "taken", "weaponSets": "bothSets", "heldSince": 1},
+                {"drawnPlace": 2, "state": "newlyTaken", "weaponSets": "firstSetAlone", "heldSince": 10},
+                {"drawnPlace": 3, "state": "takenLater", "weaponSets": "secondSetAlone", "heldSince": null},
+                {"drawnPlace": 4, "state": "taken", "weaponSets": "bothSets", "heldSince": 1}
             ],
             "pointsSpent": {
                 "shared": 1,
