@@ -202,6 +202,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Whether a value read from the storage is a time a date can hold, in milliseconds since 1970:
+ * not `NaN`, nor past the dates of JavaScript, which `Intl.DateTimeFormat` refuses with an error.
+ */
+function isTimeMs(value: unknown): value is number {
+	return typeof value === 'number' && !Number.isNaN(new Date(value).getTime());
+}
+
+/**
  * A build of the library read from the storage, none when it isn't one (a record written by
  * another hand, in the tools of the browser).
  */
@@ -213,12 +221,15 @@ function libraryBuildFrom(value: unknown): LibraryBuild | undefined {
 	return typeof contentKey === 'string' &&
 		bytes instanceof Uint8Array &&
 		typeof fileName === 'string' &&
-		typeof openedAtMs === 'number'
+		isTimeMs(openedAtMs)
 		? { contentKey, bytes, fileName, openedAtMs }
 		: undefined;
 }
 
-/** The open builds read from the storage, none when they aren't such a record. */
+/**
+ * The open builds read from the storage, none when they aren't such a record, a level that isn't
+ * a number included.
+ */
 function keptOpenBuildsFrom(value: unknown): KeptOpenBuilds | undefined {
 	if (!isRecord(value) || !Array.isArray(value.builds)) {
 		return undefined;
@@ -229,7 +240,7 @@ function keptOpenBuildsFrom(value: unknown): KeptOpenBuilds | undefined {
 			return undefined;
 		}
 		const { contentKey, level } = build;
-		if (typeof contentKey !== 'string' || typeof level !== 'number') {
+		if (typeof contentKey !== 'string' || typeof level !== 'number' || !Number.isFinite(level)) {
 			return undefined;
 		}
 		builds.push({ contentKey, level });

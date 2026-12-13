@@ -77,6 +77,15 @@ describe('the builds of the library', () => {
 		expect(await storage.readBuild('first')).toBeUndefined();
 	});
 
+	it('read as none when the time they were opened isn’t one a date can hold', async () => {
+		const storage = await openIndexedDbStorage();
+		await writeByHand('builds', { ...libraryBuild('first', 1_000), openedAtMs: Number.NaN });
+		await writeByHand('builds', { ...libraryBuild('second', 1_000), openedAtMs: 1e20 });
+
+		expect(await storage.readBuild('first')).toBeUndefined();
+		expect(await storage.readBuild('second')).toBeUndefined();
+	});
+
 	it('are read all at once, those whose record isn’t one left out', async () => {
 		const storage = await openIndexedDbStorage();
 		const first = libraryBuild('first', 1_000);
@@ -144,6 +153,17 @@ describe('the open builds', () => {
 		await writeByHand(
 			'open-builds',
 			{ builds: [{ contentKey: 'first', level: '12' }], shownKey: 'first' },
+			'open-builds'
+		);
+
+		expect(await storage.readOpenBuilds()).toBeUndefined();
+	});
+
+	it('read as none when a level isn’t a number', async () => {
+		const storage = await openIndexedDbStorage();
+		await writeByHand(
+			'open-builds',
+			{ builds: [{ contentKey: 'first', level: Number.NaN }], shownKey: 'first' },
 			'open-builds'
 		);
 
