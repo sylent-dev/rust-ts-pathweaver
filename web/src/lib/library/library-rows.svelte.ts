@@ -1,11 +1,13 @@
 // The rows of the library (specs.md, Library and Window layout): what the home page lists of each
 // build of the library, the last opened first. Its builds are read again by the core once, when
 // the page first needs them, each let go at once; then the rows follow the builds opened, without
-// reading them again.
+// reading them again. The one way the page adds a build to the library or removes one, so that
+// its rows and the builds it stores always go together (the open builds are stored apart, without
+// a row: stored-open-builds.svelte.ts).
 
-import type { ShownBuild } from '#lib/core.ts';
-import { readKeptBytes } from '#lib/page/read-files.ts';
-import { type Library, library } from './library.ts';
+import type { ReadBuild, ShownBuild } from '#lib/core.ts';
+import { readStoredBytes } from '#lib/page/read-files.ts';
+import { type Library, library, libraryBuildOf } from './library.ts';
 
 /** What a row of the library shows of a build, and when it was opened last. */
 export interface LibraryRow extends Pick<
@@ -31,7 +33,7 @@ export function libraryRowOf(build: ShownBuild, openedAtMs: number): LibraryRow 
 	};
 }
 
-/** The rows of the library, read once, then kept up to date as builds open. */
+/** The rows of the library, read once, then kept up to date as builds open or are removed. */
 export class LibraryRows {
 	readonly #library: Library;
 	/** The rows, the last opened first. */
@@ -84,15 +86,26 @@ export class LibraryRows {
 	}
 
 	/**
+	 * Keeps a build opened in the library, at this time, and places its row: the first of the
+	 * library.
+	 */
+	keepOpened(build: ReadBuild, openedAtMs: number): void {
+		this.#library.keepOpened(libraryBuildOf(build, openedAtMs));
+		this.place(libraryRowOf(build, openedAtMs));
+	}
+
+	/**
 	 * Places the row of a build at its time, in place of the row of its content when it was opened
-	 * later: a build opened, the first of the library, or one opened again at the next visit.
+	 * later: a build opened, or one opened again at the next visit, which the library holds already
+	 * at the time it was opened.
 	 */
 	place(row: LibraryRow): void {
 		this.#rows = withRow(this.#rows, row);
 	}
 
-	/** Takes the row of a build removed from the library away, for good, the library read or not. */
+	/** Removes a build from the library for good, and its row, the library read or not. */
 	remove(contentKey: string): void {
+		this.#library.remove(contentKey);
 		this.#removedKeys.add(contentKey);
 		this.#rows = this.#rows.filter((row) => row.contentKey !== contentKey);
 	}
@@ -112,9 +125,9 @@ export class LibraryRows {
 	async #readAll(): Promise<void> {
 		let rowsRead: LibraryRow[] = [];
 		try {
-			rowsRead = await rowsOf(await this.#library.buildsKept());
+			rowsRead = await rowsOf(await this.#library.storedBuilds());
 		} catch (error) {
-			console.error('library: the builds kept could not be read again', error);
+			console.error('library: the stored builds could not be read again', error);
 		}
 		this.#rows = rowsRead
 			.filter((row) => !this.#removedKeys.has(row.contentKey))
@@ -129,7 +142,7 @@ async function rowsOf(
 ): Promise<LibraryRow[]> {
 	const rows: LibraryRow[] = [];
 	for (const { bytes, openedAtMs } of builds) {
-		const readBuild = await readKeptBytes(bytes);
+		const readBuild = await readStoredBytes(bytes);
 		if (readBuild.kind === 'build') {
 			rows.push(libraryRowOf(readBuild.build, openedAtMs));
 			readBuild.build.kept.free();

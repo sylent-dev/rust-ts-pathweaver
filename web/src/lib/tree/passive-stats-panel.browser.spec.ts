@@ -54,10 +54,10 @@ function statsOf(place: number): readonly string[] {
 /** A passive taken at the level, since a level, in these weapon sets. */
 function taken(
 	drawnPlace: number,
-	takenSince: number,
+	heldSince: number,
 	weaponSets: PassiveAtLevel['weaponSets'] = 'bothSets'
 ): PassiveAtLevel {
-	return { drawnPlace, state: 'taken', weaponSets, takenSince };
+	return { drawnPlace, state: 'taken', weaponSets, heldSince };
 }
 
 /**

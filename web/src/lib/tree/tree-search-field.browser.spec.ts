@@ -45,14 +45,14 @@ function buildTakingTwoCritHits() {
 	}
 	const treeAt = (_tree: unknown, level: number): TreeAtLevel => {
 		const passives: TreeAtLevel['passives'] = [
-			{ drawnPlace: first, state: 'taken', weaponSets: 'bothSets', takenSince: 1 }
+			{ drawnPlace: first, state: 'taken', weaponSets: 'bothSets', heldSince: 1 }
 		];
 		if (level <= 50) {
 			passives.push({
 				drawnPlace: second,
 				state: 'takenLater',
 				weaponSets: 'bothSets',
-				takenSince: 51
+				heldSince: undefined
 			});
 		}
 		return { ...noPassiveAt(), passives };

@@ -180,8 +180,8 @@ describe('the files opened', () => {
 });
 
 describe('the builds opened', () => {
-	/** The build of the library of the build shown, once the library has kept it. */
-	async function keptOfShown(): Promise<LibraryBuild | undefined> {
+	/** The build of the library of the build shown, once the library has stored it. */
+	async function storedOfShown(): Promise<LibraryBuild | undefined> {
 		await library.written();
 		const contentKey = openBuilds.current?.contentKey ?? '';
 		return (await openIndexedDbStorage()).readBuild(contentKey);
@@ -194,7 +194,7 @@ describe('the builds opened', () => {
 
 		await opening.open([NOT_TEXT_FILE, fileOf('a.build', text)]);
 
-		expect(await keptOfShown()).toEqual({
+		expect(await storedOfShown()).toEqual({
 			contentKey: openBuilds.current?.contentKey,
 			bytes: new TextEncoder().encode(text),
 			fileName: 'A.build',
@@ -220,7 +220,7 @@ describe('the builds opened', () => {
 
 		await opening.openText('{"name":"Pasted"}');
 
-		expect(await keptOfShown()).toEqual({
+		expect(await storedOfShown()).toEqual({
 			contentKey: openBuilds.current?.contentKey,
 			bytes: new TextEncoder().encode('{"name":"Pasted"}'),
 			fileName: 'Pasted.build',
@@ -237,7 +237,7 @@ describe('the builds opened', () => {
 		await opening.open([fileOf('again.build', '{"name":"A"}'), buildB]);
 		openBuilds.show(openBuilds.all[0]?.contentKey ?? '');
 
-		expect(await keptOfShown()).toEqual({
+		expect(await storedOfShown()).toEqual({
 			contentKey: openBuilds.current?.contentKey,
 			bytes: new TextEncoder().encode('{ "name": "A" }'),
 			fileName: 'A.build',
@@ -247,8 +247,8 @@ describe('the builds opened', () => {
 });
 
 describe('the open builds of the last visit', () => {
-	/** An open build kept, from the text of its file. */
-	function kept(name: string, text: string, level: number, isShown = false): LastVisitOpenBuild {
+	/** An open build stored, from the text of its file. */
+	function stored(name: string, text: string, level: number, isShown = false): LastVisitOpenBuild {
 		const file = {
 			contentKey: name,
 			bytes: new TextEncoder().encode(text),
@@ -262,7 +262,10 @@ describe('the open builds of the last visit', () => {
 		const opening = new Opening();
 
 		const isReopened = await opening.reopen(
-			Promise.resolve([kept('A', '{ "name": "A" }', 12, true), kept('B', '{ "name": "B" }', 30)])
+			Promise.resolve([
+				stored('A', '{ "name": "A" }', 12, true),
+				stored('B', '{ "name": "B" }', 30)
+			])
 		);
 
 		expect(openBuilds.all.map((build) => [build.name, openBuilds.levelOf(build)])).toEqual([
@@ -272,7 +275,7 @@ describe('the open builds of the last visit', () => {
 		expect([isReopened, openBuilds.current?.name]).toEqual([true, 'A']);
 	});
 
-	it('are none to open again when none were kept', async () => {
+	it('are none to open again when none were stored', async () => {
 		const opening = new Opening();
 
 		expect([await opening.reopen(Promise.resolve([])), openBuilds.all]).toEqual([true, []]);
@@ -292,11 +295,11 @@ describe('the open builds of the last visit', () => {
 		});
 		const opening = new Opening();
 
-		expect(await opening.reopen(Promise.resolve([kept('A', '{ "name": "A" }', 12, true)]))).toBe(
+		expect(await opening.reopen(Promise.resolve([stored('A', '{ "name": "A" }', 12, true)]))).toBe(
 			false
 		);
 		expect(error).toHaveBeenCalledExactlyOnceWith(
-			'opening: the open builds kept could not be opened again',
+			'opening: the stored open builds could not be opened again',
 			failure
 		);
 	});
@@ -305,7 +308,7 @@ describe('the open builds of the last visit', () => {
 		const opening = new Opening();
 
 		await opening.reopen(
-			Promise.resolve([kept('A', '{ "name": "A" }', 12), kept('B', '{ "name": "B" }', 30)])
+			Promise.resolve([stored('A', '{ "name": "A" }', 12), stored('B', '{ "name": "B" }', 30)])
 		);
 
 		expect([openBuilds.all.map((build) => build.name), openBuilds.current]).toEqual([
@@ -318,7 +321,10 @@ describe('the open builds of the last visit', () => {
 		const opening = new Opening();
 
 		await opening.reopen(
-			Promise.resolve([kept('A', '{ "name": "A" }', 12, true), kept('B', '{ "name": "B" }', 30)])
+			Promise.resolve([
+				stored('A', '{ "name": "A" }', 12, true),
+				stored('B', '{ "name": "B" }', 30)
+			])
 		);
 
 		expect(libraryRows.rows.map((row) => [row.name, row.openedAtMs]).sort()).toEqual([
@@ -331,7 +337,7 @@ describe('the open builds of the last visit', () => {
 	it('that can no longer be read, all of them, are the first visit’s to say when the library lists none', async () => {
 		const opening = new Opening();
 
-		await opening.reopen(Promise.resolve([kept('Old', '{ "name": 7 }', 12, true)]));
+		await opening.reopen(Promise.resolve([stored('Old', '{ "name": 7 }', 12, true)]));
 
 		expect(opening.refusedOnFirstVisit.map((refused) => refused.fileName)).toEqual(['Old.build']);
 	});
@@ -339,7 +345,7 @@ describe('the open builds of the last visit', () => {
 	it('aren’t opened again: the library keeps their time', async () => {
 		const opening = new Opening();
 
-		await opening.reopen(Promise.resolve([kept('A', '{ "name": "A" }', 12, true)]));
+		await opening.reopen(Promise.resolve([stored('A', '{ "name": "A" }', 12, true)]));
 		await library.written();
 
 		expect(
@@ -351,7 +357,10 @@ describe('the open builds of the last visit', () => {
 		const opening = new Opening();
 
 		await opening.reopen(
-			Promise.resolve([kept('Old', '{ "name": 7 }', 12, true), kept('B', '{ "name": "B" }', 30)])
+			Promise.resolve([
+				stored('Old', '{ "name": 7 }', 12, true),
+				stored('B', '{ "name": "B" }', 30)
+			])
 		);
 
 		expect([openBuilds.all.map((build) => build.name), openBuilds.current]).toEqual([
@@ -370,14 +379,14 @@ describe('the open builds of the last visit', () => {
 
 	it('open before the files dropped while they are read', async () => {
 		const opening = new Opening();
-		let giveKept: (kept: LastVisitOpenBuild[]) => void = () => {};
+		let giveStored: (stored: LastVisitOpenBuild[]) => void = () => {};
 		const reopened = opening.reopen(
 			new Promise((resolve) => {
-				giveKept = resolve;
+				giveStored = resolve;
 			})
 		);
 		const dropped = opening.open([buildB]);
-		giveKept([kept('A', '{ "name": "A" }', 12, true)]);
+		giveStored([stored('A', '{ "name": "A" }', 12, true)]);
 		await Promise.all([reopened, dropped]);
 
 		expect(openBuilds.all.map((build) => build.name)).toEqual(['A', 'B']);

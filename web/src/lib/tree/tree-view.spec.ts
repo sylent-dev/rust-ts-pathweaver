@@ -178,7 +178,7 @@ describe('the passives the view of a build fits', () => {
 		drawnPlace,
 		state,
 		weaponSets: 'bothSets',
-		takenSince: 1
+		heldSince: state === 'takenLater' ? undefined : 1
 	});
 
 	it('are those the build takes at the level or later, not the others', () => {

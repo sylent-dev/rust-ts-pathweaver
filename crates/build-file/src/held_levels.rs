@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::held::Setting;
+use crate::held::{PassiveInSet, Setting};
 use crate::{AscendancyPassives, Build, HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange, WeaponSet};
 
 /// Since when a thing (a gem, a hint) is held at a level, as its card says it (`specs.md`,
@@ -112,30 +112,66 @@ impl Build {
         level: u32,
         ascendancy_passives: &dyn AscendancyPassives,
     ) -> Option<u32> {
-        if ascendancy_passives.is_of_an_ascendancy(id) {
-            return self
-                .passive_hold_in(id, &WeaponSet::ALL, level)
-                .map(LevelRange::first);
-        }
-        let holds = [WeaponSet::First, WeaponSet::Second]
-            .into_iter()
-            .filter_map(|weapon_set| {
-                self.passive_hold_in(id, &[weapon_set, WeaponSet::Shared], level)
-            });
-        holds.map(LevelRange::first).min()
+        self.passives_held_since(level, ascendancy_passives)
+            .get(id)
+            .copied()
     }
 
-    /// The hold of a passive that holds `level`: its entries of these weapon sets.
-    fn passive_hold_in(&self, id: &str, sets: &[WeaponSet], level: u32) -> Option<LevelRange> {
-        let settings = self
-            .passive_settings()
-            .filter(|setting| setting.what.id == id && sets.contains(&setting.what.weapon_set));
-        let holds = Holds::of(settings.map(|setting| Setting {
-            what: setting.what.id,
-            levels: setting.levels,
-            note: setting.note,
-        }));
-        holds.holding(level, &id)
+    /// For each passive the build takes at `level`, by its id, the level it holds it since, as
+    /// its card says it ([`Build::passive_held_since`]): read in one pass over the entries, for
+    /// every passive of a level at once.
+    #[must_use]
+    pub fn passives_held_since(
+        &self,
+        level: u32,
+        ascendancy_passives: &dyn AscendancyPassives,
+    ) -> BTreeMap<&str, u32> {
+        let settings = self.passive_settings().flat_map(|setting| {
+            let PassiveInSet { id, weapon_set } = setting.what;
+            let groups = HoldGroup::of(weapon_set, ascendancy_passives.is_of_an_ascendancy(id));
+            groups.iter().map(move |&group| Setting {
+                what: (id, group),
+                levels: setting.levels,
+                note: setting.note,
+            })
+        });
+        let Holds(holds) = Holds::of(settings);
+        let mut held_since = BTreeMap::new();
+        for ((id, _), levels) in holds {
+            let Some(hold) = levels.iter().find(|hold| hold.contains(level)) else {
+                continue;
+            };
+            held_since
+                .entry(id)
+                .and_modify(|since: &mut u32| *since = (*since).min(hold.first()))
+                .or_insert(hold.first());
+        }
+        held_since
+    }
+}
+
+/// The entries of a passive that make one hold together: those of a weapon set and the shared
+/// ones, which hold it in both; every entry of a passive of an ascendancy, one thing whatever
+/// its weapon sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum HoldGroup {
+    /// The entries of set I and the shared ones.
+    First,
+    /// The entries of set II and the shared ones.
+    Second,
+    /// Every entry, of a passive of an ascendancy.
+    Any,
+}
+
+impl HoldGroup {
+    /// The groups an entry of a passive in `weapon_set` counts in.
+    fn of(weapon_set: WeaponSet, is_of_an_ascendancy: bool) -> &'static [Self] {
+        match (is_of_an_ascendancy, weapon_set) {
+            (true, _) => &[Self::Any],
+            (false, WeaponSet::Shared) => &[Self::First, Self::Second],
+            (false, WeaponSet::First) => &[Self::First],
+            (false, WeaponSet::Second) => &[Self::Second],
+        }
     }
 }
 

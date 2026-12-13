@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
-import { fileOfKept, Library, libraryBuildOf, STORAGE_WAIT_MS } from './library.ts';
-import type { KeptOpenBuilds, LibraryBuild } from './library-storage.ts';
+import { fileOfStoredBuild, Library, libraryBuildOf, STORAGE_WAIT_MS } from './library.ts';
+import type { StoredOpenBuilds, LibraryBuild } from './library-storage.ts';
 import { countedStorage } from './memory-storage.test-helper.ts';
 
 /** A build of the library, opened at this time. */
@@ -15,7 +15,7 @@ function libraryBuild(contentKey: string, openedAtMs: number, byte = 1): Library
 }
 
 /** Open builds of these keys, each at level 10, the last shown. */
-function openBuildsOf(...contentKeys: string[]): KeptOpenBuilds {
+function openBuildsOf(...contentKeys: string[]): StoredOpenBuilds {
 	return {
 		builds: contentKeys.map((contentKey) => ({ contentKey, level: 10 })),
 		shownKey: contentKeys.at(-1)
@@ -82,7 +82,7 @@ describe('a build removed', () => {
 		library.keepOpenBuilds(openBuildsOf('a', 'b'));
 		library.remove('b');
 
-		expect(await library.openBuildsKept()).toEqual([
+		expect(await library.lastVisitOpenBuilds()).toEqual([
 			{ file: libraryBuild('a', 1_000), level: 10, isShown: false }
 		]);
 	});
@@ -190,7 +190,7 @@ describe('the open builds', () => {
 	});
 });
 
-describe('the open builds kept at the last visit', () => {
+describe('the stored open builds of the last visit', () => {
 	it('are read in their order, each with its file and its level, the one shown said', async () => {
 		const storage = countedStorage({
 			builds: [libraryBuild('a', 1_000), libraryBuild('b', 2_000), libraryBuild('c', 3_000)],
@@ -204,7 +204,7 @@ describe('the open builds kept at the last visit', () => {
 		});
 		const library = new Library(() => Promise.resolve(storage));
 
-		expect(await library.openBuildsKept()).toEqual([
+		expect(await library.lastVisitOpenBuilds()).toEqual([
 			{ file: libraryBuild('c', 3_000), level: 12, isShown: false },
 			{ file: libraryBuild('a', 1_000), level: 40, isShown: true }
 		]);
@@ -217,15 +217,15 @@ describe('the open builds kept at the last visit', () => {
 		});
 		const library = new Library(() => Promise.resolve(storage));
 
-		expect(await library.openBuildsKept()).toEqual([
+		expect(await library.lastVisitOpenBuilds()).toEqual([
 			{ file: libraryBuild('a', 1_000), level: 10, isShown: true }
 		]);
 	});
 
-	it('are none when none were kept', async () => {
+	it('are none when none were stored', async () => {
 		const library = new Library(() => Promise.resolve(countedStorage()));
 
-		expect(await library.openBuildsKept()).toEqual([]);
+		expect(await library.lastVisitOpenBuilds()).toEqual([]);
 	});
 
 	it('are read once the writes asked for before are done', async () => {
@@ -233,7 +233,7 @@ describe('the open builds kept at the last visit', () => {
 		const library = new Library(() => Promise.resolve(storage));
 		library.keepOpenBuilds(openBuildsOf('a'));
 
-		expect(await library.openBuildsKept()).toEqual([
+		expect(await library.lastVisitOpenBuilds()).toEqual([
 			{ file: libraryBuild('a', 1_000), level: 10, isShown: true }
 		]);
 	});
@@ -247,21 +247,21 @@ describe('the open builds kept at the last visit', () => {
 			})
 		);
 
-		expect(await library.openBuildsKept()).toBeUndefined();
+		expect(await library.lastVisitOpenBuilds()).toBeUndefined();
 		expect(error).toHaveBeenCalledExactlyOnceWith(
-			'library: the open builds kept could not be read',
+			'library: the stored open builds could not be read',
 			new Error('disk gone')
 		);
 	});
 });
 
-describe('a build kept', () => {
+describe('a stored build', () => {
 	it('is read by its key once the writes asked for before are done, none when not held', async () => {
 		const library = new Library(() => Promise.resolve(countedStorage()));
 		library.keepOpened(libraryBuild('a', 1_000));
 
-		expect(await library.buildKept('a')).toEqual(libraryBuild('a', 1_000));
-		expect(await library.buildKept('b')).toBeUndefined();
+		expect(await library.storedBuild('a')).toEqual(libraryBuild('a', 1_000));
+		expect(await library.storedBuild('b')).toBeUndefined();
 	});
 
 	it('is none, written to the console, when it can’t be read', async () => {
@@ -273,7 +273,7 @@ describe('a build kept', () => {
 			})
 		);
 
-		expect(await library.buildKept('a')).toBeUndefined();
+		expect(await library.storedBuild('a')).toBeUndefined();
 		expect(error).toHaveBeenCalledExactlyOnceWith(
 			'library: the build a could not be read',
 			new Error('disk gone')
@@ -281,7 +281,7 @@ describe('a build kept', () => {
 	});
 
 	it('gives its file as it was opened, under the name it downloads as', async () => {
-		const file = fileOfKept({ ...libraryBuild('a', 1_000), bytes: Uint8Array.of(123, 125) });
+		const file = fileOfStoredBuild({ ...libraryBuild('a', 1_000), bytes: Uint8Array.of(123, 125) });
 
 		expect([file.name, new Uint8Array(await file.arrayBuffer())]).toEqual([
 			'a.build',
@@ -290,13 +290,13 @@ describe('a build kept', () => {
 	});
 });
 
-describe('the builds kept', () => {
+describe('the stored builds', () => {
 	it('are every build of the library, read once the writes asked for before are done', async () => {
 		const storage = countedStorage({ builds: [libraryBuild('a', 1_000)] });
 		const library = new Library(() => Promise.resolve(storage));
 		library.keepOpened(libraryBuild('b', 2_000));
 
-		expect(await library.buildsKept()).toEqual([
+		expect(await library.storedBuilds()).toEqual([
 			libraryBuild('a', 1_000),
 			libraryBuild('b', 2_000)
 		]);
@@ -311,9 +311,9 @@ describe('the builds kept', () => {
 			})
 		);
 
-		expect(await library.buildsKept()).toEqual([]);
+		expect(await library.storedBuilds()).toEqual([]);
 		expect(error).toHaveBeenCalledExactlyOnceWith(
-			'library: the builds kept could not be read',
+			'library: the stored builds could not be read',
 			new Error('disk gone')
 		);
 	});
@@ -352,9 +352,9 @@ describe('a browser that refuses the storage', () => {
 		library.keepOpened(libraryBuild('a', 1_000));
 		library.keepOpenBuilds(openBuildsOf('a'));
 
-		expect(await library.buildKept('a')).toEqual(libraryBuild('a', 1_000));
-		expect(await library.buildsKept()).toEqual([libraryBuild('a', 1_000)]);
-		expect(await library.openBuildsKept()).toEqual([
+		expect(await library.storedBuild('a')).toEqual(libraryBuild('a', 1_000));
+		expect(await library.storedBuilds()).toEqual([libraryBuild('a', 1_000)]);
+		expect(await library.lastVisitOpenBuilds()).toEqual([
 			{ file: libraryBuild('a', 1_000), level: 10, isShown: true }
 		]);
 		expect(warn).toHaveBeenCalledExactlyOnceWith(
@@ -380,7 +380,7 @@ describe('a storage that opens slowly', () => {
 					}, STORAGE_WAIT_MS - 1);
 				})
 		);
-		const builds = library.buildsKept();
+		const builds = library.storedBuilds();
 
 		await vi.advanceTimersByTimeAsync(STORAGE_WAIT_MS);
 
@@ -393,8 +393,8 @@ describe('a storage that opens slowly', () => {
 		const library = new Library(() => new Promise(() => {}));
 		library.keepOpened(libraryBuild('a', 1_000));
 		let builds: LibraryBuild[] | undefined;
-		void library.buildsKept().then((kept) => {
-			builds = kept;
+		void library.storedBuilds().then((stored) => {
+			builds = stored;
 		});
 
 		await vi.advanceTimersByTimeAsync(STORAGE_WAIT_MS - 1);
@@ -402,7 +402,7 @@ describe('a storage that opens slowly', () => {
 		await vi.advanceTimersByTimeAsync(1);
 
 		expect(builds).toEqual([libraryBuild('a', 1_000)]);
-		expect(await library.openBuildsKept()).toEqual([]);
+		expect(await library.lastVisitOpenBuilds()).toEqual([]);
 		expect(warn).toHaveBeenCalledExactlyOnceWith(
 			'library: the browser keeps nothing, the builds are kept for this visit',
 			new Error(`the storage didn't open within ${String(STORAGE_WAIT_MS)} ms`)
@@ -429,6 +429,6 @@ describe('a storage that opens slowly', () => {
 
 		expect([...late.builds.values()]).toEqual([]);
 		expect(late.openBuildsWritten).toEqual([]);
-		expect(await library.buildsKept()).toEqual([libraryBuild('a', 1_000)]);
+		expect(await library.storedBuilds()).toEqual([libraryBuild('a', 1_000)]);
 	});
 });

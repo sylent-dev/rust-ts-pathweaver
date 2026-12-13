@@ -102,6 +102,15 @@ describe('opening again the builds of the last visit', () => {
 		expect(openBuilds.all.map((open) => openBuilds.levelOf(open))).toEqual([90, 1, 20]);
 	});
 
+	it('opens at its highest level a build whose level isn’t a number, as a build opened', () => {
+		const openBuilds = new OpenBuilds();
+		openBuilds.reopenAll([
+			{ build: mapsGuide(90), level: Number.NaN, isShown: false },
+			{ build: build('b'), level: Number.POSITIVE_INFINITY, isShown: true }
+		]);
+		expect(openBuilds.all.map((open) => openBuilds.levelOf(open))).toEqual([90, 100]);
+	});
+
 	it('shows none when none was shown, or the one shown can no longer be read', () => {
 		const openBuilds = new OpenBuilds();
 		openBuilds.reopenAll([

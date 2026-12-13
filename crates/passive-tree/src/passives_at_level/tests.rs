@@ -35,21 +35,27 @@ fn at(id: &str, state: TakenState, weapon_sets: TakenIn) -> (String, TakenState,
     (id.to_owned(), state, weapon_sets)
 }
 
-/// The level each passive of a build at a level is held since, by its id.
-fn taken_since_at(tree: &PassiveTree, build: &Build, level: u32) -> Vec<(String, u32)> {
+/// The level each passive of a build at a level is held since, by its id; none for a passive
+/// taken later.
+fn held_since_at(tree: &PassiveTree, build: &Build, level: u32) -> Vec<(String, Option<u32>)> {
     let drawn = tree.drawn_for(build);
     let passives = tree.at_level(build, level).passives.into_iter();
     passives
         .map(|passive| {
             let tree_passive = drawn.passives[passive.drawn_place.0].tree_passive;
-            (tree_passive.id.clone(), passive.taken_since)
+            (tree_passive.id.clone(), passive.held_since)
         })
         .collect()
 }
 
 /// A passive by its id and the level it is held since.
-fn since(id: &str, level: u32) -> (String, u32) {
-    (id.to_owned(), level)
+fn since(id: &str, level: u32) -> (String, Option<u32>) {
+    (id.to_owned(), Some(level))
+}
+
+/// A passive taken later, by its id.
+fn later(id: &str) -> (String, Option<u32>) {
+    (id.to_owned(), None)
 }
 
 use TakenIn::{BothSets, FirstSetAlone, SecondSetAlone};
@@ -387,7 +393,7 @@ fn a_passive_of_the_ascendancy_is_new_only_when_it_was_held_in_no_weapon_set() {
 }
 
 #[test]
-fn a_passive_is_held_since_the_first_level_of_its_entry_or_taken_later_from_its_next_one() {
+fn a_passive_is_held_since_the_first_level_of_its_entry_and_since_none_while_taken_later() {
     let tree = druid_tree_with_a_choice_of_the_oracle();
     let build = oracle_taking(&json!([
         "bears1",
@@ -399,25 +405,55 @@ fn a_passive_is_held_since_the_first_level_of_its_entry_or_taken_later_from_its_
     // Written without levels, `bears1` is held from the lowest level; `bears3`, given back at
     // 21, is taken later from 40, then held since 40.
     assert_eq!(
-        taken_since_at(&tree, &build, 15),
+        held_since_at(&tree, &build, 15),
         [since("bears1", 1), since("bears2", 10), since("bears3", 10)]
     );
     assert_eq!(
-        taken_since_at(&tree, &build, 30),
+        held_since_at(&tree, &build, 30),
+        [since("bears1", 1), since("bears2", 10), later("bears3")]
+    );
+    assert_eq!(
+        held_since_at(&tree, &build, 50),
         [since("bears1", 1), since("bears2", 10), since("bears3", 40)]
     );
     assert_eq!(
-        taken_since_at(&tree, &build, 50),
-        [since("bears1", 1), since("bears2", 10), since("bears3", 40)]
-    );
-    assert_eq!(
-        taken_since_at(&tree, &build, 5),
-        [since("bears1", 1), since("bears2", 10), since("bears3", 10)]
+        held_since_at(&tree, &build, 5),
+        [since("bears1", 1), later("bears2"), later("bears3")]
     );
 }
 
 #[test]
-fn a_passive_held_by_several_entries_is_held_since_the_lowest_first_level_of_those_holding_it() {
+fn a_passive_written_in_entries_that_follow_one_another_is_held_since_the_first() {
+    let tree = druid_tree_with_a_choice_of_the_oracle();
+    let build = oracle_taking(&json!([
+        {"id": "bears1", "level_interval": [10, 20]},
+        {"id": "bears1", "level_interval": [21, 100]},
+        {"id": "bears2", "level_interval": [10, 20]},
+        {"id": "bears2", "level_interval": [22, 100]}
+    ]));
+
+    // As its card says it: `bears1` without a break since 10; `bears2`, given back at 21, since
+    // 22, its nearest wrong neighbour.
+    assert_eq!(
+        held_since_at(&tree, &build, 50),
+        [since("bears1", 10), since("bears2", 22)]
+    );
+}
+
+#[test]
+fn a_passive_gone_from_one_weapon_set_to_the_other_is_held_since_the_set_it_is_in_has_it() {
+    let tree = druid_tree_with_a_choice_of_the_oracle();
+    let build = oracle_taking(&json!([
+        {"id": "bears1", "weapon_set": 1, "level_interval": [10, 30]},
+        {"id": "bears1", "weapon_set": 2, "level_interval": [31, 100]}
+    ]));
+
+    // As its card says it: set I gave it back at 31, set II holds it since then.
+    assert_eq!(held_since_at(&tree, &build, 50), [since("bears1", 31)]);
+}
+
+#[test]
+fn a_passive_held_by_entries_of_several_sets_is_held_since_the_first_of_them_without_a_break() {
     let tree = druid_tree_with_a_choice_of_the_oracle();
     let build = oracle_taking(&json!([
         {"id": "bears1", "level_interval": [10, 100]},
@@ -427,14 +463,15 @@ fn a_passive_held_by_several_entries_is_held_since_the_lowest_first_level_of_tho
     ]));
 
     // `bears1`, held in set II from 5 and shared from 10, whatever its weapon set: since 5
-    // while set II holds it, since 10 once set II gives it back. `bears2`, taken later in set II
-    // from 30, then held since 30 when set I takes it too at 60.
+    // without a break, set II giving it back at 51 when the shared entry holds it still.
+    // `bears2`, taken later at 20, held in set II from 30, then since 30 when set I takes it too at
+    // 60.
     assert_eq!(
-        taken_since_at(&tree, &build, 20),
-        [since("bears1", 5), since("bears2", 30)]
+        held_since_at(&tree, &build, 20),
+        [since("bears1", 5), later("bears2")]
     );
     assert_eq!(
-        taken_since_at(&tree, &build, 70),
-        [since("bears1", 10), since("bears2", 30)]
+        held_since_at(&tree, &build, 70),
+        [since("bears1", 5), since("bears2", 30)]
     );
 }

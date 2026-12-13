@@ -22,9 +22,15 @@ export interface ReopenedBuild<Build extends OpenBuild = OpenBuild> {
 	readonly isShown: boolean;
 }
 
-/** A level brought to a whole level among those a build covers. */
+/**
+ * A level brought to a whole level among those a build covers; one that isn't a number (a record
+ * of the library written by hand) the highest, as for a build opened.
+ */
 function levelAmong(build: Pick<OpenBuild, 'levels'>, level: number): number {
 	const { lowest, highest } = build.levels;
+	if (!Number.isFinite(level)) {
+		return highest;
+	}
 	return Math.min(Math.max(Math.round(level), lowest), highest);
 }
 

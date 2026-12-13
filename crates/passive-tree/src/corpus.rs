@@ -256,7 +256,9 @@ fn the_passives_of_each_build_of_the_corpus_at_each_level_are_those_it_holds_the
 /// file of poe2.tools), read again from the file and the tree at each call rather than kept
 /// between levels: measured on 2026-12-06 at 0.5.5, on the computer of the owner, 0.44 ms a
 /// level unoptimised and 0.07 ms optimised (`--release`), against 16.7 ms a frame at 60
-/// frames a second. Run it with `cargo test --release -p pathweaver-passive-tree well_under --
+/// frames a second; on 2026-12-13 at 1.0, 0.5 ms and 0.08 ms, then 0.83 ms and 0.14 ms once
+/// each passive is held since its card says it, its entries that follow one another one hold
+/// (11a). Run it with `cargo test --release -p pathweaver-passive-tree well_under --
 /// --ignored --nocapture`.
 #[test]
 #[ignore = "a measure; reads the corpus of inputs/builds"]
@@ -281,9 +283,11 @@ fn the_passives_of_a_level_are_read_in_well_under_a_frame_of_the_screen() {
 
 /// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: at every level, the card of
 /// each passive a build takes at a level or another says what the tree draws of it, taken or
-/// taken later, or nothing; in two files, a card says a hold that starts before the first level
-/// of the first entry of the file that applies, which the mock-up said (`js/tree-hover.js`),
-/// entries that follow one another or overlap taken as one.
+/// taken later, or nothing, and the level a passive taken is held since, by which the stats are
+/// ordered, is the one its card says, none for a passive taken later (11a); in two files, a card
+/// says a hold that starts before the first level of the first entry of the file that applies,
+/// which the mock-up said (`js/tree-hover.js`), entries that follow one another or overlap taken
+/// as one.
 #[test]
 #[ignore = "reads the corpus of inputs/builds"]
 fn the_card_of_each_passive_of_the_corpus_says_what_the_tree_draws_of_it_at_every_level() {
@@ -303,20 +307,20 @@ fn the_card_of_each_passive_of_the_corpus_says_what_the_tree_draws_of_it_at_ever
             let drawn_place = DrawnPlace(place);
             let id = passive.tree_passive.id.as_str();
             for level in 1..=100 {
-                let state = tree
+                let at_level = tree
                     .at_level(build, level)
                     .passives
                     .into_iter()
                     .find(|passive| passive.drawn_place == drawn_place)
-                    .map(|passive| passive.state);
+                    .map(|passive| (passive.state, passive.held_since));
                 let taken = tree
                     .passive_on_its_card(build, drawn_place, level)
                     .map(|card| card.taken);
-                match (state, taken) {
+                match (at_level, taken) {
                     (
-                        Some(TakenState::Taken | TakenState::NewlyTaken),
+                        Some((TakenState::Taken | TakenState::NewlyTaken, Some(held_since))),
                         Some(TakenOnTheCard::Since(since)),
-                    ) => {
+                    ) if held_since == since => {
                         // The first entry of the file that applies, as the mock-up finds it.
                         let first_level_of_the_entry = build
                             .passive_takings()
@@ -328,11 +332,11 @@ fn the_card_of_each_passive_of_the_corpus_says_what_the_tree_draws_of_it_at_ever
                             files_with_a_hold_before_its_entry.insert(file_name.as_str());
                         }
                     }
-                    (Some(TakenState::TakenLater), Some(TakenOnTheCard::Later(_)))
+                    (Some((TakenState::TakenLater, None)), Some(TakenOnTheCard::Later(_)))
                     | (None, None) => {}
-                    (state, taken) => {
+                    (at_level, taken) => {
                         panic!(
-                            "{file_name}, {id} at {level}: {state:?} drawn, {taken:?} on the card"
+                            "{file_name}, {id} at {level}: {at_level:?} drawn, {taken:?} on the card"
                         )
                     }
                 }
@@ -351,8 +355,9 @@ fn the_card_of_each_passive_of_the_corpus_says_what_the_tree_draws_of_it_at_ever
 /// Measured on 2026-12-06 at 0.5.5: the card of a passive, read on hover, for the build of the
 /// corpus with the most passive entries (383, 3,936 passives drawn), 0.25 ms a card unoptimised
 /// and 0.016 ms optimised (`--release`), against 16.7 ms a frame at 60 frames a second: no
-/// cache. Run it with `cargo test --release -p
-/// pathweaver-passive-tree read_on_hover -- --ignored --nocapture`.
+/// cache; on 2026-12-13 at 1.0 (4,299 passives drawn), 0.68 ms and 0.1 ms, once the card reads
+/// the holds of every passive of the level, by the rule of the tree (11a). Run it with
+/// `cargo test --release -p pathweaver-passive-tree read_on_hover -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measure; reads the corpus of inputs/builds"]
 fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() {

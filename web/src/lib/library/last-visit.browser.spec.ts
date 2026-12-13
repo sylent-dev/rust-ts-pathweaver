@@ -39,7 +39,7 @@ function lastVisitOf(storage: LibraryStorage): { lastVisit: LastVisit; library: 
 }
 
 describe('the next visit', () => {
-	it('opens again the open builds kept, the page waiting until they are open', async () => {
+	it('opens again the stored open builds, the page waiting until they are open', async () => {
 		const storage = countedStorage({
 			builds: [libraryBuild('a', '{ "name": "A" }'), libraryBuild('b', '{ "name": "B" }')],
 			openBuilds: {
@@ -93,25 +93,25 @@ describe('the next visit', () => {
 			expect(giveOpenBuilds).toBeTypeOf('function');
 		});
 		await library.written();
-		const keptWhileReopening = [...storage.openBuildsWritten];
+		const storedWhileReopening = [...storage.openBuildsWritten];
 		giveOpenBuilds?.();
 		await reopened;
 		flushSync();
 		await library.written();
-		const keptOnceOpen = storage.openBuildsWritten.at(-1);
+		const storedOnceOpen = storage.openBuildsWritten.at(-1);
 		openBuilds.showLevel(40);
 		flushSync();
 		await library.written();
 
 		const contentKey = openBuilds.current?.contentKey ?? '';
-		expect([keptWhileReopening, keptOnceOpen, storage.openBuildsWritten.at(-1)]).toEqual([
+		expect([storedWhileReopening, storedOnceOpen, storage.openBuildsWritten.at(-1)]).toEqual([
 			[],
 			{ builds: [{ contentKey, level: 12 }], shownKey: contentKey },
 			{ builds: [{ contentKey, level: 40 }], shownKey: contentKey }
 		]);
 	});
 
-	it('keeps nothing when the open builds kept couldn’t be read, which may still be there', async () => {
+	it('keeps nothing when the stored open builds couldn’t be read, which may still be there', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const storage = countedStorage();
 		const { lastVisit, library } = lastVisitOf({

@@ -133,7 +133,7 @@ function link(from: number, to: number, arc?: LinkArc): DrawnLink {
 
 /** A passive the build takes so, in these weapon sets. */
 function takenAs(state: TakenState, weaponSets: TakenIn = 'bothSets'): PassiveAtLevel {
-	return { drawnPlace: 0, state, weaponSets, takenSince: 1 };
+	return { drawnPlace: 0, state, weaponSets, heldSince: state === 'takenLater' ? undefined : 1 };
 }
 
 /**

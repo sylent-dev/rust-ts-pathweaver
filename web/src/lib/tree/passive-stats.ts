@@ -315,9 +315,14 @@ export function statsAtLevel(
 	passives: readonly Pick<DrawnPassive, 'textsId'>[],
 	passiveText: (textsId: string) => PassiveText | undefined
 ): StatsAtLevel {
+	// Held at the level: those taken later have no level they are held since.
 	const taken = atLevel
-		.filter(({ state, weaponSets }) => state !== 'takenLater' && isOfTheSet(weaponSets, weaponSet))
-		.sort((one, other) => one.takenSince - other.takenSince || one.drawnPlace - other.drawnPlace);
+		.flatMap(({ drawnPlace, weaponSets, heldSince }) =>
+			heldSince !== undefined && isOfTheSet(weaponSets, weaponSet)
+				? [{ drawnPlace, heldSince }]
+				: []
+		)
+		.sort((one, other) => one.heldSince - other.heldSince || one.drawnPlace - other.drawnPlace);
 	const statsOfEachPassive = taken.map(({ drawnPlace }) => {
 		const textsId = passives[drawnPlace]?.textsId;
 		return (textsId === undefined ? undefined : passiveText(textsId)?.stats) ?? [];

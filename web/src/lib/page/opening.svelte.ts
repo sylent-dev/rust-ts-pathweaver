@@ -4,12 +4,7 @@
 // the drag (file-drop.svelte.ts): the files chosen and the text pasted open here too, with no drag.
 
 import type { ReadBuild } from '#lib/core.ts';
-import {
-	fileOfKept,
-	library,
-	libraryBuildOf,
-	type LastVisitOpenBuild
-} from '#lib/library/library.ts';
+import { fileOfStoredBuild, type LastVisitOpenBuild } from '#lib/library/library.ts';
 import { libraryRowOf, libraryRows } from '#lib/library/library-rows.svelte.ts';
 import { openBuilds } from './open-builds.svelte.ts';
 import { popup } from './popup.svelte.ts';
@@ -101,7 +96,7 @@ export class Opening {
 	}
 
 	/**
-	 * Opens again the open builds kept at the last visit (specs.md, Library), once a load gives
+	 * Opens again the open builds stored at the last visit (specs.md, Library), once a load gives
 	 * them, in their place among the files given: those dropped meanwhile open after them. Each
 	 * opens at the level it was left at, and the one shown last is shown again; not opened again,
 	 * the library keeps their time. A build that can no longer be read stays closed, and the
@@ -113,26 +108,26 @@ export class Opening {
 	reopen(load: Promise<readonly LastVisitOpenBuild[] | undefined>): Promise<boolean> {
 		const reopened = this.#pending
 			.then(() => load)
-			.then(async (kept) => {
-				if (kept === undefined) {
+			.then(async (lastVisitBuilds) => {
+				if (lastVisitBuilds === undefined) {
 					return false;
 				}
-				if (kept.length > 0) {
-					await this.#reopenNow(kept);
+				if (lastVisitBuilds.length > 0) {
+					await this.#reopenNow(lastVisitBuilds);
 				}
 				return true;
 			})
 			.catch((error: unknown) => {
-				console.error('opening: the open builds kept could not be opened again', error);
+				console.error('opening: the stored open builds could not be opened again', error);
 				return false;
 			});
 		this.#pending = reopened.then(() => {});
 		return reopened;
 	}
 
-	async #reopenNow(kept: readonly LastVisitOpenBuild[]): Promise<void> {
-		const read = await readFiles(kept.map(({ file }) => fileOfKept(file)));
-		const reopened = kept.flatMap(({ file: { openedAtMs }, level, isShown }, index) => {
+	async #reopenNow(lastVisitBuilds: readonly LastVisitOpenBuild[]): Promise<void> {
+		const read = await readFiles(lastVisitBuilds.map(({ file }) => fileOfStoredBuild(file)));
+		const reopened = lastVisitBuilds.flatMap(({ file: { openedAtMs }, level, isShown }, index) => {
 			const file = read[index];
 			return file?.kind === 'build' ? [{ build: file.build, level, isShown, openedAtMs }] : [];
 		});
@@ -184,9 +179,7 @@ export class Opening {
 function keepInLibrary(builds: readonly ReadBuild[]): void {
 	const now = Date.now();
 	builds.forEach((build, index) => {
-		const openedAtMs = now + index;
-		library.keepOpened(libraryBuildOf(build, openedAtMs));
-		libraryRows.place(libraryRowOf(build, openedAtMs));
+		libraryRows.keepOpened(build, now + index);
 	});
 }
 
