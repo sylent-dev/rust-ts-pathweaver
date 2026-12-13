@@ -190,7 +190,7 @@ describe('the open builds', () => {
 	});
 });
 
-describe('the open builds kept at the last visit', () => {
+describe('the stored open builds of the last visit', () => {
 	it('are read in their order, each with its file and its level, the one shown said', async () => {
 		const storage = countedStorage({
 			builds: [libraryBuild('a', 1_000), libraryBuild('b', 2_000), libraryBuild('c', 3_000)],
@@ -222,7 +222,7 @@ describe('the open builds kept at the last visit', () => {
 		]);
 	});
 
-	it('are none when none were kept', async () => {
+	it('are none when none were stored', async () => {
 		const library = new Library(() => Promise.resolve(countedStorage()));
 
 		expect(await library.lastVisitOpenBuilds()).toEqual([]);
@@ -255,7 +255,7 @@ describe('the open builds kept at the last visit', () => {
 	});
 });
 
-describe('a build kept', () => {
+describe('a stored build', () => {
 	it('is read by its key once the writes asked for before are done, none when not held', async () => {
 		const library = new Library(() => Promise.resolve(countedStorage()));
 		library.keepOpened(libraryBuild('a', 1_000));
@@ -290,7 +290,7 @@ describe('a build kept', () => {
 	});
 });
 
-describe('the builds kept', () => {
+describe('the stored builds', () => {
 	it('are every build of the library, read once the writes asked for before are done', async () => {
 		const storage = countedStorage({ builds: [libraryBuild('a', 1_000)] });
 		const library = new Library(() => Promise.resolve(storage));

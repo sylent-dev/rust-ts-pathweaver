@@ -122,7 +122,7 @@ describe('the open builds', () => {
 		expect(await storage.readOpenBuilds()).toBeUndefined();
 	});
 
-	it('are read again as they were last kept, for the next visit', async () => {
+	it('are read again as they were last stored, for the next visit', async () => {
 		const storage = await openIndexedDbStorage();
 		await storage.writeOpenBuilds({
 			builds: [{ contentKey: 'first', level: 12 }],
@@ -161,13 +161,16 @@ describe('the open builds', () => {
 
 	it('read with a level that isn’t a number as it is, the page bringing it among its levels', async () => {
 		const storage = await openIndexedDbStorage();
-		await writeByHand(
-			'open-builds',
-			{ builds: [{ contentKey: 'first', level: Number.NaN }], shownKey: 'first' },
-			'open-builds'
-		);
+		const written = {
+			builds: [
+				{ contentKey: 'first', level: Number.NaN },
+				{ contentKey: 'second', level: 20 }
+			],
+			shownKey: 'first'
+		};
+		await writeByHand('open-builds', written, 'open-builds');
 
-		expect((await storage.readOpenBuilds())?.builds[0]?.level).toBeNaN();
+		expect(await storage.readOpenBuilds()).toEqual(written);
 	});
 });
 

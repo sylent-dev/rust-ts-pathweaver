@@ -149,7 +149,7 @@ describe('the rows of the library', () => {
 		await opening.open([]);
 
 		await expect.element(page.getByRole('heading', { name: 'Frost', level: 1 })).toBeVisible();
-		expect(libraryRows.rows.map((kept) => [kept.name, kept.openedAtMs])).toEqual([
+		expect(libraryRows.rows.map((row) => [row.name, row.openedAtMs])).toEqual([
 			['Frost', later],
 			['Ember', expect.any(Number)]
 		]);

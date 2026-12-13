@@ -284,9 +284,10 @@ fn the_passives_of_a_level_are_read_in_well_under_a_frame_of_the_screen() {
 /// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: at every level, the card of
 /// each passive a build takes at a level or another says what the tree draws of it, taken or
 /// taken later, or nothing, and the level a passive taken is held since, by which the stats are
-/// ordered, is the one its card says, none for a passive taken later (11a); in two files, a card says a hold that starts before the first level
-/// of the first entry of the file that applies, which the mock-up said (`js/tree-hover.js`),
-/// entries that follow one another or overlap taken as one.
+/// ordered, is the one its card says, none for a passive taken later (11a); in two files, a card
+/// says a hold that starts before the first level of the first entry of the file that applies,
+/// which the mock-up said (`js/tree-hover.js`), entries that follow one another or overlap taken
+/// as one.
 #[test]
 #[ignore = "reads the corpus of inputs/builds"]
 fn the_card_of_each_passive_of_the_corpus_says_what_the_tree_draws_of_it_at_every_level() {
@@ -354,8 +355,9 @@ fn the_card_of_each_passive_of_the_corpus_says_what_the_tree_draws_of_it_at_ever
 /// Measured on 2026-12-06 at 0.5.5: the card of a passive, read on hover, for the build of the
 /// corpus with the most passive entries (383, 3,936 passives drawn), 0.25 ms a card unoptimised
 /// and 0.016 ms optimised (`--release`), against 16.7 ms a frame at 60 frames a second: no
-/// cache. Run it with `cargo test --release -p
-/// pathweaver-passive-tree read_on_hover -- --ignored --nocapture`.
+/// cache; on 2026-12-13 at 1.0 (4,299 passives drawn), 0.68 ms and 0.1 ms, once the card reads
+/// the holds of every passive of the level, by the rule of the tree (11a). Run it with
+/// `cargo test --release -p pathweaver-passive-tree read_on_hover -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measure; reads the corpus of inputs/builds"]
 fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() {

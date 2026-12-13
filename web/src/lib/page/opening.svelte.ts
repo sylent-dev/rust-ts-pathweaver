@@ -96,7 +96,7 @@ export class Opening {
 	}
 
 	/**
-	 * Opens again the open builds kept at the last visit (specs.md, Library), once a load gives
+	 * Opens again the open builds stored at the last visit (specs.md, Library), once a load gives
 	 * them, in their place among the files given: those dropped meanwhile open after them. Each
 	 * opens at the level it was left at, and the one shown last is shown again; not opened again,
 	 * the library keeps their time. A build that can no longer be read stays closed, and the
@@ -118,7 +118,7 @@ export class Opening {
 				return true;
 			})
 			.catch((error: unknown) => {
-				console.error('opening: the open builds kept could not be opened again', error);
+				console.error('opening: the stored open builds could not be opened again', error);
 				return false;
 			});
 		this.#pending = reopened.then(() => {});

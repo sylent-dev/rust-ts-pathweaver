@@ -81,7 +81,7 @@ export class Library {
 
 	/**
 	 * Takes a build out of the library for good (specs.md, Library), after the writes asked for
-	 * before. The open builds kept may still name it until they are kept again: the next visit
+	 * before. The stored open builds may still name it until they are stored again: the next visit
 	 * leaves out an open build whose file the library no longer holds.
 	 */
 	remove(contentKey: string): void {
