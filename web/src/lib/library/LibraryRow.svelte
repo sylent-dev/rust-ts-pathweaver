@@ -7,7 +7,7 @@
      open: Remove, or Cancel, which the keyboard is on, and Esc. -->
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { BYLINE_SEPARATOR } from '#lib/build/byline.ts';
+	import BuildByline from '#lib/build/BuildByline.svelte';
 	import BuildName from '#lib/build/BuildName.svelte';
 	import BuildPortrait from '#lib/build/BuildPortrait.svelte';
 	import { plainName } from '#lib/build/build-name.ts';
@@ -37,7 +37,6 @@
 	/** The side of the portrait, the height of the row (the mock-up, css/library.css). */
 	const PORTRAIT_SIDE_PIXELS = 56;
 
-	const by = tAround('build-by', 'author');
 	const ascendancy = $derived(pageAscendancy(row.ascendancy, SMALL_PORTRAIT_SIDE));
 	const levels = $derived(
 		row.levels.isSnapshot
@@ -132,18 +131,12 @@
 				     already reads from its words. -->
 				<span class="name" title={name}><BuildName name={row.name} /></span>
 				<span class="meta">
-					{#if row.author !== undefined}
-						{by.before}<bdi>{row.author}</bdi>{by.after}{BYLINE_SEPARATOR}
-					{/if}
-					{#if ascendancy?.kind === 'known'}
-						{t('library-ascendancy', {
-							ascendancy: ascendancy.name,
-							characterClass: ascendancy.characterClass
-						})}{BYLINE_SEPARATOR}
-					{:else if ascendancy?.kind === 'unknown'}
-						<bdi>{ascendancy.id}</bdi>{BYLINE_SEPARATOR}
-					{/if}
-					{levels}
+					<BuildByline
+						author={row.author}
+						{ascendancy}
+						ascendancyWords="classInBrackets"
+						tail={levels}
+					/>
 				</span>
 			</span>
 			<span class="opened-at">{openedAtWords(row.openedAtMs, Date.now())}</span>
