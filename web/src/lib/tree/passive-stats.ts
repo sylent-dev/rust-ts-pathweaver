@@ -74,13 +74,22 @@ export interface StatLine {
 }
 
 /**
- * A line of a passive as the rule reads it, by how it adds up with the others of its `key`: its
- * text as the card shows it, each number `#` (`template`).
+ * A line of a passive as the rule reads it, one kind per case of `specs.md`: its text as the card
+ * shows it, each number `#` (`template`), and what it adds up with (`key`). A key never holds two
+ * kinds: a line without a number has none in its key, a line of one number written two ways is
+ * never `added`, and each line of « more » or « less » takes a line of its own (`addedUp`).
  */
 type ReadStat =
 	| {
-			/** Shown as it is written: without a number, once; of « more » or « less », each. */
-			readonly kind: 'asWritten';
+			/** Without a number: shown once, however many passives give it. */
+			readonly kind: 'once';
+			readonly key: string;
+			readonly template: string;
+	  }
+	| {
+			/** « #% more » or « #% less », which multiply: each shown as it is written. */
+			readonly kind: 'eachShown';
+			/** Its text, as it is shown. */
 			readonly key: string;
 			readonly template: string;
 			readonly numbers: readonly number[];
@@ -102,19 +111,12 @@ type ReadStat =
 			readonly opposite: Opposite;
 	  };
 
-/** A line being added up, from the first of its stats met. */
-type LineTotal =
-	| { readonly kind: 'asWritten'; readonly stat: Extract<ReadStat, { kind: 'asWritten' }> }
-	| {
-			readonly kind: 'added';
-			readonly stat: Extract<ReadStat, { kind: 'added' }>;
-			readonly totals: number[];
-	  }
-	| {
-			readonly kind: 'twoWays';
-			readonly stat: Extract<ReadStat, { kind: 'twoWays' }>;
-			net: number;
-	  };
+/** A line being added up: the first of its stats met, and the sums of the numbers it adds up. */
+interface LineTotal {
+	readonly key: string;
+	readonly stat: ReadStat;
+	readonly sums: number[];
+}
 
 /**
  * A line of one number read as a stat written two ways: its template on the positive side, and
@@ -135,20 +137,15 @@ function onThePositiveSide(
 	return undefined;
 }
 
-/**
- * How a line of a passive adds up, as its card shows it. `occurrence` tells apart the lines
- * shown as they are written: how many times the same text has been met, this one included.
- */
-function readStat(shown: string, occurrence: (shown: string) => number): ReadStat {
+/** How a line of a passive adds up, as its card shows it. */
+function readStat(shown: string): ReadStat {
 	const numbers = (shown.match(NUMBER) ?? []).map(Number);
 	const template = shown.replace(NUMBER, NUMBER_MARK);
 	if (numbers.length === 0) {
-		// Shown once, however many passives give it.
-		return { kind: 'asWritten', key: template, template, numbers };
+		return { kind: 'once', key: template, template };
 	}
 	if (MULTIPLYING_LINE.test(template)) {
-		const key = `${shown}\u0000${occurrence(shown)}`;
-		return { kind: 'asWritten', key, template, numbers };
+		return { kind: 'eachShown', key: shown, template, numbers };
 	}
 	const [first = 0] = numbers;
 	const twoWays = numbers.length === 1 ? onThePositiveSide(template) : undefined;
@@ -176,6 +173,23 @@ function readStat(shown: string, occurrence: (shown: string) => number): ReadSta
 	};
 }
 
+/** The numbers a stat adds to its line: none for a line shown as it is written. */
+function addedNumbers(stat: ReadStat): readonly number[] {
+	switch (stat.kind) {
+		case 'once':
+		case 'eachShown':
+			return [];
+		case 'added':
+			return stat.added;
+		case 'twoWays':
+			return [stat.signedNumber];
+		default:
+			// A kind added to `ReadStat` and not sorted here stops the type check.
+			stat satisfies never;
+			return [];
+	}
+}
+
 /** A number as it is shown, with no more than its decimals: `0.58`, never `0.5800000000000001`. */
 function roundedAsShown(value: number): number {
 	const scale = 10 ** SHOWN_DECIMALS;
@@ -201,54 +215,30 @@ function statLine(key: string, template: string, numbers: readonly number[]): St
 	return { key, text: pieces.map((piece) => piece.text).join(''), pieces };
 }
 
-/**
- * A line being added up from its first stat, at zero: a kind added to `ReadStat` and not sorted
- * here leaves the function without a return, which stops the type check.
- */
-function newTotal(stat: ReadStat): LineTotal {
-	switch (stat.kind) {
-		case 'asWritten':
-			return { kind: stat.kind, stat };
-		case 'added':
-			return { kind: stat.kind, stat, totals: stat.added.map(() => 0) };
-		case 'twoWays':
-			return { kind: stat.kind, stat, net: 0 };
-	}
-}
-
-/** Adds a stat to the line of its key, which is of its kind; a line shown as written adds nothing. */
-function addTo(total: LineTotal, stat: ReadStat): void {
-	if (total.kind === 'added' && stat.kind === 'added') {
-		for (const [at, number] of stat.added.entries()) {
-			total.totals[at] = (total.totals[at] ?? 0) + number;
-		}
-	} else if (total.kind === 'twoWays' && stat.kind === 'twoWays') {
-		total.net += stat.signedNumber;
-	}
-}
-
 /** The line a total shows; none for a stat written two ways whose sides cancel out once shown. */
-function lineOf(total: LineTotal): StatLine | undefined {
-	const { key, template } = total.stat;
-	switch (total.kind) {
-		case 'asWritten':
-			return statLine(key, template, total.stat.numbers);
+function lineOf({ key, stat, sums }: LineTotal): StatLine | undefined {
+	switch (stat.kind) {
+		case 'once':
+			return statLine(key, stat.template, []);
+		case 'eachShown':
+			return statLine(key, stat.template, stat.numbers);
 		case 'added':
-			return statLine(key, template, [...total.totals, ...total.stat.conditions]);
+			return statLine(key, stat.template, [...sums, ...stat.conditions]);
 		case 'twoWays': {
 			// In the words of the larger side.
-			const net = roundedAsShown(total.net);
-			const { opposite } = total.stat;
+			const [sum = 0] = sums;
+			const net = roundedAsShown(sum);
+			const { opposite } = stat;
 			if (net === 0) {
 				return undefined;
 			}
 			return net > 0
-				? statLine(key, template, [net])
-				: statLine(key, template.replace(opposite.positive, opposite.negativeWords), [-net]);
+				? statLine(key, stat.template, [net])
+				: statLine(key, stat.template.replace(opposite.positive, opposite.negativeWords), [-net]);
 		}
 		default:
-			// A kind added to `LineTotal` and not sorted here stops the type check.
-			total satisfies never;
+			// A kind added to `ReadStat` and not sorted here stops the type check.
+			stat satisfies never;
 			return undefined;
 	}
 }
@@ -260,21 +250,25 @@ function lineOf(total: LineTotal): StatLine | undefined {
  */
 export function addedUp(statsOfEachPassive: Iterable<readonly string[]>): StatLine[] {
 	const totals = new Map<string, LineTotal>();
+	/** How many times each line of « more » or « less » has been met, by its text. */
 	const occurrences = new Map<string, number>();
-	const occurrence = (text: string): number => {
-		const count = (occurrences.get(text) ?? 0) + 1;
-		occurrences.set(text, count);
-		return count;
-	};
 	for (const stats of statsOfEachPassive) {
-		for (const stat of stats) {
-			const read = readStat(gameWords(stat), occurrence);
-			let total = totals.get(read.key);
-			if (total === undefined) {
-				total = newTotal(read);
-				totals.set(read.key, total);
+		for (const text of stats) {
+			const stat = readStat(gameWords(text));
+			let { key } = stat;
+			if (stat.kind === 'eachShown') {
+				const occurrence = (occurrences.get(key) ?? 0) + 1;
+				occurrences.set(key, occurrence);
+				key = `${key}\u0000${String(occurrence)}`;
 			}
-			addTo(total, read);
+			const total = totals.get(key);
+			if (total === undefined) {
+				totals.set(key, { key, stat, sums: [...addedNumbers(stat)] });
+				continue;
+			}
+			for (const [at, number] of addedNumbers(stat).entries()) {
+				total.sums[at] = (total.sums[at] ?? 0) + number;
+			}
 		}
 	}
 	return [...totals.values()].flatMap((total) => lineOf(total) ?? []);
