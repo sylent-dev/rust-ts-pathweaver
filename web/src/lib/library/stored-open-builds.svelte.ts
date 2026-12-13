@@ -3,10 +3,10 @@
 
 import type { OpenBuilds } from '#lib/page/open-builds.svelte.ts';
 import type { Library } from './library.ts';
-import type { KeptOpenBuilds } from './library-storage.ts';
+import type { StoredOpenBuilds } from './library-storage.ts';
 
 /** The open builds as the library keeps them: plain values, which the storage copies. */
-export function keptOpenBuildsOf(openBuilds: OpenBuilds): KeptOpenBuilds {
+export function storedOpenBuildsOf(openBuilds: OpenBuilds): StoredOpenBuilds {
 	return {
 		builds: openBuilds.all.map((build) => ({
 			contentKey: build.contentKey,
@@ -23,7 +23,7 @@ export function keptOpenBuildsOf(openBuilds: OpenBuilds): KeptOpenBuilds {
 export function keepOpenBuildsAsTheyChange(openBuilds: OpenBuilds, library: Library): () => void {
 	return $effect.root(() => {
 		$effect(() => {
-			library.keepOpenBuilds(keptOpenBuildsOf(openBuilds));
+			library.keepOpenBuilds(storedOpenBuildsOf(openBuilds));
 		});
 	});
 }

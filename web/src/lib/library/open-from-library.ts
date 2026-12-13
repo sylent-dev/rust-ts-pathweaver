@@ -4,7 +4,7 @@
 
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { opening } from '#lib/page/opening.svelte.ts';
-import { fileOfKept, library } from './library.ts';
+import { fileOfStoredBuild, library } from './library.ts';
 
 /**
  * Shows the build of a content key when it is open, at the level it was left at, without opening
@@ -17,6 +17,8 @@ export function openFromLibrary(contentKey: string): Promise<void> {
 		return Promise.resolve();
 	}
 	return opening.openLoaded(
-		library.buildKept(contentKey).then((kept) => (kept === undefined ? [] : [fileOfKept(kept)]))
+		library
+			.storedBuild(contentKey)
+			.then((stored) => (stored === undefined ? [] : [fileOfStoredBuild(stored)]))
 	);
 }

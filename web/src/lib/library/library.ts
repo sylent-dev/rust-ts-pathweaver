@@ -7,7 +7,7 @@
 import type { ReadBuild } from '#lib/core.ts';
 import { buildFileName } from '#lib/download/build-file.ts';
 import {
-	type KeptOpenBuilds,
+	type StoredOpenBuilds,
 	type LibraryBuild,
 	type LibraryStorage,
 	openIndexedDbStorage
@@ -43,7 +43,7 @@ export function libraryBuildOf(build: ReadBuild, openedAtMs: number): LibraryBui
  * dropped, its size included; its bytes copied into an `ArrayBuffer` of their own, which `File`
  * takes: the type of the bytes kept allows a shared one.
  */
-export function fileOfKept({ bytes, fileName }: LibraryBuild): File {
+export function fileOfStoredBuild({ bytes, fileName }: LibraryBuild): File {
 	return new File([new Uint8Array(bytes)], fileName);
 }
 
@@ -59,7 +59,7 @@ export class Library {
 	 * after it take its place, rather than waiting in a write of their own. None once it starts,
 	 * or once a build opened is queued after it, which they must be written after.
 	 */
-	#openBuildsWaiting: { openBuilds: KeptOpenBuilds } | undefined;
+	#openBuildsWaiting: { openBuilds: StoredOpenBuilds } | undefined;
 
 	constructor(openStorage: () => Promise<LibraryStorage>) {
 		this.#openStorage = openStorage;
@@ -72,9 +72,9 @@ export class Library {
 	keepOpened(build: LibraryBuild): void {
 		this.#openBuildsWaiting = undefined;
 		this.#write('a build opened could not be kept', async (storage) => {
-			const kept = await storage.readBuild(build.contentKey);
+			const stored = await storage.readBuild(build.contentKey);
 			await storage.writeBuild(
-				kept === undefined ? build : { ...kept, openedAtMs: build.openedAtMs }
+				stored === undefined ? build : { ...stored, openedAtMs: build.openedAtMs }
 			);
 		});
 	}
@@ -95,7 +95,7 @@ export class Library {
 	 * whose files they name. Asked for at each change (a level dragged changes them at each frame):
 	 * while a write is under way, only the last asked for waits, written once it is done.
 	 */
-	keepOpenBuilds(openBuilds: KeptOpenBuilds): void {
+	keepOpenBuilds(openBuilds: StoredOpenBuilds): void {
 		if (this.#openBuildsWaiting !== undefined) {
 			this.#openBuildsWaiting.openBuilds = openBuilds;
 			return;
@@ -117,7 +117,7 @@ export class Library {
 	 * console, and gives undefined: the open builds may still be there, which must not be written
 	 * over.
 	 */
-	async openBuildsKept(): Promise<LastVisitOpenBuild[] | undefined> {
+	async lastVisitOpenBuilds(): Promise<LastVisitOpenBuild[] | undefined> {
 		await this.written();
 		const storage = await this.#opened();
 		try {
@@ -125,14 +125,14 @@ export class Library {
 			if (openBuilds === undefined) {
 				return [];
 			}
-			const kept: LastVisitOpenBuild[] = [];
+			const lastVisitBuilds: LastVisitOpenBuild[] = [];
 			for (const { contentKey, level } of openBuilds.builds) {
 				const file = await storage.readBuild(contentKey);
 				if (file !== undefined) {
-					kept.push({ file, level, isShown: contentKey === openBuilds.shownKey });
+					lastVisitBuilds.push({ file, level, isShown: contentKey === openBuilds.shownKey });
 				}
 			}
-			return kept;
+			return lastVisitBuilds;
 		} catch (error) {
 			console.error('library: the open builds kept could not be read', error);
 			return undefined;
@@ -144,7 +144,7 @@ export class Library {
 	 * none when the library doesn't hold it. A failure to read is written to the console, and
 	 * gives none.
 	 */
-	async buildKept(contentKey: string): Promise<LibraryBuild | undefined> {
+	async storedBuild(contentKey: string): Promise<LibraryBuild | undefined> {
 		await this.written();
 		const storage = await this.#opened();
 		try {
@@ -160,7 +160,7 @@ export class Library {
 	 * failure to read is written to the console, and gives none: the page goes on with the builds
 	 * it opens.
 	 */
-	async buildsKept(): Promise<LibraryBuild[]> {
+	async storedBuilds(): Promise<LibraryBuild[]> {
 		await this.written();
 		const storage = await this.#opened();
 		try {

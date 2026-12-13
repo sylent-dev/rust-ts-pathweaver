@@ -245,7 +245,7 @@ describe('the bin of a row', () => {
 		await expect
 			.poll(() => document.activeElement)
 			.toBe(rowNamed('Ember').getByRole('button').first().element());
-		expect(await library.buildKept(frostKey)).toBeUndefined();
+		expect(await library.storedBuild(frostKey)).toBeUndefined();
 
 		await bin('Ember').click();
 		await page.getByRole('button', { name: 'Remove', exact: true }).click();
@@ -254,7 +254,7 @@ describe('the bin of a row', () => {
 		await expect
 			.poll(() => document.activeElement)
 			.toBe(rowNamed('Dusk').getByRole('button').first().element());
-		expect(await library.buildKept(emberKey)).toBeUndefined();
+		expect(await library.storedBuild(emberKey)).toBeUndefined();
 		expect(openBuilds.all).toEqual([]);
 	});
 
@@ -267,7 +267,7 @@ describe('the bin of a row', () => {
 			.poll(() => document.activeElement)
 			.toBe(page.getByRole('button', { name: /Add your first build/ }).element());
 		await expect.element(page.getByRole('banner')).not.toBeInTheDocument();
-		expect(await library.buildsKept()).toEqual([]);
+		expect(await library.storedBuilds()).toEqual([]);
 	});
 });
 

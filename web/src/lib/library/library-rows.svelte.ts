@@ -4,7 +4,7 @@
 // reading them again.
 
 import type { ShownBuild } from '#lib/core.ts';
-import { readKeptBytes } from '#lib/page/read-files.ts';
+import { readStoredBytes } from '#lib/page/read-files.ts';
 import { type Library, library } from './library.ts';
 
 /** What a row of the library shows of a build, and when it was opened last. */
@@ -112,7 +112,7 @@ export class LibraryRows {
 	async #readAll(): Promise<void> {
 		let rowsRead: LibraryRow[] = [];
 		try {
-			rowsRead = await rowsOf(await this.#library.buildsKept());
+			rowsRead = await rowsOf(await this.#library.storedBuilds());
 		} catch (error) {
 			console.error('library: the builds kept could not be read again', error);
 		}
@@ -129,7 +129,7 @@ async function rowsOf(
 ): Promise<LibraryRow[]> {
 	const rows: LibraryRow[] = [];
 	for (const { bytes, openedAtMs } of builds) {
-		const readBuild = await readKeptBytes(bytes);
+		const readBuild = await readStoredBytes(bytes);
 		if (readBuild.kind === 'build') {
 			rows.push(libraryRowOf(readBuild.build, openedAtMs));
 			readBuild.build.kept.free();

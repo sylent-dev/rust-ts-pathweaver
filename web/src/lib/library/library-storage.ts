@@ -2,7 +2,7 @@
 // (docs/technical-choices.md, Library and What a browser keeps). The page reads it through
 // `LibraryStorage`, the seam that the tests in Node replace by a storage in memory.
 
-/** A build of the library as it is kept: its file as it was opened, and when it was opened last. */
+/** A build of the library as it is stored: its file as it was opened, and when it was opened last. */
 export interface LibraryBuild {
 	/** The key of its content, which names it (specs.md, Opening builds). */
 	readonly contentKey: string;
@@ -14,16 +14,16 @@ export interface LibraryBuild {
 	readonly openedAtMs: number;
 }
 
-/** An open build as it is kept: the key of its content and the level it is shown at. */
-export interface KeptOpenBuild {
+/** An open build as it is stored: the key of its content and the level it is shown at. */
+export interface StoredOpenBuild {
 	readonly contentKey: string;
 	readonly level: number;
 }
 
-/** The open builds of the page as they are kept, to open again at the next visit. */
-export interface KeptOpenBuilds {
+/** The open builds of the page as they are stored, to open again at the next visit. */
+export interface StoredOpenBuilds {
 	/** In the order of their band. */
-	readonly builds: readonly KeptOpenBuild[];
+	readonly builds: readonly StoredOpenBuild[];
 	/** The key of the build shown, none when no build is shown. */
 	readonly shownKey: string | undefined;
 }
@@ -39,9 +39,9 @@ export interface LibraryStorage {
 	/** Takes the build of a content key out of the library, for good; nothing when it holds none. */
 	removeBuild(contentKey: string): Promise<void>;
 	/** The open builds kept last, none when none were. */
-	readOpenBuilds(): Promise<KeptOpenBuilds | undefined>;
+	readOpenBuilds(): Promise<StoredOpenBuilds | undefined>;
 	/** Keeps the open builds, in place of those kept before. */
-	writeOpenBuilds(openBuilds: KeptOpenBuilds): Promise<void>;
+	writeOpenBuilds(openBuilds: StoredOpenBuilds): Promise<void>;
 }
 
 /** The database of Pathweaver in the browser, and its version, raised when its stores change. */
@@ -71,7 +71,7 @@ export async function openIndexedDbStorage(): Promise<LibraryStorage> {
 		writeBuild: (build) => writeRecord(database, BUILDS_STORE, build),
 		removeBuild: (contentKey) => removeRecord(database, BUILDS_STORE, contentKey),
 		readOpenBuilds: async () =>
-			keptOpenBuildsFrom(await readRecord(database, OPEN_BUILDS_STORE, OPEN_BUILDS_KEY)),
+			storedOpenBuildsFrom(await readRecord(database, OPEN_BUILDS_STORE, OPEN_BUILDS_KEY)),
 		writeOpenBuilds: (openBuilds) =>
 			writeRecord(database, OPEN_BUILDS_STORE, openBuilds, OPEN_BUILDS_KEY)
 	};
@@ -230,11 +230,11 @@ function libraryBuildFrom(value: unknown): LibraryBuild | undefined {
  * The open builds read from the storage, none when they aren't such a record, a level that isn't
  * a number included.
  */
-function keptOpenBuildsFrom(value: unknown): KeptOpenBuilds | undefined {
+function storedOpenBuildsFrom(value: unknown): StoredOpenBuilds | undefined {
 	if (!isRecord(value) || !Array.isArray(value.builds)) {
 		return undefined;
 	}
-	const builds: KeptOpenBuild[] = [];
+	const builds: StoredOpenBuild[] = [];
 	for (const build of value.builds) {
 		if (!isRecord(build)) {
 			return undefined;

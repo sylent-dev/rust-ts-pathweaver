@@ -2,7 +2,7 @@ import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { OpenBuilds } from '#lib/page/open-builds.svelte.ts';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
-import { keepOpenBuildsAsTheyChange, keptOpenBuildsOf } from './kept-open-builds.svelte.ts';
+import { keepOpenBuildsAsTheyChange, storedOpenBuildsOf } from './stored-open-builds.svelte.ts';
 import { Library } from './library.ts';
 import { countedStorage } from './memory-storage.test-helper.ts';
 
@@ -17,7 +17,7 @@ function opened(...contentKeys: string[]): OpenBuilds {
 
 describe('the open builds as they are kept', () => {
 	it('are none and none shown while no build is open', () => {
-		expect(keptOpenBuildsOf(new OpenBuilds())).toEqual({ builds: [], shownKey: undefined });
+		expect(storedOpenBuildsOf(new OpenBuilds())).toEqual({ builds: [], shownKey: undefined });
 	});
 
 	it('are in the order of the band, each at its level, with the one shown', () => {
@@ -27,7 +27,7 @@ describe('the open builds as they are kept', () => {
 		openBuilds.show('b');
 		openBuilds.showLevel(40);
 
-		expect(keptOpenBuildsOf(openBuilds)).toEqual({
+		expect(storedOpenBuildsOf(openBuilds)).toEqual({
 			builds: [
 				{ contentKey: 'a', level: 12 },
 				{ contentKey: 'b', level: 40 },
@@ -41,7 +41,7 @@ describe('the open builds as they are kept', () => {
 		const openBuilds = opened('a');
 		openBuilds.showNone();
 
-		expect(keptOpenBuildsOf(openBuilds)).toEqual({
+		expect(storedOpenBuildsOf(openBuilds)).toEqual({
 			builds: [{ contentKey: 'a', level: 100 }],
 			shownKey: undefined
 		});

@@ -4,7 +4,7 @@
 
 import { type OpenBuilds, openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { type Opening, opening } from '#lib/page/opening.svelte.ts';
-import { keepOpenBuildsAsTheyChange } from './kept-open-builds.svelte.ts';
+import { keepOpenBuildsAsTheyChange } from './stored-open-builds.svelte.ts';
 import { type Library, library } from './library.ts';
 
 /** The open builds of the last visit, opened again from the library. */
@@ -48,7 +48,7 @@ export class LastVisit {
 	}
 
 	async #reopen(): Promise<void> {
-		const isReopened = await this.#opening.reopen(this.#library.openBuildsKept());
+		const isReopened = await this.#opening.reopen(this.#library.lastVisitOpenBuilds());
 		this.#isReopening = false;
 		if (isReopened) {
 			this.#stopKeeping = keepOpenBuildsAsTheyChange(this.#openBuilds, this.#library);

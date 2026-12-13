@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
-import { readKeptBytes } from '#lib/page/read-files.ts';
+import { readStoredBytes } from '#lib/page/read-files.ts';
 import { Library } from './library.ts';
 import { type LibraryRow, LibraryRows, libraryRowOf } from './library-rows.svelte.ts';
 import type { LibraryBuild } from './library-storage.ts';
@@ -215,7 +215,7 @@ describe('a build removed', () => {
 
 /** The key of the content of a build of this JSON, as the core computes it. */
 async function contentKeyOf(json: string): Promise<string> {
-	const read = await readKeptBytes(new TextEncoder().encode(json));
+	const read = await readStoredBytes(new TextEncoder().encode(json));
 	if (read.kind !== 'build') {
 		throw new Error('not a build');
 	}

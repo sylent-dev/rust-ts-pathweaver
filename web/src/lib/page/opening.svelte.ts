@@ -5,7 +5,7 @@
 
 import type { ReadBuild } from '#lib/core.ts';
 import {
-	fileOfKept,
+	fileOfStoredBuild,
 	library,
 	libraryBuildOf,
 	type LastVisitOpenBuild
@@ -113,12 +113,12 @@ export class Opening {
 	reopen(load: Promise<readonly LastVisitOpenBuild[] | undefined>): Promise<boolean> {
 		const reopened = this.#pending
 			.then(() => load)
-			.then(async (kept) => {
-				if (kept === undefined) {
+			.then(async (lastVisitBuilds) => {
+				if (lastVisitBuilds === undefined) {
 					return false;
 				}
-				if (kept.length > 0) {
-					await this.#reopenNow(kept);
+				if (lastVisitBuilds.length > 0) {
+					await this.#reopenNow(lastVisitBuilds);
 				}
 				return true;
 			})
@@ -130,9 +130,9 @@ export class Opening {
 		return reopened;
 	}
 
-	async #reopenNow(kept: readonly LastVisitOpenBuild[]): Promise<void> {
-		const read = await readFiles(kept.map(({ file }) => fileOfKept(file)));
-		const reopened = kept.flatMap(({ file: { openedAtMs }, level, isShown }, index) => {
+	async #reopenNow(lastVisitBuilds: readonly LastVisitOpenBuild[]): Promise<void> {
+		const read = await readFiles(lastVisitBuilds.map(({ file }) => fileOfStoredBuild(file)));
+		const reopened = lastVisitBuilds.flatMap(({ file: { openedAtMs }, level, isShown }, index) => {
 			const file = read[index];
 			return file?.kind === 'build' ? [{ build: file.build, level, isShown, openedAtMs }] : [];
 		});
