@@ -4,7 +4,10 @@
 // passives (docs/technical-choices.md, The stats of the passives): it knows no stat of the game,
 // only texts and three pairs of words.
 
+import type { DrawnPassive, PassiveAtLevel, TakenIn } from '#lib/core.ts';
+import type { PassiveText } from '#lib/game-data/format.ts';
 import { gameWords } from '#lib/game-data/game-words.ts';
+import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
 
 /** A number of a stat, as the game writes it: `12`, `0.25`, never signed. */
 const NUMBER = /\d+(?:\.\d+)?/g;
@@ -205,4 +208,71 @@ export function addedUp(statsOfEachPassive: Iterable<readonly string[]>): StatLi
 		}
 	}
 	return [...sums.values()].flatMap((sum) => lineOf(sum) ?? []);
+}
+
+/** The stats of the passives a build has taken at a level, in a weapon set. */
+export interface StatsAtLevel {
+	/** How many passives it has taken there, the shared ones and those of the set. */
+	readonly passiveCount: number;
+	readonly lines: readonly StatLine[];
+}
+
+/** Whether a passive taken in these sets counts in a weapon set: shared, or of that set. */
+function isOfTheSet(weaponSets: TakenIn, weaponSet: WeaponSet): boolean {
+	switch (weaponSets) {
+		case 'bothSets':
+			return true;
+		case 'firstSetAlone':
+			return weaponSet === 1;
+		case 'secondSetAlone':
+			return weaponSet === 2;
+		default:
+			// A value added to `TakenIn` and not sorted here stops the type check.
+			weaponSets satisfies never;
+			return false;
+	}
+}
+
+/**
+ * The stats of the passives a build has taken at a level in a weapon set, the shared ones and
+ * those of the set, added up: the lines in the order they are first taken, by the level of the
+ * passive that first gives them, then the order of the tree (`specs.md`, Passive tree). A
+ * passive whose texts the game data don't have adds nothing.
+ */
+export function statsAtLevel(
+	atLevel: readonly PassiveAtLevel[],
+	weaponSet: WeaponSet,
+	passives: readonly Pick<DrawnPassive, 'textsId'>[],
+	passiveText: (textsId: string) => PassiveText | undefined
+): StatsAtLevel {
+	const taken = atLevel
+		.filter(({ state, weaponSets }) => state !== 'takenLater' && isOfTheSet(weaponSets, weaponSet))
+		.sort((one, other) => one.takenSince - other.takenSince || one.drawnPlace - other.drawnPlace);
+	const statsOfEach = taken.map(({ drawnPlace }) => {
+		const textsId = passives[drawnPlace]?.textsId;
+		return (textsId === undefined ? undefined : passiveText(textsId)?.stats) ?? [];
+	});
+	return { passiveCount: taken.length, lines: addedUp(statsOfEach) };
+}
+
+/** A line of the stats as the panel shows it. */
+export interface ShownStatLine extends StatLine {
+	/** New or changed since the level before: first, its numbers in the accent. */
+	readonly isChanged: boolean;
+}
+
+/**
+ * The lines of the stats at a level, those new or changed since the lines of the level before
+ * first, each part in its order; none changed without a level before, at the first level.
+ */
+export function changedFirst(
+	lines: readonly StatLine[],
+	linesBefore: readonly StatLine[] | undefined
+): ShownStatLine[] {
+	const before = new Map(linesBefore?.map((line) => [line.key, line.text]));
+	const shown = lines.map((line) => ({
+		...line,
+		isChanged: linesBefore !== undefined && before.get(line.key) !== line.text
+	}));
+	return [...shown.filter((line) => line.isChanged), ...shown.filter((line) => !line.isChanged)];
 }

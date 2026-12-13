@@ -1,8 +1,13 @@
 // The rule that adds up the stats of the passives (`specs.md`, Passive tree), each of its cases
 // on stats as the game data write them.
 
-import { describe, expect, it } from 'vitest';
-import { addedUp } from './passive-stats.ts';
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { KeptBuild, type PassiveAtLevel, readBuildFile } from '#lib/core.ts';
+import type { PassiveText } from '#lib/game-data/format.ts';
+import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
+import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
+import { addedUp, changedFirst, type StatLine, statsAtLevel } from './passive-stats.ts';
 
 /** The texts of the lines of these passives added up, each passive its stats. */
 function linesOf(...passives: readonly (readonly string[])[]): string[] {
@@ -176,5 +181,144 @@ describe('the pieces and the key of a line', () => {
 	it('tells apart the same line shown twice as it is written', () => {
 		const keys = addedUp([['10% more Damage'], ['10% more Damage']]).map((line) => line.key);
 		expect(new Set(keys).size).toBe(2);
+	});
+});
+
+describe('the stats of the passives a build has taken at a level', () => {
+	/** Passives of the tests, drawn in this order, each with its texts by its id. */
+	const texts: Readonly<Record<string, PassiveText>> = {
+		fire: { name: 'Fire', stats: ['10% increased Fire Damage'] },
+		cold: { name: 'Cold', stats: ['10% increased Cold Damage'] },
+		moreFire: { name: 'More Fire', stats: ['5% increased Fire Damage'] },
+		start: { name: 'RANGER', stats: [] }
+	};
+	const drawn = ['fire', 'cold', 'moreFire', 'start', 'unknown'].map((textsId) => ({ textsId }));
+	const passiveText = (textsId: string) => texts[textsId];
+	const taken = (
+		drawnPlace: number,
+		takenSince: number,
+		weaponSets: PassiveAtLevel['weaponSets'] = 'bothSets',
+		state: PassiveAtLevel['state'] = 'taken'
+	): PassiveAtLevel => ({ drawnPlace, state, weaponSets, takenSince });
+	const linesAt = (atLevel: readonly PassiveAtLevel[], weaponSet: WeaponSet = 1) =>
+		statsAtLevel(atLevel, weaponSet, drawn, passiveText).lines.map((line) => line.text);
+
+	it('orders the lines by the level of the passive that first gives them, then the tree', () => {
+		expect(linesAt([taken(0, 20), taken(1, 5), taken(2, 20)])).toEqual([
+			'10% increased Cold Damage',
+			'15% increased Fire Damage'
+		]);
+		expect(linesAt([taken(0, 5), taken(1, 5)])).toEqual([
+			'10% increased Fire Damage',
+			'10% increased Cold Damage'
+		]);
+	});
+
+	it('adds the shared passives and those of the weapon set, never those taken later', () => {
+		const atLevel = [
+			taken(0, 2),
+			taken(1, 3, 'secondSetAlone'),
+			taken(2, 4, 'firstSetAlone'),
+			taken(1, 50, 'bothSets', 'takenLater')
+		];
+		expect(linesAt(atLevel, 1)).toEqual(['15% increased Fire Damage']);
+		expect(linesAt(atLevel, 2)).toEqual(['10% increased Fire Damage', '10% increased Cold Damage']);
+		expect(statsAtLevel(atLevel, 1, drawn, passiveText).passiveCount).toBe(2);
+	});
+
+	it('counts the passives taken without a stat, or whose texts the game data lack', () => {
+		expect(statsAtLevel([taken(3, 1), taken(4, 1)], 1, drawn, passiveText)).toEqual({
+			passiveCount: 2,
+			lines: []
+		});
+		expect(statsAtLevel([], 1, drawn, passiveText)).toEqual({ passiveCount: 0, lines: [] });
+	});
+});
+
+describe('the lines changed since the level before', () => {
+	/** The lines of these stats, one passive each. */
+	const lines = (...stats: readonly string[]) => addedUp(stats.map((stat) => [stat]));
+	/** The lines shown, each its text and whether it changed. */
+	const shown = (now: readonly StatLine[], before?: readonly StatLine[]) =>
+		changedFirst(now, before).map((line) => [line.text, line.isChanged]);
+
+	it('puts the lines new or changed first, each part in its order', () => {
+		const before = lines('5% increased Armour', '10% increased Fire Damage', '+5 to Strength');
+		const now = lines(
+			'5% increased Armour',
+			'15% increased Fire Damage',
+			'+5 to Strength',
+			'Gain Tailwind on Skill use'
+		);
+		expect(shown(now, before)).toEqual([
+			['15% increased Fire Damage', true],
+			['Gain Tailwind on Skill use', true],
+			['5% increased Armour', false],
+			['+5 to Strength', false]
+		]);
+	});
+
+	it('marks a line that turned to its other side', () => {
+		expect(shown(lines('10% reduced Armour'), lines('10% increased Armour'))).toEqual([
+			['10% reduced Armour', true]
+		]);
+	});
+
+	it('marks none without a level before', () => {
+		expect(shown(lines('5% increased Armour'))).toEqual([['5% increased Armour', false]]);
+	});
+});
+
+describe('the stats of the sample build on the game data of the page', () => {
+	let gameData: GameData;
+	beforeAll(async () => {
+		gameData = await loadGameData();
+	});
+
+	/** The stats of the sample build of the website at a level, in a weapon set. */
+	function sampleStatsAt(level: number, weaponSet: WeaponSet = 1) {
+		const sample = readBuildFile(
+			readFileSync(new URL('../../../static/sample.build', import.meta.url))
+		);
+		if (!(sample instanceof KeptBuild)) {
+			throw new Error(`not a build: ${JSON.stringify(sample)}`);
+		}
+		try {
+			const { kept } = gameData.passiveTree;
+			const drawn = sample.drawnTree(kept);
+			const atLevel = sample.treeAt(kept, level).passives;
+			return statsAtLevel(atLevel, weaponSet, drawn.passives, gameData.passiveText);
+		} finally {
+			sample.free();
+		}
+	}
+	const textsOf = (lines: readonly StatLine[]) => lines.map((line) => line.text);
+
+	it('has no passive at 1, then one a level from 2, its lines in the order taken', () => {
+		expect(gameData.version).toBe('1.0.0');
+		expect(sampleStatsAt(1)).toEqual({ passiveCount: 0, lines: [] });
+		expect(textsOf(sampleStatsAt(2).lines)).toEqual(['10% increased Projectile Damage']);
+		expect(textsOf(sampleStatsAt(3).lines)).toEqual([
+			'10% increased Projectile Damage',
+			'+5 to any Attribute'
+		]);
+	});
+
+	it('puts the line of the passive taken at a level first', () => {
+		const [before, now] = [sampleStatsAt(2).lines, sampleStatsAt(3).lines];
+		expect(changedFirst(now, before).map((line) => [line.text, line.isChanged])).toEqual([
+			['+5 to any Attribute', true],
+			['10% increased Projectile Damage', false]
+		]);
+	});
+
+	it('adds up the passives of the weapon set chosen once the build has two', () => {
+		const [firstSet, secondSet] = [sampleStatsAt(88, 1), sampleStatsAt(88, 2)];
+		expect(firstSet.lines[0]?.text).toBe('57% increased Projectile Damage');
+		expect(secondSet.lines[0]?.text).toBe('47% increased Projectile Damage');
+		expect(firstSet.lines.find((line) => line.text.endsWith('to any Attribute'))?.text).toBe(
+			'+155 to any Attribute'
+		);
+		expect(new Set(firstSet.lines.map((line) => line.key)).size).toBe(firstSet.lines.length);
 	});
 });
