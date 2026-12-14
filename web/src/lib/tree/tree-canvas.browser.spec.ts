@@ -9,7 +9,11 @@ import { commands } from 'vitest/browser';
 import type { TreeOfTheGame } from '#lib/game-data/game-data.ts';
 import type { PlacedPassive } from '#lib/game-data/game-data.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
-import { noPassiveAt } from '#lib/page/opened-build.test-helper.ts';
+import {
+	noPassiveAt,
+	passiveTaken,
+	passiveTakenLater
+} from '#lib/page/opened-build.test-helper.ts';
 import { shownWeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import '#lib/style/tokens.css';
 import { takenAtLevelOf } from './taken-at-level.ts';
@@ -87,8 +91,8 @@ async function canvasOfALinkOfSetI(): Promise<HTMLCanvasElement> {
 	shownTreeAtLevel.current = {
 		...noPassiveAt(),
 		passives: [
-			{ drawnPlace: 0, state: 'taken', weaponSets: 'firstSetAlone', heldSince: 1 },
-			{ drawnPlace: 1, state: 'taken', weaponSets: 'firstSetAlone', heldSince: 1 }
+			passiveTaken({ drawnPlace: 0, heldSince: 1, weaponSets: 'firstSetAlone' }),
+			passiveTaken({ drawnPlace: 1, heldSince: 1, weaponSets: 'firstSetAlone' })
 		]
 	};
 	// The red of set I (--tree-set-1), the link no longer dimmed.
@@ -186,8 +190,8 @@ describe('the canvas of the passive tree', () => {
 		shownTreeAtLevel.current = {
 			...noPassiveAt(),
 			passives: [
-				{ drawnPlace: 0, state: 'taken', weaponSets: 'bothSets', heldSince: 1 },
-				{ drawnPlace: 1, state: 'takenLater', weaponSets: 'bothSets', heldSince: undefined }
+				passiveTaken({ drawnPlace: 0, heldSince: 1 }),
+				passiveTakenLater({ drawnPlace: 1 })
 			]
 		};
 		mountForTest(TreeCanvas, { target: box, props });
@@ -398,7 +402,7 @@ describe('the canvas of the passive tree', () => {
 
 		shownTreeAtLevel.current = {
 			...noPassiveAt(),
-			passives: [{ drawnPlace: 0, state: 'taken', weaponSets: 'bothSets', heldSince: 1 }]
+			passives: [passiveTaken({ drawnPlace: 0, heldSince: 1 })]
 		};
 
 		// In the colour of the passives taken (--tree-taken).

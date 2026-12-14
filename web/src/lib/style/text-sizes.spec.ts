@@ -65,7 +65,7 @@ describe('the sizes of the text', () => {
 				.map(([, property, value]) => `${path}: ${property}: ${value?.trim()}`)
 		);
 
-		expect(ROLE_SIZES.size).toBe(11);
+		expect(ROLE_SIZES.size).toBe(12);
 		expect(writtenOut).toEqual(NOT_OF_THEIR_ROLE);
 	});
 });

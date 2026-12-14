@@ -41,6 +41,7 @@
   --size-body-up: 13.5px;
   --size-text: 14px;   /* the text of the window, the names of the tabs, the title of a card, a page of text */
   --size-text-up: 14.5px;
+  --size-block-title: 15px;   /* the title of a block: those of the right column of the Overview (New at N, the skills, the inventory), the panel of the stats over the tree */
   --size-heading: 18px;   /* the name at the head of a box: an update of What's next, the item chosen in the Inventory tab */
   --size-page-title: 28px;   /* the title of a page: the library, the pages of text */
 
@@ -78,6 +79,7 @@
   --builds-band: var(--shade-deep);
   --tree-surface: var(--shade-deep);   /* the tree in the shade of the level band (2h, the owner, 2026-11-19) */
   --side-column: #04070b;   /* the right column of the Overview, a shade darker than the tree, not read as part of it (the owner, 2026-11-20) */
+  --tree-bar-shade: color-mix(in srgb, var(--side-column) 90%, transparent);   /* the bar under the tree and the field of the search over it, the tree faint under them (the owner, 2026-12-08) */
   --portrait-placeholder: #172133;   /* behind a portrait while it loads */
 
   /* Lines and shapes. */

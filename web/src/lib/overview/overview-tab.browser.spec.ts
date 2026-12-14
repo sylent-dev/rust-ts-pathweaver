@@ -3,13 +3,13 @@
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import BuildTabPanel from '#lib/build/BuildTabPanel.svelte';
+import { mountTabPanelOfTheBuildShown } from '#lib/build/build-tab-panel.test-helper.ts';
 import type { ReadBuild, ShownChanges, ShownSkills } from '#lib/core.ts';
 import { pageGameData } from '#lib/page/game-data.svelte.ts';
 import { openBuilds } from '#lib/page/open-builds.svelte.ts';
 import { keptInTests, openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import { resetPageState } from '#lib/page/page-state.test-helper.ts';
-import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
+import { unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownSkill } from '#lib/skills/shown-skills.test-helper.ts';
 import '#lib/style/tokens.css';
 
@@ -52,16 +52,7 @@ describe('the Overview of the build shown', () => {
 		openBuilds.open(first);
 		openBuilds.showLevel(59);
 		openBuilds.open(second);
-		mountForTest(BuildTabPanel, {
-			target: document.body,
-			props: {
-				id: 'panel',
-				get build() {
-					return openBuilds.current ?? first;
-				}
-			}
-		});
-		flushSync();
+		mountTabPanelOfTheBuildShown(document.body);
 
 		openBuilds.show('first');
 		flushSync();

@@ -40,7 +40,7 @@
 			{@const isShown = shownWeaponSet.current === weaponSet}
 			<button
 				type="button"
-				class={['weapon-set', `weapon-set-${weaponSet}`, isShown && 'weapon-set-shown']}
+				class={['ghost-button', 'weapon-set', `weapon-set-${weaponSet}`, isShown && 'is-shown']}
 				aria-pressed={isShown}
 				onclick={() => shownWeaponSet.show(weaponSet)}
 			>
@@ -49,22 +49,22 @@
 		{/each}
 	</span>
 	<span class="points-spent">{t('tree-points-spent', { ...pointsSpent })}</span>
-	<span class="buttons zoom">
+	<span class="buttons">
 		<button
 			type="button"
-			class="stats"
+			class="ghost-button stats"
 			aria-pressed={statsPanel.isOpen}
 			onclick={() => statsPanel.toggle()}
 		>
 			<Icon name="list" size={14} />{t('passive-stats-button')}
 		</button>
-		<button type="button" aria-label={t('tree-zoom-out')} onclick={onzoomout}>
+		<button type="button" class="ghost-button" aria-label={t('tree-zoom-out')} onclick={onzoomout}>
 			<Icon name="minus" size={14} />
 		</button>
-		<button type="button" aria-label={t('tree-zoom-in')} onclick={onzoomin}>
+		<button type="button" class="ghost-button" aria-label={t('tree-zoom-in')} onclick={onzoomin}>
 			<Icon name="plus" size={14} />
 		</button>
-		<button type="button" aria-label={t('tree-fit')} onclick={onfit}>
+		<button type="button" class="ghost-button" aria-label={t('tree-fit')} onclick={onfit}>
 			<Icon name="fit" size={14} />
 		</button>
 	</span>
@@ -82,7 +82,7 @@
 		box-sizing: border-box;
 		padding: 0 12px;
 		font-size: var(--size-body);
-		background: color-mix(in srgb, var(--side-column) 90%, transparent);
+		background: var(--tree-bar-shade);
 		pointer-events: none;
 	}
 
@@ -105,21 +105,10 @@
 		pointer-events: auto;
 	}
 
-	/* Without a box; on hover a transparent tile behind it, its corners rounded by 2 pixels (the
-	   owner, 2026-11-19). */
+	/* Without a box (.ghost-button, base.css). */
 	button {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
 		min-width: 28px;
 		height: 26px;
-		padding: 0;
-		border: none;
-		border-radius: 2px;
-		background: none;
-		color: var(--weak);
-		font: inherit;
-		cursor: pointer;
 	}
 
 	/* The set shown in its colour (--set, base.css), without a line under it nor a fill, also on
@@ -130,7 +119,7 @@
 		transition: color 120ms ease-out;
 	}
 
-	.weapon-set.weapon-set-shown {
+	.weapon-set.is-shown {
 		color: var(--set);
 	}
 
@@ -138,11 +127,6 @@
 		.weapon-set {
 			transition: none;
 		}
-	}
-
-	button:hover {
-		color: var(--text);
-		background: var(--hover-tile);
 	}
 
 	/* Its icon before its word; pressed while the panel is open, as on hover. */

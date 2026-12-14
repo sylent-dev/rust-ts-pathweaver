@@ -202,7 +202,7 @@
 
 	.title {
 		margin: 0 0 8px 4px;
-		font-size: 15px;
+		font-size: var(--size-block-title);
 	}
 
 	/* Eight a row from the edge of the drawing (5 pixels in) to the right edge of the switch (6

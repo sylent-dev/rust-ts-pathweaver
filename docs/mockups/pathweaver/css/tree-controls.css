@@ -26,7 +26,7 @@
    graph paper behind it (the owner, 2026-12-08, in place of a gradient of the shade of the tree, dark at the bottom,
    clear upward; at 100 %, 50 to 95 %, 28 to 48 px, tried on sliders). */
 .tc-bb { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; height: 36px; padding: 0 12px;
-  background: color-mix(in srgb, var(--side-column) 90%, transparent); }
+  background: var(--tree-bar-shade); }
 .tc-row { flex: 1; position: relative; display: flex; align-items: center; gap: 14px; }
 .tc-row > * { pointer-events: auto; }
 /* The counts in the middle of the bar, whatever the width of its ends (the owner, 2026-11-19). */

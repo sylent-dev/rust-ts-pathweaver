@@ -104,7 +104,7 @@
 <style>
 	.title {
 		margin: 0 0 8px 4px;
-		font-size: 15px;
+		font-size: var(--size-block-title);
 		color: var(--accent);
 	}
 

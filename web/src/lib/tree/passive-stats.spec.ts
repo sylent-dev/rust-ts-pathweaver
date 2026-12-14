@@ -1,11 +1,12 @@
 // The rule that adds up the stats of the passives (`specs.md`, Passive tree), each of its cases
 // on stats as the game data write them.
 
-import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { KeptBuild, type PassiveAtLevel, readBuildFile } from '#lib/core.ts';
+import type { PassiveAtLevel } from '#lib/core.ts';
 import type { PassiveText } from '#lib/game-data/format.ts';
 import { type GameData, loadGameData } from '#lib/game-data/game-data.ts';
+import { readTheSample } from '#lib/game-data/sample-build.test-helper.ts';
+import { passiveTaken, passiveTakenLater } from '#lib/page/opened-build.test-helper.ts';
 import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
 import { addedUp, changedFirst, type StatLine, statsAtLevel } from './passive-stats.ts';
 
@@ -30,6 +31,28 @@ describe('the lines added up', () => {
 				['Regenerate 0.2% of maximum Life per second']
 			)
 		).toEqual(['Gain 0.58 Charges per second', 'Regenerate 0.3% of maximum Life per second']);
+	});
+
+	it('rounds a sum to the most decimals of the numbers it adds, its zeros at the end dropped', () => {
+		expect(
+			linesOf(
+				['Gain 0.125 Charges per second'],
+				['Gain 0.25 Charges per second'],
+				['Regenerate 0.125% of maximum Life per second'],
+				['0.25% of Damage Leeched as Life'],
+				['0.25% of Damage Leeched as Life']
+			)
+		).toEqual([
+			'Gain 0.375 Charges per second',
+			'Regenerate 0.125% of maximum Life per second',
+			'0.5% of Damage Leeched as Life'
+		]);
+	});
+
+	it('rounds a sum to the most decimals, whichever line writes them first', () => {
+		expect(linesOf(['Gain 0.25 Charges per second'], ['Gain 0.125 Charges per second'])).toEqual([
+			'Gain 0.375 Charges per second'
+		]);
 	});
 
 	it('compares the texts as they are shown, a keyword in brackets as its words', () => {
@@ -141,6 +164,18 @@ describe('a line shown as it is written', () => {
 		).toEqual(['10% more Damage with Hits', '10% more Damage with Hits', '20% less Damage taken']);
 	});
 
+	it('keeps the numbers it doesn’t add as they are written', () => {
+		expect(
+			linesOf(
+				['12.125% more Damage with Hits'],
+				['25% chance for Projectiles to Pierce Enemies within 0.125m distance of you']
+			)
+		).toEqual([
+			'12.125% more Damage with Hits',
+			'25% chance for Projectiles to Pierce Enemies within 0.125m distance of you'
+		]);
+	});
+
 	it('shows a line without a number once', () => {
 		expect(
 			linesOf(['[Ignite|Ignites] you inflict spread'], ['[Ignite|Ignites] you inflict spread'])
@@ -200,38 +235,32 @@ describe('the stats of the passives a build has taken at a level', () => {
 	};
 	const drawn = ['fire', 'cold', 'moreFire', 'start', 'unknown'].map((textsId) => ({ textsId }));
 	const passiveText = (textsId: string) => texts[textsId];
-	const taken = (
-		drawnPlace: number,
-		heldSince: number,
-		weaponSets: PassiveAtLevel['weaponSets'] = 'bothSets'
-	): PassiveAtLevel => ({ drawnPlace, state: 'taken', weaponSets, heldSince });
-	const takenLater = (drawnPlace: number): PassiveAtLevel => ({
-		drawnPlace,
-		state: 'takenLater',
-		weaponSets: 'bothSets',
-		heldSince: undefined
-	});
 	const linesAt = (atLevel: readonly PassiveAtLevel[], weaponSet: WeaponSet = 1) =>
 		statsAtLevel(atLevel, weaponSet, drawn, passiveText).lines.map((line) => line.text);
 
 	it('orders the lines by the level of the passive that first gives them, then the tree', () => {
-		expect(linesAt([taken(0, 20), taken(1, 5), taken(2, 20)])).toEqual([
-			'10% increased Cold Damage',
-			'15% increased Fire Damage'
-		]);
+		expect(
+			linesAt([
+				passiveTaken({ drawnPlace: 0, heldSince: 20 }),
+				passiveTaken({ drawnPlace: 1, heldSince: 5 }),
+				passiveTaken({ drawnPlace: 2, heldSince: 20 })
+			])
+		).toEqual(['10% increased Cold Damage', '15% increased Fire Damage']);
 		// Given in the other order: the order of the tree still decides between the two.
-		expect(linesAt([taken(1, 5), taken(0, 5)])).toEqual([
-			'10% increased Fire Damage',
-			'10% increased Cold Damage'
-		]);
+		expect(
+			linesAt([
+				passiveTaken({ drawnPlace: 1, heldSince: 5 }),
+				passiveTaken({ drawnPlace: 0, heldSince: 5 })
+			])
+		).toEqual(['10% increased Fire Damage', '10% increased Cold Damage']);
 	});
 
 	it('adds the shared passives and those of the weapon set, never those taken later', () => {
 		const atLevel = [
-			taken(0, 2),
-			taken(1, 3, 'secondSetAlone'),
-			taken(2, 4, 'firstSetAlone'),
-			takenLater(1)
+			passiveTaken({ drawnPlace: 0, heldSince: 2 }),
+			passiveTaken({ drawnPlace: 1, heldSince: 3, weaponSets: 'secondSetAlone' }),
+			passiveTaken({ drawnPlace: 2, heldSince: 4, weaponSets: 'firstSetAlone' }),
+			passiveTakenLater({ drawnPlace: 1 })
 		];
 		expect(linesAt(atLevel, 1)).toEqual(['15% increased Fire Damage']);
 		expect(linesAt(atLevel, 2)).toEqual(['10% increased Fire Damage', '10% increased Cold Damage']);
@@ -239,7 +268,17 @@ describe('the stats of the passives a build has taken at a level', () => {
 	});
 
 	it('counts the passives taken without a stat, or whose texts the game data lack', () => {
-		expect(statsAtLevel([taken(3, 1), taken(4, 1)], 1, drawn, passiveText)).toEqual({
+		expect(
+			statsAtLevel(
+				[
+					passiveTaken({ drawnPlace: 3, heldSince: 1 }),
+					passiveTaken({ drawnPlace: 4, heldSince: 1 })
+				],
+				1,
+				drawn,
+				passiveText
+			)
+		).toEqual({
 			passiveCount: 2,
 			lines: []
 		});
@@ -289,20 +328,12 @@ describe('the stats of the sample build on the game data of the page', () => {
 
 	/** The stats of the sample build of the website at a level, in a weapon set. */
 	function sampleStatsAt(level: number, weaponSet: WeaponSet = 1) {
-		const sample = readBuildFile(
-			readFileSync(new URL('../../../static/sample.build', import.meta.url))
-		);
-		if (!(sample instanceof KeptBuild)) {
-			throw new Error(`not a build: ${JSON.stringify(sample)}`);
-		}
-		try {
-			const { kept } = gameData.passiveTree;
+		const { kept } = gameData.passiveTree;
+		return readTheSample((sample) => {
 			const drawn = sample.drawnTree(kept);
 			const atLevel = sample.treeAt(kept, level).passives;
 			return statsAtLevel(atLevel, weaponSet, drawn.passives, gameData.passiveText);
-		} finally {
-			sample.free();
-		}
+		});
 	}
 	const textsOf = (lines: readonly StatLine[]) => lines.map((line) => line.text);
 

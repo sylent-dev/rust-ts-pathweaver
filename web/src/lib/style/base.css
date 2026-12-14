@@ -188,6 +188,28 @@
 	}
 }
 
+/* A button without a box, in the weak grey; on hover the colour of the text, a transparent tile
+   behind it, its corners rounded by 2 pixels (the owner, 2026-11-19): the buttons of the bar of the
+   tree, the cross of the stats and of the search, the switch of the weapon set. Each keeps its size
+   and its place. Written before the colour of a weapon set, which the set shown on the switch keeps
+   on hover. */
+:where(.ghost-button) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: none;
+	border-radius: 2px;
+	background: none;
+	color: var(--weak);
+	cursor: pointer;
+}
+
+:where(.ghost-button:hover) {
+	color: var(--text);
+	background: var(--hover-tile);
+}
+
 /* The colour of a weapon set, as the tree draws its passives (--tree-set-1, --tree-set-2), in --set
    for what is drawn in it. Shown (2k2b), its words in its colour on its colour at 20 %: the set
    pressed on the switch, the tag of the box of a hint. */

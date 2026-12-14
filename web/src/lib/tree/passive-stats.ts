@@ -15,9 +15,6 @@ const NUMBER = /\d+(?:\.\d+)?/g;
 /** What stands for each number in the text of a line, to compare it with others. */
 const NUMBER_MARK = '#';
 
-/** How many decimals a number added up keeps, as the game writes its numbers: `0.58`. */
-const SHOWN_DECIMALS = 2;
-
 /**
  * A stat written two ways, one line: a « reduced » a negative « increased », as Path of Building
  * counts them (`specs.md`); the line added up is read on the positive side.
@@ -74,14 +71,24 @@ export interface StatLine {
 }
 
 /**
- * A line of a passive as the rule reads it, by how it adds up with the others of its `key`: its
- * text as the card shows it, each number `#` (`template`).
+ * A line of a passive as the rule reads it, one kind per case of `specs.md`: its text as the card
+ * shows it, each number `#` (`template`), what it adds up with (`key`, `lineKey`), and the most
+ * decimals it writes a number with (`decimals`). A key never holds two kinds: a line without a
+ * number has none in its key, a line of one number written two ways is never `added`, and each
+ * line of « more » or « less » takes a line of its own.
  */
-type ReadStat =
+type ReadStat = { readonly decimals: number } & (
 	| {
-			/** Shown as it is written: without a number, once; of « more » or « less », each. */
-			readonly kind: 'asWritten';
+			/** Without a number: shown once, however many passives give it. */
+			readonly kind: 'once';
 			readonly key: string;
+			readonly template: string;
+	  }
+	| {
+			/** « #% more » or « #% less », which multiply: each shown as it is written. */
+			readonly kind: 'eachShown';
+			/** Its text, as it is shown. */
+			readonly text: string;
 			readonly template: string;
 			readonly numbers: readonly number[];
 	  }
@@ -100,21 +107,19 @@ type ReadStat =
 			readonly template: string;
 			readonly signedNumber: number;
 			readonly opposite: Opposite;
-	  };
-
-/** A line being added up, from the first of its stats met. */
-type LineTotal =
-	| { readonly kind: 'asWritten'; readonly stat: Extract<ReadStat, { kind: 'asWritten' }> }
-	| {
-			readonly kind: 'added';
-			readonly stat: Extract<ReadStat, { kind: 'added' }>;
-			readonly totals: number[];
 	  }
-	| {
-			readonly kind: 'twoWays';
-			readonly stat: Extract<ReadStat, { kind: 'twoWays' }>;
-			net: number;
-	  };
+);
+
+/**
+ * A line being added up: the first of its stats met, the sums of the numbers it adds up, and the
+ * most decimals its stats write a number with, which the sums are shown with.
+ */
+interface LineTotal {
+	readonly key: string;
+	readonly stat: ReadStat;
+	readonly sums: number[];
+	decimals: number;
+}
 
 /**
  * A line of one number read as a stat written two ways: its template on the positive side, and
@@ -135,20 +140,22 @@ function onThePositiveSide(
 	return undefined;
 }
 
-/**
- * How a line of a passive adds up, as its card shows it. `occurrence` tells apart the lines
- * shown as they are written: how many times the same text has been met, this one included.
- */
-function readStat(shown: string, occurrence: (shown: string) => number): ReadStat {
-	const numbers = (shown.match(NUMBER) ?? []).map(Number);
+/** The most decimals of numbers as they are written: 3 for `0.125` and `0.25`. */
+function decimalsOf(written: readonly string[]): number {
+	return Math.max(0, ...written.map((number) => number.split('.')[1]?.length ?? 0));
+}
+
+/** How a line of a passive adds up, as its card shows it. */
+function readStat(shown: string): ReadStat {
+	const written = shown.match(NUMBER) ?? [];
+	const numbers = written.map(Number);
+	const decimals = decimalsOf(written);
 	const template = shown.replace(NUMBER, NUMBER_MARK);
 	if (numbers.length === 0) {
-		// Shown once, however many passives give it.
-		return { kind: 'asWritten', key: template, template, numbers };
+		return { kind: 'once', key: template, template, decimals };
 	}
 	if (MULTIPLYING_LINE.test(template)) {
-		const key = `${shown}\u0000${occurrence(shown)}`;
-		return { kind: 'asWritten', key, template, numbers };
+		return { kind: 'eachShown', text: shown, template, numbers, decimals };
 	}
 	const [first = 0] = numbers;
 	const twoWays = numbers.length === 1 ? onThePositiveSide(template) : undefined;
@@ -160,7 +167,8 @@ function readStat(shown: string, occurrence: (shown: string) => number): ReadSta
 			key: twoWays.template,
 			template: twoWays.template,
 			signedNumber,
-			opposite
+			opposite,
+			decimals
 		};
 	}
 	// Both numbers of a range add up, else the first, the others a condition that must be the
@@ -172,14 +180,57 @@ function readStat(shown: string, occurrence: (shown: string) => number): ReadSta
 		key: conditions.length === 0 ? template : `${template}\u0000${conditions.join(',')}`,
 		template,
 		added: numbers.slice(0, addedCount),
-		conditions
+		conditions,
+		decimals
 	};
 }
 
-/** A number as it is shown, with no more than its decimals: `0.58`, never `0.5800000000000001`. */
-function roundedAsShown(value: number): number {
-	const scale = 10 ** SHOWN_DECIMALS;
-	return Math.round(value * scale) / scale;
+/**
+ * The key of the line a stat adds up with: its own, but for a line of « more » or « less », of
+ * its own each time its text is met, which counts it in `occurrences`, by its text.
+ */
+function lineKey(stat: ReadStat, occurrences: Map<string, number>): string {
+	switch (stat.kind) {
+		case 'once':
+		case 'added':
+		case 'twoWays':
+			return stat.key;
+		case 'eachShown': {
+			const occurrence = (occurrences.get(stat.text) ?? 0) + 1;
+			occurrences.set(stat.text, occurrence);
+			return `${stat.text}\u0000${String(occurrence)}`;
+		}
+		default:
+			// A kind added to `ReadStat` and not sorted here stops the type check.
+			stat satisfies never;
+			return '';
+	}
+}
+
+/** The numbers a stat adds to its line: none for a line shown as it is written. */
+function addedNumbers(stat: ReadStat): readonly number[] {
+	switch (stat.kind) {
+		case 'once':
+		case 'eachShown':
+			return [];
+		case 'added':
+			return stat.added;
+		case 'twoWays':
+			return [stat.signedNumber];
+		default:
+			// A kind added to `ReadStat` and not sorted here stops the type check.
+			stat satisfies never;
+			return [];
+	}
+}
+
+/**
+ * A sum with the decimals of the numbers it adds: `0.58` for 0.25 and 0.33, never
+ * `0.5800000000000001`.
+ */
+function roundedTo(sum: number, decimals: number): number {
+	const scale = 10 ** decimals;
+	return Math.round(sum * scale) / scale;
 }
 
 /** The pieces of a template, each `#` one of the numbers, in their order. */
@@ -187,9 +238,7 @@ function piecesOf(template: string, numbers: readonly number[]): StatPiece[] {
 	return template.split(NUMBER_MARK).flatMap((words, at): StatPiece[] => {
 		const number = at === 0 ? undefined : numbers[at - 1];
 		return [
-			...(number === undefined
-				? []
-				: [{ kind: 'number' as const, text: String(roundedAsShown(number)) }]),
+			...(number === undefined ? [] : [{ kind: 'number' as const, text: String(number) }]),
 			...(words === '' ? [] : [{ kind: 'words' as const, text: words }])
 		];
 	});
@@ -201,54 +250,32 @@ function statLine(key: string, template: string, numbers: readonly number[]): St
 	return { key, text: pieces.map((piece) => piece.text).join(''), pieces };
 }
 
-/**
- * A line being added up from its first stat, at zero: a kind added to `ReadStat` and not sorted
- * here leaves the function without a return, which stops the type check.
- */
-function newTotal(stat: ReadStat): LineTotal {
-	switch (stat.kind) {
-		case 'asWritten':
-			return { kind: stat.kind, stat };
-		case 'added':
-			return { kind: stat.kind, stat, totals: stat.added.map(() => 0) };
-		case 'twoWays':
-			return { kind: stat.kind, stat, net: 0 };
-	}
-}
-
-/** Adds a stat to the line of its key, which is of its kind; a line shown as written adds nothing. */
-function addTo(total: LineTotal, stat: ReadStat): void {
-	if (total.kind === 'added' && stat.kind === 'added') {
-		for (const [at, number] of stat.added.entries()) {
-			total.totals[at] = (total.totals[at] ?? 0) + number;
-		}
-	} else if (total.kind === 'twoWays' && stat.kind === 'twoWays') {
-		total.net += stat.signedNumber;
-	}
-}
-
 /** The line a total shows; none for a stat written two ways whose sides cancel out once shown. */
-function lineOf(total: LineTotal): StatLine | undefined {
-	const { key, template } = total.stat;
-	switch (total.kind) {
-		case 'asWritten':
-			return statLine(key, template, total.stat.numbers);
-		case 'added':
-			return statLine(key, template, [...total.totals, ...total.stat.conditions]);
+function lineOf({ key, stat, sums, decimals }: LineTotal): StatLine | undefined {
+	switch (stat.kind) {
+		case 'once':
+			return statLine(key, stat.template, []);
+		case 'eachShown':
+			return statLine(key, stat.template, stat.numbers);
+		case 'added': {
+			const shownSums = sums.map((sum) => roundedTo(sum, decimals));
+			return statLine(key, stat.template, [...shownSums, ...stat.conditions]);
+		}
 		case 'twoWays': {
 			// In the words of the larger side.
-			const net = roundedAsShown(total.net);
-			const { opposite } = total.stat;
+			const [sum = 0] = sums;
+			const net = roundedTo(sum, decimals);
+			const { opposite } = stat;
 			if (net === 0) {
 				return undefined;
 			}
 			return net > 0
-				? statLine(key, template, [net])
-				: statLine(key, template.replace(opposite.positive, opposite.negativeWords), [-net]);
+				? statLine(key, stat.template, [net])
+				: statLine(key, stat.template.replace(opposite.positive, opposite.negativeWords), [-net]);
 		}
 		default:
-			// A kind added to `LineTotal` and not sorted here stops the type check.
-			total satisfies never;
+			// A kind added to `ReadStat` and not sorted here stops the type check.
+			stat satisfies never;
 			return undefined;
 	}
 }
@@ -261,20 +288,19 @@ function lineOf(total: LineTotal): StatLine | undefined {
 export function addedUp(statsOfEachPassive: Iterable<readonly string[]>): StatLine[] {
 	const totals = new Map<string, LineTotal>();
 	const occurrences = new Map<string, number>();
-	const occurrence = (text: string): number => {
-		const count = (occurrences.get(text) ?? 0) + 1;
-		occurrences.set(text, count);
-		return count;
-	};
 	for (const stats of statsOfEachPassive) {
-		for (const stat of stats) {
-			const read = readStat(gameWords(stat), occurrence);
-			let total = totals.get(read.key);
+		for (const text of stats) {
+			const stat = readStat(gameWords(text));
+			const key = lineKey(stat, occurrences);
+			const total = totals.get(key);
 			if (total === undefined) {
-				total = newTotal(read);
-				totals.set(read.key, total);
+				totals.set(key, { key, stat, sums: [...addedNumbers(stat)], decimals: stat.decimals });
+				continue;
 			}
-			addTo(total, read);
+			total.decimals = Math.max(total.decimals, stat.decimals);
+			for (const [at, number] of addedNumbers(stat).entries()) {
+				total.sums[at] = (total.sums[at] ?? 0) + number;
+			}
 		}
 	}
 	return [...totals.values()].flatMap((total) => lineOf(total) ?? []);
