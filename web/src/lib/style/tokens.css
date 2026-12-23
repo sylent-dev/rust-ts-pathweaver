@@ -178,7 +178,8 @@
 	--gem-none: #8393ad;
 	--gem-spirit: #2dd4bf;
 	--gem-lineage: #c2b8a3;
-	--gem-mark-size: 10px; /* the mark of a gem beside a text of 12 px (2g3, the owner, 2026-11-19) */
+	--gem-mark-size: 10px; /* the mark of a gem without an icon beside a text of 12 px (2g3, the owner, 2026-11-19) */
+	--gem-icon-size: 16px; /* the icon of a gem in place of its mark (11bis-a, the owner, 2026-12-23) */
 
 	/* The inventory. The box of a slot (2j3, B4 at a strength of 25 %, the owner, 2026-11-20): darker
      than the column with a transparency, and a line of 1 px of the text with a transparency. */

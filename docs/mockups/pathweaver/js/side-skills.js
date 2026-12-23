@@ -52,8 +52,10 @@ function flashNewGems(list, index) {
   const before = skillLevelBefore.get(index);
   skillLevelBefore.set(index, list.dataset.level);
   if (before === undefined || before === list.dataset.level || lessMotion()) return;
-  for (const gem of list.querySelectorAll(".is-new > .app-gem-mark")) {
-    gem.animate([{ color: "var(--highlight)", transform: "scale(1.6)", filter: "drop-shadow(0 0 3px var(--accent))" }, { color: getComputedStyle(gem).color, transform: "scale(1)", filter: "none" }],
+  for (const gem of list.querySelectorAll(".is-new > :is(.app-gem-mark, .app-gem-icon)")) {
+    // A shape lights up to its colour of highlight; an icon, whose art has no colour of its own to change, brighter (11bis-a).
+    const light = gem.classList.contains("app-gem-icon") ? "brightness(1.3) " : "";
+    gem.animate([{ color: "var(--highlight)", transform: "scale(1.6)", filter: `${light}drop-shadow(0 0 3px var(--accent))` }, { color: getComputedStyle(gem).color, transform: "scale(1)", filter: "none" }],
       { duration: 400, easing: "ease-out" });
   }
 }
@@ -66,7 +68,7 @@ function litFromNewAt(event) {
   if (!line) return;
   const lit = event.type === "mouseover";
   const selector = `.app-skill[data-skill="${CSS.escape(line.dataset.on)}"] .app-skill-gem[data-gem="${CSS.escape(line.dataset.gem)}"]`;
-  line.closest(".app-side")?.querySelectorAll(selector).forEach(gem => gem.querySelector(".app-gem-mark")?.classList.toggle("is-lit", lit));
+  line.closest(".app-side")?.querySelectorAll(selector).forEach(gem => gem.querySelector(".app-gem-mark, .app-gem-icon")?.classList.toggle("is-lit", lit));
 }
 document.addEventListener("mouseover", litFromNewAt);
 document.addEventListener("mouseout", litFromNewAt);

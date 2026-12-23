@@ -1,7 +1,20 @@
-// The colours of the mark of a gem (specs.md, Skills; js/gem-marks.js of the mock-up): its shape
-// says its kind, its colour what it is.
+// The shapes and the colours of the mark of a gem (specs.md, Skills; js/gem-marks.js of the
+// mock-up): its icon of the game, a square or a disc; for a gem without one, a shape that says its
+// kind, in a colour that says what it is.
 
-import type { Attribute, Gem } from '#lib/game-data/format.ts';
+import type { Attribute, Gem, GemKind } from '#lib/game-data/format.ts';
+
+/** Whether the icon of a gem of this kind is a disc, as the game draws a support's, or a square. */
+export function hasRoundIcon(kind: GemKind): boolean {
+	switch (kind) {
+		case 'support':
+		case 'lineage':
+			return true;
+		case 'skill':
+		case 'spirit':
+			return false;
+	}
+}
 
 /** The shape of the mark of a gem: a hexagon for a skill, a square on its tip for a support. */
 export type GemShape = 'hexagon' | 'square-on-its-tip';

@@ -5,7 +5,7 @@
      - its supports in the darker body, one per line, each with the mark of its gem, its name and
        « NEW » at the right;
      - the skill a spirit gem triggers under them, after « ↳ », with the mark of its gem and never
-       its icon (a skill placed as the support of another, as Comet under Cast on Critical);
+       the badge of a skill (a skill placed as the support of another, as Comet under Cast on Critical);
      - a skill new at the level tagged « NEW » on the top edge of its card, just before its badge
        (T3 of three), its title swept by a light.
      On hover of the badge, the mark or the name of a gem, its card lies just right of it, opaque
@@ -80,7 +80,7 @@
 		{@render noteMarkOf(skill)}
 		{#if skill.icon === undefined}
 			<span class="badge-mark" {...gemCardHandlers(skill, 'skill')}>
-				<GemMark gem={skill.lookedUp} />
+				<GemMark gem={skill.lookedUp} icon={undefined} />
 			</span>
 		{:else}
 			<img class="badge" src={skill.icon} alt="" {...gemCardHandlers(skill, 'skill')} />
@@ -93,7 +93,7 @@
 					{#each row.supports as support, supportIndex (supportIndex)}
 						<li class="line">
 							<span class="mark" {...gemCardHandlers(support, 'support')}>
-								<GemMark gem={support.lookedUp} />
+								<GemMark gem={support.lookedUp} icon={support.icon} />
 							</span>
 							<span class="name" {...gemCardHandlers(support, 'support')}>{support.name}</span>
 							{@render noteMarkOf(support, skill.name)}
@@ -108,7 +108,7 @@
 				<div class="line triggered">
 					<span class="hook" aria-hidden="true">↳</span>
 					<span class="mark" {...gemCardHandlers(triggered, 'support')}>
-						<GemMark gem={triggered.lookedUp} />
+						<GemMark gem={triggered.lookedUp} icon={triggered.icon} />
 					</span>
 					<span class="name skill-name" {...gemCardHandlers(triggered, 'support')}>
 						{triggered.name}

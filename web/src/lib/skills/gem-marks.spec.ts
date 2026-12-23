@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GemAttributes, GemKind } from '#lib/game-data/format.ts';
-import { gemColours, gemShape } from './gem-colours.ts';
+import { gemColours, gemShape, hasRoundIcon } from './gem-marks.ts';
 
 const gem = (kind: GemKind, attributes: GemAttributes = []) => ({ kind, attributes });
 
@@ -31,5 +31,10 @@ describe('the mark of a gem', () => {
 		expect(gemColours(gem('spirit', ['strength', 'dexterity']))).toEqual(['spirit']);
 		expect(gemColours(gem('spirit', ['intelligence']))).toEqual(['spirit']);
 		expect(gemColours(gem('lineage', ['dexterity']))).toEqual(['lineage']);
+	});
+
+	it('has the disc of the icon of a support and a lineage support, the square of a skill and a spirit gem', () => {
+		const kinds: GemKind[] = ['skill', 'spirit', 'support', 'lineage'];
+		expect(kinds.map(hasRoundIcon)).toEqual([false, false, true, true]);
 	});
 });
