@@ -13,10 +13,10 @@
 <script lang="ts">
 	import HoverCard from '#lib/cards/HoverCard.svelte';
 	import { levelsWords } from '#lib/cards/levels-words.ts';
-	import type { GemKind } from '#lib/game-data/format.ts';
 	import { t } from '#lib/i18n.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import WarningMark from '#lib/warnings/WarningMark.svelte';
+	import { hasRoundIcon } from './gem-colours.ts';
 	import type { GemOnHover } from './gem-on-hover.ts';
 	import { knownGem } from './looked-up-gem.ts';
 
@@ -26,18 +26,6 @@
 
 	let { card }: Props = $props();
 	const { gem, listedAs, level, over } = $derived(card);
-
-	/** Whether the icon of a gem of this kind is a disc, cut to a square in the card. */
-	function hasRoundIcon(kind: GemKind): boolean {
-		switch (kind) {
-			case 'support':
-			case 'lineage':
-				return true;
-			case 'skill':
-			case 'spirit':
-				return false;
-		}
-	}
 
 	const known = $derived(knownGem(gem.lookedUp));
 	const subtitle = $derived.by(() => {

@@ -18,6 +18,7 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import '#lib/style/tokens.css';
 import '#lib/style/base.css';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
+import { gemMarkIn } from '#lib/skills/gem-mark.test-helper.ts';
 import ChangeName from './ChangeName.svelte';
 import ChangeSign from './ChangeSign.svelte';
 import LevelBand from './LevelBand.svelte';
@@ -139,10 +140,8 @@ describe('the window of « N changes »', () => {
 			'+ Passive 12 passives of set I',
 			'⇄ Gear Sacramental Robe Body · for Wyrmscale Coat'
 		]);
-		const marks = [...(changesWindow()?.querySelectorAll('.lines li') ?? [])].map(
-			(line) => line.querySelector('.name svg')?.getAttribute('data-shape') ?? 'none'
-		);
-		expect(marks).toEqual(['hexagon', 'none', 'none']);
+		const marks = [...(changesWindow()?.querySelectorAll('.lines li .name') ?? [])].map(gemMarkIn);
+		expect(marks).toEqual(['icon 4k-sorceressspark.webp', 'none', 'none']);
 	});
 
 	it('lists the changes along the tree once the game data are there, the passives of the ascendancy apart', async () => {

@@ -1,5 +1,6 @@
-// The mark of a gem in a real browser: its shape, its colours from the tokens of the style, its
-// halves, its size, and the sticky note of a gem the game data don't know.
+// The mark of a gem in a real browser: its icon of the game, its square or its disc, its size; for a
+// gem without one, its shape, its colours from the tokens of the style, its halves, its size; and the
+// sticky note of a gem the game data don't know.
 
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -14,13 +15,17 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-/** The mark of a gem of this kind and these attributes, or of one unknown or not looked up. */
+/**
+ * The mark of a gem of this kind and these attributes, or of one unknown or not looked up, with the
+ * address of its icon or none.
+ */
 function markOf(
-	gem: { kind: GemKind; attributes: GemAttributes } | 'unknown' | 'not-looked-up'
+	gem: { kind: GemKind; attributes: GemAttributes } | 'unknown' | 'not-looked-up',
+	icon?: string
 ): HTMLElement {
 	const target = document.createElement('div');
 	document.body.append(target);
-	mountForTest(GemMark, { target, props: { gem } });
+	mountForTest(GemMark, { target, props: { gem, icon } });
 	flushSync();
 	return target;
 }
@@ -31,7 +36,30 @@ function fills(mark: HTMLElement): string[] {
 }
 
 describe('the mark of a gem', () => {
-	it('is a hexagon in the colour of its attribute, under its lighter facet, 10 pixels wide', () => {
+	it('is the icon of the game for a gem that has one, a square for a skill, 16 pixels wide', () => {
+		const mark = markOf({ kind: 'spirit', attributes: ['intelligence'] }, '/skill-icon.webp');
+
+		const icon = mark.querySelector('img');
+		expect(mark.querySelector('svg')).toBeNull();
+		expect(icon?.getAttribute('src')).toBe('/skill-icon.webp');
+		expect([
+			icon?.getBoundingClientRect().width,
+			getComputedStyle(icon ?? mark).borderRadius
+		]).toEqual([16, '3px']);
+	});
+
+	it('is the disc of the icon for a support and a lineage support', () => {
+		const radii = (['support', 'lineage'] as const).map((kind) => {
+			const icon = markOf({ kind, attributes: ['strength'] }, '/support-icon.webp').querySelector(
+				'img'
+			);
+			return getComputedStyle(icon ?? document.body).borderRadius;
+		});
+
+		expect(radii).toEqual(['50%', '50%']);
+	});
+
+	it('is a hexagon in the colour of its attribute without an icon, under its lighter facet, 10 pixels wide', () => {
 		const mark = markOf({ kind: 'skill', attributes: ['strength'] });
 
 		const svg = mark.querySelector('svg');

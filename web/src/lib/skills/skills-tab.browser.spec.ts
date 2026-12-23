@@ -13,6 +13,7 @@ import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.tes
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
 import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
+import { gemMarkIn } from './gem-mark.test-helper.ts';
 import { shownSkill, shownSupport } from './shown-skills.test-helper.ts';
 import SkillsTab from './SkillsTab.svelte';
 import { heightsInRooms, tabRoom } from '#lib/build/tab-room.test-helper.ts';
@@ -117,13 +118,13 @@ describe('the Skills tab', () => {
 		expect(unknownCard?.querySelector('.badge-mark .unknown-mark')?.textContent).toBe('?');
 	});
 
-	it('marks the skill a spirit gem triggers with its gem, never its icon, after « ↳ »', async () => {
+	it('marks the skill a spirit gem triggers with the icon of its gem, never a badge, after « ↳ »', async () => {
 		const tab = await tabAt(40);
 		const triggered = tab.querySelector('.triggered');
 
 		expect(triggered?.querySelector('.hook')?.textContent).toBe('↳');
-		expect(triggered?.querySelector('svg')?.dataset.shape).toBe('hexagon');
-		expect(triggered?.querySelector('img')).toBeNull();
+		expect(gemMarkIn(triggered)).toBe('icon 4k-sorceresscomet.webp');
+		expect(triggered?.querySelector('.badge')).toBeNull();
 	});
 
 	it('tags a skill new at the level on its card and sweeps its title, and says « New » after a support new', async () => {

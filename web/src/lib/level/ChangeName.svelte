@@ -7,7 +7,7 @@
 
      Its custom property: --change-weak, the grey of what goes and of « unique », var(--weak). -->
 <script lang="ts">
-	import { pageGameData } from '#lib/page/game-data.svelte.ts';
+	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import { t } from '#lib/i18n.ts';
 	import GemMark from '#lib/skills/GemMark.svelte';
 	import NoteMark from '#lib/notes/NoteMark.svelte';
@@ -27,7 +27,10 @@
 
 <span class={['name', line.sign === 'gone' && 'is-gone']}>
 	<span class="words">
-		{#if line.gem !== undefined}<GemMark gem={lookUpGem(line.gem.id, pageGameData.state)} />{/if}
+		{#if line.gem !== undefined}<GemMark
+				gem={lookUpGem(line.gem.id, pageGameData.state)}
+				icon={loadedGameData(pageGameData.state)?.gemIcon(line.gem.id)}
+			/>{/if}
 		<b><bdi>{line.name}</bdi></b>
 		{#if line.nameEnd !== undefined}{line.nameEnd}{/if}
 		{#if line.isUnique === true}<span class="tag">{t('changes-unique')}</span>{/if}

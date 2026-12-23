@@ -1,11 +1,11 @@
-<!-- The mark of a gem (specs.md, Skills; js/gem-marks.js of the mock-up, 2g3): a hexagon for a
-     skill, its top facet lighter, a square on its tip for a support, in the colours of
-     gem-colours.ts, cut down the middle for a gem shared between two attributes, the lighter facet
-     over both halves; 10 pixels (--gem-mark-size), under which its shape is lost. A gem the game
-     data don't know gets the yellow sticky note « ? » in its place (2j3b), whose line says the
-     warning in words; a gem not looked up yet, its place left empty. Drawn only: the name beside
-     it says the gem.
-
+<!-- The mark of a gem (specs.md, Skills; js/gem-marks.js of the mock-up): its icon of the game,
+     16 pixels (--gem-icon-size), a skill's a square with rounded corners, a support's a disc, as the
+     game draws them (11bis-a). A gem without an icon, a shape (2g3): a hexagon for a skill, its top
+     facet lighter, a square on its tip for a support, in the colours of gem-colours.ts, cut down the
+     middle for a gem shared between two attributes, the lighter facet over both halves; 10 pixels
+     (--gem-mark-size), under which its shape is lost. A gem the game data don't know gets the yellow
+     sticky note « ? » in its place (2j3b), whose line says the warning in words; a gem not looked up
+     yet, its place left empty. Drawn only: the name beside it says the gem.
      Its custom properties, which its place sets:
      - --gem-mark-top: how far down it sits against the letters beside it, -1px (1 pixel above the
        middle of the lowercase letters, on that of words that start with capitals);
@@ -17,15 +17,17 @@
      - --unknown-mark-font-size: the size of its « ? », 9px. -->
 <script lang="ts">
 	import type { Gem } from '#lib/game-data/format.ts';
-	import { gemColours, gemShape } from './gem-colours.ts';
+	import { gemColours, gemShape, hasRoundIcon } from './gem-colours.ts';
 	import { knownGem, type LookedUpGem } from './looked-up-gem.ts';
 
 	interface Props {
 		/** The gem as the game data say it, or that they don't know it, or nothing yet. */
 		gem: LookedUpGem<Pick<Gem, 'kind' | 'attributes'>>;
+		/** The address of its icon, none without game data or when they give none. */
+		icon: string | undefined;
 	}
 
-	let { gem }: Props = $props();
+	let { gem, icon }: Props = $props();
 
 	/** The points of each shape whole, and of its halves, left and right, in a box of 16. */
 	const SHAPES = {
@@ -48,6 +50,8 @@
 
 {#if gem === 'unknown'}
 	<span class="unknown-mark" aria-hidden="true">?</span>
+{:else if known !== undefined && icon !== undefined}
+	<img class={['gem-icon', hasRoundIcon(known.kind) && 'is-round']} src={icon} alt="" />
 {:else if shape === undefined || colours === undefined}
 	<span class="gem-mark" aria-hidden="true"></span>
 {:else}
@@ -76,6 +80,22 @@
 		height: var(--gem-mark-size);
 		margin: var(--gem-mark-margin, 0 6px 0 0);
 		vertical-align: middle;
+	}
+
+	.gem-icon {
+		display: inline-block;
+		flex: none;
+		position: relative;
+		top: var(--gem-mark-top, -1px);
+		width: var(--gem-icon-size);
+		height: var(--gem-icon-size);
+		margin: var(--gem-mark-margin, 0 6px 0 0);
+		vertical-align: middle;
+		border-radius: 3px;
+	}
+
+	.gem-icon.is-round {
+		border-radius: 50%;
 	}
 
 	.facet {

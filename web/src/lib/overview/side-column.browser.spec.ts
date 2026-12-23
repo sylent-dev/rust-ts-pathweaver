@@ -19,6 +19,7 @@ import '#lib/style/tokens.css';
 import { MORE_SKILLS_LINE_PIXELS } from '#lib/skills/folded-skills.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import { shownSkill, shownSupport } from '#lib/skills/shown-skills.test-helper.ts';
+import { gemMarkIn } from '#lib/skills/gem-mark.test-helper.ts';
 import SideColumn from './SideColumn.svelte';
 
 const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
@@ -195,8 +196,10 @@ describe('the right column of the Overview', () => {
 		expect(rowsOf(column)).toEqual([
 			['Boneshatter', ['Brutality I', 'SupportGemOfAnotherVersion']]
 		]);
-		expect(column.querySelectorAll('.support-gem svg')).toHaveLength(1);
-		expect(column.querySelector('.support-gem .unknown-mark')?.textContent).toBe('?');
+		expect([...column.querySelectorAll('.support-gem')].map(gemMarkIn)).toEqual([
+			'icon support-4k-brutalitysupport.webp',
+			'?'
+		]);
 	});
 
 	it('puts the skill a spirit gem triggers in a row of its own under it, after « ↳ »', async () => {
@@ -228,7 +231,7 @@ describe('the right column of the Overview', () => {
 		expect(
 			[...(line?.children ?? [])].map((part) => part.textContent.replace(/\s+/g, ' ').trim())
 		).toEqual(['+', 'Cast on Critical', 'with 2 supports']);
-		expect(line?.querySelector('svg')?.dataset.shape).toBe('hexagon');
+		expect(gemMarkIn(line)).toBe('icon 4k-castoncritskill.webp');
 	});
 
 	it('marks the notes of a gem after the name of its line, their card beside the column, centred on the mark, see-through', async () => {

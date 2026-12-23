@@ -3,17 +3,18 @@
      applies at the level, in the order of the file: the mark of its gem, its name, and the marks
      of its supports at the right, in the order of the file; the skill a spirit gem triggers in a
      row of its own under it, after « ↳ ». Nothing in a row marks what is new, which « New at N »
-     says just above: when the level changes, the gems that come light up to white, grow and come
-     back in 400 ms (flash.ts); the gem of the line of « New at N » under the pointer grows and
-     lights up in its row. The rows take the room the column leaves them, its height; past it, the
-     last skills fold, a skill with the rows it triggers, under « and N more skills » in the accent,
-     a link to the Skills tab (2j4): the rows folded keep their place unseen, so that the room is
-     measured on rows that never move, and the link lies under the last one shown. On hover of
-     the mark or the name of a skill, its card lies left of the column, over the tree, see-through;
-     on hover of the mark of a support, just above its row, opaque, so that the pointer goes from
-     one support to the next (GemCard.svelte). The mark of the note of a skill after its name, its
-     card left of the column, centred on the mark (NoteCard.svelte). The cards are those of the
-     column, shared with « New at N », which the column draws. -->
+     says just above: when the level changes, the gems that come light up (a shape to white, an icon
+     brighter, its art kept), grow and come back in 400 ms (flash.ts); the gem of the line of « New
+     at N » under the pointer grows and lights up in its row. The rows take the room the column
+     leaves them, its height; past it, the last skills fold, a skill with the rows it triggers,
+     under « and N more skills » in the accent, a link to the Skills tab (2j4): the rows folded keep
+     their place unseen, so that the room is measured on rows that never move, and the link lies
+     under the last one shown. On hover of the mark or the name of a skill, its card lies left of
+     the column, over the tree, see-through; on hover of the mark of a support, just above its row,
+     opaque, so that the pointer goes from one support to the next (GemCard.svelte). The mark of the
+     note of a skill after its name, its card left of the column, centred on the mark
+     (NoteCard.svelte). The cards are those of the column, shared with « New at N », which the
+     column draws. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { aboveSupport, besideColumn } from '#lib/cards/card-placement.ts';
@@ -139,7 +140,9 @@
 			if (!hasMoved || list === undefined) return;
 			for (const gem of list.querySelectorAll('.is-new')) {
 				const glow = `drop-shadow(0 0 3px ${tokenAt(gem, '--accent')})`;
-				flash(gem, { transform: 'scale(1.6)', filter: `brightness(0) invert(1) ${glow}` });
+				const light =
+					gem.querySelector('img') === null ? 'brightness(0) invert(1)' : 'brightness(1.3)';
+				flash(gem, { transform: 'scale(1.6)', filter: `${light} ${glow}` });
 			}
 		});
 	});
@@ -158,7 +161,7 @@
 		role="presentation"
 		{...cardOnHover}
 	>
-		<GemMark gem={gem.lookedUp} />
+		<GemMark gem={gem.lookedUp} icon={gem.icon} />
 	</span>
 	<span class="name" role="presentation" {...cardOnHover}>{gem.name}</span>
 	{#if gem.note !== undefined}
@@ -191,7 +194,7 @@
 							onpointerenter={(event) => openSupportCard(event, support)}
 							onpointerleave={() => cards.gem.closeSoon()}
 						>
-							<GemMark gem={support.lookedUp} />
+							<GemMark gem={support.lookedUp} icon={support.icon} />
 						</span>
 					{/each}
 				</span>
