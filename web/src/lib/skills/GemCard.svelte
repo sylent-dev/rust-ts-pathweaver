@@ -16,7 +16,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { loadedGameData, pageGameData } from '#lib/page/game-data.svelte.ts';
 	import WarningMark from '#lib/warnings/WarningMark.svelte';
-	import { hasRoundIcon } from './gem-colours.ts';
+	import { hasRoundIcon } from './gem-marks.ts';
 	import type { GemOnHover } from './gem-on-hover.ts';
 	import { knownGem } from './looked-up-gem.ts';
 

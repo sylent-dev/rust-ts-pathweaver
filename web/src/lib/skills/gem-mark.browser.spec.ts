@@ -37,7 +37,7 @@ function fills(mark: HTMLElement): string[] {
 
 describe('the mark of a gem', () => {
 	it('is the icon of the game for a gem that has one, a square for a skill, 16 pixels wide', () => {
-		const mark = markOf({ kind: 'spirit', attributes: ['intelligence'] }, '/skill-icon.webp');
+		const mark = markOf({ kind: 'skill', attributes: ['intelligence'] }, '/skill-icon.webp');
 
 		const icon = mark.querySelector('img');
 		expect(mark.querySelector('svg')).toBeNull();

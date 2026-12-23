@@ -1,7 +1,7 @@
 <!-- The mark of a gem (specs.md, Skills; js/gem-marks.js of the mock-up): its icon of the game,
      16 pixels (--gem-icon-size), a skill's a square with rounded corners, a support's a disc, as the
      game draws them (11bis-a). A gem without an icon, a shape (2g3): a hexagon for a skill, its top
-     facet lighter, a square on its tip for a support, in the colours of gem-colours.ts, cut down the
+     facet lighter, a square on its tip for a support, in the colours of gem-marks.ts, cut down the
      middle for a gem shared between two attributes, the lighter facet over both halves; 10 pixels
      (--gem-mark-size), under which its shape is lost. A gem the game data don't know gets the yellow
      sticky note « ? » in its place (2j3b), whose line says the warning in words; a gem not looked up
@@ -17,7 +17,7 @@
      - --unknown-mark-font-size: the size of its « ? », 9px. -->
 <script lang="ts">
 	import type { Gem } from '#lib/game-data/format.ts';
-	import { gemColours, gemShape, hasRoundIcon } from './gem-colours.ts';
+	import { gemColours, gemShape, hasRoundIcon } from './gem-marks.ts';
 	import { knownGem, type LookedUpGem } from './looked-up-gem.ts';
 
 	interface Props {
@@ -71,26 +71,24 @@
 {/if}
 
 <style>
-	.gem-mark {
+	/* The icon and the shape sit alike on the letters beside them. */
+	:is(.gem-mark, .gem-icon) {
 		display: inline-block;
 		flex: none;
 		position: relative;
 		top: var(--gem-mark-top, -1px);
-		width: var(--gem-mark-size);
-		height: var(--gem-mark-size);
 		margin: var(--gem-mark-margin, 0 6px 0 0);
 		vertical-align: middle;
 	}
 
+	.gem-mark {
+		width: var(--gem-mark-size);
+		height: var(--gem-mark-size);
+	}
+
 	.gem-icon {
-		display: inline-block;
-		flex: none;
-		position: relative;
-		top: var(--gem-mark-top, -1px);
 		width: var(--gem-icon-size);
 		height: var(--gem-icon-size);
-		margin: var(--gem-mark-margin, 0 6px 0 0);
-		vertical-align: middle;
 		border-radius: 3px;
 	}
 

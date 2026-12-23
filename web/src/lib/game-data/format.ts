@@ -30,7 +30,7 @@ export function portraitFile(ascendancyId: string, side: PortraitSide): string {
 /**
  * The folder of the icons of the gems of a version, under `static/` (841 files at 0.5.5): served
  * at the same path, their addresses never in the code of the page, where they would weigh 16 KB
- * compressed for the fifteen icons a build shows (docs/game-data.md).
+ * compressed for the few dozen icons a build shows, up to 74 (docs/game-data.md).
  */
 export function gemIconFolder(version: string): string {
 	return `game-data/${version}/gem-icons`;

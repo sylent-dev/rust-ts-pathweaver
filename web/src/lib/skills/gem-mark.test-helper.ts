@@ -6,15 +6,16 @@
  * game data don't know; `none` without a mark.
  */
 export function gemMarkIn(place: Element | null | undefined): string {
-	const icon = place?.querySelector('img.gem-icon')?.getAttribute('src');
+	if (place === null || place === undefined) {
+		return 'none';
+	}
+	const icon = place.querySelector('img.gem-icon')?.getAttribute('src');
 	if (icon !== null && icon !== undefined) {
 		return `icon ${icon.split('/').at(-1) ?? ''}`;
 	}
-	const shape = place?.querySelector('svg.gem-mark')?.getAttribute('data-shape');
+	const shape = place.querySelector('svg.gem-mark')?.getAttribute('data-shape');
 	if (shape !== null && shape !== undefined) {
 		return shape;
 	}
-	const isUnknown =
-		place?.querySelector('.unknown-mark') !== null && place !== null && place !== undefined;
-	return isUnknown ? '?' : 'none';
+	return place.querySelector('.unknown-mark') === null ? 'none' : '?';
 }

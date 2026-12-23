@@ -400,6 +400,23 @@ describe('the right column of the Overview', () => {
 		expect(moving(column).sort()).toEqual(['support-gem is-new', 'title title-font']);
 	});
 
+	it('brightens the icon of a gem that comes rather than whitening it', async () => {
+		const column = await columnOfTheBuildShownAt(60);
+
+		openBuilds.showLevel(61);
+		flushSync();
+
+		const filters = column
+			.querySelector('.support-gem.is-new')
+			?.getAnimations()
+			.flatMap((animation) =>
+				animation.effect instanceof KeyframeEffect
+					? animation.effect.getKeyframes().map((keyframe) => String(keyframe.filter))
+					: []
+			);
+		expect(filters?.map((filter) => filter.split(' drop-shadow')[0])).toEqual(['brightness(1.3)']);
+	});
+
 	it('lights up the skill a spirit gem triggers when it comes alone under its skill', async () => {
 		const column = await columnOfTheBuildShownAt(61);
 

@@ -141,7 +141,9 @@
 			for (const gem of list.querySelectorAll('.is-new')) {
 				const glow = `drop-shadow(0 0 3px ${tokenAt(gem, '--accent')})`;
 				const light =
-					gem.querySelector('img') === null ? 'brightness(0) invert(1)' : 'brightness(1.3)';
+					gem instanceof HTMLElement && gem.dataset.hasIcon !== undefined
+						? 'brightness(1.3)'
+						: 'brightness(0) invert(1)';
 				flash(gem, { transform: 'scale(1.6)', filter: `${light} ${glow}` });
 			}
 		});
@@ -158,6 +160,7 @@
 	}}
 	<span
 		class={['skill-gem', gem.isNew && 'is-new', isLit(gem.id, skillId) && 'is-lit']}
+		data-has-icon={gem.icon === undefined ? undefined : ''}
 		role="presentation"
 		{...cardOnHover}
 	>
@@ -189,6 +192,7 @@
 								support.isNew && 'is-new',
 								isLit(support.id, skillId) && 'is-lit'
 							]}
+							data-has-icon={support.icon === undefined ? undefined : ''}
 							role="img"
 							aria-label={support.name}
 							onpointerenter={(event) => openSupportCard(event, support)}

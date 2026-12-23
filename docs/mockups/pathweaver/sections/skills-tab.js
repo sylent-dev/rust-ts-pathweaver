@@ -1,7 +1,7 @@
 // The Skills tab (2k): K6, a small card per skill, at the level of the band (◀ ▶ to 59, where Cast on
 // Critical comes with Comet), then at the worst case of the corpus (14 skills at 53, a build of the
 // corpus) and at its median (9 skills, the build shown at 40); then two builds with gems of two
-// attributes (2kb), their icons in their colours: an Amazon of dexterity at 70 (Herald of Ice, Freezing Mark
+// attributes (2kb), the halves of their marks no longer drawn since their icons (11bis-a): an Amazon of dexterity at 70 (Herald of Ice, Freezing Mark
 // and Ghost Dance, dexterity and intelligence), a Mercenary at 31 (four grenades, strength and
 // dexterity; Pounce, strength and intelligence).
 

@@ -53,7 +53,9 @@ function flashNewGems(list, index) {
   skillLevelBefore.set(index, list.dataset.level);
   if (before === undefined || before === list.dataset.level || lessMotion()) return;
   for (const gem of list.querySelectorAll(".is-new > :is(.app-gem-mark, .app-gem-icon)")) {
-    gem.animate([{ color: "var(--highlight)", transform: "scale(1.6)", filter: "drop-shadow(0 0 3px var(--accent))" }, { color: getComputedStyle(gem).color, transform: "scale(1)", filter: "none" }],
+    // A shape lights up to its colour of highlight; an icon, whose art has no colour of its own to change, brighter (11bis-a).
+    const light = gem.classList.contains("app-gem-icon") ? "brightness(1.3) " : "";
+    gem.animate([{ color: "var(--highlight)", transform: "scale(1.6)", filter: `${light}drop-shadow(0 0 3px var(--accent))` }, { color: getComputedStyle(gem).color, transform: "scale(1)", filter: "none" }],
       { duration: 400, easing: "ease-out" });
   }
 }

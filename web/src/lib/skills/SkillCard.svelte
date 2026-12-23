@@ -80,7 +80,7 @@
 		{@render noteMarkOf(skill)}
 		{#if skill.icon === undefined}
 			<span class="badge-mark" {...gemCardHandlers(skill, 'skill')}>
-				<GemMark gem={skill.lookedUp} icon={skill.icon} />
+				<GemMark gem={skill.lookedUp} icon={undefined} />
 			</span>
 		{:else}
 			<img class="badge" src={skill.icon} alt="" {...gemCardHandlers(skill, 'skill')} />
