@@ -6,7 +6,7 @@
 // - its head in the deep shade, its name and its icon at the right as its badge;
 // - its supports in the darker body, each with the mark of its gem, its name, the mark of a note, « NEW »
 //   at the right;
-// - the skill a spirit gem triggers under them, after « ↳ », with its mark, never an icon (a skill placed
+// - the skill a spirit gem triggers under them, after « ↳ », with its mark, never a badge (a skill placed
 //   as the support of another, as Comet under Cast on Critical);
 // - a skill new at the level tagged « NEW » on the top edge of its card, just before its badge (T3 of
 //   three), its title swept by a light.

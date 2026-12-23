@@ -1,4 +1,4 @@
-// The mark of a gem (2g3, the owner, 2026-11-19, taken from 2j since the window of what changes
+// The mark of a gem, for a gem without an icon of the game since 11bis-a (2g3, the owner, 2026-11-19, taken from 2j since the window of what changes
 // shows it first; G3 of twelve marks, the others in the history of Git): a hexagon, « more like a
 // gem » than the square of 2g, its top facet lighter; a support a square on its tip, told apart by
 // its shape as well as by its colour. In the colour of its attribute, 10 px beside a text of 12 px
@@ -32,9 +32,6 @@ const GEM_HALVES = {
 };
 const GEM_FACET = '<polygon points="8,0.5 14.5,4.25 8,8 1.5,4.25" fill="#fff" fill-opacity=".35"/>';
 
-// The icon of the game in place of the mark (11bis-a, the gemLook tabs of js/page.js): a skill's art a square with
-// rounded corners, a support's a disc, as the game draws them; edged, a ring in the colour of its attribute, in two
-// halves for a gem of two attributes. A gem without an icon keeps its shape.
 // The icon of each gem of the data by its name: the changes of a level (js/level-changes.js) name their gems
 // without their icon.
 const GEM_ICONS = new Map();
@@ -47,20 +44,18 @@ const GEM_ICONS = new Map();
 })(BUILDS);
 const gemIconOf = gem => gem.icon ?? GEM_ICONS.get(gem.name);
 
-function gemIcon(gem, colours) {
-  const ring = colours.length === 2 ? `linear-gradient(90deg, ${colours[0]} 50%, ${colours[1]} 50%)` : colours[0];
-  const kind = gem.kind === "support" ? " is-support" : "";
-  const edged = chosen.gemLook === "edged" ? ` is-edged" style="background:${ring}` : "";
-  return `<span class="app-gem-icon${kind}${edged}" aria-hidden="true"><img src="pathweaver/img/skills/${gemIconOf(gem)}" alt=""></span>`;
-}
+// The icon of the game in place of the mark (11bis-a, the owner, 2026-12-23, of the shapes, the icon alone and the
+// icon edged in the colour of its attribute): a skill's art a square with rounded corners, a support's a disc, as
+// the game draws them, 16 px (--gem-icon-size).
+const gemIcon = gem => `<span class="app-gem-icon${gem.kind === "support" ? " is-support" : ""}" aria-hidden="true"><img src="pathweaver/img/skills/${gemIconOf(gem)}" alt=""></span>`;
 
-// The mark of a gem: a hexagon for a skill (a spirit gem, or the skill a spirit gem triggers, which
-// the file lists among its supports), a square on its tip for a support; split in two colours for a
-// gem of two attributes.
+// The mark of a gem: the icon of the game; for a gem without one (40 lineage supports of 102 at 1.0), a
+// hexagon for a skill (a spirit gem, or the skill a spirit gem triggers, which the file lists among its
+// supports), a square on its tip for a support; split in two colours for a gem of two attributes.
 function gemMark(gem) {
+  if (gemIconOf(gem)) return gemIcon(gem);
   const shape = gem.kind === "support" ? "support" : "skill";
   const colours = gemColoursOf(gem);
-  if (chosen.gemLook !== "shapes" && gemIconOf(gem)) return gemIcon(gem, colours);
   const body = colours.length === 2
     ? GEM_HALVES[shape].map((points, index) => `<polygon points="${points}" style="fill:${colours[index]}"/>`).join("") + (shape === "skill" ? GEM_FACET : "")
     : GEM_SHAPES[shape];

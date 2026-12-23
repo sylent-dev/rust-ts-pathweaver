@@ -18,12 +18,6 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
-  // The mark of a gem (11bis-a, the owner, 2026-12-23: the icons of the game in place of the shapes, a skill and a
-  // support alike): the shapes of 2g3 as they are, the icon of the game alone, or the icon edged in the colour of its
-  // attribute, which the icon alone doesn't always say (a skill's art says its element); everywhere a mark is drawn.
-  gemLook: { label: "Gem mark", options: { shapes: "Shapes (now)", icon: "Icon alone", edged: "Icon edged" }, fallback: "edged" },
-  // The side of the icon, tuned by eye: the shapes are 10 px, under which an icon of the game can't be read.
-  gemIconSize: { label: "Icon size", range: { min: 10, max: 24, step: 1 }, variable: "--gem-icon-size", unit: "px", fallback: "16" },
 };
 
 const SECTIONS = [];
