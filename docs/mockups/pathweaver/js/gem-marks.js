@@ -32,12 +32,35 @@ const GEM_HALVES = {
 };
 const GEM_FACET = '<polygon points="8,0.5 14.5,4.25 8,8 1.5,4.25" fill="#fff" fill-opacity=".35"/>';
 
+// The icon of the game in place of the mark (11bis-a, the gemLook tabs of js/page.js): a skill's art a square with
+// rounded corners, a support's a disc, as the game draws them; edged, a ring in the colour of its attribute, in two
+// halves for a gem of two attributes. A gem without an icon keeps its shape.
+// The icon of each gem of the data by its name: the changes of a level (js/level-changes.js) name their gems
+// without their icon.
+const GEM_ICONS = new Map();
+(function indexIcons(value) {
+  if (Array.isArray(value)) value.forEach(indexIcons);
+  else if (value && typeof value === "object") {
+    if (value.icon && value.kind && value.name) GEM_ICONS.set(value.name, value.icon);
+    Object.values(value).forEach(indexIcons);
+  }
+})(BUILDS);
+const gemIconOf = gem => gem.icon ?? GEM_ICONS.get(gem.name);
+
+function gemIcon(gem, colours) {
+  const ring = colours.length === 2 ? `linear-gradient(90deg, ${colours[0]} 50%, ${colours[1]} 50%)` : colours[0];
+  const kind = gem.kind === "support" ? " is-support" : "";
+  const edged = chosen.gemLook === "edged" ? ` is-edged" style="background:${ring}` : "";
+  return `<span class="app-gem-icon${kind}${edged}" aria-hidden="true"><img src="pathweaver/img/skills/${gemIconOf(gem)}" alt=""></span>`;
+}
+
 // The mark of a gem: a hexagon for a skill (a spirit gem, or the skill a spirit gem triggers, which
 // the file lists among its supports), a square on its tip for a support; split in two colours for a
 // gem of two attributes.
 function gemMark(gem) {
   const shape = gem.kind === "support" ? "support" : "skill";
   const colours = gemColoursOf(gem);
+  if (chosen.gemLook !== "shapes" && gemIconOf(gem)) return gemIcon(gem, colours);
   const body = colours.length === 2
     ? GEM_HALVES[shape].map((points, index) => `<polygon points="${points}" style="fill:${colours[index]}"/>`).join("") + (shape === "skill" ? GEM_FACET : "")
     : GEM_SHAPES[shape];
