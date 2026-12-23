@@ -22,7 +22,7 @@ Pathweaver (the build viewer and planner of Path of Exile 2: the subtitle that g
 | Version | Content |
 |---|---|
 | 1 | The viewer, for oneself: open one or several files, see their skills, tree and inventory at each level, search their tree and add up the stats of their passives, share a build as its file, keep one's builds in the browser. In English. Then, after version 2 (the owner, 2026-12-13: the editor first), first in [docs/backlog.md](docs/backlog.md): **Merge .build**, a tool of its own that merges the files of a guide into one (the owner, 2026-11-21). |
-| 2 | **The Editor Update**: the editor, for oneself: allocate passives on the tree, choose gems, write the hints, export the `.build` file. |
+| 2 | **The Editor Update**: the editor, for oneself, a snapshot at level 100 first (the owner, 2026-12-23): allocate passives on the tree, export the `.build` file, then choose gems and write the hints. |
 | 3 | **The Community Update**: accounts, published builds, short links to share a build, votes for the best builds, search, versions of a build and what changed between two. Hosted on Cloudflare (Workers, D1, R2). And French: the interface and the names of the game, the French translations of the game settled after its version 1.0 (2026-12-11) (the owner, 2026-11-21: French with the community, which brings players of every language). |
 | 4 | The price of a build, with the prices of Exile Market. |
 
