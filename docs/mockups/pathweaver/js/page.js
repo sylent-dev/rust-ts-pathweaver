@@ -18,6 +18,9 @@ const VARIANTS = {
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
+  // The shade of the head of a card of the Skills tab (11bis-c), on every Skills tab of the page
+  // (css/skill-head.css); the section at the top shows them side by side.
+  skillHead: { label: "Head of a skill", options: { now: "As it is", 1: "1", 2: "2", 3: "3" }, fallback: "now" },
 };
 
 const SECTIONS = [];
