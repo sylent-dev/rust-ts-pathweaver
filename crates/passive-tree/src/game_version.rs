@@ -18,13 +18,13 @@ fn sorted_neighbour_ids<'tree>(tree: &'tree PassiveTree, id: &str) -> Vec<&'tree
     ids
 }
 
-// Measured on 2026-12-12 at 1.0.0 (the tree export at `73854d1`), as the tests below.
+// Measured on 2026-12-24 at 1.0.1 (the tree export at `1a72b08`), as the tests below.
 #[test]
 fn the_tree_of_the_version_is_read_whole() {
     let tree = tree_of_the_version();
 
-    assert_eq!(tree.passives().len(), 4_987);
-    assert_eq!(tree.links().len(), 5_695);
+    assert_eq!(tree.passives().len(), 5_003);
+    assert_eq!(tree.links().len(), 5_719);
     let class_names: Vec<&str> = tree.classes().keys().map(String::as_str).collect();
     assert_eq!(
         class_names,
@@ -62,7 +62,7 @@ fn each_passive_of_the_version_is_of_a_kind() {
             PassiveKind::AscendancyStart,
         ]
         .map(count_of),
-        [3_220, 305, 1_325, 38, 67, 6, 26]
+        [3_234, 305, 1_327, 38, 67, 6, 26]
     );
 }
 
@@ -80,7 +80,7 @@ fn a_passive_of_the_version_is_found_by_its_id_with_its_neighbours() {
                 y: 727.99
             },
             kind: PassiveKind::Small,
-            icon_index: Some(214),
+            icon_index: Some(216),
             ascendancy: None,
             unlocked_by: None,
             hides_its_links: false,
@@ -167,10 +167,10 @@ fn the_tree_of_the_version_draws_the_passives_of_every_build_in_one_piece() {
     let tree = tree_of_the_version();
 
     let drawn = tree.drawn_without_a_build();
-    // Of the 4,987 passives, neither the 506 of the ascendancies, nor the 176 the game offers
+    // Of the 5,003 passives, neither the 507 of the ascendancies, nor the 176 the game offers
     // to the Oracle alone, nor the 23 without a link.
-    assert_eq!(drawn.passives.len(), 4_282);
-    assert_eq!(drawn.links.len(), 4_982);
+    assert_eq!(drawn.passives.len(), 4_297);
+    assert_eq!(drawn.links.len(), 5_000);
     let ways: Vec<TurnWay> = drawn
         .links
         .iter()
@@ -218,43 +218,43 @@ fn the_tree_of_the_version_draws_for_each_ascendancy_its_passives_and_their_link
         })
         .collect();
     drawn_counts.sort_unstable();
-    // Beside the 4,282 passives and the 4,982 links of every build: the passives of the
-    // ascendancy (506 for the 26 that have their own, those of the Lich for the Abyssal Lich,
+    // Beside the 4,297 passives and the 5,000 links of every build: the passives of the
+    // ascendancy (507 for the 26 that have their own, those of the Lich for the Abyssal Lich,
     // `Witch3b`) and the links between them, but those the game hides around « Smith's
     // Masterwork » of the Smith of Kitava (`Warrior3`) and to the notables of the Master at
     // Arms (`Duelist1`); for the Oracle (`Druid1`), the 176 passives the game offers to it
-    // alone too. No link from the start of a class to that of an ascendancy; at 1.0, no
-    // ascendancy is linked to the passives of other classes (the Pathfinder was, until 0.5).
+    // alone too. No link from the start of a class to that of an ascendancy, nor from the two
+    // paths of the Pathfinder (`Ranger3`) to the passives of other classes.
     assert_eq!(
         drawn_counts,
         [
-            ("Druid1", 4_475, 5_197),
-            ("Druid2", 4_299, 4_998),
-            ("Duelist1", 4_319, 5_011),
-            ("Duelist2", 4_298, 4_998),
-            ("Huntress1", 4_301, 5_000),
-            ("Huntress2", 4_300, 4_999),
-            ("Huntress3", 4_301, 5_002),
-            ("Mercenary1", 4_303, 5_002),
-            ("Mercenary2", 4_299, 4_998),
-            ("Mercenary3", 4_299, 4_998),
-            ("Monk1", 4_299, 4_998),
-            ("Monk2", 4_302, 5_002),
-            ("Monk3", 4_303, 5_003),
-            ("Ranger1", 4_299, 4_998),
-            ("Ranger3", 4_299, 4_998),
-            ("Shadow1", 4_300, 5_000),
-            ("Shadow2", 4_301, 5_002),
-            ("Sorceress1", 4_303, 5_002),
-            ("Sorceress2", 4_299, 4_998),
-            ("Sorceress3", 4_305, 5_004),
-            ("Warrior1", 4_299, 4_998),
-            ("Warrior2", 4_299, 4_998),
-            ("Warrior3", 4_306, 4_993),
-            ("Witch1", 4_305, 5_004),
-            ("Witch2", 4_300, 4_999),
-            ("Witch3", 4_301, 5_000),
-            ("Witch3b", 4_301, 5_000),
+            ("Druid1", 4_490, 5_215),
+            ("Druid2", 4_314, 5_016),
+            ("Duelist1", 4_334, 5_029),
+            ("Duelist2", 4_313, 5_016),
+            ("Huntress1", 4_316, 5_018),
+            ("Huntress2", 4_315, 5_017),
+            ("Huntress3", 4_316, 5_020),
+            ("Mercenary1", 4_318, 5_020),
+            ("Mercenary2", 4_314, 5_016),
+            ("Mercenary3", 4_314, 5_016),
+            ("Monk1", 4_314, 5_016),
+            ("Monk2", 4_317, 5_020),
+            ("Monk3", 4_318, 5_021),
+            ("Ranger1", 4_314, 5_016),
+            ("Ranger3", 4_316, 5_018),
+            ("Shadow1", 4_315, 5_018),
+            ("Shadow2", 4_316, 5_020),
+            ("Sorceress1", 4_317, 5_020),
+            ("Sorceress2", 4_314, 5_016),
+            ("Sorceress3", 4_320, 5_022),
+            ("Warrior1", 4_314, 5_016),
+            ("Warrior2", 4_314, 5_016),
+            ("Warrior3", 4_321, 5_011),
+            ("Witch1", 4_320, 5_022),
+            ("Witch2", 4_315, 5_017),
+            ("Witch3", 4_316, 5_018),
+            ("Witch3b", 4_316, 5_018),
         ]
     );
 }
@@ -336,7 +336,7 @@ fn the_tree_of_the_version_draws_the_passives_of_eight_classes_and_of_the_abyssa
 }
 
 #[test]
-fn thirteen_passives_of_the_version_cost_no_point() {
+fn fifteen_passives_of_the_version_cost_no_point() {
     let tree = tree_of_the_version();
 
     let free = tree
@@ -348,8 +348,9 @@ fn thirteen_passives_of_the_version_cost_no_point() {
         .collect();
     kinds_of_the_free.sort_unstable_by_key(|(id, _)| *id);
     // The ten notables `isFree` in the export, seven of them of the Master at Arms, then the
-    // three options of a choice of an ascendancy, of the Master at Arms too: fifteen at 0.5.5,
-    // the others a passive of variants at 1.0, which costs a point.
+    // five options of a choice of an ascendancy: three of the Master at Arms and, since 1.0.1,
+    // the two paths of the Pathfinder; fifteen at 0.5.5, most of them a passive of variants
+    // since 1.0, which costs a point.
     let (notables, options): (Vec<_>, Vec<_>) = kinds_of_the_free
         .iter()
         .partition(|(_, kind)| *kind == PassiveKind::Notable);
@@ -369,7 +370,7 @@ fn thirteen_passives_of_the_version_cost_no_point() {
             "AscendancyWitch2Notable3"
         ]
     );
-    assert_eq!(options.len(), 3);
+    assert_eq!(options.len(), 5);
     assert!(
         options
             .iter()

@@ -101,7 +101,7 @@ describe('the warnings panel', () => {
 			)
 		]).toEqual([
 			'5 warnings',
-			"The ids without a reason aren't in the game data of 1.0.0: a file made for another version of the game is the usual cause. The rest of the build shows as usual.",
+			"The ids without a reason aren't in the game data of 1.0.1: a file made for another version of the game is the usual cause. The rest of the build shows as usual.",
 			// Every part, each title of the translation file drawn once.
 			['Ascendancy · 1', 'Gems · 1', 'Levels · 1', 'Changes · 1', 'Ignored · 1'],
 			[
@@ -122,7 +122,7 @@ describe('the warnings panel', () => {
 			crowdedLine?.querySelector('.reason')?.getAttribute('title')
 		]).toEqual([
 			BRINK_OF_ANOTHER_FOLDER_ID,
-			'Not in the game data of 1.0.0',
+			'Not in the game data of 1.0.1',
 			'No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.',
 			'No player changes this much at one level: the file may be broken. The window of the level lists its first 200 changes.'
 		]);
@@ -152,14 +152,14 @@ describe('the warnings panel', () => {
 			lines.map((line) => line.querySelector('.warning-mark')?.getAttribute('title'))
 		]).toEqual([
 			// The unknown id read from the reason the core gives, the other line with its own.
-			"The ids without a reason aren't in the game data of 1.0.0: a file made for another version of the game is the usual cause. The rest of the build shows as usual.",
+			"The ids without a reason aren't in the game data of 1.0.1: a file made for another version of the game is the usual cause. The rest of the build shows as usual.",
 			['Passives · 2'],
 			[
 				['?', 'not_a_real_passive_123', '41–100', ''],
 				['?', 'Relentless Pursuit', 'of the Pathfinder', '1–100', 'other ascendancy']
 			],
 			[
-				'Not in the game data of 1.0.0',
+				'Not in the game data of 1.0.1',
 				"Not offered to the ascendancy of the build: the tree doesn't draw it, nor count it in the points spent. The window of « N changes » still lists it."
 			]
 		]);

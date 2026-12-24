@@ -265,6 +265,7 @@ function reportPassiveTree(
 			`${variantKeyByEffectKey.size} effects of ${new Set(variantKeyByEffectKey.values()).size} ` +
 			`passives of variants, read as plain passives; ` +
 			`left out: masteries ${nodesLeftOut.masteryCount}, ` +
+			`rewards of quests ${nodesLeftOut.questRewardCount}, ` +
 			`nodes without an id ${nodesLeftOut.withoutIdCount}, ` +
 			`edges from a node to itself ${converted.edgeToItselfCount}, ` +
 			`passives in place of a node the export doesn't have ${converted.replacementOfNoNodeCount}`

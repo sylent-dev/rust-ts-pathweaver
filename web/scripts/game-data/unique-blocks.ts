@@ -13,7 +13,7 @@ export interface Selection {
 	variants?: ReadonlySet<number>;
 	/** The numbers, from 1, of the `Version:` lines of its block. */
 	versions?: ReadonlySet<number>;
-	/** The groups of variants chosen apart (`{group:1}`, Atziri's Splendour: a slot and a defence). */
+	/** The groups of variants chosen apart (`{group:1}`, Atziri's Splendour: a slot and a defence; a line of `{group:3,4}` is of both). */
 	groups?: ReadonlySet<number>;
 }
 
@@ -49,6 +49,7 @@ export interface UniqueBlock {
  */
 const OWN_LINE_NAMES: ReadonlySet<string> = new Set([
 	'Allow Duplicate Variants',
+	'Base Type Id',
 	'Base Variant',
 	'Crafted',
 	'Has Alt Variant',
@@ -181,14 +182,11 @@ export function linesOf(block: UniqueBlock): SelectedLine[] {
 
 /**
  * Stops the script on a selection of a line it can't place: a variant or a version its block
- * doesn't have, a group without a variant or bound to versions, a line of several groups, a
- * variant of two groups. Path of Building reports the first and the group without a variant
- * (« references unknown variant », « Grouped item line has no variant », `src/Classes/Item.lua`)
- * and reads the others silently, by rules of its own: which tooltip such a line goes on would be a
- * guess here.
+ * doesn't have, a group without a variant, all three reported or left unread by Path of Building
+ * (« references unknown variant », « Grouped item line has no variant », `src/Classes/Item.lua`):
+ * which tooltip such a line goes on would be a guess here.
  */
 function checkSelections(block: UniqueBlock, place: string): void {
-	const groupOfVariant = new Map<number, number>();
 	for (const line of linesOf(block)) {
 		const { variants, versions, groups } = line.selection;
 		const linePlace = `${place}: « ${writtenLine(line)} »`;
@@ -206,22 +204,8 @@ function checkSelections(block: UniqueBlock, place: string): void {
 				`versions among the ${String(block.versions.length)} of its block, not ${String(unknownVersion)}`
 			);
 		}
-		const [group, ...otherGroups] = groups ?? [];
-		if (group === undefined) {
-			continue;
-		}
-		if (otherGroups.length > 0 || variants === undefined || versions !== undefined) {
-			throw new ShapeError(linePlace, 'one group, with its variants and without versions');
-		}
-		for (const variant of variants) {
-			const otherGroup = groupOfVariant.get(variant) ?? group;
-			if (otherGroup !== group) {
-				throw new ShapeError(
-					linePlace,
-					`the variant ${String(variant)} in one group, not in ${String(otherGroup)} and ${String(group)}`
-				);
-			}
-			groupOfVariant.set(variant, group);
+		if (groups !== undefined && variants === undefined) {
+			throw new ShapeError(linePlace, 'a group with its variants');
 		}
 	}
 }

@@ -32,9 +32,19 @@ export interface PassiveNode extends ExportEntry {
 export interface NodesLeftOut {
 	/** The masteries, the art at the centre of a group, never taken nor linked to a passive taken. */
 	masteryCount: number;
+	/** The rewards of the quests of the campaign ({@link QUEST_REWARD_ID_START}). */
+	questRewardCount: number;
 	/** The nodes no build can name: the root, and the places of the ascendancies to come. */
 	withoutIdCount: number;
 }
+
+/**
+ * How the id of a reward of a quest of the campaign begins (« Gembloom Skull », +30 to Spirit): the
+ * export writes 19 of them as nodes since 1.0.1, without a link nor an icon, at places in the
+ * middle of the tree, where the ascendancy of the build is drawn. A character gets them by its
+ * quests, never by a point.
+ */
+const QUEST_REWARD_ID_START = 'QuestFlagReward';
 
 /** The key of a node as an edge or a condition writes it, a number or `root`, as a string. */
 export function nodeKeyAt(value: unknown, place: string): string {
@@ -98,7 +108,7 @@ export function readPassiveNodes(nodes: JsonObject): {
 	nodesLeftOut: NodesLeftOut;
 } {
 	const passiveNodes = new Map<string, PassiveNode>();
-	const nodesLeftOut: NodesLeftOut = { masteryCount: 0, withoutIdCount: 0 };
+	const nodesLeftOut: NodesLeftOut = { masteryCount: 0, questRewardCount: 0, withoutIdCount: 0 };
 	const nodeKeyById = new Map<string, string>();
 	for (const [nodeKey, nodeEntry] of Object.entries(nodes)) {
 		const place = `tree.nodes.${nodeKey}`;
@@ -111,6 +121,8 @@ export function readPassiveNodes(nodes: JsonObject): {
 			nodesLeftOut.withoutIdCount += 1;
 		} else if (optionalBooleanAt(entry.isMastery, `${place}.isMastery`)) {
 			nodesLeftOut.masteryCount += 1;
+		} else if (id.startsWith(QUEST_REWARD_ID_START)) {
+			nodesLeftOut.questRewardCount += 1;
 		} else if (nodeKeyById.has(id)) {
 			throw new ShapeError(
 				`${place}.id`,

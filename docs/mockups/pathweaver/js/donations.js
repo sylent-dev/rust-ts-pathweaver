@@ -6,7 +6,7 @@
 const KO_FI_URL = "https://ko-fi.com/sylentdev";
 
 // The version of the game whose data the website reads (GAME_VERSION in web/), shown by the status bar.
-const DATA_VERSION = "1.0.0";
+const DATA_VERSION = "1.0.1";
 
 // The line of the pages of the site: « Pathweaver is free. » in the weak grey, then the link in the accent, its
 // weight telling it from the text around it, the colour of the text on hover.
@@ -18,7 +18,7 @@ const freeLine = () => `<aside class="free-line" aria-label="Support">
 // The line above everything in a window of the mock-up: right after the opening tag of its outer element.
 const withFreeLine = windowHtml => windowHtml.replace(/>/, `>${freeLine()}`);
 
-// The status bar: the version of the game on the left, « Path of Exile 2 · 1.0.0 » in the weak grey, the game named so
+// The status bar: the version of the game on the left, « Path of Exile 2 · 1.0.1 » in the weak grey, the game named so
 // that it isn't taken for the version of Pathweaver (1 · Calm of six ways from calm to wild, the owner, 2026-12-08;
 // the five others in the history of Git); Discord and Support on the right, both in the accent, the colour of the
 // text on hover. No line over it, no notice of Grinding Gear Games, which the foot of the pages of the site carries

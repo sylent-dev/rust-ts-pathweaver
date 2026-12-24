@@ -7,7 +7,7 @@
      - its description from the game data and its levels in words (levels-words.ts);
      - the note of its author with its markup.
      A gem the game data don't know (2j3b): the end of its id, its kind from its place in the file
-     as its subtitle, the yellow sticky note « ? » as its art, « Not in the game data of 1.0.0 » in
+     as its subtitle, the yellow sticky note « ? » as its art, « Not in the game data of 1.0.1 » in
      the colour of the unknown. A gem not looked up yet, while the game data load or when they
      failed: its name, its levels and its note only. -->
 <script lang="ts">

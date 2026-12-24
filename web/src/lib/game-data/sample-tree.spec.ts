@@ -25,7 +25,7 @@ describe('the passives of the sample build', () => {
 
 	it('draws the seventeen passives of its Deadeye at the centre of the tree, beside those of every build', () => {
 		const drawnForTheSample = readTheSample((sample) => sample.drawnTree(tree.kept));
-		// crates/passive-tree/src/game_version.rs: 4,299 for `Ranger1` at 1.0.0.
+		// crates/passive-tree/src/game_version.rs: 4,314 for `Ranger1` at 1.0.1.
 		const passivesOfItsAscendancy = drawnForTheSample.passives.filter(
 			(passive) => passive.offer === 'itsAscendancy'
 		);

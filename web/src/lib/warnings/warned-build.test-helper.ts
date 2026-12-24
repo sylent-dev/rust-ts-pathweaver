@@ -11,11 +11,11 @@ import type {
 import { openedBuild } from '#lib/page/opened-build.test-helper.ts';
 import type { WarnedBuild } from './warning-lines.ts';
 
-/** A skill the game data of 1.0.0 know. */
+/** A skill the game data of 1.0.1 know. */
 export const BONESHATTER_ID = 'Metadata/Items/Gems/SkillGemBoneshatter';
-/** Rolling Slam in the folder where the game data of 1.0.0 don't know it (they know `Gems/`). */
+/** Rolling Slam in the folder where the game data of 1.0.1 don't know it (they know `Gems/`). */
 export const ROLLING_SLAM_OF_ANOTHER_FOLDER_ID = 'Metadata/Items/Gem/SkillGemRollingSlam';
-/** Brink in the folder where the game data of 1.0.0 don't know it (they know `Gem/`). */
+/** Brink in the folder where the game data of 1.0.1 don't know it (they know `Gem/`). */
 export const BRINK_OF_ANOTHER_FOLDER_ID = 'Metadata/Items/Gems/SupportGemBrink';
 
 /** Every level, which an entry without a `level_interval` applies at. */

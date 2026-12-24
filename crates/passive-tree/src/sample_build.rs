@@ -59,7 +59,7 @@ fn the_tree_draws_every_passive_of_the_sample_for_it() {
         Vec::<&&str>::new()
     );
     // The passives and the links of the Deadeye, none of the sample being without a link.
-    assert_eq!((drawn.passives.len(), drawn.links.len()), (4_299, 4_998));
+    assert_eq!((drawn.passives.len(), drawn.links.len()), (4_314, 5_016));
 }
 
 #[test]

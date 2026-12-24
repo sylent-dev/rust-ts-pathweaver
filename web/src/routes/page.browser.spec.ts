@@ -287,7 +287,7 @@ describe('the status bar', () => {
 				link.getAttribute('aria-label')
 			])
 		]).toEqual([
-			'Path of Exile 2 · 1.0.0',
+			'Path of Exile 2 · 1.0.1',
 			[
 				['Discord', 'https://discord.gg/Jau2K9Fu8C', '_blank', 'Discord (opens in a new tab)'],
 				['Support', 'https://ko-fi.com/sylentdev', '_blank', 'Support (opens in a new tab)']

@@ -143,10 +143,10 @@ describe('the search on the tree of the game data of the page', () => {
 	// (`specs.md`): those of the Oracle (176) and those without a link (23) besides, which the tree
 	// draws for a build of the Oracle, or that takes one, alone.
 	it('finds as many passives as measured on the tree of 1.0, among those drawn without a build', () => {
-		expect(gameData.version).toBe('1.0.0');
-		expect(drawn).toHaveLength(4282);
+		expect(gameData.version).toBe('1.0.1');
+		expect(drawn).toHaveLength(4297);
 		expect(countFound('crit hit')).toBe(53);
-		expect(countFound('ele res')).toBe(35);
+		expect(countFound('ele res')).toBe(36);
 		expect(countFound('es')).toBe(9);
 	});
 

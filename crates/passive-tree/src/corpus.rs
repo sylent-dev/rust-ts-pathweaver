@@ -34,11 +34,10 @@ fn corpus() -> BTreeMap<String, Build> {
 }
 
 /// The ids the files of the corpus write that the version doesn't have: the made-up id of a
-/// fixture, and 27 ids of 0.5 that 1.0 removed.
-const IDS_THE_VERSION_DOES_NOT_HAVE: [&str; 28] = [
+/// fixture, and 26 ids of 0.5 that 1.0 removed.
+const IDS_THE_VERSION_DOES_NOT_HAVE: [&str; 27] = [
     "AscendancyMercenary3Notable2_3_",
     "AscendancyRanger1Notable2_2",
-    "AscendancyRanger3Notable8_1",
     "criticals21",
     "criticals22",
     "criticals24",
@@ -89,13 +88,13 @@ const FILES_WITH_IDS_THE_VERSION_DOES_NOT_HAVE: [&str; 19] = [
     "poe2-tools-fubgun-ice-shot-campaign.build",
 ];
 
-/// Measured on 2026-12-12 at 1.0.0, on the 32 files of 2026-11-16, written for 0.5: the tree
-/// draws for each build every passive its file writes that the version has, but nine passives
+/// Measured on 2026-12-24 at 1.0.1, on the 32 files of 2026-11-16, written for 0.5: the tree
+/// draws for each build every passive its file writes that the version has, but ten passives
 /// of the Pathfinder (`Ranger3`) a file of Mobalytics writes in a build it names a Deadeye
 /// (`Ranger1`), which the game doesn't offer to the ascendancy the file names. The version
-/// doesn't have the made-up id of a fixture, nor 27 ids of 0.5 that 1.0 removed, written by 19
+/// doesn't have the made-up id of a fixture, nor 26 ids of 0.5 that 1.0 removed, written by 19
 /// files, the fixture among them: an option of a choice that became a passive of variants (« Point Blank » of the
-/// Deadeye, an option of the Pathfinder and one of the Gemling Legionnaire), and passives of
+/// Deadeye, one of the Gemling Legionnaire), and passives of
 /// clusters the tree drew again.
 #[test]
 #[ignore = "reads the corpus of inputs/builds"]
@@ -136,6 +135,7 @@ fn the_tree_draws_for_each_build_of_the_corpus_the_passives_of_the_version_it_wr
             vec![
                 "AscendancyRanger3Notable1_",
                 "AscendancyRanger3Notable2",
+                "AscendancyRanger3Notable8_1",
                 "AscendancyRanger3Notable8_Choice_",
                 "AscendancyRanger3Notable9",
                 "AscendancyRanger3Small3",
@@ -380,10 +380,10 @@ fn the_card_of_a_passive_is_read_on_hover_in_well_under_a_frame_of_the_screen() 
     );
 }
 
-/// Measured on 2026-12-12 at 1.0.0, on the 32 files of 2026-11-16, written for 0.5: the passives
+/// Measured on 2026-12-24 at 1.0.1, on the 32 files of 2026-11-16, written for 0.5: the passives
 /// the tree doesn't draw for a build, listed in its warnings, are those the drawing leaves out,
-/// an entry each: nine passives of the Pathfinder a Deadeye of Mobalytics writes without levels,
-/// and the 94 entries of the ids the version doesn't have (the test above), 93 of them of the ids
+/// an entry each: ten passives of the Pathfinder a Deadeye of Mobalytics writes without levels,
+/// and the 93 entries of the ids the version doesn't have (the test above), 92 of them of the ids
 /// 1.0 removed.
 #[test]
 #[ignore = "reads the corpus of inputs/builds"]
@@ -418,11 +418,11 @@ fn the_passives_not_drawn_of_the_corpus_are_those_the_drawing_leaves_out() {
         known_not_drawn_by_file,
         BTreeMap::from([(
             "mobalytics-fubgun-ice-shot-deadeye-live-gear.build",
-            vec![of_the_pathfinder; 9]
+            vec![of_the_pathfinder; 10]
         )])
     );
     assert_eq!(unknown_ids, BTreeSet::from(IDS_THE_VERSION_DOES_NOT_HAVE));
-    assert_eq!(unknown_entry_count, 94);
+    assert_eq!(unknown_entry_count, 93);
 }
 
 /// Measured on 2026-12-06 at 0.5.5, on the 32 files of 2026-11-16: the passives of an

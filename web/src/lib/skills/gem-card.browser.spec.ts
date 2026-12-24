@@ -112,11 +112,11 @@ describe('the card of a gem', () => {
 			expect(partsOf(card)).toEqual({
 				title: 'SupportGemOfAnotherVersion',
 				subtitle: kind,
-				body: ['Not in the game data of 1.0.0', 'From the start'],
+				body: ['Not in the game data of 1.0.1', 'From the start'],
 				note: undefined
 			});
 			expect(card.querySelector('.art .warning-mark')?.getAttribute('title')).toBe(
-				'Not in the game data of 1.0.0'
+				'Not in the game data of 1.0.1'
 			);
 		}
 	});

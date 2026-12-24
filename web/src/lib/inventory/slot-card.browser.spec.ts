@@ -100,7 +100,7 @@ describe('the card of a hinted slot', () => {
 		const card = cardOf(hintOf('Belt1', { kind: 'unique', name: 'Mageblood' }));
 
 		expect(partsOf(card)).toMatchObject({
-			implicits: ['Has (1-3) Charm Slot', '20% of Flask Recovery applied Instantly'],
+			implicits: ['Has (1-2) Charm Slot', '20% of Flask Recovery applied Instantly'],
 			stats: [
 				"All Mage's Legacies have (25-50)% increased effect per duplicate Mage's Legacy you have"
 			],
@@ -172,7 +172,7 @@ describe('the card of a hinted slot', () => {
 			{
 				title: 'Ashen Covenant',
 				subtitle: 'Ring',
-				paragraphs: ['Not in the game data of 1.0.0', 'From level 16']
+				paragraphs: ['Not in the game data of 1.0.1', 'From level 16']
 			},
 			{ title: 'Any Belt', subtitle: 'Belt', paragraphs: ['From level 16'] },
 			{ title: 'A hint without text', subtitle: 'Helmet', paragraphs: ['From level 16'] }
