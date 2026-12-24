@@ -61,6 +61,7 @@ describe('uniqueBlocks', () => {
 			[
 				"Atziri's Acuity",
 				'Moulded Mitts',
+				'Base Type Id: Metadata/Items/Armours/Gloves/FourGlovesStrInt1',
 				'Source: Drops from unique{Atziri}',
 				'League: Dawn of the Hunt',
 				'Variant: Pre 0.1.1',
@@ -227,6 +228,33 @@ describe('uniqueBlocks', () => {
 		expect(readingOf('{group:1}Life')).toThrow(
 			new ShapeError(place('{group:1}Life'), 'a group with its variants')
 		);
+	});
+
+	it('stops on a line of prefixes alone, but in a block without a base the game data know', () => {
+		const lines = [
+			'Variant: None',
+			'Variant: Life',
+			'{variant:1}{group:1}',
+			'{variant:2}{group:1}Life'
+		];
+		expect(() =>
+			uniqueBlocks(
+				uniqueFile(["Atziri's Splendour", 'Moulded Mitts', ...lines].join('\n')),
+				BASE_NAMES,
+				'body.lua'
+			)
+		).toThrow(
+			new ShapeError(
+				"body.lua, block 1 (Atziri's Splendour): « {variant:1}{group:1} »",
+				'a line with a text'
+			)
+		);
+		const [jewel] = uniqueBlocks(
+			uniqueFile(['Megalomaniac', 'Diamond', ...lines].join('\n')),
+			BASE_NAMES,
+			'jewel.lua'
+		);
+		expect(jewel?.bases).toEqual([]);
 	});
 
 	it('reads a line of options of several groups, bound to versions', () => {

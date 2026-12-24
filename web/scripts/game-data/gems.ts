@@ -150,8 +150,9 @@ interface GemTables {
 
 /**
  * The path of the art of a gem in the files of the game: its icon, or, for a lineage support, the
- * image of its item, the art of its own the game gives it (of 102 at 1.0.1, the icon of 38 is a
- * blank gem, that of 24 the one of an ordinary support, and 40 have none).
+ * image of its item, the art of its own the game gives it (of 102 at 1.0.1, the icon of 39 is a
+ * blank gem, that of 19 the one of an ordinary support, and 40 have none; the image of the item of
+ * three is still a blank gem).
  */
 function gemArtPath(
 	id: string,

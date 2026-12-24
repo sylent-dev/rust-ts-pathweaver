@@ -52,8 +52,8 @@ interface ChoiceAmongVariants {
 	chosenCount: number;
 }
 
-/** What the tooltip shows of a block: its current version and variant, and its choices. */
-interface CurrentVersionAndChoices {
+/** The version of a block the tooltip shows. */
+interface CurrentVersion {
 	/** The number of the last `Version:`; absent without one. */
 	versionNumber?: number;
 	/**
@@ -61,6 +61,10 @@ interface CurrentVersionAndChoices {
 	 * without one.
 	 */
 	versionVariantNumber?: number;
+}
+
+/** What the tooltip shows of a block: its current version, and its choices. */
+interface CurrentVersionAndChoices extends CurrentVersion {
 	choices: ChoiceAmongVariants[];
 }
 
@@ -148,7 +152,7 @@ function choicesOfGroups(
 function choicesOf(
 	block: UniqueBlock,
 	options: VariantOption[],
-	current: Omit<CurrentVersionAndChoices, 'choices'>,
+	current: CurrentVersion,
 	place: string
 ): ChoiceAmongVariants[] {
 	if (options.length === 0) {
@@ -167,7 +171,7 @@ function choicesOf(
 /** The current version, variant and choices of a block. */
 function currentVersionAndChoices(block: UniqueBlock, place: string): CurrentVersionAndChoices {
 	const { versionVariantNumbers, options } = variantsByKind(block);
-	const current = {
+	const current: CurrentVersion = {
 		versionNumber: block.versions.length === 0 ? undefined : block.versions.length,
 		versionVariantNumber: versionVariantNumbers.at(-1)
 	};
@@ -249,8 +253,8 @@ function textsOfOption(
 
 /**
  * The tooltip of a unique, from its block, and whether its base is the last written for want of
- * one of the current version (Voll's Protector, whose current base Path of Building writes for its
- * second variant of three alone, at its commit read), which the script prints.
+ * one of the current version (Voll's Protector until 1.0.0), which the script prints. A choice of one
+ * option alone isn't shown as a choice: every line of that option is on the tooltip already.
  */
 export function uniqueTooltip(
 	block: UniqueBlock,
@@ -263,8 +267,9 @@ export function uniqueTooltip(
 		implicits: linesOnEveryTooltip(block.implicits, current).map((line) => line.text),
 		explicits: linesOnEveryTooltip(block.explicits, current).map((line) => line.text)
 	};
-	if (current.choices.length > 0) {
-		tooltip.choices = current.choices.map((choice): UniqueChoice => ({
+	const realChoices = current.choices.filter((choice) => choice.options.length > 1);
+	if (realChoices.length > 0) {
+		tooltip.choices = realChoices.map((choice): UniqueChoice => ({
 			chosenCount: choice.chosenCount,
 			options: choice.options.map((option): UniqueOption => ({
 				name: option.name,

@@ -13,7 +13,10 @@ export interface Selection {
 	variants?: ReadonlySet<number>;
 	/** The numbers, from 1, of the `Version:` lines of its block. */
 	versions?: ReadonlySet<number>;
-	/** The groups of variants chosen apart (`{group:1}`, Atziri's Splendour: a slot and a defence; a line of `{group:3,4}` is of both). */
+	/**
+	 * The groups of variants chosen apart (`{group:1}`, Atziri's Splendour: a slot and a defence; a
+	 * line of `{group:3,4}` is of both).
+	 */
 	groups?: ReadonlySet<number>;
 }
 
@@ -181,10 +184,10 @@ export function linesOf(block: UniqueBlock): SelectedLine[] {
 }
 
 /**
- * Stops the script on a selection of a line it can't place: a variant or a version its block
- * doesn't have, a group without a variant, all three reported or left unread by Path of Building
- * (« references unknown variant », « Grouped item line has no variant », `src/Classes/Item.lua`):
- * which tooltip such a line goes on would be a guess here.
+ * Stops the script on a selection of a line it can't place, which tooltip it goes on being a guess:
+ * a variant or a version its block doesn't have, or a group without a variant. Path of Building
+ * (`src/Classes/Item.lua`) reports the first, on a line of a group (« references unknown variant »),
+ * and the last (« Grouped item line has no variant »), and ignores the second.
  */
 function checkSelections(block: UniqueBlock, place: string): void {
 	for (const line of linesOf(block)) {
@@ -207,6 +210,19 @@ function checkSelections(block: UniqueBlock, place: string): void {
 		if (groups !== undefined && variants === undefined) {
 			throw new ShapeError(linePlace, 'a group with its variants');
 		}
+	}
+}
+
+/**
+ * Stops the script on a line of prefixes alone (`{variant:98}{group:3}`), which Path of Building
+ * writes for an option without a stat (« None ») and never shows: read as a line, it would be an
+ * empty stat, counted among the implicits. Only a jewel has one at the commit read, a block without
+ * a base here, which the website doesn't keep.
+ */
+function checkTexts(block: UniqueBlock, place: string): void {
+	const emptyLine = linesOf(block).find((line) => line.text === '');
+	if (block.bases.length > 0 && emptyLine !== undefined) {
+		throw new ShapeError(`${place}: « ${writtenLine(emptyLine)} »`, 'a line with a text');
 	}
 }
 
@@ -254,6 +270,7 @@ function uniqueBlock(text: string, baseNames: ReadonlySet<string>, place: string
 		}
 	}
 	checkSelections(block, `${place} (${name})`);
+	checkTexts(block, `${place} (${name})`);
 	return block;
 }
 

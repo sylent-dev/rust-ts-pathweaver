@@ -421,6 +421,41 @@ describe('uniqueTooltip', () => {
 		]);
 	});
 
+	it('puts on every tooltip a line of every option of a group, in that group alone', () => {
+		const tooltip = tooltipOf(
+			block({
+				variants: ['Life', 'Mana', 'Spirit'],
+				explicits: [
+					line('of the whole first group', { variants: [1, 2], groups: [1] }),
+					line('of the whole second group', { variants: [1, 2, 3], groups: [2] }),
+					line('of two options of the second', { variants: [1, 2], groups: [2] })
+				]
+			})
+		);
+		expect(tooltip.explicits).toEqual(['of the whole first group', 'of the whole second group']);
+		expect(
+			tooltip.choices?.map(({ options }) => options.map(({ explicits }) => explicits))
+		).toEqual([
+			[[], []],
+			[['of two options of the second'], ['of two options of the second'], []]
+		]);
+	});
+
+	it('makes no choice of a group of one option at the current version, its line on every tooltip', () => {
+		const tooltip = tooltipOf(
+			block({
+				versions: ['Pre 1.0.0', 'Current'],
+				variants: ['Life', 'Mana'],
+				explicits: [
+					line('+50 to maximum Life', { variants: [1], groups: [1] }),
+					line('+50 to maximum Mana', { variants: [2], versions: [1], groups: [1] })
+				]
+			})
+		);
+		expect(tooltip.explicits).toEqual(['+50 to maximum Life']);
+		expect(tooltip.choices).toBeUndefined();
+	});
+
 	it('makes no choice of a group without an option at the current version', () => {
 		const unique = block({
 			variants: ['Helmet', 'Gloves', 'Old slot'],

@@ -40,9 +40,9 @@ export interface NodesLeftOut {
 
 /**
  * How the id of a reward of a quest of the campaign begins (« Gembloom Skull », +30 to Spirit): the
- * export writes 19 of them as nodes since 1.0.1, without a link nor an icon, at places in the
- * middle of the tree, where the ascendancy of the build is drawn. A character gets them by its
- * quests, never by a point.
+ * export writes 19 of them as nodes since 1.0.1, without a link nor an icon, on a ring around the
+ * centre of the tree, just beyond the starts of the classes (about 1,620 units from it). A character
+ * gets them by its quests, never by a point.
  */
 const QUEST_REWARD_ID_START = 'QuestFlagReward';
 
