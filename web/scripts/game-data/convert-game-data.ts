@@ -147,7 +147,8 @@ async function convertGemsAndIcons(
 	const { gems, icons } = convertGems(
 		await downloads.json(repoeFile('skill_gems.min.json')),
 		await downloads.json(repoeFile('skills.min.json')),
-		await downloads.json(repoeFile('gem_tags.min.json'))
+		await downloads.json(repoeFile('gem_tags.min.json')),
+		await downloads.json(repoeFile('base_items.min.json'))
 	);
 	const copiedGemIcons = await copyArt(downloads, icons, gemIconFolder(GAME_VERSION));
 	return { gems: withoutMissingArt(gems, 'icon', copiedGemIcons.missing), copiedGemIcons };

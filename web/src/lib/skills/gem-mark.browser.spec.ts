@@ -48,7 +48,7 @@ describe('the mark of a gem', () => {
 		]).toEqual([16, '3px']);
 	});
 
-	it('is the disc of the icon for a support and a lineage support', () => {
+	it('is the disc of the icon for a support, the square of the image of its item for a lineage support', () => {
 		const radii = (['support', 'lineage'] as const).map((kind) => {
 			const icon = markOf({ kind, attributes: ['strength'] }, '/support-icon.webp').querySelector(
 				'img'
@@ -56,7 +56,7 @@ describe('the mark of a gem', () => {
 			return getComputedStyle(icon ?? document.body).borderRadius;
 		});
 
-		expect(radii).toEqual(['50%', '50%']);
+		expect(radii).toEqual(['50%', '3px']);
 	});
 
 	it('is a hexagon in the colour of its attribute without an icon, under its lighter facet, 10 pixels wide', () => {

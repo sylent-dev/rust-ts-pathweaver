@@ -1,14 +1,16 @@
 // The gems of the game data, from RePoE (docs/game-data.md): `skill_gems.json` gives their names,
-// kinds, colours and tags, `skills.json` the description of the skill a gem grants, and
-// `gem_tags.json` the words of the game for each tag; the icons are named by gem-icons.ts and
-// copied by game-art.ts.
+// kinds, colours and tags, `skills.json` the description of the skill a gem grants, `gem_tags.json`
+// the words of the game for each tag, and `base_items.json` the image of the item of a lineage
+// support; the icons are named by gem-icons.ts and copied by game-art.ts.
 
 import type { Attribute, Gem, GemAttributes, GemKind, Gems } from '#lib/game-data/format.ts';
 import type { ArtFiles } from './game-art.ts';
 import { gameWords } from '#lib/game-data/game-words.ts';
 import { gemIconPath, gemIcons } from './gem-icons.ts';
+import { itemImagePath } from './items.ts';
 import {
 	arrayAt,
+	type JsonObject,
 	numberAt,
 	objectAt,
 	optionalBooleanAt,
@@ -136,14 +138,37 @@ function description(
 	return shownText(optionalStringAt(active.description, `skills.${id}.active_skill.description`));
 }
 
-/** One gem of `skill_gems.json`, its icon added to `icons`. */
-function convertGem(
-	value: unknown,
-	skills: Readonly<Record<string, unknown>>,
-	tags: Readonly<Record<string, unknown>>,
-	icons: ArtFiles,
-	place: string
-): Gem {
+/** The tables of RePoE a gem of `skill_gems.json` is read with. */
+interface GemTables {
+	/** `skills.json`, by the id of the skill. */
+	skills: JsonObject;
+	/** `gem_tags.json`, by the id of the tag. */
+	tags: JsonObject;
+	/** `base_items.json`, by the id of the gem. */
+	baseItems: JsonObject;
+}
+
+/**
+ * The path of the art of a gem in the files of the game: its icon, or, for a lineage support, the
+ * image of its item, the art of its own the game gives it (of 102 at 1.0.1, the icon of 38 is a
+ * blank gem, that of 24 the one of an ordinary support, and 40 have none).
+ */
+function gemArtPath(
+	id: string,
+	entry: JsonObject,
+	kind: GemKind,
+	baseItems: JsonObject
+): string | undefined {
+	if (kind !== 'lineage') {
+		return gemIconPath(entry.icon_dds_file, `skill_gems.${id}.icon_dds_file`);
+	}
+	const itemPlace = `base_items.${id}`;
+	return itemImagePath(objectAt(baseItems[id], itemPlace), itemPlace);
+}
+
+/** The gem of an id of `skill_gems.json`, its icon added to `icons`. */
+function convertGem(id: string, value: unknown, tables: GemTables, icons: ArtFiles): Gem {
+	const place = `skill_gems.${id}`;
 	const entry = objectAt(value, place);
 	const kind = gemKind(
 		stringAt(entry.gem_type, `${place}.gem_type`),
@@ -161,31 +186,35 @@ function convertGem(
 			weightsAt(entry.requirement_weights, `${place}.requirement_weights`),
 			place
 		),
-		tags: tagNames(entry.tags, tags, `${place}.tags`)
+		tags: tagNames(entry.tags, tables.tags, `${place}.tags`)
 	};
-	const text = description(entry, kind, skills, place);
+	const text = description(entry, kind, tables.skills, place);
 	if (text !== undefined) {
 		gem.description = text;
 	}
-	const iconPath = gemIconPath(entry.icon_dds_file, `${place}.icon_dds_file`);
+	const iconPath = gemArtPath(id, entry, kind, tables.baseItems);
 	if (iconPath !== undefined) {
 		gem.icon = icons.add(iconPath);
 	}
 	return gem;
 }
 
-/** Every gem of the game by its id, from the three files of RePoE, and the icons they name. */
+/** Every gem of the game by its id, from the four files of RePoE, and the icons they name. */
 export function convertGems(
 	skillGems: unknown,
 	skills: unknown,
-	gemTags: unknown
+	gemTags: unknown,
+	baseItems: unknown
 ): { gems: Gems; icons: ArtFiles } {
-	const tags = objectAt(gemTags, 'gem_tags');
-	const skillTable = objectAt(skills, 'skills');
+	const tables: GemTables = {
+		skills: objectAt(skills, 'skills'),
+		tags: objectAt(gemTags, 'gem_tags'),
+		baseItems: objectAt(baseItems, 'base_items')
+	};
 	const icons = gemIcons();
 	const gems: Gems = {};
 	for (const [id, entry] of Object.entries(objectAt(skillGems, 'skill_gems'))) {
-		gems[id] = convertGem(entry, skillTable, tags, icons, `skill_gems.${id}`);
+		gems[id] = convertGem(id, entry, tables, icons);
 	}
 	return { gems, icons };
 }

@@ -33,8 +33,8 @@ describe('the mark of a gem', () => {
 		expect(gemColours(gem('lineage', ['dexterity']))).toEqual(['lineage']);
 	});
 
-	it('has the disc of the icon of a support and a lineage support, the square of a skill and a spirit gem', () => {
+	it('has the disc of the icon of a support, the square of a skill, a spirit gem and a lineage support', () => {
 		const kinds: GemKind[] = ['skill', 'spirit', 'support', 'lineage'];
-		expect(kinds.map(hasRoundIcon)).toEqual([false, false, true, true]);
+		expect(kinds.map(hasRoundIcon)).toEqual([false, false, true, false]);
 	});
 });

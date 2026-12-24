@@ -37,7 +37,7 @@ function levelsWords(entry, level) {
 
 // The card of a gem (2j2; 2k, the owner, 2026-11-20: the construction of every card on hover,
 // js/hover-card.js): its name, its tags as the game names them under it, without its kind for now, and
-// its icon at the right, a square (the disc of a support cut to a square); its description from the game
+// its icon at the right, a square (the disc of a support cut to a square, the image of a lineage support as it is); its description from the game
 // data and its levels; the note of its author with the markup of the game (markupHtml, js/tree-hover.js).
 // A gem the game data don't know (2j3b, the owner, 2026-11-20: « we'd like to know why », then « no need
 // to be too explicit »): its name, the end of its id, its kind from its place in the file as its
@@ -55,7 +55,7 @@ function gemHoverHtml(gem, level) {
   const tags = gem.tags.filter(tag => tag !== "Support" && tag !== "Lineage");
   return hoverCardHtml({
     title: escapeHtml(gem.name), subtitle: tags.map(escapeHtml).join(" · "), note,
-    art: gem.icon ? hoverArtImage(`pathweaver/img/skills/${gem.icon}`, gem.kind === "support") : "",
+    art: gem.icon ? hoverArtImage(`pathweaver/img/skills/${gem.icon}`, gem.kind === "support" && !gem.lineage) : "",
     body: `${gem.text ? `<p class="app-gem-text">${escapeHtml(gem.text)}</p>` : ""}${levels}`,
   });
 }

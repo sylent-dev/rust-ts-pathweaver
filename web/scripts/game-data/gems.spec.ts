@@ -32,6 +32,13 @@ const SKILLS = {
 	SparkPlayer: { active_skill: { description: 'Launch a [Lightning] Projectile.\r\n' } }
 };
 
+const SINS_LAMENT_ID = 'Metadata/Items/Gem/SupportGemFreezefork';
+const BASE_ITEMS = {
+	[SINS_LAMENT_ID]: {
+		visual_identity: { dds_file: 'Art/2DItems/Gems/New/NewSupport/Lineage/Freezefork.dds' }
+	}
+};
+
 describe('gemKind', () => {
 	it('reads each kind of the game data', () => {
 		expect([
@@ -107,7 +114,8 @@ describe('convertGems', () => {
 				'Metadata/Items/Gems/SupportGemArcaneTempo': support
 			},
 			SKILLS,
-			TAGS
+			TAGS,
+			BASE_ITEMS
 		);
 		expect(gems).toEqual({
 			'Metadata/Items/Gem/SkillGemSpark': {
@@ -136,6 +144,28 @@ describe('convertGems', () => {
 		]);
 	});
 
+	it('takes as the icon of a lineage support the image of its item, whatever icon it names', () => {
+		const lineageSupport = {
+			gem_type: 'support',
+			is_lineage: true,
+			icon_dds_file: 'Art/2DArt/SkillIcons/Support/4k/BlankBlueSupport.dds'
+		};
+		const { gems, icons } = convertGems(
+			{ [SINS_LAMENT_ID]: skillGem(lineageSupport) },
+			SKILLS,
+			TAGS,
+			BASE_ITEMS
+		);
+		const file = 'art-2ditems-gems-new-newsupport-lineage-freezefork.webp';
+		expect(gems[SINS_LAMENT_ID]?.icon).toBe(file);
+		expect(icons.entries()).toEqual([
+			[file, 'Art/2DItems/Gems/New/NewSupport/Lineage/Freezefork.webp']
+		]);
+		expect(() =>
+			convertGems({ unnamed: skillGem(lineageSupport) }, SKILLS, TAGS, BASE_ITEMS)
+		).toThrow(new ShapeError('base_items.unnamed', 'an object'));
+	});
+
 	it('leaves out the icon of a gem without one, or with a path without a name', () => {
 		const { gems, icons } = convertGems(
 			{
@@ -144,7 +174,8 @@ describe('convertGems', () => {
 				nameless: skillGem({ icon_dds_file: '4k/' })
 			},
 			SKILLS,
-			TAGS
+			TAGS,
+			BASE_ITEMS
 		);
 		expect(Object.values(gems).map((gem) => Object.hasOwn(gem, 'icon'))).toEqual([
 			false,
@@ -163,7 +194,8 @@ describe('convertGems', () => {
 				support: skillGem({ gem_type: 'support' })
 			},
 			{ Plain: { active_skill: {} }, Blank: { active_skill: { description: ' \r\n' } } },
-			TAGS
+			TAGS,
+			BASE_ITEMS
 		);
 		expect(Object.values(gems).map((gem) => Object.hasOwn(gem, 'description'))).toEqual([
 			false,
@@ -175,16 +207,16 @@ describe('convertGems', () => {
 
 	it('stops on a skill granted that the skills of the game data do not have', () => {
 		expect(() =>
-			convertGems({ X: skillGem({ grants_skills: ['Missing'] }) }, SKILLS, TAGS)
+			convertGems({ X: skillGem({ grants_skills: ['Missing'] }) }, SKILLS, TAGS, BASE_ITEMS)
 		).toThrow(
 			new ShapeError('skills', 'a skill « Missing », which skill_gems.X.grants_skills names')
 		);
 	});
 
 	it('stops on a tag the words of the game do not name', () => {
-		expect(() => convertGems({ X: skillGem({ tags: ['spell', 'storm'] }) }, SKILLS, TAGS)).toThrow(
-			new ShapeError('gem_tags', 'a tag « storm », which skill_gems.X.tags names')
-		);
+		expect(() =>
+			convertGems({ X: skillGem({ tags: ['spell', 'storm'] }) }, SKILLS, TAGS, BASE_ITEMS)
+		).toThrow(new ShapeError('gem_tags', 'a tag « storm », which skill_gems.X.tags names'));
 	});
 
 	it('stops on an icon that is not the path of a .dds file, rather than leave its gem without one', () => {
@@ -192,7 +224,8 @@ describe('convertGems', () => {
 			convertGems(
 				{ png: skillGem({ icon_dds_file: 'Art/2DArt/SkillIcons/4k/Spark.png' }) },
 				SKILLS,
-				TAGS
+				TAGS,
+				BASE_ITEMS
 			)
 		).toThrow(
 			new ShapeError(
@@ -203,7 +236,7 @@ describe('convertGems', () => {
 	});
 
 	it('stops at the place of a value of another shape', () => {
-		expect(() => convertGems({ X: skillGem({ base_item: {} }) }, SKILLS, TAGS)).toThrow(
+		expect(() => convertGems({ X: skillGem({ base_item: {} }) }, SKILLS, TAGS, BASE_ITEMS)).toThrow(
 			new ShapeError('skill_gems.X.base_item.display_name', 'a string')
 		);
 	});

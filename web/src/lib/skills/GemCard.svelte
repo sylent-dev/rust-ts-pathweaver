@@ -2,7 +2,7 @@
      2j2, 2k), in the construction of every card (HoverCard.svelte):
      - its name, its tags as the game names them as its subtitle, without its kind for now, which
        the game data leave out (web/scripts/game-data/gems.ts), and its icon at the right: the square of
-       a skill bare, the disc of a support cut to a square, grown by √2 so that its round edge falls
+       a skill or of a lineage support bare, the disc of a support cut to a square, grown by √2 so that its round edge falls
        outside (the square inscribed in a circle is 71 % of its width);
      - its description from the game data and its levels in words (levels-words.ts);
      - the note of its author with its markup.

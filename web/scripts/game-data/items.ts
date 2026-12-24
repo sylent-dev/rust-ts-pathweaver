@@ -123,10 +123,11 @@ function itemImages(): ArtFiles {
 }
 
 /**
- * The path of the image of an item in the files of the game, `visual_identity.dds_file`; any path
- * not of a `.dds` file stops the script ({@link isDdsFilePath}).
+ * The path of the image of an item in the files of the game, `visual_identity.dds_file` of its entry
+ * in `base_items.json` or `uniques.json`; any path not of a `.dds` file stops the script
+ * ({@link isDdsFilePath}).
  */
-function itemImagePath(entry: JsonObject, place: string): string {
+export function itemImagePath(entry: JsonObject, place: string): string {
 	const visual = objectAt(entry.visual_identity, `${place}.visual_identity`);
 	const ddsPath = stringAt(visual.dds_file, `${place}.visual_identity.dds_file`);
 	if (!isDdsFilePath(ddsPath)) {

@@ -1,5 +1,6 @@
 // The icons of the gems (docs/game-data.md): the art at the path `icon_dds_file` of
-// `skill_gems.json` gives (88 × 88 pixels, 2 to 3 KB), copied by game-art.ts.
+// `skill_gems.json` gives (88 × 88 pixels, 2 to 3 KB), or the image of its item for a lineage
+// support (gems.ts; 108 × 108 pixels, about 5 KB), copied by game-art.ts.
 
 import { ArtFiles, artFileName, isDdsFilePath } from './game-art.ts';
 import { optionalStringAt, ShapeError } from './json-shape.ts';
@@ -27,7 +28,8 @@ export function gemIconPath(value: unknown, place: string): string | undefined {
 /**
  * The name of the file of an icon, from its path in the files of the game: its path under
  * `SkillIcons/` (« 4k-sorceressspark.webp », « support-4k-acrimonysupport.webp »: a skill and a
- * support may share the name of their file), or its whole path for the few elsewhere.
+ * support may share the name of their file), or its whole path elsewhere, as the images of the items
+ * of the lineage supports.
  */
 export function gemIconFile(ddsPath: string): string {
 	return artFileName(ddsPath, 'SkillIcons/');

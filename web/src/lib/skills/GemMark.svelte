@@ -1,6 +1,6 @@
 <!-- The mark of a gem (specs.md, Skills; js/gem-marks.js of the mock-up): its icon of the game,
      16 pixels (--gem-icon-size), a skill's a square with rounded corners, a support's a disc, as the
-     game draws them (11bis-a). A gem without an icon, a shape (2g3): a hexagon for a skill, its top
+     game draws them (11bis-a), a lineage support's the image of its item, a square (11bis-b). A gem without an icon, a shape (2g3): a hexagon for a skill, its top
      facet lighter, a square on its tip for a support, in the colours of gem-marks.ts, cut down the
      middle for a gem shared between two attributes, the lighter facet over both halves; 10 pixels
      (--gem-mark-size), under which its shape is lost. A gem the game data don't know gets the yellow
