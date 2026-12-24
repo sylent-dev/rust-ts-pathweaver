@@ -61,6 +61,7 @@ describe('uniqueBlocks', () => {
 			[
 				"Atziri's Acuity",
 				'Moulded Mitts',
+				'Base Type Id: Metadata/Items/Armours/Gloves/FourGlovesStrInt1',
 				'Source: Drops from unique{Atziri}',
 				'League: Dawn of the Hunt',
 				'Variant: Pre 0.1.1',
@@ -224,35 +225,59 @@ describe('uniqueBlocks', () => {
 		expect(readingOf('{version:1}Life')).toThrow(
 			new ShapeError(place('{version:1}Life'), 'versions among the 0 of its block, not 1')
 		);
-		const oneGroup = 'one group, with its variants and without versions';
-		expect(readingOf('{group:1}Life')).toThrow(new ShapeError(place('{group:1}Life'), oneGroup));
-		expect(readingOf('{variant:1}{group:1,2}Life')).toThrow(
-			new ShapeError(place('{variant:1}{group:1,2}Life'), oneGroup)
-		);
-		expect(readingOf('{variant:1}{group:1}Helmet', '{variant:1}{group:2}Again')).toThrow(
-			new ShapeError(
-				place('{variant:1}{group:2}Again'),
-				'the variant 1 in one group, not in 1 and 2'
-			)
+		expect(readingOf('{group:1}Life')).toThrow(
+			new ShapeError(place('{group:1}Life'), 'a group with its variants')
 		);
 	});
 
-	it('stops on a line of a group bound to versions', () => {
-		const block = [
-			"Atziri's Splendour",
-			'Moulded Mitts',
-			'Variant: Helmet',
-			'Variant: Armour',
-			'Version: Pre 0.4.0',
-			'Version: Current',
-			'{variant:1}{group:1}{version:2}Life'
+	it('stops on a line of prefixes alone, but in a block without a base the game data know', () => {
+		const lines = [
+			'Variant: None',
+			'Variant: Life',
+			'{variant:1}{group:1}',
+			'{variant:2}{group:1}Life'
 		];
-		expect(() => uniqueBlocks(uniqueFile(block.join('\n')), BASE_NAMES, 'body.lua')).toThrow(
+		expect(() =>
+			uniqueBlocks(
+				uniqueFile(["Atziri's Splendour", 'Moulded Mitts', ...lines].join('\n')),
+				BASE_NAMES,
+				'body.lua'
+			)
+		).toThrow(
 			new ShapeError(
-				"body.lua, block 1 (Atziri's Splendour): « {variant:1}{version:2}{group:1}Life »",
-				'one group, with its variants and without versions'
+				"body.lua, block 1 (Atziri's Splendour): « {variant:1}{group:1} »",
+				'a line with a text'
 			)
 		);
+		const [jewel] = uniqueBlocks(
+			uniqueFile(['Megalomaniac', 'Diamond', ...lines].join('\n')),
+			BASE_NAMES,
+			'jewel.lua'
+		);
+		expect(jewel?.bases).toEqual([]);
+	});
+
+	it('reads a line of options of several groups, bound to versions', () => {
+		const [unbornLich] = uniqueBlocks(
+			uniqueFile(
+				[
+					'The Unborn Lich',
+					'Moulded Mitts',
+					'Version: Pre 1.0.0',
+					'Version: Current',
+					'Variant: Block Chance',
+					'{version:2}{variant:1}{group:3,4}{tags:block}+(20-25)% to Block chance'
+				].join('\n')
+			),
+			BASE_NAMES,
+			'quarterstaff.lua'
+		);
+		expect(unbornLich?.explicits).toEqual([
+			{
+				text: '+(20-25)% to Block chance',
+				selection: { variants: new Set([1]), versions: new Set([2]), groups: new Set([3, 4]) }
+			}
+		]);
 	});
 
 	it('stops on a prefix written twice, and on a Has Alt Variant that is not true', () => {

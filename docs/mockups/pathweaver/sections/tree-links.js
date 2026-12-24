@@ -1,4 +1,4 @@
-// The tree of the game (5b1, the owner, 2026-12-05): the `tree.json` of the application, at 1.0.0 since
+// The tree of the game (5b1, the owner, 2026-12-05): the `tree.json` of the application, at 1.0.1 since
 // the game data of 1.0 (1b; its cases chosen at 0.5.5, docs/backlog.md), drawn by js/tree-game.js with the passives of the sample build; the reference of the links, which
 // the other windows draw straight on the tree of 0.5.2. The links curved as the game curves them,
 // three of them along half a circle; the ascendancy at the centre, the options of a choice small
@@ -12,7 +12,7 @@ const gameTree = (key, width, height, label, { fps = false } = {}) =>
     fps ? '<output class="app-fps app-number">Drag or zoom the tree</output>' : ""}</div>`;
 const gameCase = (key, label) => [label, gameTree(key, 520, 380, label)];
 
-addSection(() => ["The tree of the game, at 1.0.0: its links curved, the ascendancy at the centre without the links the game hides", [
+addSection(() => ["The tree of the game, at 1.0.1: its links curved, the ascendancy at the centre without the links the game hides", [
   ["The sample build at level 72, both weapon sets · the tree of the Tree tab in a window of 1,600 × 1,000 px; drag and zoom it, the counter at the bottom right",
     gameTree("sample", 1600, 800, "The passive tree of the game", { fps: true })],
   gameCase("curves", "Curved links · a group of chaos passives"),

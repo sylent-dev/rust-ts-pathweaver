@@ -338,7 +338,7 @@ describe('the stats of the sample build on the game data of the page', () => {
 	const textsOf = (lines: readonly StatLine[]) => lines.map((line) => line.text);
 
 	it('has no passive at 1, then one a level from 2, its lines in the order taken', () => {
-		expect(gameData.version).toBe('1.0.0');
+		expect(gameData.version).toBe('1.0.1');
 		expect(sampleStatsAt(1)).toEqual({ passiveCount: 0, lines: [] });
 		expect(textsOf(sampleStatsAt(2).lines)).toEqual(['10% increased Projectile Damage']);
 		expect(textsOf(sampleStatsAt(3).lines)).toEqual([

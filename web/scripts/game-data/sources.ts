@@ -8,17 +8,17 @@ import path from 'node:path';
 /**
  * The commit of the tree export of Grinding Gear Games for the version of the game converted: they
  * don't tag every version (0.5.4 and 0.5.5 are commits named after them, of 2026-09-04, after the
- * tag 0.5.2), so the script reads the commit of the version, not the last tag: for 1.0.0, the
- * commit « 1.0.0 preview » of 2026-12-11, the eve of the release, which the tag 1.0.0 names.
+ * tag 0.5.2), so the script reads the commit of the version, not the last tag: for 1.0.1, the
+ * commit « 1.0.1 » of 2026-12-23.
  */
-export const TREE_COMMIT = '73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18';
+export const TREE_COMMIT = '1a72b08b75823aae3110523a81f164a99511e7e7';
 
 /**
  * The commit of Path of Building (PoE2) the stats of the uniques are read at: the last that changed
- * its uniques (2026-12-12, the day after 1.0.0; its uniques of 1.0 were exported on 2026-12-11).
- * Its uniques used to follow the game about ten days late.
+ * its uniques (« Export from 1.0.1 », 2026-12-24, the day after that version). Its uniques of 1.0
+ * came with the commits of 2026-12-19 and 2026-12-20, about ten days after the game.
  */
-export const POB_COMMIT = '65d40e46e53487b3c7102f4143c52dd843eb1c9b';
+export const POB_COMMIT = '3efe42db984f3975330d878d5995abb6f4bc3daa';
 
 /**
  * The folder of the uniques of Path of Building, a file of Lua per kind of item (`ring.lua`,

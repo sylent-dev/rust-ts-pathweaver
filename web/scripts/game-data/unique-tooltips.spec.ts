@@ -335,36 +335,157 @@ describe('uniqueTooltip', () => {
 		);
 	});
 
-	it('stops on a line that names the options of two choices, rather than put it on one of them', () => {
-		const atzirisSplendour = block({
-			variants: ['Helmet', 'Gloves', 'Armour', 'Evasion'],
+	it('offers in a group only the options its lines name at the current version, by the number of the groups', () => {
+		// Sunsplinter: its levels were of six options until 1.0.0, of three others since.
+		const sunsplinter = block({
+			variants: ['Max Res: Fire', 'Max Res: Cold', 'Level: old', 'Level: Fire', 'Level: Cold'],
+			versions: ['Pre 1.0.0', 'Current'],
 			explicits: [
-				line('As though it was also a Helmet', { variants: [1], groups: [1] }),
-				line('As though it was also Gloves', { variants: [2], groups: [1] }),
-				line('(200-300)% increased Armour', { variants: [3], groups: [2] }),
-				line('(200-300)% increased Evasion Rating', { variants: [4], groups: [2] }),
-				line('Helmet or Armour', { variants: [1, 3] })
+				line('+2 to Level of all Fire Skills', { variants: [4], versions: [2], groups: [2] }),
+				line('+2 to Level of all Cold Skills', { variants: [5], versions: [2], groups: [2] }),
+				line('+3 to Level of all Fire Skills', { variants: [3], versions: [1], groups: [2] }),
+				line('+3% to Maximum Fire Resistance', { variants: [1], groups: [1] }),
+				line('+3% to Maximum Cold Resistance', { variants: [2], groups: [1] })
 			]
 		});
-		expect(() => uniqueTooltip(atzirisSplendour, 'body.lua (Atziri)')).toThrow(
-			new ShapeError(
-				'body.lua (Atziri)',
-				'a line of the options of one choice, not « Helmet or Armour »'
-			)
-		);
+		expect(tooltipOf(sunsplinter)).toEqual({
+			base: 'Moulded Mitts',
+			implicits: [],
+			explicits: [],
+			choices: [
+				{
+					chosenCount: 1,
+					options: [
+						{
+							name: 'Max Res: Fire',
+							implicits: [],
+							explicits: ['+3% to Maximum Fire Resistance']
+						},
+						{
+							name: 'Max Res: Cold',
+							implicits: [],
+							explicits: ['+3% to Maximum Cold Resistance']
+						}
+					]
+				},
+				{
+					chosenCount: 1,
+					options: [
+						{
+							name: 'Level: Fire',
+							implicits: [],
+							explicits: ['+2 to Level of all Fire Skills']
+						},
+						{
+							name: 'Level: Cold',
+							implicits: [],
+							explicits: ['+2 to Level of all Cold Skills']
+						}
+					]
+				}
+			]
+		});
 	});
 
-	it('stops on an option without a group in a block of groups', () => {
+	it('offers an option of two groups in both, with the lines of each group alone', () => {
+		const unbornLich = block({
+			variants: ['Block Chance', 'Cast Speed', 'Spirit'],
+			explicits: [
+				line('+(20-25)% to Block chance', { variants: [1], groups: [3, 4] }),
+				line('(30-40)% increased Cast Speed', { variants: [2], groups: [3] }),
+				line('(10-20)% increased Cast Speed', { variants: [2], groups: [4] }),
+				line('+(35-50) to Spirit', { variants: [3], groups: [4] })
+			]
+		});
+		const blockChance = {
+			name: 'Block Chance',
+			implicits: [],
+			explicits: ['+(20-25)% to Block chance']
+		};
+		expect(tooltipOf(unbornLich).choices).toEqual([
+			{
+				chosenCount: 1,
+				options: [
+					blockChance,
+					{ name: 'Cast Speed', implicits: [], explicits: ['(30-40)% increased Cast Speed'] }
+				]
+			},
+			{
+				chosenCount: 1,
+				options: [
+					blockChance,
+					{ name: 'Cast Speed', implicits: [], explicits: ['(10-20)% increased Cast Speed'] },
+					{ name: 'Spirit', implicits: [], explicits: ['+(35-50) to Spirit'] }
+				]
+			}
+		]);
+	});
+
+	it('puts on every tooltip a line of every option of a group, in that group alone', () => {
+		const tooltip = tooltipOf(
+			block({
+				variants: ['Life', 'Mana', 'Spirit'],
+				explicits: [
+					line('of the whole first group', { variants: [1, 2], groups: [1] }),
+					line('of the whole second group', { variants: [1, 2, 3], groups: [2] }),
+					line('of two options of the second', { variants: [1, 2], groups: [2] })
+				]
+			})
+		);
+		expect(tooltip.explicits).toEqual(['of the whole first group', 'of the whole second group']);
+		expect(
+			tooltip.choices?.map(({ options }) => options.map(({ explicits }) => explicits))
+		).toEqual([
+			[[], []],
+			[['of two options of the second'], ['of two options of the second'], []]
+		]);
+	});
+
+	it('makes no choice of a group of one option at the current version, its line on every tooltip', () => {
+		const tooltip = tooltipOf(
+			block({
+				versions: ['Pre 1.0.0', 'Current'],
+				variants: ['Life', 'Mana'],
+				explicits: [
+					line('+50 to maximum Life', { variants: [1], groups: [1] }),
+					line('+50 to maximum Mana', { variants: [2], versions: [1], groups: [1] })
+				]
+			})
+		);
+		expect(tooltip.explicits).toEqual(['+50 to maximum Life']);
+		expect(tooltip.choices).toBeUndefined();
+	});
+
+	it('makes no choice of a group without an option at the current version', () => {
+		const unique = block({
+			variants: ['Helmet', 'Gloves', 'Old slot'],
+			versions: ['Pre 1.0.0', 'Current'],
+			explicits: [
+				line('Vaal Pact'),
+				line('Helmet', { variants: [1], groups: [1] }),
+				line('Gloves', { variants: [2], groups: [1] }),
+				line('Old line', { variants: [3], versions: [1], groups: [2] })
+			]
+		});
+		expect([tooltipOf(unique).explicits, choiceNames(unique)]).toEqual([
+			['Vaal Pact'],
+			[[1, ['Helmet', 'Gloves']]]
+		]);
+	});
+
+	it('stops on a line of options without a group in a block of groups', () => {
 		const atzirisSplendour = block({
-			variants: ['Helmet', 'Armour', 'Evasion'],
+			variants: ['Helmet', 'Armour'],
 			explicits: [
 				line('As though it was also a Helmet', { variants: [1], groups: [1] }),
-				line('(200-300)% increased Armour', { variants: [2], groups: [2] }),
-				line('(200-300)% increased Evasion Rating', { variants: [3] })
+				line('(200-300)% increased Armour', { variants: [2] })
 			]
 		});
 		expect(() => uniqueTooltip(atzirisSplendour, 'block')).toThrow(
-			new ShapeError('block', 'a group for the option « Evasion » of a block of groups')
+			new ShapeError(
+				'block',
+				'a group for a line of options of a block of groups, not « (200-300)% increased Armour »'
+			)
 		);
 	});
 });

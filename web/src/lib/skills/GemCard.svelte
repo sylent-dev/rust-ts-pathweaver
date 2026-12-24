@@ -1,13 +1,13 @@
 <!-- The card of a gem on hover (specs.md, Skills; gemHoverHtml of js/gem-hover.js of the mock-up,
      2j2, 2k), in the construction of every card (HoverCard.svelte):
      - its name, its tags as the game names them as its subtitle, without its kind for now, which
-       the game data leave out (web/scripts/game-data/gems.ts), and its icon at the right: the square of
-       a skill bare, the disc of a support cut to a square, grown by √2 so that its round edge falls
-       outside (the square inscribed in a circle is 71 % of its width);
+       the game data leave out (web/scripts/game-data/gems.ts), and its icon at the right: the square
+       of a skill or of a lineage support bare, the disc of a support cut to a square, grown by √2 so
+       that its round edge falls outside (the square inscribed in a circle is 71 % of its width);
      - its description from the game data and its levels in words (levels-words.ts);
      - the note of its author with its markup.
      A gem the game data don't know (2j3b): the end of its id, its kind from its place in the file
-     as its subtitle, the yellow sticky note « ? » as its art, « Not in the game data of 1.0.0 » in
+     as its subtitle, the yellow sticky note « ? » as its art, « Not in the game data of 1.0.1 » in
      the colour of the unknown. A gem not looked up yet, while the game data load or when they
      failed: its name, its levels and its note only. -->
 <script lang="ts">

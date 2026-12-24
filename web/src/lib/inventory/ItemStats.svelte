@@ -3,7 +3,7 @@
      a line, its other stats, then the options of a unique of choices under a line, « 4 of these
      14 » and a chip per option, its lines whole in the tooltip of the browser (6f, the owner,
      2026-12-04); what the data lack (« Its stats are not in the data yet », « Not in the game
-     data of 1.0.0 »). Nothing for a base or a name the game data can't look up (hasItemStats).
+     data of 1.0.1 »). Nothing for a base or a name the game data can't look up (hasItemStats).
      Its parts are drawn in the place of its parent, 6 pixels apart, the first at its top. -->
 <script lang="ts">
 	import StatLines from '#lib/cards/StatLines.svelte';

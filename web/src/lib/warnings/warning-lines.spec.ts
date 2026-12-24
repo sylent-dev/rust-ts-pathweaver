@@ -13,7 +13,7 @@ import {
 } from './warned-build.test-helper.ts';
 
 /** What the sticky note of an unknown id explains. */
-const NOT_IN_GAME_DATA = 'Not in the game data of 1.0.0';
+const NOT_IN_GAME_DATA = 'Not in the game data of 1.0.1';
 
 describe('warningsPanelContent', () => {
 	it('lists the unknown gems by the end of their id, without a reason, under the version of the game data', async () => {
@@ -54,7 +54,7 @@ describe('warningsPanelContent', () => {
 				}
 			],
 			intro:
-				'Not in the game data of 1.0.0: a file made for another version of the game is the usual cause. The rest of the build shows as usual.',
+				'Not in the game data of 1.0.1: a file made for another version of the game is the usual cause. The rest of the build shows as usual.',
 			someLineHasAReason: false
 		});
 	});
@@ -371,7 +371,7 @@ describe('warningsPanelContent', () => {
 		expect(panelContent.warningCount).toBe(17);
 		expect(panelContent.someLineHasAReason).toBe(true);
 		expect(panelContent.intro).toBe(
-			"The ids without a reason aren't in the game data of 1.0.0: a file made for another version of the game is the usual cause. The rest of the build shows as usual."
+			"The ids without a reason aren't in the game data of 1.0.1: a file made for another version of the game is the usual cause. The rest of the build shows as usual."
 		);
 	});
 
@@ -410,7 +410,7 @@ describe('warningsPanelContent', () => {
 
 		expect([panelContent.someLineHasAReason, panelContent.intro]).toEqual([
 			false,
-			'Not in the game data of 1.0.0: a file made for another version of the game is the usual cause. The rest of the build shows as usual.'
+			'Not in the game data of 1.0.1: a file made for another version of the game is the usual cause. The rest of the build shows as usual.'
 		]);
 	});
 

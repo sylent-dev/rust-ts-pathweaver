@@ -7,7 +7,7 @@
 // from an ascendancy to the rest of the tree; no passive without a link, unless the build takes it.
 // The page is served from the root of the repository (serve.py), which these addresses rely on.
 
-const GAME_FOLDER = "../../web/src/lib/game-data/1.0.0";
+const GAME_FOLDER = "../../web/src/lib/game-data/1.0.1";
 const SAMPLE_BUILD = "../../web/static/sample.build";
 const SHEET_FILES = { icons: "icons.webp", greyedIcons: "icons-greyed.webp", frames: "frames.webp" };
 

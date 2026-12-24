@@ -1,11 +1,11 @@
 <!-- The mark of a gem (specs.md, Skills; js/gem-marks.js of the mock-up): its icon of the game,
      16 pixels (--gem-icon-size), a skill's a square with rounded corners, a support's a disc, as the
-     game draws them (11bis-a). A gem without an icon, a shape (2g3): a hexagon for a skill, its top
-     facet lighter, a square on its tip for a support, in the colours of gem-marks.ts, cut down the
-     middle for a gem shared between two attributes, the lighter facet over both halves; 10 pixels
-     (--gem-mark-size), under which its shape is lost. A gem the game data don't know gets the yellow
-     sticky note « ? » in its place (2j3b), whose line says the warning in words; a gem not looked up
-     yet, its place left empty. Drawn only: the name beside it says the gem.
+     game draws them (11bis-a), a lineage support's the image of its item, a square (11bis-b). A gem
+     without an icon, a shape (2g3): a hexagon for a skill, its top facet lighter, a square on its tip
+     for a support, in the colours of gem-marks.ts, cut down the middle for a gem shared between two
+     attributes, the lighter facet over both halves; 10 pixels (--gem-mark-size), under which its
+     shape is lost. A gem the game data don't know gets the yellow sticky note « ? » in its place
+     (2j3b), whose line says the warning in words; a gem not looked up yet, its place left empty. Drawn only: the name beside it says the gem.
      Its custom properties, which its place sets:
      - --gem-mark-top: how far down it sits against the letters beside it, -1px (1 pixel above the
        middle of the lowercase letters, on that of words that start with capitals);

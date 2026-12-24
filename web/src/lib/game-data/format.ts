@@ -6,7 +6,7 @@
  * folder, and the version the page names beside an unknown id (`specs.md`, Unknown and invalid
  * entries).
  */
-export const GAME_VERSION = '1.0.0';
+export const GAME_VERSION = '1.0.1';
 
 /** The language of the texts of the game, the only one of version 1 (`specs.md`, Languages). */
 export const GAME_LANGUAGE = 'en';

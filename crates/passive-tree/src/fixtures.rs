@@ -11,7 +11,7 @@ use crate::{PassiveTree, TreeError};
 
 /// The file of the version of the game the website shows, `GAME_VERSION` of
 /// `web/src/lib/game-data/format.ts`.
-const TREE_JSON: &str = include_str!("../../../web/src/lib/game-data/1.0.0/tree.json");
+const TREE_JSON: &str = include_str!("../../../web/src/lib/game-data/1.0.1/tree.json");
 
 /// The tree of the version, read.
 pub fn tree_of_the_version() -> PassiveTree {

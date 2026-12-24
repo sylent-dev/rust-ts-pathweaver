@@ -147,7 +147,8 @@ async function convertGemsAndIcons(
 	const { gems, icons } = convertGems(
 		await downloads.json(repoeFile('skill_gems.min.json')),
 		await downloads.json(repoeFile('skills.min.json')),
-		await downloads.json(repoeFile('gem_tags.min.json'))
+		await downloads.json(repoeFile('gem_tags.min.json')),
+		await downloads.json(repoeFile('base_items.min.json'))
 	);
 	const copiedGemIcons = await copyArt(downloads, icons, gemIconFolder(GAME_VERSION));
 	return { gems: withoutMissingArt(gems, 'icon', copiedGemIcons.missing), copiedGemIcons };
@@ -265,6 +266,7 @@ function reportPassiveTree(
 			`${variantKeyByEffectKey.size} effects of ${new Set(variantKeyByEffectKey.values()).size} ` +
 			`passives of variants, read as plain passives; ` +
 			`left out: masteries ${nodesLeftOut.masteryCount}, ` +
+			`rewards of quests ${nodesLeftOut.questRewardCount}, ` +
 			`nodes without an id ${nodesLeftOut.withoutIdCount}, ` +
 			`edges from a node to itself ${converted.edgeToItselfCount}, ` +
 			`passives in place of a node the export doesn't have ${converted.replacementOfNoNodeCount}`

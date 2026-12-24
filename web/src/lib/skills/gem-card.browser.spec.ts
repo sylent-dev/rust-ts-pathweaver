@@ -81,16 +81,16 @@ describe('the card of a gem', () => {
 		expect(card.getBoundingClientRect().width).toBe(320);
 	});
 
-	it('gives a support and a lineage support their tags without their kind, their disc cut to a square', () => {
-		for (const [id, tags] of [
-			[BRUTALITY_ID, 'Physical'],
-			[SINS_LAMENT_ID, 'Projectile · Cold']
+	it('gives a support and a lineage support their tags without their kind, the disc of the first cut to a square', () => {
+		for (const [id, tags, iconScale] of [
+			[BRUTALITY_ID, 'Physical', Math.SQRT2],
+			[SINS_LAMENT_ID, 'Projectile · Cold', 1]
 		] as const) {
 			const card = cardOf(gemOf(id), { listedAs: 'support' });
 
 			expect(partsOf(card).subtitle).toBe(tags);
 			const icon = card.querySelector<HTMLImageElement>('.art img');
-			expect(icon && new DOMMatrix(getComputedStyle(icon).transform).a).toBeCloseTo(Math.SQRT2, 3);
+			expect(icon && new DOMMatrix(getComputedStyle(icon).transform).a).toBeCloseTo(iconScale, 3);
 		}
 	});
 
@@ -112,11 +112,11 @@ describe('the card of a gem', () => {
 			expect(partsOf(card)).toEqual({
 				title: 'SupportGemOfAnotherVersion',
 				subtitle: kind,
-				body: ['Not in the game data of 1.0.0', 'From the start'],
+				body: ['Not in the game data of 1.0.1', 'From the start'],
 				note: undefined
 			});
 			expect(card.querySelector('.art .warning-mark')?.getAttribute('title')).toBe(
-				'Not in the game data of 1.0.0'
+				'Not in the game data of 1.0.1'
 			);
 		}
 	});

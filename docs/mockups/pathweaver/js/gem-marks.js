@@ -46,10 +46,10 @@ const gemIconOf = gem => gem.icon ?? GEM_ICONS.get(gem.name);
 
 // The icon of the game in place of the mark (11bis-a, the owner, 2026-12-23, of the shapes, the icon alone and the
 // icon edged in the colour of its attribute): a skill's art a square with rounded corners, a support's a disc, as
-// the game draws them, 16 px (--gem-icon-size).
-const gemIcon = gem => `<span class="app-gem-icon${gem.kind === "support" ? " is-support" : ""}" aria-hidden="true"><img src="pathweaver/img/skills/${gemIconOf(gem)}" alt=""></span>`;
+// the game draws them, 16 px (--gem-icon-size); a lineage support's the image of its item, a square (11bis-b).
+const gemIcon = gem => `<span class="app-gem-icon${gem.kind === "support" && !gem.lineage ? " is-support" : ""}" aria-hidden="true"><img src="pathweaver/img/skills/${gemIconOf(gem)}" alt=""></span>`;
 
-// The mark of a gem: the icon of the game; for a gem without one (40 lineage supports of 102 at 1.0), a
+// The mark of a gem: the icon of the game; for a gem without one (51 gems of 1,494 at 1.0.1), a
 // hexagon for a skill (a spirit gem, or the skill a spirit gem triggers, which the file lists among its
 // supports), a square on its tip for a support; split in two colours for a gem of two attributes.
 function gemMark(gem) {

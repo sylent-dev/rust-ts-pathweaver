@@ -46,12 +46,14 @@ interface VariantOption {
 
 /** One choice among the variants of a block: its options, and how many are taken. */
 interface ChoiceAmongVariants {
+	/** The group of the block it is made of; absent for the one choice of a block without groups. */
+	group?: number;
 	options: VariantOption[];
 	chosenCount: number;
 }
 
-/** What the tooltip shows of a block: its current version and variant, and its choices. */
-interface CurrentVersionAndChoices {
+/** The version of a block the tooltip shows. */
+interface CurrentVersion {
 	/** The number of the last `Version:`; absent without one. */
 	versionNumber?: number;
 	/**
@@ -59,6 +61,10 @@ interface CurrentVersionAndChoices {
 	 * without one.
 	 */
 	versionVariantNumber?: number;
+}
+
+/** What the tooltip shows of a block: its current version, and its choices. */
+interface CurrentVersionAndChoices extends CurrentVersion {
 	choices: ChoiceAmongVariants[];
 }
 
@@ -90,130 +96,126 @@ function variantsByKind(block: UniqueBlock): {
 	return { versionVariantNumbers, options };
 }
 
-/**
- * The group of each variant of a block, from the lines that name both (`{variant:3}{group:1}`), a
- * line of one group and a variant in one group (`checkSelections` of unique-blocks.ts).
- */
-function groupsOfVariants(block: UniqueBlock): Map<number, number> {
-	const groups = new Map<number, number>();
-	for (const line of linesOf(block)) {
-		const [group] = line.selection.groups ?? [];
-		for (const variant of group === undefined ? [] : (line.selection.variants ?? [])) {
-			groups.set(variant, group);
-		}
-	}
-	return groups;
+/** Whether a line is of the current version of its block: it names no version, or that one. */
+function isOfTheCurrentVersion(line: SelectedLine, versionNumber: number | undefined): boolean {
+	const { versions } = line.selection;
+	return versions === undefined || (versionNumber !== undefined && versions.has(versionNumber));
 }
 
 /**
- * The choices of a block among its options of today: one choice per group when its lines name
- * groups, each taking one, every option in a group; else one choice taking one, beside the variant
- * of a version, and one more for each `Has Alt Variant` (Mageblood: four of fourteen; Morior
- * Invictus, whose main variant, its last, is its current version: three).
+ * The choices of a block of groups, one per group, each taking one option, in the order of their
+ * numbers: its options are the options of today that a line of the group names at the current
+ * version, as Path of Building offers them (`IsVariantGroupOptionEligible`, `src/Classes/Item.lua`).
+ * An option may be of two groups (the last two modifiers of The Unborn Lich are chosen among nearly
+ * the same). A line of options without a group stops the script: Path of Building shows it on no
+ * tooltip.
+ */
+function choicesOfGroups(
+	block: UniqueBlock,
+	options: VariantOption[],
+	versionNumber: number | undefined,
+	place: string
+): ChoiceAmongVariants[] {
+	const optionNumbersByGroup = new Map<number, Set<number>>();
+	for (const line of linesOf(block)) {
+		const { groups, variants } = line.selection;
+		if (groups === undefined && variants !== undefined) {
+			throw new ShapeError(
+				place,
+				`a group for a line of options of a block of groups, not « ${line.text} »`
+			);
+		}
+		if (!isOfTheCurrentVersion(line, versionNumber)) {
+			continue;
+		}
+		for (const group of groups ?? []) {
+			const optionNumbers = optionNumbersByGroup.get(group) ?? new Set();
+			optionNumbersByGroup.set(group, optionNumbers.union(variants ?? new Set()));
+		}
+	}
+	return [...optionNumbersByGroup]
+		.sort(([firstGroup], [secondGroup]) => firstGroup - secondGroup)
+		.map(([group, optionNumbers]) => ({
+			group,
+			options: options.filter((option) => optionNumbers.has(option.variantNumber)),
+			chosenCount: 1
+		}))
+		.filter((choice) => choice.options.length > 0);
+}
+
+/**
+ * The choices of a block among its options of today: one per group when its lines name groups; else
+ * one choice taking one, beside the variant of a version, and one more for each `Has Alt Variant`
+ * (Mageblood: four of fourteen; Morior Invictus, whose main variant, its last, is its current
+ * version: three).
  */
 function choicesOf(
 	block: UniqueBlock,
 	options: VariantOption[],
-	currentVersionVariantNumber: number | undefined,
+	current: CurrentVersion,
 	place: string
 ): ChoiceAmongVariants[] {
 	if (options.length === 0) {
 		return [];
 	}
-	const groups = groupsOfVariants(block);
-	if (groups.size > 0) {
-		const byGroup = Map.groupBy(options, (option) => {
-			const group = groups.get(option.variantNumber);
-			if (group === undefined) {
-				throw new ShapeError(
-					place,
-					`a group for the option « ${option.name} » of a block of groups`
-				);
-			}
-			return group;
-		});
-		// In the order of their first option; Path of Building orders them by their number, the
-		// same order in all its uniques at the commit read.
-		return [...byGroup.values()].map((groupOptions) => ({ options: groupOptions, chosenCount: 1 }));
+	if (linesOf(block).some((line) => line.selection.groups !== undefined)) {
+		return choicesOfGroups(block, options, current.versionNumber, place);
 	}
-	const chosenCount = block.altVariantCount + (currentVersionVariantNumber === undefined ? 1 : 0);
+	const chosenCount = block.altVariantCount + (current.versionVariantNumber === undefined ? 1 : 0);
 	if (chosenCount === 0) {
 		throw new ShapeError(place, `a number of options to choose among ${block.variants.join(', ')}`);
 	}
 	return [{ options, chosenCount }];
 }
 
-/**
- * Stops the script on a line that names the options of two choices (a slot of Atziri's Splendour
- * and a defence): whether it goes on one or on the other would be a guess.
- */
-function checkEachLineNamesOneChoice(
-	block: UniqueBlock,
-	choices: ChoiceAmongVariants[],
-	place: string
-): void {
-	for (const line of linesOf(block)) {
-		const { variants } = line.selection;
-		const namedChoices = choices.filter((choice) =>
-			choice.options.some((option) => variants?.has(option.variantNumber))
-		);
-		if (namedChoices.length > 1) {
-			throw new ShapeError(place, `a line of the options of one choice, not « ${line.text} »`);
-		}
-	}
-}
-
 /** The current version, variant and choices of a block. */
 function currentVersionAndChoices(block: UniqueBlock, place: string): CurrentVersionAndChoices {
 	const { versionVariantNumbers, options } = variantsByKind(block);
-	const currentVersionVariantNumber = versionVariantNumbers.at(-1);
-	const choices = choicesOf(block, options, currentVersionVariantNumber, place);
-	checkEachLineNamesOneChoice(block, choices, place);
-	return {
+	const current: CurrentVersion = {
 		versionNumber: block.versions.length === 0 ? undefined : block.versions.length,
-		versionVariantNumber: currentVersionVariantNumber,
-		choices
+		versionVariantNumber: versionVariantNumbers.at(-1)
 	};
+	return { ...current, choices: choicesOf(block, options, current, place) };
 }
 
-/** Which tooltips a line goes on: every one, none (an older version), or those of some options. */
-type LineScope =
-	| { kind: 'everywhere' }
-	| { kind: 'nowhere' }
-	| { kind: 'options'; optionVariantNumbers: number[] };
+/** Whether a line names an option of a choice: its variant, in the group of the choice. */
+function namesOption(
+	line: SelectedLine,
+	choice: ChoiceAmongVariants,
+	option: VariantOption
+): boolean {
+	const { variants, groups } = line.selection;
+	return (
+		(variants?.has(option.variantNumber) ?? false) &&
+		(choice.group === undefined || (groups?.has(choice.group) ?? false))
+	);
+}
 
 /**
- * Where a line goes: a line of an older version nowhere; a line of no variant, of the current
+ * Whether a line of the current version goes on every tooltip: a line of no variant, of the current
  * version variant (the main variant of Morior Invictus, beside its options), or of every option of
- * its choice (Guiding Palm, « {variant:4,5,6} ») everywhere; else on each option of today it names,
- * all of one choice (`checkEachLineNamesOneChoice`).
+ * a choice (Guiding Palm, « {variant:4,5,6} »).
  */
-function lineScope(line: SelectedLine, current: CurrentVersionAndChoices): LineScope {
-	const { variants, versions } = line.selection;
-	if (
-		versions !== undefined &&
-		(current.versionNumber === undefined || !versions.has(current.versionNumber))
-	) {
-		return { kind: 'nowhere' };
-	}
-	if (
+function goesOnEveryTooltip(line: SelectedLine, current: CurrentVersionAndChoices): boolean {
+	const { variants } = line.selection;
+	return (
 		variants === undefined ||
-		(current.versionVariantNumber !== undefined && variants.has(current.versionVariantNumber))
-	) {
-		return { kind: 'everywhere' };
-	}
-	for (const choice of current.choices) {
-		const namedVariantNumbers = choice.options
-			.map((option) => option.variantNumber)
-			.filter((variantNumber) => variants.has(variantNumber));
-		if (namedVariantNumbers.length === choice.options.length) {
-			return { kind: 'everywhere' };
-		}
-		if (namedVariantNumbers.length > 0) {
-			return { kind: 'options', optionVariantNumbers: namedVariantNumbers };
-		}
-	}
-	return { kind: 'nowhere' };
+		(current.versionVariantNumber !== undefined && variants.has(current.versionVariantNumber)) ||
+		current.choices.some((choice) =>
+			choice.options.every((option) => namesOption(line, choice, option))
+		)
+	);
+}
+
+/** The lines of the current version that go on every tooltip. */
+function linesOnEveryTooltip(
+	lines: SelectedLine[],
+	current: CurrentVersionAndChoices
+): SelectedLine[] {
+	return lines.filter(
+		(line) =>
+			isOfTheCurrentVersion(line, current.versionNumber) && goesOnEveryTooltip(line, current)
+	);
 }
 
 /**
@@ -225,7 +227,7 @@ function tooltipBase(
 	current: CurrentVersionAndChoices,
 	place: string
 ): { base: string; hasNoCurrentBase: boolean } {
-	const currentBase = block.bases.find((line) => lineScope(line, current).kind === 'everywhere');
+	const currentBase = linesOnEveryTooltip(block.bases, current).at(0);
 	const base = currentBase ?? block.bases.at(-1);
 	if (base === undefined) {
 		throw new ShapeError(place, `a base the game data know in the block of « ${block.name} »`);
@@ -233,31 +235,26 @@ function tooltipBase(
 	return { base: base.text, hasNoCurrentBase: currentBase === undefined };
 }
 
-/** The texts of the lines that go on every tooltip. */
-function textsEverywhere(lines: SelectedLine[], current: CurrentVersionAndChoices): string[] {
-	return lines
-		.filter((line) => lineScope(line, current).kind === 'everywhere')
-		.map((line) => line.text);
-}
-
-/** The texts of the lines that go on the tooltip of one option. */
+/** The texts of the lines that go on the tooltip of one option of a choice. */
 function textsOfOption(
 	lines: SelectedLine[],
 	current: CurrentVersionAndChoices,
-	option: VariantOption
+	{ choice, option }: { choice: ChoiceAmongVariants; option: VariantOption }
 ): string[] {
 	return lines
-		.filter((line) => {
-			const scope = lineScope(line, current);
-			return scope.kind === 'options' && scope.optionVariantNumbers.includes(option.variantNumber);
-		})
+		.filter(
+			(line) =>
+				isOfTheCurrentVersion(line, current.versionNumber) &&
+				!goesOnEveryTooltip(line, current) &&
+				namesOption(line, choice, option)
+		)
 		.map((line) => line.text);
 }
 
 /**
  * The tooltip of a unique, from its block, and whether its base is the last written for want of
- * one of the current version (Voll's Protector, whose current base Path of Building writes for its
- * second variant of three alone, at its commit read), which the script prints.
+ * one of the current version (Voll's Protector until 1.0.0), which the script prints. A choice of one
+ * option alone isn't shown as a choice: every line of that option is on the tooltip already.
  */
 export function uniqueTooltip(
 	block: UniqueBlock,
@@ -267,16 +264,17 @@ export function uniqueTooltip(
 	const { base, hasNoCurrentBase } = tooltipBase(block, current, place);
 	const tooltip: UniqueTooltip = {
 		base,
-		implicits: textsEverywhere(block.implicits, current),
-		explicits: textsEverywhere(block.explicits, current)
+		implicits: linesOnEveryTooltip(block.implicits, current).map((line) => line.text),
+		explicits: linesOnEveryTooltip(block.explicits, current).map((line) => line.text)
 	};
-	if (current.choices.length > 0) {
-		tooltip.choices = current.choices.map(({ options, chosenCount }): UniqueChoice => ({
-			chosenCount,
-			options: options.map((option): UniqueOption => ({
+	const realChoices = current.choices.filter((choice) => choice.options.length > 1);
+	if (realChoices.length > 0) {
+		tooltip.choices = realChoices.map((choice): UniqueChoice => ({
+			chosenCount: choice.chosenCount,
+			options: choice.options.map((option): UniqueOption => ({
 				name: option.name,
-				implicits: textsOfOption(block.implicits, current, option),
-				explicits: textsOfOption(block.explicits, current, option)
+				implicits: textsOfOption(block.implicits, current, { choice, option }),
+				explicits: textsOfOption(block.explicits, current, { choice, option })
 			}))
 		}));
 	}

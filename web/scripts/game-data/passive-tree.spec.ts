@@ -46,7 +46,8 @@ describe('convertPassiveTree', () => {
 				root: { group: 0, out: ['7'] },
 				7: exportNode('projectiles15', { x: -1798.3200000001, y: 12.346 }),
 				8: exportNode('mastery_bow1', { isMastery: true }),
-				9: { id: null, name: '', ascendancyId: 'Templar1', x: 5, y: 5 }
+				9: exportNode('QuestFlagRewardPassiveTattoo2', { icon: '', isFree: true }),
+				10: { id: null, name: '', ascendancyId: 'Templar1', x: 5, y: 5 }
 			})
 		);
 		expect(converted).toEqual({
@@ -55,7 +56,7 @@ describe('convertPassiveTree', () => {
 				links: [],
 				classes: {}
 			},
-			nodesLeftOut: { masteryCount: 1, withoutIdCount: 2 },
+			nodesLeftOut: { masteryCount: 1, questRewardCount: 1, withoutIdCount: 2 },
 			exportEdgeCount: 1,
 			connectionCount: 0,
 			edgeToItselfCount: 0,

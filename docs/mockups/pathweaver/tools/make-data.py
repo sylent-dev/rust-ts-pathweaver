@@ -357,21 +357,29 @@ def gem_colour(info):
     return info.get("color", "w")
 
 
-def icon_file(info):
-    """The file of the icon of a gem in img/skills/, named after its path under SkillIcons/ (« 4k-
-    sorceressspark.webp », « support-4k-acrimonysupport.webp »: a skill and a support may share the name
-    of their file), or "" when the game data give none."""
-    dds = info.get("icon_dds_file") or ""
+def icon_path(gem_id, names, gems):
+    """The path of the art of a gem in the files of the game: its icon, or the image of its item for a
+    lineage support, whose icon is often a blank gem (11bis-b), or "" when the game data give none."""
+    info = gems.get(gem_id, {})
+    if info.get("is_lineage"):
+        return names[gem_id]["visual_identity"]["dds_file"]
+    return info.get("icon_dds_file") or ""
+
+
+def icon_file(dds):
+    """The file of the icon of a gem in img/skills/, named after its path (icon_path) under SkillIcons/
+    (« 4k-sorceressspark.webp », « support-4k-acrimonysupport.webp »: a skill and a support may share the
+    name of their file), or its whole path elsewhere, or "" without a path."""
     return re.sub(r"[^a-z0-9]+", "-", dds.split("SkillIcons/", 1)[-1].removesuffix(".dds").lower()) + ".webp" if dds else ""
 
 
-def skill_icons(cache, gems, skill_lists):
+def skill_icons(cache, names, gems, skill_lists):
     """The icons of the gems of the builds shown (2k, the owner, 2026-11-20: on the card of a gem):
     RePoE serves the art of the game beside its data, the icon of a gem at the path `icon_dds_file` of
     skill_gems.json gives (Art/2DArt/SkillIcons/4k/… for a skill, a square, and SkillIcons/Support/4k/…
-    for a support, a disc; 88 × 88 pixels, 2 to 3 KB). 637 supports of 642 have one. An icon RePoE
+    for a support, a disc; 88 × 88 pixels, 2 to 3 KB; icon_path for a lineage support). An icon RePoE
     doesn't serve leaves its gem without one: its card shows no icon."""
-    paths = {icon_file(info): info["icon_dds_file"].removesuffix(".dds") for info in gems.values() if info.get("icon_dds_file")}
+    paths = {icon_file(dds): dds.removesuffix(".dds") for gem_id in gems if (dds := icon_path(gem_id, names, gems))}
     entries = [gem for skills in skill_lists for skill in skills for gem in [skill, *skill["supports"]] if gem.get("icon")]
     folder = OUT / "img" / "skills"
     folder.mkdir(exist_ok=True)
@@ -402,7 +410,7 @@ def gem(entry, names, gems, among_supports=False):
         "known": known,
         # The icon of a gem (2k: on its card), the name of its file in img/skills/, from the path the game
         # data give (skill_icons downloads it): a square for a skill, a disc for a support.
-        "icon": icon_file(info),
+        "icon": icon_file(icon_path(entry["id"], names, gems)),
         # A lineage support (2j2: its colour in the list « Lineage support » of the mock-up).
         "lineage": bool(info.get("is_lineage")),
         # The note of the author on the gem, its markup kept (2j2: its mark in the row, its text in
@@ -805,7 +813,7 @@ def main():
                    for key, name in INVENTORY_CASES.items()}
     # The skills of the snapshot of the band, its page at 1,920 px (2k5).
     snapshot = build_data(read(BAND_CASES["snapshot"]), names, gems, ascendancies, skills, tags)["skills"]
-    skill_icons(cache, gems, [shown["skills"], crowded, snapshot, *attributes.values()])
+    skill_icons(cache, names, gems, [shown["skills"], crowded, snapshot, *attributes.values()])
     # The cases of the About tab (2k3).
     abouts = {key: about_of(name, read(name), tree, names, uniques, ascendancies) for key, name in ABOUT_CASES.items()}
     write_js("data-builds.js", "BUILDS", {

@@ -4,14 +4,17 @@
 
 import type { Attribute, Gem, GemKind } from '#lib/game-data/format.ts';
 
-/** Whether the icon of a gem of this kind is a disc, as the game draws a support's, or a square. */
+/**
+ * Whether the icon of a gem of this kind is a disc, as the game draws a support's, or a square: that
+ * of a lineage support is the image of its item, an object on a square of cloth.
+ */
 export function hasRoundIcon(kind: GemKind): boolean {
 	switch (kind) {
 		case 'support':
-		case 'lineage':
 			return true;
 		case 'skill':
 		case 'spirit':
+		case 'lineage':
 			return false;
 	}
 }

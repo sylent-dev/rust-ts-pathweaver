@@ -11,7 +11,7 @@
 
 /* The icon of the game in place of the mark (11bis-a, the owner, 2026-12-23; js/gem-marks.js): 16 px
    (--gem-icon-size), centred on the letters as the mark; a skill's a square with rounded corners, a support's
-   a disc. */
+   a disc, a lineage support's a square. */
 .app-gem-icon { display: inline-block; flex: none; position: relative; top: var(--gem-mark-top, -1px);
   width: var(--gem-icon-size); height: var(--gem-icon-size); margin: var(--gem-mark-margin, 0 6px 0 0); vertical-align: middle;
   border-radius: 3px; overflow: hidden; }
