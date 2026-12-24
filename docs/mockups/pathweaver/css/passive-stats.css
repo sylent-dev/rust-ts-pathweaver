@@ -9,8 +9,17 @@
 .ps-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
 .ps-lines { list-style: none; margin: 0; padding: 0 0 0 4px; display: grid; gap: 5px; font-size: var(--size-body); line-height: 1.35; color: var(--weak); }
 .ps-number { color: var(--text); font-weight: 600; }
-/* A line new or changed at the level: its numbers in the accent, as what is new on the tree. */
-.ps-lines li.is-changed .ps-number { color: var(--accent); }
+/* Good or bad for the player (11bis-d), four looks compared: 1 to 3 the good in green and the bad in red, a line new
+   or changed at the level marked by a stroke of the accent at its left, by its words in white, or by a faint tile;
+   4 the bad alone in red, the numbers of a line changed in the accent as before. */
+.is-look-stroke .ps-number.is-good, .is-look-words .ps-number.is-good, .is-look-tile .ps-number.is-good { color: var(--stat-good); }
+.is-look-red .ps-lines li.is-changed .ps-number { color: var(--accent); }
+.ps-lines li .ps-number.is-bad, .is-look-red .ps-lines li.is-changed .ps-number.is-bad { color: var(--stat-bad); }
+/* The room of the mark, on the left of the lines, inside what the scroll cuts. */
+.is-look-stroke .ps-scroll, .is-look-tile .ps-scroll { margin-left: -10px; padding-left: 10px; }
+.is-look-stroke .ps-lines li.is-changed { box-shadow: inset 2px 0 0 var(--accent); margin-left: -10px; padding-left: 10px; }
+.is-look-words .ps-lines li.is-changed { color: var(--text); }
+.is-look-tile .ps-lines li.is-changed { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 3px; margin: 0 -4px 0 -6px; padding: 2px 4px 2px 6px; }
 .ps-empty { margin: 4px 0 0 4px; font-size: var(--size-body); font-style: italic; }
 
 /* The panel over the right of the tree, above its bar, in the shade of the right column at 95 %. */

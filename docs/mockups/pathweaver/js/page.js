@@ -15,6 +15,9 @@
 const STYLE = { title: "28 · Frost Night", text: "Dark: a blue black, pale blue lines, flat boxes, one blue (Manrope)." };
 
 const VARIANTS = {
+  // The numbers of the stats of the passives good or bad for the player, and the mark of the lines new or changed at
+  // the level (11bis-d): the looks of STATS_LOOKS (js/passive-stats.js).
+  statsLook: { label: "Stats", options: { stroke: "1 · Green and red, a stroke", words: "2 · Green and red, words in white", tile: "3 · Green and red, a tile", red: "4 · Red alone, the accent kept" }, fallback: "stroke" },
   // The width of the windows of the home page (2l): the minimum of specs.md, half a 1920-pixel screen, and a wide
   // window of the owner's screen.
   homeWidth: { label: "Home width", options: { 900: "900 px", 960: "960 px", 1600: "1,600 px" }, fallback: "960" },
