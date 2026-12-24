@@ -70,8 +70,8 @@
   --band-image: none;
   --on-band: var(--text);
   --on-band-weak: var(--weak);
-  /* The deep shade, darker than the page: the level band, the heads of the cards, the windows that
-     hang (the changes at a level, the box of Download), the legend and the bars over the tree. */
+  /* The deep shade, darker than the page: the level band, the heads of the cards on hover, the
+     windows that hang (the changes at a level, the box of Download), the legend and the bars over the tree. */
   --shade-deep: #070b12;
   /* The two bands at the top in the deep shade, told apart by the graph paper of the band of the site
      and the shadow under the band of the open builds (the owner, 2026-11-18). */

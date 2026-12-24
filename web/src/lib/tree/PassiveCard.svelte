@@ -3,7 +3,7 @@
      owner, 2026-11-21: its icon is right beside the card, on the tree), see-through over the
      tree: its name; its kind as its subtitle (« Notable », « Ascendancy · Notable »); in its
      body its stats, then in the weak grey its state at the level and its weapon set (« Taken at
-     level 16 · set I »); the notes of the author on the entries that take it there. -->
+     level 16 · Set I »); the notes of the author on the entries that take it there. -->
 <script lang="ts">
 	import HoverCard from '#lib/cards/HoverCard.svelte';
 	import StatLines from '#lib/cards/StatLines.svelte';
