@@ -47,7 +47,7 @@
 			{t('passive-stats-level', { level })}{t('cards-separator')}<span
 				class={`weapon-set-${weaponSet}`}
 			>
-				{t('passive-stats-set', { set: weaponSet })}
+				{t('weapon-set-name', { set: weaponSet })}
 			</span>{t('cards-separator')}{t('passive-stats-scope')}
 		</p>
 	</header>

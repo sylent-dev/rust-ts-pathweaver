@@ -66,8 +66,8 @@ describe('the words of the card of a passive', () => {
 			stateOf({ kind: 'takenLater', level: 38, authorNotes: none }, 'bothSets'),
 			stateOf({ kind: 'notTaken' }, undefined)
 		]).toEqual([
-			'Taken at level 70 · set I',
-			'Taken later, at level 72 · set II',
+			'Taken at level 70 · Set I',
+			'Taken later, at level 72 · Set II',
 			'Taken later, at level 38',
 			'Not taken'
 		]);

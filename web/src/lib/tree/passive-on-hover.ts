@@ -45,9 +45,9 @@ export interface PassiveCardWords {
 function weaponSetWords(weaponSets: TakenIn | undefined): string | undefined {
 	switch (weaponSets) {
 		case 'firstSetAlone':
-			return t('tree-card-first-set');
+			return t('weapon-set-name', { set: 1 });
 		case 'secondSetAlone':
-			return t('tree-card-second-set');
+			return t('weapon-set-name', { set: 2 });
 		case 'bothSets':
 		case undefined:
 			return undefined;

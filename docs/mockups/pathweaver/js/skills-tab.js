@@ -3,7 +3,7 @@
 // of six variants of N3, itself kept with H1 of twelve variants at four temperatures (the others in the
 // history of Git): in three columns, a small card per skill in the construction of the cards on hover
 // (css/hover-card.css), so that the skills stand out from their supports however many they are:
-// - its head in the deep shade, its name and its icon at the right as its badge;
+// - its head in a lighter shade, its name and its icon at the right as its badge;
 // - its supports in the darker body, each with the mark of its gem, its name, the mark of a note, « NEW »
 //   at the right;
 // - the skill a spirit gem triggers under them, after « ↳ », with its mark, never a badge (a skill placed

@@ -140,7 +140,7 @@ describe('the panel of the stats of the passives', () => {
 		expect(stats?.bottom).toBe((canvas?.bottom ?? 0) - 36);
 		expect(statsButtonIn(panel).getAttribute('aria-pressed')).toBe('true');
 		expect(textIn(panel, 'h2')).toBe('Passive stats');
-		expect(textIn(panel, 'p')).toBe('At 100 · set I · passives only, no jewels nor gear');
+		expect(textIn(panel, 'p')).toBe('At 100 · Set I · passives only, no jewels nor gear');
 	});
 
 	it('adds up the passives at the level, the lines changed since the level before first', async () => {
@@ -168,7 +168,7 @@ describe('the panel of the stats of the passives', () => {
 		flushSync();
 
 		expect(linesIn(panel)).toEqual([['+5 to any Attribute', false]]);
-		expect(textIn(panel, 'p')).toBe('At 1 · set I · passives only, no jewels nor gear');
+		expect(textIn(panel, 'p')).toBe('At 1 · Set I · passives only, no jewels nor gear');
 	});
 
 	it('follows the weapon set shown, the passives of set II added in set II', async () => {
@@ -178,7 +178,7 @@ describe('the panel of the stats of the passives', () => {
 		shownWeaponSet.show(2);
 		flushSync();
 
-		expect(textIn(panel, 'p')).toBe('At 100 · set II · passives only, no jewels nor gear');
+		expect(textIn(panel, 'p')).toBe('At 100 · Set II · passives only, no jewels nor gear');
 		// Both taken since level 1, given against the order of the tree: in its order.
 		const attributeLines = ['+10 to any Attribute'];
 		const notableLines = statsOf(notable).map(gameWords);

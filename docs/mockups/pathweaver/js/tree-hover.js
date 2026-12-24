@@ -93,7 +93,7 @@ function passiveAt(gameX, gameY, scale) {
 }
 
 const KIND_NAMES = { small: "Passive", notable: "Notable", keystone: "Keystone", jewel: "Jewel socket", attribute: "Attribute", start: "Class start" };
-const SET_NAMES = { 1: "set I", 2: "set II" };
+const SET_NAMES = { 1: "Set I", 2: "Set II" };
 
 // The entry of the build for a passive at the level: the one that applies, else the next to come.
 function entryAt(graph, index, level) {

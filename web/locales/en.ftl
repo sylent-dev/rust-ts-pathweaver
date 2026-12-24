@@ -292,13 +292,9 @@ passive-stats-button = Stats
 passive-stats-title = Passive stats
 passive-stats-close = Close the stats
 # Under the title, in the weak grey, after one another with a « · » (cards-separator): the level
-# added up, the weapon set in its colour, then what the sum leaves out. $level (Number), $set
-# (Number): 1 or 2.
+# added up, the weapon set in its colour (weapon-set-name), then what the sum leaves out.
+# $level (Number).
 passive-stats-level = At { $level }
-passive-stats-set = { $set ->
-    [1] set I
-   *[other] set II
-}
 passive-stats-scope = passives only, no jewels nor gear
 # In italics in place of the lines, when the build has taken no passive at the level, or none with
 # a stat. $level (Number).
@@ -416,7 +412,8 @@ more-skills-folded = { $count ->
 
 # The name of the switch of the weapon set, for the screen readers.
 weapon-set = Weapon set
-# A half of the switch of the weapon set. $set (Number): 1 or 2.
+# A weapon set, wherever the page names it alone: a half of its switch, a slot, the stats and the
+# card of a passive. $set (Number): 1 or 2.
 weapon-set-name = { $set ->
     [1] Set I
    *[other] Set II
@@ -473,7 +470,7 @@ skills-new = New
 cards-from-the-author = From the author
 # Between two tags of a gem in the subtitle of its card, between what carries a note and its
 # place in the title of its card (« Spark · Efficiency II »), and in the card of a passive
-# (« Ascendancy · Notable », « Taken at level 70 · set I »).
+# (« Ascendancy · Notable », « Taken at level 70 · Set I »).
 cards-separator = {" · "}
 # Under the notes of the author in the card of a gem set with more than a hundred different
 # notes, in the weak grey: those that aren't shown. $count (Number), from 1.
@@ -511,13 +508,12 @@ tree-card-kind = { $kind ->
 }
 tree-card-of-the-ascendancy = Ascendancy
 # In the card of a passive, under its stats: its state at the level shown, the word « level »
-# written out, then after « · » the weapon set it is taken in when it is of one alone.
+# written out, then after « · » the weapon set it is taken in when it is of one alone
+# (weapon-set-name).
 # $level (Number): the level it is taken at, or next taken at.
 tree-card-taken = Taken at level { $level }
 tree-card-taken-later = Taken later, at level { $level }
 tree-card-not-taken = Not taken
-tree-card-first-set = set I
-tree-card-second-set = set II
 
 ## The window of « N changes »: what changes at the level shown, a line a change.
 
@@ -545,8 +541,8 @@ changes-passives = { $count ->
 }
 # After the passives taken in one weapon set, or the own passives of an ascendancy whatever their
 # set; nothing after those of both sets.
-changes-of-set-i = of set I
-changes-of-set-ii = of set II
+changes-of-set-i = of Set I
+changes-of-set-ii = of Set II
 changes-of-the-ascendancy = of the ascendancy
 # Small and grey after the name of a unique item.
 changes-unique = unique

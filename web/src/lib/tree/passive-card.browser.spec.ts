@@ -63,7 +63,7 @@ describe('the card of a passive', () => {
 			title: 'Honed Instincts',
 			subtitle: 'Notable',
 			stats: ['10% increased Projectile Speed', '6% increased Attack Speed', '+10 to Dexterity'],
-			state: 'Taken at level 16 · set I',
+			state: 'Taken at level 16 · Set I',
 			notes: ['Take it early.']
 		});
 		expect(card.classList).toContain('is-over-the-tree');
