@@ -128,6 +128,9 @@
   --hover-tile: color-mix(in srgb, var(--text) 8%, transparent);   /* a small button under the pointer (the controls over the tree, the weapon sets) */
   /* The body of a card, a step darker than its head (the cards on hover, the cards of the Skills tab). */
   --card-body: color-mix(in srgb, var(--shade-deep), #000 60%);
+  /* The head of a card of the Skills tab, lighter than the deep shade so that its title stands out
+     (11bis-c, 2 of three shades, the owner, 2026-12-24). */
+  --skill-head: #172133;
   --card-rule: color-mix(in srgb, var(--on-band) 14%, transparent);   /* a thin line between the parts of a text in a card */
 
   /* The shadows: the colour of those of a small thing over its panel (a sticky note; the level band,

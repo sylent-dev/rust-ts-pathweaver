@@ -8,10 +8,10 @@
 .app-st { box-sizing: border-box; min-height: 100%; padding: 18px 20px 24px; columns: 3; column-gap: 28px; font-size: var(--size-body); --gem-mark-margin: 0; }
 .app-st ul { margin: 0; padding: 0; list-style: none; }
 
-/* A card: its head in the deep shade, its name, then its badge at the right, a square of 32 px; its body a
-   step darker (--card-body). */
+/* A card: its head in a shade lighter than the page (--skill-head), its name, then its badge at the right, a
+   square of 32 px; its body darker than the page (--card-body). */
 .st-card { position: relative; break-inside: avoid; margin-bottom: 12px; background: var(--card-body); }
-.st-head { display: flex; align-items: center; gap: 5px; min-height: 32px; padding-left: 10px; background: var(--st-head, var(--shade-deep)); }
+.st-head { display: flex; align-items: center; gap: 5px; min-height: 32px; padding-left: 10px; background: var(--skill-head); }
 .st-badge { flex: none; display: block; width: 32px; height: 32px; margin-left: auto; overflow: hidden; }
 .st-badge img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .st-body { padding: 5px 10px 6px 12px; }

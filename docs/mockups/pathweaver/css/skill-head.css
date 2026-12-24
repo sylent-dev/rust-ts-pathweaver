@@ -1,7 +1,0 @@
-/* The shade of the head of a card of the Skills tab, to choose (11bis-c; sections/skill-head.js): the three
-   shades are of the page already, bluer and lighter from 1 to 3. On the whole page by the control « Head of
-   a skill », on one window by its class. The body of the card keeps its shade. */
-:root[data-skill-head="1"], .is-skill-head-1 { --st-head: var(--band); }                  /* #0f1726, the bands */
-:root[data-skill-head="2"], .is-skill-head-2 { --st-head: var(--portrait-placeholder); }  /* #172133 */
-:root[data-skill-head="3"], .is-skill-head-3 { --st-head: var(--divider); }               /* #1f2a40, the thin lines */
-.is-skill-head-now { --st-head: var(--shade-deep); }                                      /* #070b12 */
