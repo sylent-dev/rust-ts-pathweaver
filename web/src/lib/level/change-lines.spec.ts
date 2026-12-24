@@ -113,8 +113,8 @@ describe('a line of the window of « N changes »', () => {
 			detail: undefined,
 			leadsTo: undefined
 		});
-		expect(taken('first', 1)).toMatchObject({ name: '1 passive', nameEnd: 'of set I' });
-		expect(taken('second', 3)).toMatchObject({ nameEnd: 'of set II' });
+		expect(taken('first', 1)).toMatchObject({ name: '1 passive', nameEnd: 'of Set I' });
+		expect(taken('second', 3)).toMatchObject({ nameEnd: 'of Set II' });
 		expect(taken('ascendancy', 2)).toMatchObject({
 			name: '2 passives',
 			nameEnd: 'of the ascendancy'

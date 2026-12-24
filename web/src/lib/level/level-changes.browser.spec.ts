@@ -137,7 +137,7 @@ describe('the window of « N changes »', () => {
 		expect(windowWords()).toEqual([
 			'3 changes at 30',
 			'+ Skill Spark with 2 supports',
-			'+ Passive 12 passives of set I',
+			'+ Passive 12 passives of Set I',
 			'⇄ Gear Sacramental Robe Body · for Wyrmscale Coat'
 		]);
 		const marks = [...(changesWindow()?.querySelectorAll('.lines li .name') ?? [])].map(gemMarkIn);
@@ -175,7 +175,7 @@ describe('the window of « N changes »', () => {
 		expect(windowWords()).toEqual([
 			'4 changes at 30',
 			'+ Skill Spark with 2 supports',
-			'+ Passive 12 passives of set I',
+			'+ Passive 12 passives of Set I',
 			'⇄ Gear Sacramental Robe Body · for Wyrmscale Coat',
 			'+ Passive 2 passives of the ascendancy'
 		]);

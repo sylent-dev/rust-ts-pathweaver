@@ -12,7 +12,7 @@ import { keptInTests } from '#lib/page/opened-build.test-helper.ts';
 import { mountForTest, unmountEveryComponent } from '#lib/mounted-components.test-helper.ts';
 import '#lib/style/base.css';
 import '#lib/style/tokens.css';
-import { tokenColour } from '#lib/style/token-colour.test-helper.ts';
+import { backgroundOf, tokenColour } from '#lib/style/token-colour.test-helper.ts';
 import { gemMarkIn } from './gem-mark.test-helper.ts';
 import { shownSkill, shownSupport } from './shown-skills.test-helper.ts';
 import SkillsTab from './SkillsTab.svelte';
@@ -97,6 +97,17 @@ describe('the Skills tab', () => {
 			['SkillGemOfAnotherVersion', []]
 		]);
 		expect(tab.querySelectorAll('.card')[2]?.querySelector('.body')).toBeNull();
+	});
+
+	it('draws the head of a skill on its lighter shade, its body darker than the page', async () => {
+		const tab = await tabAt(40);
+		const card = tab.querySelector('.card') ?? tab;
+		const head = card.querySelector('.head') ?? tab;
+
+		expect([head, card].map((part) => getComputedStyle(part).backgroundColor)).toEqual([
+			backgroundOf('var(--skill-head)'),
+			backgroundOf('var(--card-body)')
+		]);
 	});
 
 	it('shows the icon of a skill as its badge, loaded from the static files', async () => {

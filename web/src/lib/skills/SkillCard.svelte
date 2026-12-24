@@ -1,6 +1,6 @@
 <!-- The card of a skill of the Skills tab (SkillsTab.svelte), in the construction of the cards
      on hover, so that the skills stand out from their supports however many they are:
-     - its head in the deep shade, its name in bold, its icon at the right as its badge (the mark
+     - its head in a lighter shade, its name in bold, its icon at the right as its badge (the mark
        of its gem when the game data give none);
      - its supports in the darker body, one per line, each with the mark of its gem, its name and
        « NEW » at the right;
@@ -124,8 +124,8 @@
 </article>
 
 <style>
-	/* A card: its head in the deep shade, its name, then its badge at the right, a square of 32
-	   pixels; its body a step darker. */
+	/* A card: its head in a shade lighter than the page, its name, then its badge at the right, a
+	   square of 32 pixels; its body darker than the page. */
 	.card {
 		position: relative;
 		break-inside: avoid;
@@ -139,7 +139,7 @@
 		gap: 5px;
 		min-height: 32px;
 		padding-left: 10px;
-		background: var(--shade-deep);
+		background: var(--skill-head);
 	}
 
 	.badge {
