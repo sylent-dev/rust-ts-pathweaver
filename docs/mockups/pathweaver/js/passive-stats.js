@@ -86,8 +86,16 @@ function passiveStats(level, set = STATE.set) {
 }
 
 const statText = parts => parts.map(part => typeof part === "string" ? part : part.number).join("");
-const statHtmlOf = parts => parts.map(part => typeof part === "string"
-  ? escapeHtml(part).replace(/\r?\n/g, "<br>") : `<span class="ps-number app-number">${escapeHtml(part.number)}</span>`).join("");
+// A line bad for the player, whatever its words, has its numbers in red (11bis-d, the owner, 2026-12-24, of four looks:
+// the good ones in green set aside, 97 % of the lines being good): the lines of the build of the mock-up alone, sorted
+// by hand; the rule that reads any line of the game is in the code (specs.md, Passive tree).
+const STATS_BAD = /^#% reduced (maximum Mana|Critical Damage Bonus|Spell Area Damage|Mana Regeneration Rate)|^#% less Magnitude of Shock/;
+const isBadStat = text => STATS_BAD.test(text.replace(STAT_NUMBER, "#"));
+const statHtmlOf = parts => {
+  const bad = isBadStat(statText(parts)) ? " is-bad" : "";
+  return parts.map(part => typeof part === "string"
+    ? escapeHtml(part).replace(/\r?\n/g, "<br>") : `<span class="ps-number app-number${bad}">${escapeHtml(part.number)}</span>`).join("");
+};
 
 // The lines at the level, those new or changed since the level before first, their numbers in the accent (none at
 // the first level, which nothing comes before), the others as taken under them; « No passive taken at N » when

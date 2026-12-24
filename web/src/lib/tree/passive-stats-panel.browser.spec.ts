@@ -50,6 +50,17 @@ function placesOf(kind: PassiveKind, count: number): number[] {
 	return places;
 }
 
+/** The place, among the passives drawn without a build, of the first one of a name. */
+function placeOf(name: string): number {
+	const place = gameData.passiveTree.drawn.passives.findIndex(
+		({ textsId }) => gameData.passiveText(textsId)?.name === name
+	);
+	if (place === -1) {
+		throw new Error(`no passive named ${name}`);
+	}
+	return place;
+}
+
 /** The stats of a passive drawn without a build, as the game data write them. */
 function statsOf(place: number): readonly string[] {
 	const textsId = gameData.passiveTree.drawn.passives[place]?.textsId;
@@ -158,6 +169,29 @@ describe('the panel of the stats of the passives', () => {
 		openBuilds.showLevel(11);
 		flushSync();
 		expect(linesIn(panel)).toEqual([['+10 to any Attribute', false]]);
+	});
+
+	it('shows the numbers of a line bad for the player in red, changed at the level or not', async () => {
+		// « 40% increased maximum Energy Shield », « 5% of Damage taken bypasses Energy Shield ».
+		const heavyBuffer = placeOf('Heavy Buffer');
+		const treeAt = (_tree: unknown, level: number): TreeAtLevel => ({
+			...noPassiveAt(),
+			passives: level >= 10 ? [passiveTaken({ drawnPlace: heavyBuffer, heldSince: 10 })] : []
+		});
+		const panel = await panelOf({ ...openedBuild('a build'), kept: keptInTests({ treeAt }) });
+		await userEvent.click(statsButtonIn(panel));
+		const coloursAt = (level: number) => {
+			openBuilds.showLevel(level);
+			flushSync();
+			return [...(statsIn(panel)?.querySelectorAll('li .number') ?? [])].map((number) => [
+				number.textContent,
+				getComputedStyle(number).color
+			]);
+		};
+
+		const bad = ['5', tokenColour('--stat-bad')];
+		expect(coloursAt(10)).toEqual([['40', tokenColour('--accent')], bad]);
+		expect(coloursAt(11)).toEqual([['40', tokenColour('--text')], bad]);
 	});
 
 	it('marks no line at the lowest level, which nothing comes before', async () => {

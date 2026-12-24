@@ -8,6 +8,7 @@ import type { DrawnPassive, PassiveAtLevel, TakenIn } from '#lib/core.ts';
 import type { PassiveText } from '#lib/game-data/format.ts';
 import { gameWords } from '#lib/game-data/game-words.ts';
 import type { WeaponSet } from '#lib/page/weapon-set.svelte.ts';
+import { isBadForThePlayer, sentencesOf } from './bad-stats.ts';
 
 /** A number of a stat, as the game writes it: `12`, `0.25`, never signed. */
 const NUMBER = /\d+(?:\.\d+)?/g;
@@ -58,7 +59,12 @@ const RANGE = /# to #/;
 /** A piece of the text of a line added up: words, or a number the panel marks. */
 export type StatPiece =
 	| { readonly kind: 'words'; readonly text: string }
-	| { readonly kind: 'number'; readonly text: string };
+	| {
+			readonly kind: 'number';
+			readonly text: string;
+			/** In a sentence bad for the player, whatever its words (bad-stats.ts). */
+			readonly isBad: boolean;
+	  };
 
 /** A line of the stats added up. */
 export interface StatLine {
@@ -145,12 +151,17 @@ function decimalsOf(written: readonly string[]): number {
 	return Math.max(0, ...written.map((number) => number.split('.')[1]?.length ?? 0));
 }
 
+/** The text of a line, as its card shows it, with each number `#`. */
+export function templateOf(shown: string): string {
+	return shown.replace(NUMBER, NUMBER_MARK);
+}
+
 /** How a line of a passive adds up, as its card shows it. */
 function readStat(shown: string): ReadStat {
 	const written = shown.match(NUMBER) ?? [];
 	const numbers = written.map(Number);
 	const decimals = decimalsOf(written);
-	const template = shown.replace(NUMBER, NUMBER_MARK);
+	const template = templateOf(shown);
 	if (numbers.length === 0) {
 		return { kind: 'once', key: template, template, decimals };
 	}
@@ -235,12 +246,16 @@ function roundedTo(sum: number, decimals: number): number {
 
 /** The pieces of a template, each `#` one of the numbers, in their order. */
 function piecesOf(template: string, numbers: readonly number[]): StatPiece[] {
-	return template.split(NUMBER_MARK).flatMap((words, at): StatPiece[] => {
-		const number = at === 0 ? undefined : numbers[at - 1];
-		return [
-			...(number === undefined ? [] : [{ kind: 'number' as const, text: String(number) }]),
-			...(words === '' ? [] : [{ kind: 'words' as const, text: words }])
-		];
+	const numbersLeft = numbers.values();
+	return sentencesOf(template).flatMap((sentence) => {
+		const isBad = isBadForThePlayer(sentence);
+		return sentence.split(NUMBER_MARK).flatMap((words, at): StatPiece[] => {
+			const number = at === 0 ? undefined : numbersLeft.next().value;
+			return [
+				...(number === undefined ? [] : [{ kind: 'number' as const, text: String(number), isBad }]),
+				...(words === '' ? [] : [{ kind: 'words' as const, text: words }])
+			];
+		});
 	});
 }
 
@@ -358,7 +373,7 @@ export function statsAtLevel(
 
 /** A line of the stats as the panel shows it. */
 export interface ShownStatLine extends StatLine {
-	/** New or changed since the level before: first, its numbers in the accent. */
+	/** New or changed since the level before: first, its numbers marked. */
 	readonly isChanged: boolean;
 }
 

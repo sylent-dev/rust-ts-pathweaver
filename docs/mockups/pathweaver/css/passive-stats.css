@@ -11,6 +11,8 @@
 .ps-number { color: var(--text); font-weight: 600; }
 /* A line new or changed at the level: its numbers in the accent, as what is new on the tree. */
 .ps-lines li.is-changed .ps-number { color: var(--accent); }
+/* A line bad for the player, changed or not: its numbers in red (11bis-d, the owner, 2026-12-24). */
+.ps-lines li .ps-number.is-bad, .ps-lines li.is-changed .ps-number.is-bad { color: var(--stat-bad); }
 .ps-empty { margin: 4px 0 0 4px; font-size: var(--size-body); font-style: italic; }
 
 /* The panel over the right of the tree, above its bar, in the shade of the right column at 95 %. */
