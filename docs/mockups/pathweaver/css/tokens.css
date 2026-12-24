@@ -168,8 +168,7 @@
   --change-added: #5fcf80;
   --change-swapped: #f0b85a;
   --change-gone: #e66a5c;
-  /* The numbers of the stats of the passives, good or bad for the player (11bis-d). */
-  --stat-good: var(--change-added);
+  /* The numbers of a stat of the passives bad for the player (11bis-d, the owner, 2026-12-24). */
   --stat-bad: var(--change-gone);
 
   /* The gems: a colour per attribute and a shape. The attributes as in the game, those of Exile

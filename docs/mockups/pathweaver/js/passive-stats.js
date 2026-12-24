@@ -86,19 +86,15 @@ function passiveStats(level, set = STATE.set) {
 }
 
 const statText = parts => parts.map(part => typeof part === "string" ? part : part.number).join("");
-// What a line is for the player, whatever its words (11bis-d, the owner, 2026-12-24): « 5% reduced Movement Speed
-// Penalty » is good. The lines of the build of the mock-up alone, sorted by hand; the rule that reads any line of
-// the game is in the code. A line that only states a value is neither, and keeps the white.
+// A line bad for the player, whatever its words, has its numbers in red (11bis-d, the owner, 2026-12-24, of four looks:
+// the good ones in green set aside, 97 % of the lines being good): the lines of the build of the mock-up alone, sorted
+// by hand; the rule that reads any line of the game is in the code (specs.md, Passive tree).
 const STATS_BAD = /^#% reduced (maximum Mana|Critical Damage Bonus|Spell Area Damage|Mana Regeneration Rate)|^#% less Magnitude of Shock/;
-const STATS_NEITHER = /^Maximum Life is #/;
-const statSense = text => {
-  const template = text.replace(STAT_NUMBER, "#");
-  return STATS_NEITHER.test(template) ? "" : STATS_BAD.test(template) ? " is-bad" : " is-good";
-};
+const isBadStat = text => STATS_BAD.test(text.replace(STAT_NUMBER, "#"));
 const statHtmlOf = parts => {
-  const sense = statSense(statText(parts));
+  const bad = isBadStat(statText(parts)) ? " is-bad" : "";
   return parts.map(part => typeof part === "string"
-    ? escapeHtml(part).replace(/\r?\n/g, "<br>") : `<span class="ps-number app-number${sense}">${escapeHtml(part.number)}</span>`).join("");
+    ? escapeHtml(part).replace(/\r?\n/g, "<br>") : `<span class="ps-number app-number${bad}">${escapeHtml(part.number)}</span>`).join("");
 };
 
 // The lines at the level, those new or changed since the level before first, their numbers in the accent (none at
@@ -129,7 +125,7 @@ STATE.statsOpen = {};
 const statsButton = view =>
   `<button type="button" class="tc-stats" data-action="stats-toggle" data-view="${view}" aria-pressed="${Boolean(STATE.statsOpen[view])}">${icon(14, ICONS.statsList)}<span>Stats</span></button>`;
 const statsPanel = (level, view) => STATE.statsOpen[view]
-  ? `<div class="ps-panel is-look-${chosen.statsLook}">${statsHead(level, STATE.set, `<button type="button" class="ps-close" data-action="stats-toggle" data-view="${view}" aria-label="Close the stats">${icon(14, ICONS.close)}</button>`)}
+  ? `<div class="ps-panel">${statsHead(level, STATE.set, `<button type="button" class="ps-close" data-action="stats-toggle" data-view="${view}" aria-label="Close the stats">${icon(14, ICONS.close)}</button>`)}
       <div class="ps-scroll">${statsLines(level)}</div></div>` : "";
 ACTIONS["stats-toggle"] = element => {
   const view = element.dataset.view;
