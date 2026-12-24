@@ -203,12 +203,37 @@ describe('the pieces and the key of a line', () => {
 				text: 'Adds 2 to 14 Lightning damage',
 				pieces: [
 					{ kind: 'words', text: 'Adds ' },
-					{ kind: 'number', text: '2' },
+					{ kind: 'number', text: '2', isBad: false },
 					{ kind: 'words', text: ' to ' },
-					{ kind: 'number', text: '14' },
+					{ kind: 'number', text: '14', isBad: false },
 					{ kind: 'words', text: ' Lightning damage' }
 				]
 			}
+		]);
+	});
+
+	it('marks the numbers of a sentence bad for the player alone, in its place', () => {
+		const [line] = addedUp([['50% more amount of Life Leeched\nLeech Life 67% less quickly']]);
+		expect(line?.pieces).toEqual([
+			{ kind: 'number', text: '50', isBad: false },
+			{ kind: 'words', text: '% more amount of Life Leeched' },
+			{ kind: 'words', text: '\nLeech Life ' },
+			{ kind: 'number', text: '67', isBad: true },
+			{ kind: 'words', text: '% less quickly' }
+		]);
+	});
+
+	it('reads a line written two ways on the side its sum is shown on', () => {
+		const isBad = (...stats: readonly string[]) =>
+			addedUp(stats.map((stat) => [stat])).map(({ text, pieces }) => [
+				text,
+				pieces.some((piece) => piece.kind === 'number' && piece.isBad)
+			]);
+		expect(isBad('10% increased Armour', '15% reduced Armour')).toEqual([
+			['5% reduced Armour', true]
+		]);
+		expect(isBad('20% increased Armour', '15% reduced Armour')).toEqual([
+			['5% increased Armour', false]
 		]);
 	});
 

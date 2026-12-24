@@ -3,8 +3,8 @@
      the right of the tree, above its bar, from its top, 300 pixels wide, in the shade of the right
      column at 95 % with the shadow of the cards. « Passive stats » and its cross, then the level,
      the weapon set in its colour and what the sum leaves out; the lines of the passives taken,
-     those new or changed since the level before first, their numbers in the accent, scrolled
-     inside the panel; in italics, when it has none, why. Opened by Stats in the bar of the tree
+     those new or changed since the level before first, their numbers in the accent, those bad for
+     the player in red (11bis-d, the owner, 2026-12-24), scrolled inside the panel; in italics, when it has none, why. Opened by Stats in the bar of the tree
      (stats-panel.svelte.ts), closed by its cross. -->
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
@@ -64,7 +64,7 @@
 					<li class={{ 'is-changed': line.isChanged }}>
 						{#each line.pieces as piece, at (at)}
 							{#if piece.kind === 'number'}
-								<span class="number">{piece.text}</span>
+								<span class={['number', { 'is-bad': piece.isBad }]}>{piece.text}</span>
 							{:else}
 								{piece.text}
 							{/if}
@@ -150,6 +150,11 @@
 	/* A line new or changed at the level: its numbers in the accent, as what is new on the tree. */
 	.is-changed .number {
 		color: var(--accent);
+	}
+
+	/* A line bad for the player, changed or not. */
+	.lines .number.is-bad {
+		color: var(--stat-bad);
 	}
 
 	.empty {
