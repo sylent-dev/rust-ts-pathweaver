@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { isBadForThePlayer, sentencesOf } from './bad-stats.ts';
 
 /** The sentences of these the rule finds bad. */
-const badOnes = (...sentences: readonly string[]) => sentences.filter(isBadForThePlayer);
+const badSentencesAmong = (...sentences: readonly string[]) => sentences.filter(isBadForThePlayer);
 
 describe('a line bad for the player', () => {
 	it('is a stat that goes down, never one that goes up', () => {
@@ -23,7 +23,7 @@ describe('a line bad for the player', () => {
 			'#% faster start of Energy Shield Recharge',
 			'+#% to Chaos Resistance'
 		];
-		expect(badOnes(...down, ...up)).toEqual(down);
+		expect(badSentencesAmong(...down, ...up)).toEqual(down);
 	});
 
 	it('is a cost, a penalty, a wait or a loss that goes up, never one that goes down', () => {
@@ -35,7 +35,9 @@ describe('a line bad for the player', () => {
 			'Take #% more Damage over Time',
 			'#% increased Grenade Detonation Time',
 			'#% increased Volatility Explosion delay',
-			'#% faster start of inherent Rage loss'
+			'#% faster start of inherent Rage loss',
+			'+# Strength Requirement',
+			'Take +# Physical Damage from Hits'
 		];
 		const down = [
 			'• cost #% less',
@@ -50,15 +52,17 @@ describe('a line bad for the player', () => {
 			'#% reduced Flask Charges used',
 			'Martial Weapons have #% reduced Attribute Requirements',
 			'Invoked Spells consume #% less Energy',
-			'Persistent Buffs have #% less Reservation'
+			'Persistent Buffs have #% less Reservation',
+			'Skills reserve #% less Spirit',
+			'-# Strength Requirement'
 		];
-		expect(badOnes(...up, ...down)).toEqual(up);
+		expect(badSentencesAmong(...up, ...down)).toEqual(up);
 	});
 
 	it('is a buff that ends sooner or comes back later, not a debuff on the player', () => {
 		const bad = ['Archon recovery period expires #% slower', 'Buffs on you expire #% faster'];
 		expect(
-			badOnes(
+			badSentencesAmong(
 				...bad,
 				'Archon recovery period expires #% faster',
 				'Buffs on you expire #% slower',
@@ -72,9 +76,12 @@ describe('a line bad for the player', () => {
 	});
 
 	it('turns over what the enemies have, and back what they take', () => {
-		const bad = ['Hits against you have #% more Critical Damage Bonus'];
+		const bad = [
+			'Hits against you have #% more Critical Damage Bonus',
+			'Enemies you Curse have +#% to Chaos Resistance'
+		];
 		expect(
-			badOnes(
+			badSentencesAmong(
 				...bad,
 				'Hits against you have #% reduced Critical Damage Bonus',
 				'Hits have #% reduced Critical Hit Chance against you',
@@ -97,7 +104,7 @@ describe('a line bad for the player', () => {
 			'#% of Damage taken bypasses Energy Shield'
 		];
 		expect(
-			badOnes(
+			badSentencesAmong(
 				...bad,
 				'Maximum Life is #',
 				'#% of Damage taken Recouped as Life',
@@ -108,7 +115,7 @@ describe('a line bad for the player', () => {
 
 	it('is not one that only names a cost, a reservation or the enemies', () => {
 		expect(
-			badOnes(
+			badSentencesAmong(
 				'#% increased Mana Cost Efficiency',
 				'#% increased Spell Damage with Spells that cost Life',
 				'#% increased Reservation Efficiency of Herald Skills',
@@ -135,6 +142,7 @@ describe('the sentences of a line', () => {
 		const broken = "#% increased Mana Cost Efficiency of Attacks if you've\nused a Mana Flask";
 		expect(sentencesOf(broken)).toEqual([broken]);
 		// The words on both sides of the break are read together.
-		expect(badOnes('Enemies you Mark have\n-#% to Chaos Resistance')).toEqual([]);
+		const enemies = 'Enemies you Mark\nhave -#% to Chaos Resistance';
+		expect(badSentencesAmong(...sentencesOf(enemies))).toEqual([]);
 	});
 });
