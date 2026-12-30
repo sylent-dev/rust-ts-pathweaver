@@ -1,5 +1,12 @@
 # Roadmap
 
+**The project is stopped** (the owner, 2026-12-30): another tool does the same work better, and what was left, the editor above all, was on its ground. The steps not checked below won't be done. What the stop leaves:
+
+- The website closes: the workflow `Deploy` is turned off, then the Worker, its domain and the token `pathweaver-deploy` are removed by the owner on Cloudflare; then the repository is archived.
+- The links to Pathweaver leave the sites of Filtersmith and Exile Market.
+- The mark lives on in Filtersmith, its P turned into an F.
+- The lessons kept for the other projects are listed at the top of [docs/lessons.md](docs/lessons.md).
+
 Implementation steps of the features described in [specs.md](specs.md). Each step is delivered in its own pull request, which checks its box, and names the model that carries it out: Opus 5.6 for every step to come (the owner, 2026-12-23); the steps done keep the model that did them.
 
 ## Reference

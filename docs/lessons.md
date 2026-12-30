@@ -2,6 +2,35 @@
 
 What working on the project taught: a correction of the owner, or a practice that proved useful. One line per lesson, written when it happens: its date, the lesson, and where it may go (this project, the templates, a skill, an agent). Read only by the retrospectives (process.md, Retrospective), which sort each one into `process.md`, `CLAUDE.md`, the skills, the agents or the templates, or drop it, and write the decision on its line.
 
+## Kept at the stop of the project
+
+Chosen with the owner on 2026-12-30, to be carried into the shared skills (`claude-skills`) and the templates. The other lessons below are already applied, or stay with this project.
+
+For the mock-ups (`claude-skills`):
+
+1. The `moodboards` skill, only here until now, becomes a shared one.
+2. Start with the first screen a user sees, then go one component at a time, from top to bottom.
+3. A new component starts with twelve variants, from sober to explosive, never two.
+4. A font is chosen with every one side by side, with favourites.
+5. The accent colour is kept for what can be clicked.
+6. When the owner names one of their sites as the model, start from its whole look, and measure both pages.
+7. A logo starts from a sketch of the owner.
+
+For the code (the templates and the `code-reviewer` agent):
+
+8. Names are explicit as they are written, and read again before each commit.
+9. Speed is measured on the worst case, not only on real files.
+10. A browser test never races a real delay.
+11. A behaviour of the browser is tried before it is written in the specifications.
+
+For the method (the templates):
+
+12. A small defect found by a review is fixed at once.
+13. Work put off is written in the roadmap, never only in a comment of the code.
+14. New, from this stop: look at the competing tools before the specifications, then again at each version.
+
+## The lessons as they came
+
 <!-- - YYYY-MM-DD: the lesson. Where it may go. -->
 
 - 2026-11-16: draw the open layout decisions as variants in the wireframe, never as questions in the console: the owner asked why a drawing phase got ASCII options, and chose at once from the frames. `excalidraw-wireframes` skill.
