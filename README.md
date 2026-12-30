@@ -1,14 +1,16 @@
 # Pathweaver
 
+> **This project is stopped** (2026-12-30): another tool does the same work better. Its website is closed, and its code stays here to read, with the data of the game as of 1.0.1. The viewer works; the editor was never written.
+
 **The build viewer and planner of Path of Exile 2.** See, edit and share the `.build` files of the Build Planner of Path of Exile 2, in the browser: drop a file, then follow its passive tree, its skills and its inventory level by level.
 
 The `.build` format is the one Grinding Gear Games documents for the in-game Build Planner: a file made by any tool (poe.ninja, a Path of Building converter, a guide site) opens here, and a file saved here opens in the game. The core is written in Rust, compiled to WebAssembly; the interface is written in TypeScript with Svelte. Everything runs in the browser: no account, no server, for now.
 
-The website: <https://pathweaver.sylent.tools>.
-
-The project is being built: see [specs.md](specs.md) for what the application does, and [roadmap.md](roadmap.md) for its progress.
+See [specs.md](specs.md) for what the application does, and [roadmap.md](roadmap.md) for what was built and what was left.
 
 ## The website and its network
+
+As it was until it closed, at `pathweaver.sylent.tools`:
 
 - **Served by Cloudflare**, as static files, at its own domain; published at each merge into `main` by the workflow `.github/workflows/deploy.yml`, with Wrangler (`deploy/`). See [docs/cloudflare-usage.md](docs/cloudflare-usage.md).
 - **What it calls**: its own files only, from its own address; no analytics, no cookies, no font or script of another site. Cloudflare, which serves them, processes the IP address of each visitor, as any host does ([its privacy policy](https://www.cloudflare.com/privacypolicy/)).
